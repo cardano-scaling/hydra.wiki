@@ -6,4 +6,4 @@ of [Stream of
 consciousness](https://en.wikipedia.org/wiki/Stream_of_consciousness) that can
 later be searched, analyzed, reviewed in more formal retrospectives.
 
-[2021-03](./Log/2021-03.md)
+[2021-03](./2021-03.md)
