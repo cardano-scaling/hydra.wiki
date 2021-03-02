@@ -1,4 +1,4 @@
-;; -*- eval: (git-auto-commit-mode 1) -*-
+[comment]: # -*- eval: (git-auto-commit-mode 1) -*-
 
 This page records a log of the team’s work, thinking, discussions, pains, joys,
 events, and experiences that happen on a daily basis. It’s supposed to be a kind
