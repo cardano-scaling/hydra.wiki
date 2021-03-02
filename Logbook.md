@@ -15,7 +15,11 @@ later be searched, analyzed, reviewed in more formal retrospectives.
   - where to document? confluence vs. github wiki; online, collaborative editing vs. proper markup + editor support -> *Decision*: We will use github wiki for the log for now as it's something we will edit / write often and that's easier from an editor.
   - monorepo vs. multiple repos? *Decision:* mono-repo all the way
   - argued on the rationale behind the `wait` close in the `on (ReqTx, tx)` handler of the head protocol => allows for parties to wait for in-flight transactions which may happen due to the very concurrent nature of the protocol. 
-  - challenging the idea of representing the hydra head protocol as state machines. The protocol feels more like an event machine with event handlers reacting to specific messages. 
+  - challenging the idea of representing the hydra head protocol as state machines. The protocol feels more like an event machine with event handlers reacting to specific messages.
+* SN: research into node-to-node IPC of the cardano-node
+  - Design documents: [network-design](https://hydra.iohk.io/build/5657770/download/1/network-design.pdf) and [network-spec](https://hydra.iohk.io/build/1011577/download/1/network.pdf)
+  - outlines requirements and design decisions; a lot related to hard real-time and adversarial behavior of nodes (e.g. DoS)
+  - as for code, `txSubmissionOutbound` looks related to what we will be doing in Hydra, i.e. it retrieves tx from a mempool and responds with them in the `txSubmission` protocol
 
 ### 2021-03-01
 
