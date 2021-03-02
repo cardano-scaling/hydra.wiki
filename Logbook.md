@@ -14,6 +14,8 @@ later be searched, analyzed, reviewed in more formal retrospectives.
   - idea of a team log: related to zettelkasten, roam research principles (knowledge sharing, linking) -> positive reponse, let's do it
   - where to document? confluence vs. github wiki; online, collaborative editing vs. proper markup + editor support -> *Decision*: We will use github wiki for the log for now as it's something we will edit / write often and that's easier from an editor.
   - monorepo vs. multiple repos? *Decision:* mono-repo all the way
+  - argued on the rationale behind the `wait` close in the `on (ReqTx, tx)` handler of the head protocol => allows for parties to wait for in-flight transactions which may happen due to the very concurrent nature of the protocol. 
+  - challenging the idea of representing the hydra head protocol as state machines. The protocol feels more like an event machine with event handlers reacting to specific messages. 
 
 ### 2021-03-01
 
