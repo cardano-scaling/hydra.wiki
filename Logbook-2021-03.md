@@ -2,11 +2,9 @@
 
 Log days in reverse chronological order, recent first.
 
-### 2021-03-03
+## 2021-03-03
 
-***
-
-### 2021-03-02
+## 2021-03-02
 
 * Slack discussions
   - idea of a team log: related to zettelkasten, roam research principles (knowledge sharing, linking) -> positive reponse, let's do it
@@ -78,9 +76,7 @@ debug1: Server accepts key: /Users/arnaud/.ssh/id_rsa RSA SHA256:XE1CloHF1Nn3DXA
 
 IOHK is using buildkite for CI: https://buildkite.com/input-output-hk
 
-***
-
-### 2021-03-01
+## 2021-03-01
 
 * Meetings with the extended “team”: Had a discussion with Philipp Kant and then daily check-in with @Sebastian Nagel and @Matthias Benkort, mostly high level discussions about the project, what would be our first steps, what short-term goals would look like.
   - discussing “competition”,
