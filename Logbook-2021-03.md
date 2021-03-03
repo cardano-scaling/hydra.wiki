@@ -2,6 +2,10 @@
 
 Log days in reverse chronological order, earlier first.
 
+### 2021-03-03
+
+***
+
 ### 2021-03-02
 
 * Slack discussions
@@ -72,8 +76,9 @@ debug1: Server accepts key: /Users/arnaud/.ssh/id_rsa RSA SHA256:XE1CloHF1Nn3DXA
 ...
 ```
 
-
 IOHK is using buildkite for CI: https://buildkite.com/input-output-hk
+
+***
 
 ### 2021-03-01
 
