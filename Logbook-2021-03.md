@@ -1,6 +1,6 @@
-# Log for 2021-03
+-*- eval: (git-auto-commit-mode 1) -*-
 
-Log days in reverse chronological order, earlier first.
+Log days in reverse chronological order, recent first.
 
 ### 2021-03-03
 
