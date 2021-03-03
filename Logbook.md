@@ -13,6 +13,7 @@ Log days in reverse chronological order, recent first.
 ## 2021-03-03
 
 * We discovered and quickly discussed existing [Coding Standards](https://github.com/input-output-hk/adrestia/wiki/Coding-Standards) and [Development Process](https://github.com/input-output-hk/adrestia/wiki/Development-Process) documents of the cardano-wallet/adrestia team; We will also create something like that (SN: but the process document rather in Confluence to have it visible to PM/PO?)
+* SN proposed to have the logbook as a single page and use a table of contents to quickly jump to months instead of multiple pages -> accepted
 * SN: I am reading up on extreme programming methods and practices as a potential lightweight agile process for our team
 
 ## 2021-03-02
