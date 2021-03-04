@@ -10,12 +10,20 @@ Log days in reverse chronological order, recent first.
 
 [We will add links to each month here later]
 
+## 2021-03-04
+
+* We had another mob programming session where we added a test suite and started to reproduce the cardano cluster orchestration
+* We also discussed the mob session itself and came up with something that could resemble our first development process in the current, exploratory stage / discovery phase of the project:
+  1. We want to have a 3hour block every day where we are at least in the same room, or even program in this rotating driver pattern as a mob
+  2. Any substantial progress or decisions we want to keep in the 3h block for now
+  3. The remaining day (before and after) is about individual tasks, exploration and knowledge gathering
+  4. We also discuss what each of us does in the individual time until the next session, i.e. we start and close the session with a daily stand-up
+
 ## 2021-03-03
 
 * We discovered and quickly discussed existing [Coding Standards](https://github.com/input-output-hk/adrestia/wiki/Coding-Standards) and [Development Process](https://github.com/input-output-hk/adrestia/wiki/Development-Process) documents of the cardano-wallet/adrestia team; We will also create something like that (SN: but the process document rather in Confluence to have it visible to PM/PO?)
 * SN proposed to have the logbook as a single page and use a table of contents to quickly jump to months instead of multiple pages -> accepted
 * SN: I am reading up on extreme programming methods and practices as a potential lightweight agile process for our team
-
 * Matthias gave us a tour of running local cluster as it's done in the wallet, going through various interesting configuration aspects
 * started hacking on https://github.com/input-output-hk/hydra-node repository
 * bootstrapped project from existing skeleton but it's way too complicated, esp. when it comes to nix
