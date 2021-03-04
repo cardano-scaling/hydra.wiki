@@ -16,6 +16,10 @@ Log days in reverse chronological order, recent first.
 * SN proposed to have the logbook as a single page and use a table of contents to quickly jump to months instead of multiple pages -> accepted
 * SN: I am reading up on extreme programming methods and practices as a potential lightweight agile process for our team
 
+* Matthias gave us a tour of running local cluster as it's done in the wallet, going through various interesting configuration aspects
+* started hacking on https://github.com/input-output-hk/hydra-node repository
+* bootstrapped project from existing skeleton but it's way too complicated, esp. when it comes to nix
+
 ## 2021-03-02
 
 * Slack discussions
@@ -109,4 +113,3 @@ IOHK is using buildkite for CI: https://buildkite.com/input-output-hk
   - mixes Node state (e.g. confirmed utxo) with protocol state (i.e. message responses)
   - also: "invalid" tx vs. invalid protocol state transitions
   - many guards, remind me of structured operations semantics (SOS) rules -> ledger rules are also done that way?
-
