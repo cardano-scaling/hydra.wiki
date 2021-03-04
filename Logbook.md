@@ -19,6 +19,24 @@ Log days in reverse chronological order, recent first.
   3. The remaining day (before and after) is about individual tasks, exploration and knowledge gathering
   4. We also discuss what each of us does in the individual time until the next session, i.e. we start and close the session with a daily stand-up
 
+* (AB) some notes on today's and possibly other mob sessions' rule:
+  1. use http://cuckoo.team/hydra-team as timekeeper, using 25' driving slots and rotating the keyboard
+  2. code should compile before end of slot so that we can push for the other driver to pull
+  3. code that's written but does not compile is simply reverted or stashed, waiting for next round
+  4. when next driver starts, he/she pulls changes, possibly stashing/rebasing local changes from previous round
+
+* interaction between `cabal.project` and `haskell.nix` infrastructure is confusing, we ended up ditching the latter atm for a direct `shell.nix` but this means we can no longer `nix-build -A local-cluster`
+* we had some discussions about logging, there is a [iohk-monitoring-framework](https://github.com/input-output-hk/iohk-monitoring-framework) which is highly configurable and useful, if somewhat a bit complicated to use. wallet team wrote some wrapper code that simplifies things.
+* setting some default-extensions and more ghc configs to simplify file
+  * it's annoying cabal does not let you have a toplevel configuration for these things as `hpack` does
+  * have a look at [cabal-fmt](https://github.com/phadej/cabal-fmt) project for possible solutions to this issue?
+* stealing also ports allocation code from wallet too, but it would be useful to factor that out for reuse across projects
+  * note: let's discuss with Prelude people to see if we can add standard stuff for assigning ports
+* now needing to implement withBFT which is the interesting part: we need a genesis file and a bunch of configuration stuff about keys, consensus partameters and the like. going to generate a static file first and then later on implement that generation in Haskell code -> another thing that could be useful for reuse in other projects
+  * we will fork cardano-node using basic [process](https://hackage.haskell.org/package/process-1.6.1.0/docs/System-Process.html). [typed-process](https://hackage.haskell.org/package/typed-process) looks cool but let's keep things simple_
+  * Matthias tells us there's an "interesting" issue with process handling on Windows: The thread wrapping the process needs to be diffrerent from the main thread for interruption/terminiation to work. At the moment this fine as we will only run the cluster on linux even though we need to make hydra-node runnable on "any" OS
+* Minor task to explore: how do we get the cardano-node executable for tests execution available in nix shell?
+
 ## 2021-03-03
 
 * We discovered and quickly discussed existing [Coding Standards](https://github.com/input-output-hk/adrestia/wiki/Coding-Standards) and [Development Process](https://github.com/input-output-hk/adrestia/wiki/Development-Process) documents of the cardano-wallet/adrestia team; We will also create something like that (SN: but the process document rather in Confluence to have it visible to PM/PO?)
