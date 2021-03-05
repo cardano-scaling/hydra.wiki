@@ -37,6 +37,15 @@ commit messages:
 
 # Haskell
 
+## Use automatic code formatting
+
+In general, we will use a code formatting tool and enforce it's usage by CI or commit hooks. Refer to the appropriate configuration file in our repository. Any change to which tool and configuration is used shall be discussed and voted upon in the corresponding pull request. Things which are not covered by our tool of choice are also mentioned and voted on in here.
+
+> **Why**
+>
+> * Focus on content and logic when writing and reviewing code
+> * Avoid discussions (and bikeshedding) code format (e.g. indentation) on pull requests
+
 ## Use only a single blank line between top-level definitions
 
 > :information_source: Should be enforced by code formatting tool (e.g. Fourmolu).
