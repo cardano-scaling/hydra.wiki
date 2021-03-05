@@ -10,6 +10,37 @@ Log days in reverse chronological order, recent first.
 
 [We will add links to each month here later]
 
+## 2021-03-05
+
+SN shows us 2 proposals:
+- commit message proposal
+- blank line -> use formatter's rule
+SN presenting what he did on Nix to fetch HLS from haskell.nix
+- provide a way to maximize caching use from IOHK nix tool
+- https://input-output.atlassian.net/wiki/spaces/EN/pages/718962750/IOHK+Research+Engineering+Seminar is where we should look at to get more information about nix
+MB: we should configure hlint to define default qualified abbrvs
+
+Coding session:
+- fleshing out the test writing an action that `assertClusterIsUp`
+  needs to talk to one node through its socket file, which means we need to have it available in `RunningNode` configuration
+- closing in on having a cluster up and running, and checking one of the nodes is up
+  we already wrote/stole a lot of code just to get that simple test running but it's certainly valuable as we are scaffolding the whole machinery to be able to run ETE tests
+- test is running and we can see the nodes are up but it is failing!
+  - we have an issue with configuration of log scribes from iohk monitoring fwk. Note that configuration is JSON which is easy to have wrong at runtime
+
+### 11:42
+
+wrapping up this morning's session:
+- agreeing on using code formatting tool to stop discussions and bikeshedding on formatting
+- reviewing the day
+  - AB: more reading this afternoon, session was good
+  - MB: questions about time allocation b/w the project and wallet
+  - SN: good to have mobbing at the beginning esp. to lay the ground for teamwork
+    - building something tangible
+    - focus on whitboarding early next week to have something to show on Wednesday
+- Friday is also a not-disturb day so good opportunity to write/think/experiment
+- seems like everyone has good feeling about the team, the what/where/how
+
 ## 2021-03-04
 
 * We had another mob programming session where we added a test suite and started to reproduce the cardano cluster orchestration
