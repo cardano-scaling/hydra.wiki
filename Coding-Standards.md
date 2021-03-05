@@ -39,6 +39,8 @@ commit messages:
 
 ## Use only a single blank line between top-level definitions
 
+> :information_source: Should be enforced by code formatting tool (e.g. Fourmolu).
+
 A source code file **should not** contain multiple consecutive blank lines.
 
 Use only a **single** blank line between the following top-level definitions:
