@@ -16,7 +16,7 @@ make the point clearer.
 
 # Git
 
-## [PROPOSAL] Commit message format
+## Commit message format
 
 Here are [seven rules](https://chris.beams.io/posts/git-commit/) for great git
 commit messages:
@@ -25,7 +25,7 @@ commit messages:
 2. Limit the subject line to 50 characters (soft limit)
 3. Capitalize the subject line
 4. Do not end the subject line with a period
-5. Use the imperative mood in the subject line
+5. Use the imperative mood in the subject line and suffix with ticket number if applicable
 6. Wrap the body at 72 characters (hard limit)
 7. Use the body to explain what and why vs. how
 
