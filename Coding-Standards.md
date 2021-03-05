@@ -37,7 +37,7 @@ commit messages:
 
 # Haskell
 
-## [PROPOSAL] Use only a single blank line between top-level definitions
+## Use only a single blank line between top-level definitions
 
 A source code file **should not** contain multiple consecutive blank lines.
 
