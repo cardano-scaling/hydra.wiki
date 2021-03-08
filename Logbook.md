@@ -24,6 +24,7 @@ managed to get my mu4e for IOHK working, the issue with SMTP was:
 We used the same Miro board as before, focusing on detailing the content of the hydra-node: https://miro.com/app/board/o9J_lRyWcSY=/
 
 cardano-node is assumed to provide valid tx for HN to observe: => use node to client protocol
+
 multisignatures:
 - no implementation in cardano-node?
 - we know it's doable even though we don't know pratically how to do it
@@ -31,12 +32,12 @@ multisignatures:
 
 isomorphism property:
 - posting txs to the mainchain or posting txs inside a hydra head should be identical
-- result (snapshots) should be identical
+- result (utxo, snapshots) should be identical
 
 stating it somewhat more formally would be:
 - **given** a set of parties A,B,C...
 - a set of UTxOs pertaining to UA, UB, UC,...
-- **when** parties produce a set of txs consuming thos UTxOs U resulting in UTxOs U'
+- **when** parties produce a set of txs consuming those UTxOs U resulting in UTxOs U'
 - **and** doing those txs through a Hydra head with commit U leads to U''
 - **then** U' = U''
 
@@ -44,7 +45,7 @@ what are the requirements from mainchain to have hydra working?
 - `init` => needs multiasset (to create non-fungible tokens and multiasset transactions)
 - `collectCom` => creates new UTxOs attached to a particular script
 - needs to check 6.3.1 section of the paper:
-  - need to write Plutu SC for Close/Contest/Final
+  - need to write Plutus SC for Close/Contest/Final
   - can we do that in Plutus?
 - current validation scripts in cardano are very primitve: look for keys, time constraints wrt to slots
 - can we do early validations without Plutus? e.g Shelley only
