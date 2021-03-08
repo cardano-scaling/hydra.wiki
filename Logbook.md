@@ -10,6 +10,63 @@ Log days in reverse chronological order, recent first.
 
 [We will add links to each month here later]
 
+## 2021-03-08
+
+(AB):
+managed to get my mu4e for IOHK working, the issue with SMTP was:
+- the communication was done in plain and then switcehd to STartTLS on port 587
+- but the server only supports direct SSL communication on port 465
+- Sebastian showed me the `smtpmail-stream-type` variable that must be set to `ssl` for proper channel to be setup
+- need to set up/clean up PGP keys and configuring email signature: https://input-output.atlassian.net/wiki/spaces/HR/pages/824639571/Review+Setting+Up+Your+Work+Environment
+
+#### Whiteboard session
+
+We used the same Miro board as before, focusing on detailing the content of the hydra-node: https://miro.com/app/board/o9J_lRyWcSY=/
+
+cardano-node is assumed to provide valid tx for HN to observe: => use node to client protocol
+multisignatures:
+- no implementation in cardano-node?
+- we know it's doable even though we don't know pratically how to do it
+- describe an interface for multisig and provide concrete implementation later on
+
+isomorphism property:
+- posting txs to the mainchain or posting txs inside a hydra head should be identical
+- result (snapshots) should be identical
+
+stating it somewhat more formally would be:
+- **given** a set of parties A,B,C...
+- a set of UTxOs pertaining to UA, UB, UC,...
+- **when** parties produce a set of txs consuming thos UTxOs U resulting in UTxOs U'
+- **and** doing those txs through a Hydra head with commit U leads to U''
+- **then** U' = U''
+
+what are the requirements from mainchain to have hydra working?
+- `init` => needs multiasset (to create non-fungible tokens and multiasset transactions)
+- `collectCom` => creates new UTxOs attached to a particular script
+- needs to check 6.3.1 section of the paper:
+  - need to write Plutu SC for Close/Contest/Final
+  - can we do that in Plutus?
+- current validation scripts in cardano are very primitve: look for keys, time constraints wrt to slots
+- can we do early validations without Plutus? e.g Shelley only
+  - we can put the mainchain tx validation logic in the client
+  - could even be possible using existing validation scripts?
+
+#### 15:40
+
+wrapping up:
+- SN: we should focus on what's most risky, get an architecture spike. Get some feedback from Wednesday meeting with Manuel/Philipp
+  target mob session in that direction
+- MB: getting something running as quickly possible
+  we have 1-2 months of leeway to experiment and explore
+  later on more people will have a look, and want to see outcome
+- AB: same
+- SN: but we have the ability to define what our goals would be -> drive rather than be driven
+
+2 main discoveries today:
+- stating isomorphism property to drive our tests and development
+- questions about mainchain readiness to handle verification requirements from Hydra txs
+
+
 ## 2021-03-05
 
 SN shows us 2 proposals:
@@ -43,6 +100,9 @@ wrapping up this morning's session:
 
 (AB): spent some time Friday afternoon tagging along in the weekly seminar about Þ-calculus where Wolfgang Jeltsch gave me a quick intro on the calculus: It's a process-calculus inspired by π-calculus but without replication and embedded using HOAS into a host language (eg. Haskell). Work is being done on formalising it in Isabelle/HOL, see https://github.com/input-output-hk/ouroboros-high-assurance/tree/thorn-calculus-preliminary for more details.
 - Process calculi in general are interesting as a way to formalise distributed systems, and could be used in practice to define processes that would be used to generate traces for QuickCheck and then later on for formal proof.
+
+
+
 
 ## 2021-03-04
 
