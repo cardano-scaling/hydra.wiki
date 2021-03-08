@@ -67,6 +67,39 @@ wrapping up:
 - stating isomorphism property to drive our tests and development
 - questions about mainchain readiness to handle verification requirements from Hydra txs
 
+#### Research Seminar
+
+getting from evidence based to High-assurance engineering
+- important question for the whole indutry
+- goals:
+  - 1.000.000.000 users
+  - 1.000.000 daps
+  - 1000 businesses
+  - 1 country using ADA as finance backend
+general purpose platform for DeFi
+- DSLs -> Marlowe
+- playgrounds -> full SDKs
+- sound cost model (tx fees, lots of debate in community)
+- need Dist DB, dist storage, networking (with privacy preserving)
+  - AI models integrated w/in ecosystem
+Goal: The SOcial FInancial operating system of the world
+- Catalyst effort, extending Cardano community
+- Ouroboros Omega => unified PoS protocol (winning the PoS battle)
+- Tokenomicon
+  - decentralization economics design space
+  - reward sharing schemes ---> full economics for custom projects
+  - stablecoins
+- Global Identity : One stop shop for identity services
+- Democracy 4.0 => using Cardano as a service for affiliated systems using the tools Cardano provides
+- Hydra: expand suite of protocols around Hydra
+  - C/S applications can run on Internet --> can run over Cardano
+  - Hydra head, tail around the corner
+  - mantra: if it runs on the internet, it runs on cardano
+  - provide the right dev env
+- Inter-chain: trustless integration, side chains, transfer of value across chains
+- Post-quantum readiness
+  - extend crypto primitives
+
 
 ## 2021-03-05
 
