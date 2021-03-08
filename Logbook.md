@@ -41,6 +41,9 @@ wrapping up this morning's session:
 - Friday is also a not-disturb day so good opportunity to write/think/experiment
 - seems like everyone has good feeling about the team, the what/where/how
 
+(AB): spent some time Friday afternoon tagging along in the weekly seminar about Þ-calculus where Wolfgang Jeltsch gave me a quick intro on the calculus: It's a process-calculus inspired by π-calculus but without replication and embedded using HOAS into a host language (eg. Haskell). Work is being done on formalising it in Isabelle/HOL, see https://github.com/input-output-hk/ouroboros-high-assurance/tree/thorn-calculus-preliminary for more details.
+- Process calculi in general are interesting as a way to formalise distributed systems, and could be used in practice to define processes that would be used to generate traces for QuickCheck and then later on for formal proof.
+
 ## 2021-03-04
 
 * We had another mob programming session where we added a test suite and started to reproduce the cardano cluster orchestration
