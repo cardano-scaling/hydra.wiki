@@ -33,7 +33,7 @@ SN: Review ledger-spec documents in search for tx validation
     starting head interaction?
 
 AB:
-- started writing some [notes on networking](./Network-design-doc] design document. TIL about _pipelining_ in the networking layer as an optimisation for a client to send several requests without waiting for each one's answer if the answer is implied by the protocol
+- started writing some [notes on networking](./Network-design-doc) design document. TIL about _pipelining_ in the networking layer as an optimisation for a client to send several requests without waiting for each one's answer if the answer is implied by the protocol
 - spent time fixing my gpg key configuration fiddling with publication on servers, subkeys revocation, gpg-agent forwardinv to remote host, yubikey, signing commits and emails. Might be worth a short blog post to summarize things
 - MB shared some insights on tx validation:
   - looking at Alonzo code for validation script, not much different from MAry, Plutus support is not there yet and not feature addition to validation scripts.
