@@ -109,3 +109,44 @@ newtype BlockHeader = BlockHeader
 ```
 
 </details>
+
+## Naming record fields
+
+* We do use short and concise names for fields in record data types.
+* We use `DuplicateRecordFields` when needed to avoid conflicts.
+* We use type annotations, [getField](https://hackage.haskell.org/package/base-4.14.1.0/docs/GHC-Records.html#v:getField) or [generic-lens](https://hackage.haskell.org/package/generic-lens) to disambiguate record field access.
+
+> *Why*
+>
+> * Use the most suitable name for record field without restrictions.
+> * This allows to derive instances for pretty-printing, serialization etc. with minimal amount of boiler-plate.
+> * Avoid redundancy and errors because of it
+
+<details>
+  <summary>See Examples</summary>
+
+```hs
+-- GOOD
+data Foo = Foo
+  { name :: Integer
+  , value :: Value
+  }
+```
+
+```hs
+-- BAD
+data Foo = Foo
+  { fooName :: Integer
+  , fooValue :: Value
+  }
+```
+
+```hs
+-- BAD
+data FooBarBaz = Foo
+  { _fbbName :: Integer
+  , _fbbValue :: Value
+  }
+```
+
+</details>
