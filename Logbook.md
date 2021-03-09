@@ -32,6 +32,22 @@ SN: Review ledger-spec documents in search for tx validation
   + is the fan-out tx already prepared (and signed by all parties) before
     starting head interaction?
 
+AB:
+- started writing some [notes on networking](./Network-design-doc] design document. TIL about _pipelining_ in the networking layer as an optimisation for a client to send several requests without waiting for each one's answer if the answer is implied by the protocol
+- spent time fixing my gpg key configuration fiddling with publication on servers, subkeys revocation, gpg-agent forwardinv to remote host, yubikey, signing commits and emails. Might be worth a short blog post to summarize things
+- MB shared some insights on tx validation:
+  - looking at Alonzo code for validation script, not much different from MAry, Plutus support is not there yet and not feature addition to validation scripts.
+  - we cannot define redeemer and validator in Mary. We could use Alonzo body in Hydra but there are irrelevant parts,. However the binary format leaves room for optional key/value pairs (see https://tools.ietf.org/html/rfc8610 for the CDDL specification)
+- mob session:
+  - got test passing by fixing the path to socket node when querying cli
+  - improved the test to check the network is making progress which means getting the tip at different point in time (between slots)
+  - ended up in a rabbit hole chasing dependencies when trying to use existing `ChainTip` type from cardano-api
+  - we simply defined our own `Tip` type deserialised from JSON representation cardano-cli gives us back
+  - tests were not working for SN and AB because we were using different cardano-cli, ie. the one from nix-shell while MB was using his local one: One point towards using nix-shell to provide uniform and consistent tooling across environments
+  - it happense there was a change in the tip output format recently which explains the failure
+changing our representation working. **Q: Is the cardano-api not versioned?**
+- ended the day discussing coding standard for records and datatypes codecs
+
 ##### Hydra research meeting
 
 - Discussion about research / engineering, splitting meetings, technical
