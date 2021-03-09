@@ -10,6 +10,45 @@ Log days in reverse chronological order, recent first.
 
 [We will add links to each month here later]
 
+## 2021-03-09
+
+SN: Review ledger-spec documents in search for tx validation
+- started with the [shelley
+  spec](https://hydra.iohk.io/build/5737203/download/1/ledger-spec.pdf)
+- uses small-step structured operational semantics (SOS) rules in (labelled?)
+  transition systems
+- multi-signature scripts -> early (shelley) validation logic: single key, all,
+  any, m of; recursive
+- key evolving signatures (KES) -> static public key, but private key changes;
+  is indexed by a number
+- tx body: delegation certificates somhow related to Hydra cert `ξ`?
+- **property:** preservation of value; needs to hold for ledger and actually
+  "any part of cardano"
+- thought: possible to re-use (multi-) signed tx-body / signature from Hydra on
+  the main chain => isomorphism? (i.e. does the fully signed snapshot apply on
+  main chain?)
+  + What is the secret behind that `ξ` cert? maybe a shared key?
+  + Who can finalize the head / fanout the funds on main chain?
+  + is the fan-out tx already prepared (and signed by all parties) before
+    starting head interaction?
+
+##### Hydra research meeting
+
+- Discussion about research / engineering, splitting meetings, technical
+  kick-off tomorrow creates precedent for an additional meeting
+- Use #rnd-hydra slack channel to share things even though we might have two
+  (weekly) meetings
+- What is the tail protocol?
+  + While in the head protocol every participant needs to be online and
+    responsive, within the tail protocol there is an asymmetry where some
+    parties are online (servers) and others may be partly offline (clients).
+  + More dynamic, parties can join and leave
+  + Might use threshold crypto (for what?)
+- Various discussions points about research topics, formalizing things, possible
+  increments and milestones for the implementation, how to approach it, MVP and
+  "minimal viable protocol"
+- Is multi-sig crypto available? "Has been done" .. but they seemed not so sure.
+
 ## 2021-03-08
 
 (AB):
