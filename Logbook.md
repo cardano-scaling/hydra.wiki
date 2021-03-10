@@ -21,6 +21,39 @@ Log days in reverse chronological order, recent first.
     - Some similarities with multi-party wallets and multisig coordination servers, except that in the context of the wallet, sessions are very short-lived, and the coordination server is used as a middle-man. 
     - Seems like many scenarios are possible, but understanding the use-cases is crucial here to conclude on _what_ needs to be done. 
 
+#### Technical Kick-Off Meeting
+
+Aggregate Multi-Signatures need to be validatable on the main chain -> using Plutus? -> critical path!?
+* is this possible in "non-native scripts"?
+* in the closing / decommit stage
+* using a special purpose language (may be a good, or not so good idea)
+* maybe start with Plutus to identify requirements for special purpose language
+* align release plans!
+*Next step*: list requirements / crypto we need
+
+We definitely need Alonzo for realising the onchain part of Hydra
+
+Hydra node-to-node communication
+* Cardano network does not require privacy nor identity -> less re-use?
+* Generic over "bearer" (could be encrypted)
+* Confidentiality is a nice-to-have (not vital / minimum viable?)
+
+Head protocol = small group of parties
+
+Connecting everybody with everybody is fragile
+* But we could start with that? i.e. it can't hurt to overly connect to all peers, but think about have store/relay capabilities (as already solved in cardano node)
+* Also: relaying
+
+Use cases
+* Inter-bank communication / clearing
+* frequent B2B transactions
+
+Setup phase / key exchange onchain: possible? expensive
+
+Next meeting topics:
+* Detail discussion on re-use networking layer of Cardano Node
+* Testing strategy as used on consensus layer
+
 ## 2021-03-09
 
 SN: Review ledger-spec documents in search for tx validation
