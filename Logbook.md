@@ -10,6 +10,17 @@ Log days in reverse chronological order, recent first.
 
 [We will add links to each month here later]
 
+## 2021-03-10
+
+- Discussing the need of authenticated communication channels between Hydra peers.
+    - From *Hydra: Head Protocol*, page 10:
+      > _Each party [...] establishes pairwise authenticated channels to all other parties [...]. The parties then exchange, via the pairwise authenticated channels, some public-key material. This public-key material is used both for the authentication of head-related on-chain transactions that are restricted to head members [...] and for multisignature-based event confirmation in the head. The initiator then establishes the head by submitting an initial transaction to the mainchain [...]._
+    - To which extend to participants have to "know" each others beforehand?
+    - Could the chain be used to establish the authenticated channels?
+    - Does it matter to ensure with whom we're communicating? TLS could ensure that channels are end-to-end  encrypted, but can't enforce the other end of a TLS channel is one of the "expected" participant without central authority and TLS only. 
+    - Some similarities with multi-party wallets and multisig coordination servers, except that in the context of the wallet, sessions are very short-lived, and the coordination server is used as a middle-man. 
+    - Seems like many scenarios are possible, but understanding the use-cases is crucial here to conclude on _what_ needs to be done. 
+
 ## 2021-03-09
 
 SN: Review ledger-spec documents in search for tx validation
