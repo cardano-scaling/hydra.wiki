@@ -23,34 +23,42 @@ Log days in reverse chronological order, recent first.
 
 #### Technical Kick-Off Meeting
 
-Aggregate Multi-Signatures need to be validatable on the main chain -> using Plutus? -> critical path!?
-* is this possible in "non-native scripts"?
-* in the closing / decommit stage
-* using a special purpose language (may be a good, or not so good idea)
-* maybe start with Plutus to identify requirements for special purpose language
-* align release plans!
+##### How much of Plutus do we need to run Hydra? What cryptographic primitives are needed, and are they available on Plutus?
+
+:warning: Plutus is on the Critical Path
+* Aggregate Multi-Signatures need to be validatable on the main chain (e.g. in the decommit phase). Is this possible in "non-native scripts"?
+* Align release plans! Whatever is needed from Plutus would have to be stated and planned early in case any hard-fork is needed to bring new primitives.
 *Next step*: list requirements / crypto we need
+* There's a new cryptographer starting soon and dedicated to Cardano which we may bother to get some of the multisig implementation done. Duncan and Philipp are good points of contact.
 
-We definitely need Alonzo for realising the onchain part of Hydra
+##### Is Alonzo a strong requirement for Hydra?
 
-Hydra node-to-node communication
-* Cardano network does not require privacy nor identity -> less re-use?
-* Generic over "bearer" (could be encrypted)
+* We definitely need Alonzo for realising the onchain part of Hydra. The full power of EUTxO with redeemers and validators is needed. In particular, we need Plutus contracts to be able to validate aggregated multi-signatures (which implies crypto primitives available in Plutus).
+* The idea of a special-purpose on-chain language (e.g. monetary scripts) was mentioned, but getting such a special purpose language ready would actually take more time than getting Plutus out. Using a special purpose language may be a good, or not so good idea. We may start with Plutus to identify requirements for special purpose language.
+
+##### Hydra node-to-node communication
+
+* The question of privacy is quite important here because, the node-to-node protocols do not need privacy and do not need identity. So if needed, a lot of the networking stack would need to be re-implemented.
+* Generic over "bearer" (could be encrypted e.g. over TLS)
 * Confidentiality is a nice-to-have (not vital / minimum viable?)
-
-Head protocol = small group of parties
-
-Connecting everybody with everybody is fragile
-* But we could start with that? i.e. it can't hurt to overly connect to all peers, but think about have store/relay capabilities (as already solved in cardano node)
+* Privacy also suggests that there's no adversarial node in the group. Plus, the Hydra protocol wasn't thought with privacy in mind initially, so it may be risky to start introducing it now only to discover holes later.
+* Ouroboros-network does already solve many problems w.r.t to broadcasting with non trivial broadcast strategy (i.e. not fully connected point-to-point broadcast). Leveraging this for Hydra could be beneficial. (edited) 
+* Connecting everybody with everybody is fragile but we could start with that? i.e. it can't hurt to overly connect to all peers, but think about have store/relay capabilities (as already solved in cardano node)
 * Also: relaying
 
-Use cases
+##### Use-cases?
+
+* Head protocol = small group of parties
 * Inter-bank communication / clearing
-* frequent B2B transactions
+* Frequent B2B transactions
+* We need a technical product manager.
 
-Setup phase / key exchange onchain: possible? expensive
+##### How are the initial communication channels established?
 
-Next meeting topics:
+* Using the chain for this is _plausible_ but slow-ish / expensive.
+* The protocol itself is "fool proof" w.r.t to the channel establishment (every party must check the initial transaction). So there's a lot of freedom in how the initial phase is done and how the initial key material is exchanged.
+
+##### Next meeting topics
 * Detail discussion on re-use networking layer of Cardano Node
 * Testing strategy as used on consensus layer
 
