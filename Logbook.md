@@ -36,6 +36,8 @@ Next:
 - SN partly off on Friday, will do some reading and coding
 - AB: reading on ourobouros and scaffolding HN executable
 
+- Some [notes](./dep-typed-haskell) on [Dependently Typed Haskell in Industry](https://dl.acm.org/doi/10.1145/3341704)
+
 ## 2021-03-10
 
 - Discussing the need of authenticated communication channels between Hydra peers.
