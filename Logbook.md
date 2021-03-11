@@ -10,6 +10,32 @@ Log days in reverse chronological order, recent first.
 
 [We will add links to each month here later]
 
+## 2021-03-11
+
+Mob session on building our initial backlog:
+- 5 minutes writing stickies on things we want/need/expect
+- Round-robin explanations of stickies, grouping them together, possibly refining them
+- group stickies
+- add missing points?
+- trying to identify actionable items
+
+We create a storymap with "features" on one dimension and MoSCoW on the other:
+- first putting features with dependencies on other teams/components, to identify potential needs, with a level of "scariness"
+  - eg: multisignature is confusing, can be different things, Plutus contracts seems a big beast to tame, what about Alonzo transaction format, how much reuse can we have on Ourobouros Node-to-Node network machinery...
+- then more features to flesh out the HN itself
+- we'll maintain the map overtime, refining it as we learn more
+
+wrapping up: selecting a ticket to do in next mobbing sessions:
+- experiment with ourobouros
+- write Plutus contracts
+- write Alonzo transactions
+- scaffold HN executable
+
+Next:
+- MB off Friday and Monday
+- SN partly off on Friday, will do some reading and coding
+- AB: reading on ourobouros and scaffolding HN executable
+
 ## 2021-03-10
 
 - Discussing the need of authenticated communication channels between Hydra peers.
@@ -17,9 +43,9 @@ Log days in reverse chronological order, recent first.
       > _Each party [...] establishes pairwise authenticated channels to all other parties [...]. The parties then exchange, via the pairwise authenticated channels, some public-key material. This public-key material is used both for the authentication of head-related on-chain transactions that are restricted to head members [...] and for multisignature-based event confirmation in the head. The initiator then establishes the head by submitting an initial transaction to the mainchain [...]._
     - To which extend to participants have to "know" each others beforehand?
     - Could the chain be used to establish the authenticated channels?
-    - Does it matter to ensure with whom we're communicating? TLS could ensure that channels are end-to-end  encrypted, but can't enforce the other end of a TLS channel is one of the "expected" participant without central authority and TLS only. 
-    - Some similarities with multi-party wallets and multisig coordination servers, except that in the context of the wallet, sessions are very short-lived, and the coordination server is used as a middle-man. 
-    - Seems like many scenarios are possible, but understanding the use-cases is crucial here to conclude on _what_ needs to be done. 
+    - Does it matter to ensure with whom we're communicating? TLS could ensure that channels are end-to-end  encrypted, but can't enforce the other end of a TLS channel is one of the "expected" participant without central authority and TLS only.
+    - Some similarities with multi-party wallets and multisig coordination servers, except that in the context of the wallet, sessions are very short-lived, and the coordination server is used as a middle-man.
+    - Seems like many scenarios are possible, but understanding the use-cases is crucial here to conclude on _what_ needs to be done.
 
 #### Technical Kick-Off Meeting
 
@@ -42,7 +68,7 @@ Log days in reverse chronological order, recent first.
 * Generic over "bearer" (could be encrypted e.g. over TLS)
 * Confidentiality is a nice-to-have (not vital / minimum viable?)
 * Privacy also suggests that there's no adversarial node in the group. Plus, the Hydra protocol wasn't thought with privacy in mind initially, so it may be risky to start introducing it now only to discover holes later.
-* Ouroboros-network does already solve many problems w.r.t to broadcasting with non trivial broadcast strategy (i.e. not fully connected point-to-point broadcast). Leveraging this for Hydra could be beneficial. (edited) 
+* Ouroboros-network does already solve many problems w.r.t to broadcasting with non trivial broadcast strategy (i.e. not fully connected point-to-point broadcast). Leveraging this for Hydra could be beneficial. (edited)
 * Connecting everybody with everybody is fragile but we could start with that? i.e. it can't hurt to overly connect to all peers, but think about have store/relay capabilities (as already solved in cardano node)
 * Also: relaying
 
