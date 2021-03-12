@@ -12,9 +12,19 @@ Log days in reverse chronological order, recent first.
 
 ## 2021-03-12
 
-(AB):
-- Notes from [watching Duncan's talk](./typed-protocols)
-
+(AB): goals for today:
+- [x] reading in progress on [Living Documentation](https://www.amazon.com/Living-Documentation-Cyrille-Martraire/dp/0134689321)
+- [x] more reading on typed-protocols and ourobouros network stack. also looking at Duncan's videos
+  - Notes from [watching Duncan's talk](./typed-protocols)
+  - having a look at https://hydra.iohk.io/build/5657770/download/2/network-spec.pdf which is a semi formal presentation of the network layer details
+  - having a look also at https://github.com/input-output-hk/ouroboros-high-assurance while the VM is building :)
+    The syntax in Haskell seem pretty straightforward but most of the work happen in Isabelle with executable code to be generated to Haskell
+- [x] scaffolding of hydra-node if time permits
+- Also want to write an _Astonishment report_ about my first 2 weeks at IOG
+- trying to speedup VM deployment by using cachix for nix-shell boot
+  - added suggestions from  https://github.com/cachix/cachix/issues/52#issuecomment-409515133 to update cache after nix-shell but the effect is minimal
+- still fiddling with yubikey/gpg-agent
+- not a very productive day, lots of interruptions from environment
 
 ## 2021-03-11
 
