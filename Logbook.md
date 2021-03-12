@@ -10,6 +10,12 @@ Log days in reverse chronological order, recent first.
 
 [We will add links to each month here later]
 
+## 2021-03-12
+
+(AB):
+- Notes from [watching Duncan's talk](./typed-protocols)
+
+
 ## 2021-03-11
 
 Mob session on building our initial backlog:
