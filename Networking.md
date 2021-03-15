@@ -1,4 +1,6 @@
-# Notes on "Introduction to the design of data diffusion and Networking on Cardano Shelley"
+# Networking
+
+## Notes on "Introduction to the design of data diffusion and Networking on Cardano Shelley"
 
 This is mostly paraphrasing/summarizing the document the way I (AB) understood it.
 
@@ -27,8 +29,31 @@ This is mostly paraphrasing/summarizing the document the way I (AB) understood i
 - Network code can "transparently" provide [pipelining](https://en.wikipedia.org/wiki/Protocol_pipelining) on top of an existing protocol type thus speeding up delivery of messages and increasing throughput even with high latency.
   - note that HTTP/2 provides [multiplexing](https://developers.google.com/web/fundamentals/performance/http2) which is similar
 
-## Consequences for Hydra
+### Consequences for Hydra
 
 - We could reuse the same networking layer for Hydra when interconnecting hydra nodes
 - OTOH, given Hydra would be closer to applications than the mainchain and requires secured communication channels, it might make sense to reuse a more standard protocol, eg. HTTP with TLS
 - The typed protocols seem very useful as a way to embed the details of the protocol in the type system without dealing with nitty-gritty details of actual communications
+
+## Exploring ourobouros-network repository
+
+### 2021-03-15
+
+Looking at ourobouros-network protocol tests exampels to understand how they are structured and how we could get inspiration to structure our own testing
+- There's a  `Direct`  implementation in the tests which run client and servers in a pure setting: What for? Is this the actual "model" of the protocol?
+  For example: https://github.com/input-output-hk/ouroboros-network/blob/master/ouroboros-network/protocol-tests/Ouroboros/Network/Protocol/BlockFetch/Direct.hs
+- Prop tests are run through `IOSim` monad but also using IO monads, connecting peers through local pipes: https://github.com/input-output-hk/ouroboros-network/blob/master/ouroboros-network/protocol-tests/Ouroboros/Network/Protocol/BlockFetch/Test.hs#L304
+- the `Network.TypedProtocols` stuff is very clever, indeed. Lots of interesting type-level hackery to mimic dependently-typed programming techniques, or so it seems?
+  Question is: Why not encode it in a total language (eg. Coq?) and just generate the Haskell code if we want to state proofs about protocols?
+  1. prove things in the formal language
+  2. generate tests for any other languages, including Haskell
+
+- `Snocket` type which represents different types of "sockets"
+- `IOManager` is need for Win32 to do async I/O operations but is a no-op on Unix systems
+  - this runs an OS-level thread that's connected to a completion port and reads completion packets from a queue
+  - lots of `#ifdef/#else/#endif` in the code to cope with Win32 stuff, wondering if having them in different modules with only CPP macros for imports would not make things clearer?
+- There's `demo` directory in `ourobouros-network-framework` that demonstrates how to tie the whole stuff together
+- looking at `network-mux` package which is low-level stuff about multiplexing protocols over a single connection
+  - each protocol is associated with 2 threads and channels for egress and ingress traffic
+  - there's a pool of jobs created when starting a mux to handle all this stuff
+  - this whole stuff is not trivial... I got the high-level idea but the details are rather complicated esp. as it seems to optimise starting threads on demand

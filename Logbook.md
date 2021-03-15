@@ -13,6 +13,32 @@ Log days in reverse chronological order, recent first.
 ## 2021-03-15
 
 (AB) Sketching happy path for the lifecycle of a Hydra node: https://miro.com/app/board/o9J_lP7xko0=/, to be discussed with the team later on once we have a better understanding of some foundational issues like networking or crypto?
+Today's stuff:
+- Living documentation reading group
+- Short intro to some personal assistant tool
+- More [reading/fiddling with network stack](./Networking)
+
+Just discovered the Haskell way of encoding `impossible` cases:
+
+```
+  exclusionLemma_ClientAndServerHaveAgency :: State -> a -> Void
+  exclusionLemma_ClientAndServerHaveAgency TokIdle tok = case tok of {}
+
+```
+
+We had a fruitful discussion and drawing session that lead us to clarify our understanding of how transactions and UTxOs from the mainchain and Hydra head where related (see https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457355789464390&cot=14 and https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457355793582624&cot=14)
+
+Also, sketching out what to talk about on Wednesday?
+- networking stuff
+- out of the 3 head messages, one is "addressed", there's not hurt in broadcasting it too
+- same requirements than cardano nodes? signing, transmission, diffusion
+- privacy is conflicting with relaying, implies no TLS is possible if relaying through another node
+  - privacy then means encryption of messages themselves, using some shared secret
+- what if we need to address another specific party in the Hydra protocol?
+  - scheme for addressing other peers
+  - a given Head defines a specific set of parties which is a subset of hydra nodes running
+  - not the same "diffusion" scheme as a blockchain
+- Wednesday goal: What ourobouros-network can do for Hydra nodes?
 
 ## 2021-03-12
 
@@ -133,7 +159,7 @@ SN: Review ledger-spec documents in search for tx validation
     starting head interaction?
 
 AB:
-- started writing some [notes on networking](./Network-design-doc) design document. TIL about _pipelining_ in the networking layer as an optimisation for a client to send several requests without waiting for each one's answer if the answer is implied by the protocol
+- started writing some [notes on networking](./Networking) design document. TIL about _pipelining_ in the networking layer as an optimisation for a client to send several requests without waiting for each one's answer if the answer is implied by the protocol
 - spent time fixing my gpg key configuration fiddling with publication on servers, subkeys revocation, gpg-agent forwardinv to remote host, yubikey, signing commits and emails. Might be worth a short blog post to summarize things
 - MB shared some insights on tx validation:
   - looking at Alonzo code for validation script, not much different from MAry, Plutus support is not there yet and not feature addition to validation scripts.
