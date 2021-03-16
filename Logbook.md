@@ -26,7 +26,12 @@ Just discovered the Haskell way of encoding `impossible` cases:
 
 ```
 
-We had a fruitful discussion and drawing session that lead us to clarify our understanding of how transactions and UTxOs from the mainchain and Hydra head where related (see https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457355789464390&cot=14 and https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457355793582624&cot=14)
+SN: Had a look on nix flakes because it was mentioned as maybe relevant for our CI setup [on slack](https://input-output-rnd.slack.com/archives/CAP8NM7N0/p1615463305135500?thread_ts=1615390771.130300&cid=CAP8NM7N0)
+* This [blog series](https://www.tweag.io/blog/2020-05-25-flakes/) and [the Nix wiki](https://nixos.wiki/wiki/Flakes) are good starting points
+* In a nutshell: Flakes allows nix projects to refer to each other while keeping version pinning and bumping simple (using a lock file). Also it provides a (more) pure representation of what the project provides, which can be cached (no dependency on the current system etc.) aggressively. For example, this allows for a faster nix shell (which is called `nix develop` in the flakes capable `nix` pre-release).
+* Also added a `flake.nix` to the hydra project to test things out. Building and a basic development shell work, but failed to re-use cardano-node expressions (the irony.. but they also don't have a `flake.nix` so..)
+
+We had a fruitful discussion and drawing session that lead us to clarify our understanding of how transactions and UTxOs from the mainchain and Hydra head where related (see [frame 1](https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457355789464390&cot=14) and [frame 2](https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457355793582624&cot=14))
 
 Also, sketching out what to talk about on Wednesday?
 - networking stuff
