@@ -13,6 +13,12 @@ Log days in reverse chronological order, recent first.
 ## 2021-03-16
 
 - (AB) Some notes on [Constraint Emitting Machines](./EUTxO#constraint-emitting-machines)
+- SN: TIL how to determine closure size of a store path and how to get the store path for a `mkShell` derivation
+```
+λ nix-build --no-out-link shell.nix -A inputDerivation | xargs nix path-info -Sh                                                                                                 
+[...]
+/nix/store/8mhi8q39mcv2sv5aqq3irki3r96864bl-hydra-node-env	   2.9G
+```
 
 ## 2021-03-15
 
