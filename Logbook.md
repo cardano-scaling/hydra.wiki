@@ -10,6 +10,10 @@ Log days in reverse chronological order, recent first.
 
 [We will add links to each month here later]
 
+## 2021-03-16
+
+- (AB) Some notes on [Constraint Emitting Machines](./EUTxO#constraint-emitting-machines)
+
 ## 2021-03-15
 
 (AB) Sketching happy path for the lifecycle of a Hydra node: https://miro.com/app/board/o9J_lP7xko0=/, to be discussed with the team later on once we have a better understanding of some foundational issues like networking or crypto?
