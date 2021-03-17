@@ -12,10 +12,26 @@ Log days in reverse chronological order, recent first.
 
 ## 2021-03-16
 
-- (AB) Some notes on [Constraint Emitting Machines](./EUTxO#constraint-emitting-machines)
-- SN: TIL how to determine closure size of a store path and how to get the store path for a `mkShell` derivation
+### AB
+
+- Some notes on [Constraint Emitting Machines](./EUTxO#constraint-emitting-machines)
+- reading through Shelley presentation forwarded by RP :https://docs.google.com/presentation/d/1B3oMvI_fsp91W4zDo8lQKhAI48z0MkM4-ual89IjMUM/edit#slide=id.g720136a3f9_0_136
+- reading  about EVM-as-a-Service on Cardano blockchain, RP identified it as potential use case for Hydra
+  Also linked to https://eprint.iacr.org/2018/1239.pdf (Sidechains PoS)
+  I don't get all the details esp, when it comes to ETH and ERC20 stuff, but I think I got the gist of it as it relates to Hydra:
+  - The side-chain control committee could be made of Hydra nodes
+  - The Hydra protocol would be used to pin-down some ADA/assets on one side, and transfer them on the other side
+  - This must be done in both directions
+  - The whole init/collectCom/close/fanOut protocol dance can be run on either chain if they both use (E)UTxO model
+  - this implies the core Hydra protocol handler should be abstracted away from the details of the chain the transactions are built for
+    - this means decoupling dependency to cardano-node libs for ledger representation and validation -> expose it through an API? have dedicated node running only for validation purpose on a single node network?
+    - we need an abstract notion of UTxO and Tx, and Addresses., and....
+
+### SN
+
+TIL how to determine closure size of a store path and how to get the store path for a `mkShell` derivation
 ```
-λ nix-build --no-out-link shell.nix -A inputDerivation | xargs nix path-info -Sh                                                                                                 
+λ nix-build --no-out-link shell.nix -A inputDerivation | xargs nix path-info -Sh
 [...]
 /nix/store/8mhi8q39mcv2sv5aqq3irki3r96864bl-hydra-node-env	   2.9G
 ```
