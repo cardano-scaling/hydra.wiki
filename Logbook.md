@@ -20,6 +20,25 @@ Log days in reverse chronological order, recent first.
 /nix/store/8mhi8q39mcv2sv5aqq3irki3r96864bl-hydra-node-env	   2.9G
 ```
 
+#### Mob session
+
+* We went through the ping-pong.hs example as copied into this repo. Discussed
+  `connectTo`, codecs, the `Mux` and eventually went off talking about
+  suitability of this network (protocol) stack and how "our" typed-protocol would look
+  like.
+* We came up with two more examples of messaging sequences on our Miro board
+  [here](https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457355875476944&cot=14)
+* We continued discussion about whether and how the
+  `ourobouros-network-framework` and more specifically `typed-protocols` could
+  help in facilitating this kind of communications.
+* Verdict: We are not entirely sure, but the "full" communication flow can not
+  be realized on the "protocol-level" as the `confTx` message shall only be sent
+  when all `ackTx` have been seen (from multiple peers) -> this is likely in the
+  "upper logic" layer. However we can imagine an "arbitrary message" protocol
+  (on board) to side-step on the statefulness of typed-protocols, or use the
+  Request-Response protocol for `reqTx`/`ackTx` and a Fire-Forget protocol for
+  the single `confTx` message.
+
 ## 2021-03-15
 
 (AB) Sketching happy path for the lifecycle of a Hydra node: https://miro.com/app/board/o9J_lP7xko0=/, to be discussed with the team later on once we have a better understanding of some foundational issues like networking or crypto?
