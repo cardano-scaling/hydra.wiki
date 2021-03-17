@@ -150,3 +150,61 @@ data FooBarBaz = Foo
 ```
 
 </details>
+
+## [PROPOSAL] Avoid boolean blindness
+
+Do not pass `Bool` as arguments to functions if it can be avoided. Alternatives are (also see examples):
+* Make it two functions
+* Create a dedicated `data` type (TBD)
+* Create a `newtype` around `Bool` (TBD)
+
+> *Why*
+>
+> * Side-steps the type system and misses the opportunity to catch errors due to mixing multiple `Bool` arguments
+> * Helps in documenting what's going on (we can still add documentation of course)
+
+<details>
+  <summary>See Examples</summary>
+
+```hs
+-- BAD
+client :: Bool -- ^ Adding documentation is not enough
+       -> IO ()
+client pipelined =
+  -- Naming ^ the argument is not enough
+  pure ()
+```
+
+```hs
+-- BAD
+type IsPipelined = Bool
+
+client :: IsPipelined -> IO ()
+client pipelined =
+  -- Naming ^ the argument is not enough
+  pure ()
+```
+
+```hs
+-- GOOD
+clientSimple :: IO ()
+
+clientPipelined :: IO ()
+```
+
+
+```hs
+-- GOOD
+data IsPipelined = Simple | Pipelined
+
+client :: IsPipelined -> IO ()
+```
+
+```hs
+-- GOOD
+newtype IsPipelined = IsPipelined Bool
+
+client :: IsPipelined -> IO ()
+```
+
+</details>
