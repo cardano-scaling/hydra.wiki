@@ -10,6 +10,34 @@ Log days in reverse chronological order, recent first.
 
 [We will add links to each month here later]
 
+## 2021-03-17
+
+##### Hydra engineering meeting notes
+
+* We started by going through communication examples, clarifications:
+  - Ack is not a broadcast? Yes, it's rather a response to the request
+  - NewTx is the initiated by a client
+* "Central coordinator" (protocol mode?):
+  - a central coordinator does collect txs and gets them signed in batches
+  - Aims to simplify protocol concurrency
+* Duncan's intuition:
+  - Broadcast everything is likely simplest
+  - TxSubmission broadcast is resembling this the closest
+  - Why not local tx submission:
+    + resource use
+    + better throughput with high latency -> sliding window-based -> pipelining
+  - Keep track of pending Acks in the application logic
+  - Point-to-Point is not suiting relayed network topology (because of the signing key)
+* *If we broadcast everything we could skip the confTx / do it on their own*
+  - Paper just assumed that we have p2p connections
+  - Doing it this way is also mentioned in paper
+* What if we have two / multiple heads?
+  - Multi-tenancy / re-using connections
+* Manuel: more complicated logic on "Hydra head protocol" level incoming, and maybe not representable in a type-level modelling
+* Duncan: Nothing in cardano right now is using addressing -> that could get complicated
+* Matthias Fitzi: Will put together a draft on the coordinated variant and also what we know of the tail protocol.
+* Tail protocol maybe gives rise to a different networking anyways (because it's highly asymmetric)
+
 ## 2021-03-16
 
 ### AB
