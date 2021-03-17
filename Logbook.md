@@ -38,6 +38,10 @@ Log days in reverse chronological order, recent first.
 * Matthias Fitzi: Will put together a draft on the coordinated variant and also what we know of the tail protocol.
 * Tail protocol maybe gives rise to a different networking anyways (because it's highly asymmetric)
 
+### AB
+
+- Some notes on formalising Hydra node's behaviour using [process calculi](./ProcessCalculus.md) ie. π-calculus.
+
 ## 2021-03-16
 
 ### AB
