@@ -28,7 +28,7 @@ Log days in reverse chronological order, recent first.
     + better throughput with high latency -> sliding window-based -> pipelining
   - Keep track of pending Acks in the application logic
   - Point-to-Point is not suiting relayed network topology (because of the signing key)
-* *If we broadcast everything we could skip the confTx / do it on their own*
+* **If we broadcast everything we could skip the confTx / do it on their own**
   - Paper just assumed that we have p2p connections
   - Doing it this way is also mentioned in paper
 * What if we have two / multiple heads?
