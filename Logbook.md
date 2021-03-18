@@ -30,13 +30,16 @@ Log days in reverse chronological order, recent first.
   - Point-to-Point is not suiting relayed network topology (because of the signing key)
 * **If we broadcast everything we could skip the confTx / do it on their own**
   - Paper just assumed that we have p2p connections
-  - Doing it this way is also mentioned in paper
+  - Doing it this way is also mentioned in paper (where?)
 * What if we have two / multiple heads?
   - Multi-tenancy / re-using connections
+  - Multicast vs. broadcast
 * Manuel: more complicated logic on "Hydra head protocol" level incoming, and maybe not representable in a type-level modelling
 * Duncan: Nothing in cardano right now is using addressing -> that could get complicated
-* Matthias Fitzi: Will put together a draft on the coordinated variant and also what we know of the tail protocol.
 * Tail protocol maybe gives rise to a different networking anyways (because it's highly asymmetric)
+* Snapshotting can be seen as a (storage) optimization and an early prototype could work without it?
+* Matthias Fitzi: Will put together a draft on the coordinated variant and also what we know of the tail protocol.
+
 
 ### AB
 
