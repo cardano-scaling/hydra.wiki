@@ -155,8 +155,8 @@ data FooBarBaz = Foo
 
 Do not pass `Bool` as arguments to functions if it can be avoided. Alternatives are (also see examples):
 * Make it two functions
-* Create a dedicated `data` type (TBD)
-* Create a `newtype` around `Bool` (TBD)
+* Create a `newtype` around `Bool` (We do want to avoid that as well though)
+* Create a dedicated `data` type
 
 > *Why*
 >
@@ -167,7 +167,7 @@ Do not pass `Bool` as arguments to functions if it can be avoided. Alternatives 
   <summary>See Examples</summary>
 
 ```hs
--- BAD
+-- WORST
 client :: Bool -- ^ Adding documentation is not enough
        -> IO ()
 client pipelined =
@@ -186,6 +186,13 @@ client pipelined =
 ```
 
 ```hs
+-- BAD
+newtype IsPipelined = IsPipelined Bool
+
+client :: IsPipelined -> IO ()
+```
+
+```hs
 -- GOOD
 clientSimple :: IO ()
 
@@ -200,11 +207,5 @@ data IsPipelined = Simple | Pipelined
 client :: IsPipelined -> IO ()
 ```
 
-```hs
--- GOOD
-newtype IsPipelined = IsPipelined Bool
-
-client :: IsPipelined -> IO ()
-```
 
 </details>
