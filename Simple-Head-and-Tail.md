@@ -1,3 +1,5 @@
+
+***
 # Simple Head-Protocol Variant
 The solution described in the [FC21](https://fc21.ifca.ai/papers/162.pdf) paper and on [ePrint](https://eprint.iacr.org/2020/299.pdf) allows for concurrent transaction confirmation in the head. This allows for better throughput and/or latency but implies some serious complications of the protocol as listed below.
 
@@ -25,3 +27,6 @@ The main distinguishing properties thus are:
   * message broadcast is likely not suitable as messages are typically only of interest to a small amount of participants.
 * faulty behavior has to be repeatedly corrected without the possibility for early abort
   * more chain interaction than in the head protocol
+
+***
+> > > 
