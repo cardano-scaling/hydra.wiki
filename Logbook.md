@@ -43,7 +43,7 @@ Log days in reverse chronological order, recent first.
   - Point-to-Point is not suiting relayed network topology (because of the signing key)
 * **If we broadcast everything we could skip the confTx / each node does it on their own**
   - Paper just assumed that we have point-to-point connections
-  - Doing it this way is also mentioned in paper (where?)
+  - Doing it this way is also mentioned in paper ([ePrint version, footnote 4 (page 21)](https://eprint.iacr.org/2020/299.pdf))
 * What if we have two / multiple heads?
   - Multi-tenancy / re-using connections
   - Multicast vs. broadcast
