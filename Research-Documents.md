@@ -1,1 +1,1 @@
-Ladida
+[Simplified Head Protocol and Tail Preview]
