@@ -1,1 +1,1 @@
-[Simplified Head Protocol and Tail Preview]
+[Simplified Head Protocol and Tail Preview](https://github.com/input-output-hk/hydra-node/wiki/Simple-Head-and-Tail)
