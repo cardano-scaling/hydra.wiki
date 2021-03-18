@@ -29,7 +29,7 @@ Log days in reverse chronological order, recent first.
 
 * We started by going through communication examples, clarifications:
   - Ack is not a broadcast? Yes, it's rather a response to the request
-  - NewTx is the initiated by a client
+  - NewTx is initiated by a client
 * "Central coordinator" (protocol mode?):
   - a central coordinator does collect txs and gets them signed in batches
   - Aims to simplify protocol concurrency
@@ -41,8 +41,8 @@ Log days in reverse chronological order, recent first.
     + better throughput with high latency -> sliding window-based -> pipelining
   - Keep track of pending Acks in the application logic
   - Point-to-Point is not suiting relayed network topology (because of the signing key)
-* **If we broadcast everything we could skip the confTx / do it on their own**
-  - Paper just assumed that we have p2p connections
+* **If we broadcast everything we could skip the confTx / each node does it on their own**
+  - Paper just assumed that we have point-to-point connections
   - Doing it this way is also mentioned in paper (where?)
 * What if we have two / multiple heads?
   - Multi-tenancy / re-using connections
