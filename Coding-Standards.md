@@ -207,5 +207,33 @@ data IsPipelined = Simple | Pipelined
 client :: IsPipelined -> IO ()
 ```
 
+</details>
+
+## [PROPOSAL] Prefer ticked constructors in type signatures
+
+For user-defined kinds, we want to use ticked constructors in type signatures. 
+
+> *Why*
+>
+> * Clearly identifies that a data-type is being promoted as kind.
+
+<details>
+  <summary>See Examples</summary>
+
+```hs
+data FireForget msg where
+  StIdle :: FireForget msg
+  StDone :: FireForget msg
+
+-- BAD 
+fireForgetClientPeer :: Peer (FireForget msg) AsClient StIdle m a
+fireForgetClientPeer = ...
+
+-- GOOD
+fireForgetClientPeer :: Peer (FireForget msg) 'AsClient 'StIdle m a
+fireForgetClientPeer = ...
+```
 
 </details>
+
+
