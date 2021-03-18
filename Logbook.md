@@ -10,9 +10,22 @@ Log days in reverse chronological order, recent first.
 
 [We will add links to each month here later]
 
+## 2021-03-18
+
+#### Mob session
+
+* We explored the `ourobouros-network-framework` and `typed-protocols` by
+  adapting the ping-pong example with our very own `FireForget` protocol.
+* A client would just send messages at will in this setting and the server
+  always receive anything what is sent to him (without producing an answer).
+* We also made the example use duplex communication, i.e. both parties are
+  initiators and responders (client and server)
+* Next step: Define an interface as used by the "higher-level" logic (the "head
+  protocol" itself) and which does not really care how things are broadcast.
+
 ## 2021-03-17
 
-##### Hydra engineering meeting notes
+#### Hydra engineering meeting notes
 
 * We started by going through communication examples, clarifications:
   - Ack is not a broadcast? Yes, it's rather a response to the request
@@ -41,13 +54,13 @@ Log days in reverse chronological order, recent first.
 * Matthias Fitzi: Will put together a draft on the coordinated variant and also what we know of the tail protocol.
 
 
-### AB
+#### AB
 
 - Some notes on formalising Hydra node's behaviour using [process calculi](./ProcessCalculus.md) ie. π-calculus.
 
 ## 2021-03-16
 
-### AB
+#### AB
 
 - Some notes on [Constraint Emitting Machines](./EUTxO#constraint-emitting-machines)
 - reading through Shelley presentation forwarded by RP :https://docs.google.com/presentation/d/1B3oMvI_fsp91W4zDo8lQKhAI48z0MkM4-ual89IjMUM/edit#slide=id.g720136a3f9_0_136
@@ -62,7 +75,7 @@ Log days in reverse chronological order, recent first.
     - this means decoupling dependency to cardano-node libs for ledger representation and validation -> expose it through an API? have dedicated node running only for validation purpose on a single node network?
     - we need an abstract notion of UTxO and Tx, and Addresses., and....
 
-### SN
+#### SN
 
 TIL how to determine closure size of a store path and how to get the store path for a `mkShell` derivation
 ```
