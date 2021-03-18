@@ -1,10 +1,11 @@
 # Simple Head-Protocol Variant
 The solution described in the [FC21](https://fc21.ifca.ai/papers/162.pdf) paper and on [ePrint](https://eprint.iacr.org/2020/299.pdf) allows for concurrent transaction confirmation in the head. This allows for better throughput and/or latency but implies some serious complications of the protocol as listed below.
 
-Conflict Resolution
+## Conflict Resolution
+TODO
 
-Handling of Time Constraints
-
+## Handling of Time Constraints
+TODO
 
 # Tail-Protocol Vision
 In contrast (and as the main difference) to the head protocol, the tail protocol is asymmetric in the sense that there is one central server and a potentially large number of clients who delegate the maintenance of the ledger to the server.
