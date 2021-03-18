@@ -17,10 +17,10 @@ In terms of blockchain lingo, the tail can be seen as sort of a 'non-custodial c
 
 The main distinguishing properties thus are:
 * offline-tolerance of clients
-  * * possibly large messages required from the server to update a reconnecting client.
-  * * possible impact on message queuing?
+  * possibly large messages required from the server to update a reconnecting client.
+  * possible impact on message queuing?
 * asymmetric operations
-  * * asymmetric resource requirements for the nodes (server versus client).
-  * * message broadcast is likely not suitable as messages are typically only of interest to a small amount of participants.
+  * asymmetric resource requirements for the nodes (server versus client).
+  * message broadcast is likely not suitable as messages are typically only of interest to a small amount of participants.
 * faulty behavior has to be repeatedly corrected without the possibility for early abort
-  * * more chain interaction than in the head protocol
+  * more chain interaction than in the head protocol
