@@ -4,3 +4,5 @@ We use it (at least) for a team [logbook](https://github.com/input-output-hk/hyd
 
 Also, we establish coding standards and best practices
 [here](https://github.com/input-output-hk/hydra-node/wiki/Coding-Standards).
+
+Adding some details from research side [here]
