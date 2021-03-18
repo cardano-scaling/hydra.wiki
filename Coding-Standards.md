@@ -151,7 +151,7 @@ data FooBarBaz = Foo
 
 </details>
 
-## [PROPOSAL] Avoid boolean blindness
+## Avoid boolean blindness
 
 Do not pass `Bool` as arguments to functions if it can be avoided. Alternatives are (also see examples):
 * Make it two functions
