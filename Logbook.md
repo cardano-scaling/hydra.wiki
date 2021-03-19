@@ -12,6 +12,8 @@ Log days in reverse chronological order, recent first.
 
 ## 2021-03-19
 
+- [Simple Head and Tail](./Simple-Head-and-Tail)
+
 ### Mob Session
 
 * Initial goal was to integrate our `ourobouros-network-framework` explorations into `hydra-node`, to explore how messages would flow between nodes, or at least between nodes
@@ -72,7 +74,7 @@ Log days in reverse chronological order, recent first.
 
 #### AB
 
-- Some notes on formalising Hydra node's behaviour using [process calculi](./ProcessCalculus.md) ie. π-calculus.
+- Some notes on formalising Hydra node's behaviour using [process calculi](./ProcessCalculus) ie. π-calculus.
 
 ## 2021-03-16
 
