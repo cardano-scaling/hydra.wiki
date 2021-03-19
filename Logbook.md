@@ -10,6 +10,22 @@ Log days in reverse chronological order, recent first.
 
 [We will add links to each month here later]
 
+## 2021-03-19
+
+### Mob Session
+
+* Initial goal was to integrate our `ourobouros-network-framework` explorations into `hydra-node`, to explore how messages would flow between nodes, or at least between nodes
+* I (AB) started trying to write a high-level (acceptance) test in `hydra-node` to express the behavior we wanted to implement, namely that:
+  * Given two Hydra nodes HN1 and HN2 are connected
+  * When a client post a "new transaction" (for now a simple string message) to HN1
+  * Then the new "transaction" can be observed on HN2
+* By writing such an acceptance test, the intent was to start exploring the system in an outside-in approach, discovering or inventing the needed interfaces while the system become more and more complex and we add features
+* While discussing the approach it became clear we were not aligned on the overall structure of the system hence we backed out from coding and went back to the drawing board sketching how such a simple "transaction" would flow through the system
+* This lead us to this architecture diagram: https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457356049646378&cot=14
+  * It's focused on the components' interaction when a head is in `open` state. This highlights the fact the protocol handler evolves when the head's state changes according to the overall (on-chain) State Machine
+  * While designing the head with a central _event queue_ from which _protocol handler_ threads pull events, it occured to us it might be more robust to let the _server_ components (both at the HN-to-HN and client interface) handle the complexity of managing thread pools and queues, and have the Head expose event handler as a "callback" with some synchronization mechanism (STM?) to update Head state
+  * While obviously servers handle multiple concurrent connections, it's not clear how we can have our HN-to-HN server (or is it responder?) handle messages concurrently. Perhaps we can start single threaded and increasing messages handling concurrency later on?
+
 ## 2021-03-18
 
 #### Mob session
