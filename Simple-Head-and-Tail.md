@@ -27,7 +27,8 @@ Each EUTxO transaction specifies a time interval [rmin,rmax]. A valid transactio
 
 We adapt the confirmation rule by the natural rule that a party only sings a transaction if it observes it during the time interval [rmin,rmax].
 
-Time handling now complicates conflict resolution as even a non-conflicting transaction can be on track to be confirmed but finally fails because some parties get to see it too late.
+Time handling now complicates conflict resolution as even a non-conflicting transaction can be on track to be confirmed but finally fail because some parties get to see it too late. A snapshot leader now does not have sufficient information to make correct decisions and thus has to make temporary decisions that might later be reverted---see the referenced appendix.
+
 
 # Simplified Head Protocol
 
