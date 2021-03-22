@@ -1,5 +1,7 @@
 We discuss three topics:
-* why the standard head protocol is inherently complicated, a simplified head protocol that is much easier to implement without 
+* why the standard head protocol is inherently complicated;
+* a simplified head protocol that is much easier to implement without substantially reducing performance; and
+* a short preview of the differences between the Head and the Tail protocol.
 
 ***
 # Standard Head-Protocol Complications
