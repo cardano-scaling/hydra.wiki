@@ -1,3 +1,5 @@
+We discuss three topics:
+* why the standard head protocol is inherently complicated, a simplified head protocol that is much easier to implement without 
 
 ***
 # Standard Head-Protocol Complications
