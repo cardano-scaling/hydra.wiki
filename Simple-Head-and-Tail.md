@@ -21,7 +21,7 @@ The potential problem of conflict resolution is that, still, a transaction tx co
   * Case 2: P signed tx but does not see it confirmed, and thus signs SN. Even if tx eventually gets confirmed, the SN will have precedence, and SN confirmed implies that all honest parties signed it, and thus no honest party tx as confirmed.
 
 ## Handling of Time Constraints (see also [ePrint](https://eprint.iacr.org/2020/299.pdf), Appendix D.2.
-(Note that we do not have an implementation of 'time' in the head protocol. The idea is to couple it to the mainchain---somehow.)
+(Note that we do not have an implementation of 'time' in the head protocol. The idea is to couple it to the mainchain--somehow.)
 
 Each EUTxO transaction specifies a time interval [rmin,rmax]. A valid transaction implies that the slot of its containing block (i.e., its timestamp) lies in this interval. This concept causes problems in the head as head operations are asynchronous. Even assuming a notion of time in the head, what does it mean that a transaction's timestamp lies in the specified interval?
 
