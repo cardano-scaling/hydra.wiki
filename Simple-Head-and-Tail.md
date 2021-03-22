@@ -16,8 +16,14 @@ The potential problem of conflict resolution is that, still, a transaction tx co
   * Case 1: P had tx confirmed and does not sign SN. The protocol now stalls. However, the snapshot leader is detected to be faulty (he signed tx and created SN(tx',~tx), although the rule says that he has to resolve in favour of his local view, i.e., tx instead of tx'). Liveness is not guaranteed but does not have to as we have a corrupted head member.
   * Case 2: P signed tx but does not see it confirmed, and thus signs SN. Even if tx eventually gets confirmed, the SN will have precedence, and SN confirmed implies that all honest parties signed it, and thus no honest party tx as confirmed.
 
-## Handling of Time Constraints
-TODO
+## Handling of Time Constraints (see also [ePrint](https://eprint.iacr.org/2020/299.pdf), Appendix D.2.
+(Note that we do not have an implementation of 'time' in the head protocol. The idea is to couple it to the mainchain---somehow.)
+
+Each EUTxO transaction specifies a time interval [rmin,rmax]. A valid transaction implies that the slot of its containing block (i.e., its timestamp) lies in this interval. This concept causes problems in the head as head operations are asynchronous. Even assuming a notion of time in the head, what does it mean that a transaction's timestamp lies in the specified interval?
+
+We adapt the confirmation rule by the natural rule that a party only sings a transaction if it observes it during the time interval [rmin,rmax].
+
+Time handling now complicates conflict resolution as even a non-conflicting transaction can be on track to be confirmed but finally fails because some parties get to see it too late.
 
 # Tail-Protocol Vision
 In contrast (and as the main difference) to the head protocol, the tail protocol is asymmetric in the sense that there is one central server and a potentially large number of clients who delegate the maintenance of the ledger to the server.
