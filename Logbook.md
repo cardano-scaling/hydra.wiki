@@ -12,13 +12,15 @@ Log days in reverse chronological order, recent first.
 
 ## 2021-03-22
 
-#### SN
+#### SN Exploring transaction creation, signing and submitting
 
-Exploring transaction creation, signing and submitting
 There are multiple ways to go about this in varying abstraction levels:
   - cardano-node / cardano-cli level using this [guide](https://docs.cardano.org/projects/cardano-node/en/latest/stake-pool-operations/simple_transaction.html)
   - using cardano-wallet / adrestia and the [HTTP api](https://input-output-hk.github.io/adrestia/docs/common-use-cases/how-to-make-a-transaction/)
   - using cardano-address, cardanox-tx and cardano-wallet [CLI tools]( https://github.com/input-output-hk/cardano-transactions/wiki/How-to-submit-transaction-via-cardano-tx-CLI)
+
+I opted for the first one as a start, also because I had the cardano-cli already
+built and a `cardano-node` running (but no `cardano-wallet`) server.
 
 ## 2021-03-19
 
