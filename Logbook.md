@@ -10,6 +10,20 @@ Log days in reverse chronological order, recent first.
 
 ## 2021-03-22
 
+#### Mob Session
+
+- We set off to share two pieces of information that were not already shared across the team
+- First part of the session was to confirm we all understood what on-chain and off-chain transactions contained, going through a concrete example:
+  - https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457355789464390&cot=14 details the on-chain transactions
+  - https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457355793582624&cot=14 details the off-chain (eg. within Hydra head) transactions
+- The question of fees (or rewards) surfaced again. It seems there are several possible ways of paying fees to ensure Hydra head makes on-chain progress
+  - Fees could be applied to the initial set of UTXOs committed
+  - Fees could be payed using some other sources (eg. preexisting addresses) by each node as they submit on-chain transactions
+  - The [Hydra paper's](https://eprint.iacr.org/2020/299.pdf) appendix, section D.1, suggest incentivising Head parties by defining an amount of _reward_ as a parameter of the Head to be provided as part of initial commits
+- MB noted that transactions must preserve monetary mass, eg. `inputs = outpus + fees` so the total amount of the _commit_ transactions must be carried over across all subsequent on-chain transactions
+- The [Merkle-Patricia Tree](https://eth.wiki/fundamentals/patricia-tree) provides a compact way of carrying over the _state machine state_ until the final fanout transactions, which is needed for Hydra Head protocol to scale beyond a few dozen UTXOs
+- Second part of the session was going over a draft [Storymap](https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457355623936585&cot=14)
+
 #### SN Exploring transaction creation, signing and submitting
 
 There are multiple ways to go about this in varying abstraction levels:
