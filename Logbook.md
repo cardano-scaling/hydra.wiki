@@ -42,7 +42,7 @@ f8f2eeaa0a90c43eb55882d39ea770a49c028e2ee99e05b86a5945728464ab9c     0        14
 ```
 
 
-   
+  
 ## 2021-03-19
 
 - [Simple Head and Tail](./Simple-Head-and-Tail)
