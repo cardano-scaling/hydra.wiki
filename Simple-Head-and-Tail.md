@@ -8,7 +8,12 @@ Consider a party P who receives a reqTx(tx) or transaction tx, signs it, and lat
 
 The solution to this problem is to resolve conflicts in the snapshots. In addition to the confirmed transactions to be applied to the predecessor snapshot (the original purpose of the snapshots), the leader includes all transactions Tx he has signed so far and for which he has seen conflicting transactions, and also includes Tx', the set of such conflicting transactions. The snapshot is then computed by applying the transactions in Tx (in addition to the confirmed ones), and 'deleting' the transactions in Tx'.
 
-### Why is this secure?
+### A short safety argument
+The potential problem of conflict resolution is that, still, a transaction tx could be confirmed on 'transaction level', while a conflicting transaction tx' is confirmed on 'snapshot level', overriding the confirmation of tx. Here is a short argument why this is not a problem.
+Assume that party P signs a snapshot overriding tx' with tx, SN(tx',\neg)
+
+The conflict-resolution rule guarantees that all honest parties have non-conflicting views that do not contradict each other. 
+
 
 ## Handling of Time Constraints
 TODO
