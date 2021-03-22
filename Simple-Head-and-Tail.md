@@ -29,12 +29,28 @@ We adapt the confirmation rule by the natural rule that a party only sings a tra
 
 Time handling now complicates conflict resolution as even a non-conflicting transaction can be on track to be confirmed but finally fail because some parties get to see it too late. A snapshot leader now does not have sufficient information to make correct decisions and thus has to make temporary decisions that might later be reverted:
 
-Assume that the leader signs tx, later receives conflicting tx', and when leading the snapshot, observes tx as not confirmed but expired (t<rmax). This means that either tx has been confirmed on time but the leader has not seen this information yet (and that tx must be confirmed in the snapshot); or that the confirmation has stalled because of a (local) timeout (and that tx' must be confirmed in the snapshot).
+Assume that the leader signs tx, later receives conflicting tx', and when leading the snapshot, observes tx as not confirmed but expired (t>rmax). This means that either tx has been confirmed on time but the leader has not seen this information yet (and that tx must be confirmed in the snapshot); or that the confirmation has stalled because of a (local) timeout (and that tx' must be confirmed in the snapshot).
 Thus the leader cannot make a final decision on whether tx or tx' will be confirmed in the snapshot. Instead of a decision, he includes tx in its 'obituary set' in expectation that the tx is 'dead'. During a full cycle of snapshot leaders, every party now has a chance to 'resurrect' tx by proving its confirmation in the snapshot. If this does not happen during a full cycle, tx can be safely discarded. We refer to this protocol as the 'Easter' protocol. See the references appendix for more details.
+
+Even worse, note that we haven't proven the security of this procedure yet.
 
 
 # Simplified Head Protocol
+The protocol can be simplified by avoiding concurrent transaction confirmation but having the snapshot leader coordinate transaction confirmation:
+1. Transactions are broadcast as before (concurrently)
+2. The current leader collects a (maximal) set of transactions that can be applied to the latest snapshot, includes the hashes of the
+included transactions in his snapshot, adds a timestamp to the snapshot, and broadcasts the snapshot (reqSn).
+3. All parties acknowledge the snapshot by broadcast if they agree (ackSn).
+4. The parties locallly confirm the snapshot if they could aggregate a valid multisignature.
 
+## Conflict Resolution
+No conflict resolution is required since all transactions are sequentialized by the snapshots.
+Note that this gives the leader more freedom to manipulate time than in the standard protocol (by claiming that an old transaction
+was on time). However, the non-leaders still have the possibility to abort in case they do not
+agree.
+
+## Time Handling
+A valid transaction implies that its containing snapshot has a timestamp in the interval [rmin,rmax].
 
 # Tail-Protocol Vision
 In contrast (and as the main difference) to the head protocol, the tail protocol is asymmetric in the sense that there is one central server and a potentially large number of clients who delegate the maintenance of the ledger to the server.
