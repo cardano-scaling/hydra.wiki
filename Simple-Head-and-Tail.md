@@ -1,6 +1,6 @@
 
 ***
-# Simple Head-Protocol Variant
+# Standard Head-Protocol Complications
 The solution described in the [FC21](https://fc21.ifca.ai/papers/162.pdf) paper and on [ePrint](https://eprint.iacr.org/2020/299.pdf) allows for concurrent transaction confirmation in the head. This allows for better throughput and/or latency but implies some serious complications of the protocol as listed below.
 
 ## Conflict Resolution
@@ -24,6 +24,9 @@ Each EUTxO transaction specifies a time interval [rmin,rmax]. A valid transactio
 We adapt the confirmation rule by the natural rule that a party only sings a transaction if it observes it during the time interval [rmin,rmax].
 
 Time handling now complicates conflict resolution as even a non-conflicting transaction can be on track to be confirmed but finally fails because some parties get to see it too late.
+
+# Simplified Head Protocol
+
 
 # Tail-Protocol Vision
 In contrast (and as the main difference) to the head protocol, the tail protocol is asymmetric in the sense that there is one central server and a potentially large number of clients who delegate the maintenance of the ledger to the server.
