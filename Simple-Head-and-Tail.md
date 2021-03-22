@@ -13,8 +13,8 @@ The potential problem of conflict resolution is that, still, a transaction tx co
 
 * Assume that party P signs a snapshot overriding tx with tx', SN(tx',~tx) before seeing tx. Then he signs the snapshot and will simply ignore tx forever. This implies that tx will never be confirmed (P's signature is missing).
 * Assume that party P signs tx first and then receives a snapshot request for SN(tx',~tx). Then he signs the snapshot exactly if it has not accepted tx as confirmed yet. Note that this situation can indeed lead to the situation where both, tx and SN(tx',~tx) get confirmed.
- * Case 1: P had tx confirmed and did not sign SN. The protocol now stalls. However, the snapshot leader is detected to be faulty (he signed tx and created SN(tx',~tx), although the rule says that he has to resolve in favour of his local view, i.e., tx instead of tx'). Liveness is not guaranteed but does not have to as we have a corrupted head member.
- * Case 2: P signed tx but did not have it confirmed, and thus signed SN. Even if tx eventually gets confirmed, the SN will have precedence, and SN confirmed implies that all honest parties signed it, and thus did not accept tx as confirmed.
+  * Case 1: P had tx confirmed and did not sign SN. The protocol now stalls. However, the snapshot leader is detected to be faulty (he signed tx and created SN(tx',~tx), although the rule says that he has to resolve in favour of his local view, i.e., tx instead of tx'). Liveness is not guaranteed but does not have to as we have a corrupted head member.
+  * Case 2: P signed tx but did not have it confirmed, and thus signed SN. Even if tx eventually gets confirmed, the SN will have precedence, and SN confirmed implies that all honest parties signed it, and thus did not accept tx as confirmed.
 
 ## Handling of Time Constraints
 TODO
