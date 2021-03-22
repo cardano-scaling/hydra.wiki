@@ -41,7 +41,28 @@ f8f2eeaa0a90c43eb55882d39ea770a49c028e2ee99e05b86a5945728464ab9c     0        14
 
 ```
 
+Following the guide, I then set off to create a transaction to transfer `1 ADA =
+1000000 Lovelace` from Alice to Bob. This was a bit tricky because the faucet
+only distributes `~1.4 ADA` in one tx, thus requiring two tx inputs, and the
+native tokens need to be preserved as well. So after some trial and error I came up with this transaction draft:
+```
+cardano-cli transaction build-raw \
+  --tx-in f8f2eeaa0a90c43eb55882d39ea770a49c028e2ee99e05b86a5945728464ab9c#0 \
+  --tx-in 84723d3033d03e4a0088dcc96d3db308bfe67b12a46bd351caa0958196917c2c#0 \
+  --tx-out $(cat bob/payment.addr)+1000000 \
+  --tx-out "$(cat alice/payment.addr) $((1407406+1407406-1000000-179845)) lovelace + 4 6b8d07d69639e9413dd637a1a815a7323c69c86abbafb66dbfdb1aa7" \
+  --invalid-hereafter $((22040320+200)) \
+  --fee 179845 \
+  --out-file tx.raw
 
+cardano-cli transaction sign \
+  --testnet-magic $(cat db-testnet/protocolMagicId) \
+  --tx-body-file tx.raw \
+  --signing-key-file alice/payment.skey \
+  --out-file tx.signed
+
+cardano-cli transaction submit --testnet-magic $(cat db-testnet/protocolMagicId) --tx-file tx.signed
+```
   
 ## 2021-03-19
 
