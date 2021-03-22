@@ -21,7 +21,28 @@ There are multiple ways to go about this in varying abstraction levels:
 
 I opted for the first one as a start, also because I had the cardano-cli already
 built and a `cardano-node` running (but no `cardano-wallet`) server.
+First, I created two key pairs for Alice and Bob, derived the payment address and checked utxo balances with:
+```
+mkdir alice
+cd alice
+cardano-cli address key-gen --verification-key-file payment.vkey --signing-key-file payment.skey
+cardano-cli address build --testnet-magic 1097911063 --payment-verification-key-file payment.vkey > payment.addr
+cardano-cli query utxo --testnet-magic 1097911063 --address $(cat alice/payment.addr)
+```
 
+After requesting funds from the testnet
+[faucet](https://developers.cardano.org/en/testnets/cardano/tools/faucet/) with
+an API key (shared via slack), assets showed up on the ledger:
+```
+                           TxHash                                 TxIx        Amount
+--------------------------------------------------------------------------------------
+84723d3033d03e4a0088dcc96d3db308bfe67b12a46bd351caa0958196917c2c     0        1407406 lovelace + 2 6b8d07d69639e9413dd637a1a815a7323c69c86abbafb66dbfdb1aa7
+f8f2eeaa0a90c43eb55882d39ea770a49c028e2ee99e05b86a5945728464ab9c     0        1407406 lovelace + 2 6b8d07d69639e9413dd637a1a815a7323c69c86abbafb66dbfdb1aa7
+
+```
+
+
+   
 ## 2021-03-19
 
 - [Simple Head and Tail](./Simple-Head-and-Tail)
