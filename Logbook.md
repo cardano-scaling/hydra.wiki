@@ -10,11 +10,21 @@ Log days in reverse chronological order, recent first.
 
 [We will add links to each month here later]
 
+## 2021-03-22
+
+#### SN
+
+Exploring transaction creation, signing and submitting
+There are multiple ways to go about this in varying abstraction levels:
+  - cardano-node / cardano-cli level using this [guide](https://docs.cardano.org/projects/cardano-node/en/latest/stake-pool-operations/simple_transaction.html)
+  - using cardano-wallet / adrestia and the [HTTP api](https://input-output-hk.github.io/adrestia/docs/common-use-cases/how-to-make-a-transaction/)
+  - using cardano-address, cardanox-tx and cardano-wallet [CLI tools]( https://github.com/input-output-hk/cardano-transactions/wiki/How-to-submit-transaction-via-cardano-tx-CLI)
+
 ## 2021-03-19
 
 - [Simple Head and Tail](./Simple-Head-and-Tail)
 
-### Mob Session
+#### Mob Session
 
 * Initial goal was to integrate our `ourobouros-network-framework` explorations into `hydra-node`, to explore how messages would flow between nodes, or at least between nodes
 * I (AB) started trying to write a high-level (acceptance) test in `hydra-node` to express the behavior we wanted to implement, namely that:
