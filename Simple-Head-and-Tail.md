@@ -45,12 +45,12 @@ included transactions in his snapshot, adds a timestamp to the snapshot, and bro
 
 ## Conflict Resolution
 No conflict resolution is required since all transactions are sequentialized by the snapshots.
-Note that this gives the leader more freedom to manipulate time than in the standard protocol (by claiming that an old transaction
-was on time). However, the non-leaders still have the possibility to abort in case they do not
-agree.
 
 ## Time Handling
 A valid transaction implies that its containing snapshot has a timestamp in the interval [rmin,rmax].
+Note that this gives the leader more freedom to manipulate time than in the standard protocol (by claiming that an old transaction
+was on time). However, the non-leaders still have the possibility to abort in case they do not
+agree.
 
 # Tail-Protocol Vision
 In contrast (and as the main difference) to the head protocol, the tail protocol is asymmetric in the sense that there is one central server and a potentially large number of clients who delegate the maintenance of the ledger to the server.
