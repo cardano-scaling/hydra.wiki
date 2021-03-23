@@ -8,6 +8,24 @@ Log days in reverse chronological order, recent first.
 
 [We will add links to each month here later]
 
+## 2021-03-23
+
+#### AB understanding protocol versions
+
+- Trying to draw the evolution of Hydra node state as transactions and snapshots are sent/received/processed
+- There's a dissymetry in the protocol between TX and SN:
+  - `reqTx` and `ackTx` can all be broadcasted with confirmation happending locally at each node when it receives all `ackTx` from other nodes
+  - in the SN case, while `ackSn` can be broadcasted, it's only processable by the slot leader which implies the `confSn` is still needed
+  - It Looks like it should not be the case, but what if an `ackSn` is received before the corresponding `reqSn`?
+    This is possible if all nodes broadcast there ackSn to all other nodes upon receiving reqSn
+    It's not a problem for transactions because when we receive an `ackTx` for a transaction we did not receive `reqTx` for, we can still proceed with signing as it's only the hash of the transaction we sign and we have it in the `ackTx` message
+    It's unclear yet whether we can proceed in the same way for snapshots but it's probably the case
+- Trying to understand the Head protocol with conflicts (section B.1 from [Hydra paper](https://eprint.iacr.org/2020/299.pdf))
+  - The conditions are slightly different in the `reqTx` case: What if a node gets `ackTx` before `reqTx` for a given conflicting transaction, which is possible if the `ackTx` are broadcasted from all nodes?
+  - the conflict resolution process in the paper is slightly obfuscated by the notations used, but the basic process is relatively straightforward: The snapshot leader discards all transactions he has
+seen that conflicted with transactions he has _signed_ (and seen) and include the latter in the new snapshot. This implies followers might change their views of with transactions are seen/conflicting, replacing the ones they locally have with the leader's
+- Couple of visual notes taken can be found here: https://miro.com/app/board/o9J_lP7xko0=/?moveToWidget=3074457356199967027&cot=14
+
 ## 2021-03-22
 
 #### Mob Session
