@@ -26,6 +26,20 @@ Log days in reverse chronological order, recent first.
 seen that conflicted with transactions he has _signed_ (and seen) and include the latter in the new snapshot. This implies followers might change their views of with transactions are seen/conflicting, replacing the ones they locally have with the leader's
 - Couple of visual notes taken can be found here: https://miro.com/app/board/o9J_lP7xko0=/?moveToWidget=3074457356199967027&cot=14
 
+#### Mob session
+
+- Today we explored the problem domain using a "denotational design" inspired
+  approach
+- We went through diagrams and our current mind model of the problem domain by
+  naming entities and giving / denoting a meaning to them using Haskell types
+  and functions (signatures only)
+- This worked great for the "pure logic" parts of the system, namely the hydra
+  head protocol and it's input / output messages, as well as the ledger parts
+- However, we may have dived to deep when we added drafts for monadic interfaces
+  and how the protocol would be "driven" from the hydra network side etc.
+- The result can be found in this
+  [module](https://github.com/input-output-hk/hydra-node/blob/3b33752157bcce52d4eb6fab57458a8b20e7c460/hydra-node/src/Hydra/Model.hs)
+
 ## 2021-03-22
 
 #### Mob Session
