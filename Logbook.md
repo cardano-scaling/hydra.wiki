@@ -10,7 +10,7 @@ Log days in reverse chronological order, recent first.
 
 ## 2021-03-24
 
-#### Hydra engineering meeting notes
+#### Hydra engineering meeting notes 2021-03-24
 
 - Walk through the example and checking our understanding of UTxO set being locked and transactions in the head are the same
 - U_n is always describing the whole state
