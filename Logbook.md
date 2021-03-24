@@ -8,6 +8,30 @@ Log days in reverse chronological order, recent first.
 
 [We will add links to each month here later]
 
+## 2021-03-24
+
+#### Hydra engineering meeting notes
+
+- Walk through the example and checking our understanding of UTxO set being locked and transactions in the head are the same
+- U_n is always describing the whole state
+- Where is U_n stored?
+  + Needs to go into a tx, without merkle trees this is likely big, but would be viable -> require decommit before it grows too big
+  + **Security**: Not being able to fit is a security concern and MPT's are likely required for an MVP
+  + Redeemer refers to the hash of UTxO set
+  + UTxO is the "pre-image"?
+  + Plutus is also doing this "under the hood", i.e. only keeping hashes in the UTxO
+- Datums and validators are just hashes
+- Why are PT threaded through and not burned in collectCom?
+  + State thread token ST is basically all the PT together
+  + Theoretically identical to burning PT in collectCom and minting a ST there
+  + **However**: PT are also used in concurrent paths of more complicated protocol variants!
+- Concurrent txs like the commits are likely not yet provided by Plutus library (it's StateMachine abstraction)
+- Also: A round-robin commit protocol variant is possible, which does not require PTs.
+- Has somebody ever tried to model things as validators and redeemers yet? -> No, this would be responsible by the "statemachine library"
+- Additional resources
+  + Two papers + Agda paper
+  + Statemachine module / library in Plutus
+
 ## 2021-03-23
 
 #### AB understanding protocol versions
