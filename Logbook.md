@@ -8,6 +8,34 @@ Log days in reverse chronological order, recent first.
 
 [We will add links to each month here later]
 
+## 2021-03-25
+
+(AB) How are Plutus scripts actually "published" for use by cardano nodes to validate transactions? 
+- The [Alonzo](https://github.com/input-output-hk/cardano-ledger-specs/tree/master/alonzo/formal-spec) specifications says the scripts are part of the `TxWitness` structure which is part of the whole transaction. The transaction creator provides them in the form of a map from `ScriptHash` to `Script` which implies every transaction includes every script needed to validate inputs. This seems pretty inefficient in the long run but not a concern for us.
+
+#### Mob session
+
+- Started using the [Plutus Playground](https://playground.plutus.iohkdev.io/) to experiment writing part of the OCV code, namely the `Close` function
+- We made good progress fleshing out its on-chain contract, basically paraphrasing in code what's in the code
+- Using plutus playground is still rough on the edges:
+  - copy/pasting code to/from editor is painful (vim bindings didn't work)
+  - Trying to reuse "native" `Tx` or `UTXO` from Plutus does not seem to work. although we would like to: It requires instances of `IsData` and `Lift` and trying to define those leads us into rabbit hole to define instances for everything inside the structure
+  - Interpreter errors are somewhat daunting
+  - Some functions (beyond complexity threshold?) require explicit `INLINABLE` annotation
+- We identified some more primitives we need from Plutus library:
+  - Serialise/hash any type for signatures verifications
+  - Applying transaction to a set of UTXO and get a new UTXO or nothing back, eg. checking validity of transaction against some UTXO
+  - Multisignature crypto primitives of course
+- We attempted to write endpoints for _CollectCom_ and _Close_ in order to simulate a first transition of the state machine but did not succeed
+  It seems like in the way endpoints are defined using `select` then the first one does not get invoked and does not generate a transaction, perhaps some form of optimisation?
+- Follow-up before continuing tomorrow morning:
+  - investigate local development and automated testing?
+  - understand what's underneath the Plutus playground
+
+_Meta-Remark_: 
+- SN noticed that leaving the mob session and coming back is tough, it's easy to lose track of what's going on
+- (AB) It's fine to go slower when you rescind with the rest of the mob, and it usually helps clarifying things that were unclear, or ill defined, or hastily written, by challenging them.
+
 ## 2021-03-24
 
 #### Hydra engineering meeting notes
