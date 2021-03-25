@@ -57,8 +57,8 @@ _Meta-Remark_:
 - Also: A round-robin commit protocol variant is possible, which does not require PTs.
 - Has somebody ever tried to model things as validators and redeemers yet? -> No, this would be responsible by the "statemachine library"
 - Additional resources
-  + Two papers + Agda paper
-  + Statemachine module / library in Plutus
+  + Two papers + [Agda source code](https://github.com/omelkonian/formal-utxo/tree/2d32)
+  + [Statemachine module / library in Plutus](https://playground.plutus.iohkdev.io/tutorial/haddock/plutus-contract/html/Language-Plutus-Contract-StateMachine.html)
 
 ## 2021-03-23
 
