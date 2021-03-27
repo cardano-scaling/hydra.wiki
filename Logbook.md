@@ -70,6 +70,27 @@ Next stuff:
 (AB) How are Plutus scripts actually "published" for use by cardano nodes to validate transactions? 
 - The [Alonzo](https://github.com/input-output-hk/cardano-ledger-specs/tree/master/alonzo/formal-spec) specifications says the scripts are part of the `TxWitness` structure which is part of the whole transaction. The transaction creator provides them in the form of a map from `ScriptHash` to `Script` which implies every transaction includes every script needed to validate inputs. This seems pretty inefficient in the long run but not a concern for us.
 
+SN: Read the EUTXO paper (finally), my notes
+- being more expressive, by supporting state machines seems to be a concrete goal of the extension
+- two things are needed:
+  + something to maintain state -> datum
+  + enforcing the same contract code is used -> validator ensures tx output is again the same contract (or final) -> this is called _contract continuitiy_
+- "validator implements the state transition diagram [..] by using the redeemer of the spending input to determine the transition that needs to be taken"
+- every (non-function) type in the scripting language needs to be serializable
+- the validity interval bounds time and allows full simulation -> to get an upper bound on script costs?
+- outputs only contain hashes of validator and data to allow for _constant size outputs_ -> nodes keep the whole UTXO in memory
+  + actual data and validator script is part of the spending transaction
+- `TxInfo` derives some more info for convenience, like equality checks and identifying "own inputs"
+- constraint emitting machines (CEM)
+  + no initial state -> contract "should first establish some initial trust"
+  + final state will not appear in the UTXO set
+  + validator is derived from constraints the CEM transition "emits", which need to be satisfied and the goal state needs to be in the tx output
+- weak bisimulation
+  + models equivalencey of CEM semantic model and transactions on the chain
+  + _weak_ means that unrelated transactions are admitted
+  + was also done in Agda [here](https://github.com/omelkonian/formal-utxo/blob/a1574e685d5eef7bfa46ec14c877a20e00b0b8e5/Bisimulation.agda)
+  + can we use something like this for the Hydra protocol (a concrete CEM state machine)?
+
 #### Mob session
 
 - Started using the [Plutus Playground](https://playground.plutus.iohkdev.io/) to experiment writing part of the OCV code, namely the `Close` function
