@@ -8,6 +8,63 @@ Log days in reverse chronological order, recent first.
 
 [We will add links to each month here later]
 
+## 2021-03-26
+
+#### Mob session
+
+We did some "coloring" of the storymap, going through the comments and resolving them
+- networking: Orange is fine
+- commit/de-commit: We'll have experience form previous transactions and contracts
+- E2E tests: automating tests is easy, but E2E tests are notoriously flaky and it's hard to figure out why they fail
+  It's hard to have reliable E2E tests
+- Updates/Upgrades: Need to be dealt with early, and could be done in conjunction with E2E tests and naive at first
+- Submit txs: It's not as clear as before, how HN will interact with the mainchain We could use Plutus backend instaed of directly interacting with the chain, or use Plutus to craft transactions and post them directly.
+- Coordinated protocol: Is it really simpler to build? We should flesh it out to understand whether it's valuable or not to start with
+Goals for the morning:
+- Have a single step of Hydra SM working in playground, namely closing a Head
+- Investigate Plutus State Machine library
+After some fiddling around and staring at example applications (Game), we managed to play a Sequence of `collectCom`/`close` transaction in the playground:
+- Trying to have `validate` returns `False` showed the function was never invoked
+- We added some traces to have insights from the simulator
+- It turned out the `endpoint` function was not evaluated because it did not have an argument. Adding `()` as argument to the `close` endpoint did the trick.
+- Note there was an error in the `close` script's boolean logic! This was written without any test...
+- `TxConstraints` is a monoid so we accumulate both a `collectFromScript` and `payToScript` in the `Close` in order to enact the SM transition
+- In the simulator, Green denotes wallets and Orange denotes scripts
+
+What's next?
+- looking at the `TODOs` in the plutus contract, ie. everything we need to have a concrete validator working
+  The primitives need to be known early in order to be embedded earlier in the nodes and Plutus evaluator
+  Also we need to check we have access to the datatypes to manipulate `Tx` and `UTXO` as this is needed by OCV scripts
+- Plutus State Machine: implement `transition` function as per `GameStateMachine`
+- Local machinery to run contracts and tests
+- Connecting to the mainchain
+
+Next stuff:
+- (AB) make local dev environment works, and have a first test case
+- (SN) prepare monthly report
+- (MB) investigate SM, perhaps having a look at MPT
+
+#### Plutus Contract packaging
+
+- Project compiles and (dummy) test is run, going to write a "real" test
+- Switching to use [tasty](https://hackage.haskell.org/package/tasty) instead of [hspec](https://hspec.github.io/) as it's what's supported by Plutus' `Test` framework: It provides predicates and utility functions to define _Emulator_ based tests
+- Defined 3 tests following what's done in `Crowdfunding` project:
+  - A simple test checking the endpoints are correctly defined
+  - A golden test to check the compiled plutus contract did not change, which is pretty useful to have in order to catch any kind of change that would break the script's definition hence its hashed value and address in the ledger
+  - An emulator based test checking all transactions validate (note I witnessed the test being red when validator returns `False`!)
+- Hitting a plutus compiler error while trying to compile the tests containing a call to `plutusCompile`:
+  ```
+  GHC Core to PLC plugin: E043:Error: Reference to a name which is not a local, a builtin, or an external INLINABLE function: Variable Hydra.Contract.$s$fFoldable[]_$cfoldMap
+              No unfolding
+  Context: Compiling expr: Hydra.Contract.$s$fFoldable[]_$cfoldMap
+  Context: Compiling expr: Hydra.Contract.$s$fFoldable[]_$cfoldMap
+                             @ Hydra.Contract.TransactionObject
+  Context: Compiling expr: Hydra.Contract.$s$fFoldable[]_$cfoldMap
+                             @ Hydra.Contract.TransactionObject
+  ```
+  Looking at https://github.com/input-output-hk/plutus/blob/master/doc/tutorials/troubleshooting.rst for potential solutions
+- It would now be interesting to check the _outputs_ or the state of the ledger at the end of the tests execution.
+
 ## 2021-03-25
 
 (AB) How are Plutus scripts actually "published" for use by cardano nodes to validate transactions? 
