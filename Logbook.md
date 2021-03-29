@@ -10,6 +10,8 @@ Log days in reverse chronological order, recent first.
 
 ## 2021-03-29
 
+- SN: Written the monthly report and put on confluence [here](https://input-output.atlassian.net/wiki/spaces/HYDRA/pages/2405171225/Monthly+report+-+March+2021)
+
 - Looked up some information about Merkle trees, Patricia tries and Merkle-Patricia trees
   - References
       - https://en.wikipedia.org/wiki/Merkle_tree
