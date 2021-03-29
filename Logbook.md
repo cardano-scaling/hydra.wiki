@@ -8,6 +8,26 @@ Log days in reverse chronological order, recent first.
 
 [We will add links to each month here later]
 
+## 2021-03-29
+
+- Looked up some information about Merkle trees, Patricia tries and Merkle-Patricia trees
+  - References
+      - https://en.wikipedia.org/wiki/Merkle_tree
+      - http://kronosapiens.github.io/blog/2018/07/04/patricia-trees.html
+      - http://users.monash.edu/~lloyd/tildeAlgDS/Tree/PATRICIA/
+  - Merkle Trees
+      - A data-structure for efficiently storing a tree-like hierarchy of hashes. Each node contains a hash of its children (consequently, changing one bit of data in a children changes also all parent hashes). In essence, a key-value store with an integrity check. 
+      - Allows for efficiently storing values where keys are hashes (with a potentially large / infinite domain). The tree-like approach allows for only allocating space for values that need to be stored in a quite efficient manner (the more keys are added, the more efficient the structure becomes)
+      - Hashes represent paths in the tree. Typically, each digit (base16) corresponds to a branch in the node, thus the number of steps to find a value associated with a key is constant and fully deterministic. Such paths are called __radix__. 
+  - Patricia Tries 
+      - Patricia comes from: Practical Algorithm to Retrieve Information Coded in Alphanumeric
+      - Comes to solve mainly two issues with Merkle trees:
+          - a) Hashes are often quite large (e.g. 256 bits) which make Merkle trees' radix quite inefficient
+          - b) Hashes are __sparse__ (by construction / essence of a hashing function). Which makes tree-like structure like Merkle trees often inefficient as most nodes tend to have only one descendant.  
+      - Patricia tries leverage common parts in hashes to group keys together that wouldn't normally be grouped together. That is, a trie typically uses every part of a key whereas patricia tries instead store the position of the first bit which differentiate two sub-trees. 
+      - One interesting properties of Patricia Tries: inserting a new key only require the creation of one node (unlike standard binary tries which require a node for every new bits below a common prefix) -- which makes them very compact. 
+
+
 ## 2021-03-26
 
 #### Mob session
