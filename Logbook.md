@@ -8,6 +8,47 @@ Log days in reverse chronological order, recent first.
 
 [We will add links to each month here later]
 
+## 2021-03-30
+
+#### AB
+
+Having a quick look at Marlowe DSL for financial contracts. I am a bit disappointed as it seems the language is less powerful than the one from [Composing Contracts](https://www.cs.tufts.edu/~nr/cs257/archive/simon-peyton-jones/contracts.pdf). 
+
+#### Discussion
+
+- Discussing versions of the Head protocol as pictured on [Miro](https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457356554938847&cot=14)
+- Some questions for next engineering meeting:
+  - What are the variations and what are the security implications?
+  - What version to include in our first prototype?
+  - Details about the protocols: Rotating leader? Sensitivity to time between snaps/txs?
+- Names of (versions of) Head protocol are confusing, how about:
+  - Vanilla
+  - Vanilla with Conflict Resolution
+  - Coordinated
+- It could be a good idea to use the existing hydra-sim codebase to implement various versions of the protocol in the simulation, and check which ones are "bettter" for various use cases, varying parameters like TX size, UTXO size...
+
+#### Mob Session
+
+- Continuing yesterday's work on implementing our (simple) contracts using Plutus' StateMachine framework
+- When extracting common types and functions to own module, we got hit with Plutus compilation error:
+  ```
+  GHC Core to PLC plugin: E042:Error: Unsupported feature: Kind: *
+                    -> *
+                    -> TYPE
+                         ('GHC.Types.TupleRep
+                            '[ 'GHC.Types.LiftedRep, 'GHC.Types.LiftedRep])
+  ```
+- Trying to add more pragmas as per [Troubleshooting](https://github.com/input-output-hk/plutus/tree/master/plutus-tx#building-projects-with-plutus-tx) section did not help
+- We ended copying the types inside both contract modules
+- We had the same tests passing for both the plain and the SM version, and it also worked in the playground with some adjustments. We spent some time trying to log the transactions "run" by the framework's emulator in our unit tests, trying to use `tx` predicate but it did not work: The predicate failed even though our filtering function always returned `True`.
+
+Wrapping-up:
+- We implemented the state machine for a simple transition and it's better than the default implementation of contracts, in the sense that it maps nicely to our model
+- Current SM model in Plutus does not work for "parallel" execution, so won't work for our `commit` transactions
+  We could do it round-robin for now
+- We can try implementing the `Collectcom` transaction and the commmit sequence
+- We also could check how to actually implement the _fanout_
+
 ## 2021-03-29
 
 - SN: Written the monthly report and put on confluence [here](https://input-output.atlassian.net/wiki/spaces/HYDRA/pages/2405171225/Monthly+report+-+March+2021)
