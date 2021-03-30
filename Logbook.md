@@ -30,6 +30,32 @@ Log days in reverse chronological order, recent first.
       - One interesting properties of Patricia Tries: inserting a new key only require the creation of one node (unlike standard binary tries which require a node for every new bits below a common prefix) -- which makes them very compact. 
 
 
+#### Proposed agenda for next Engineering Meeting
+
+- Interactions between Hydra, Plutus and mainchain: @michaelpj being off this week, this is postponed
+- Protocols clarification: Clarifying our understanding of versions of Head protocol, and checking what would be feasible and reasonably secure to implement:
+  - Coordinated protocol
+  - Optimistic head closure
+  - Conflict resolution
+  - Incremental de-/commit
+- React to (mainchain) protocol parameter changes: How will Hydra handle changes in the underlying mainchain that could affect running heads? This verges on the broader topic of Hydra nodes and protocol updates
+- Fees/rewards handling
+
+#### AB 
+
+- Don't know which `Prelude` to use, as there's the `Cardano.Prelude`, the `PlutusTx.Prelude`, the base `Prelude`...
+  For things like basic typeclasses and derivations I need standard Prelude or Cardano's one
+- Wrote predicate `datumAtAddress` that checks some address contains some `DatumHash` which is an indirect way of checking the resulting state of a sequence of transactions. I had to crawl through the complex data structures exposed by plutus library but this was relatively straightforward thanks to HLS enabling quick navigation to definition of types!
+  I could not check the actual state, because the UTXO does not contain it, only the hash (or rather `DatumHash`). It is the responsibility of the consumer of UTXO to post a transaction that contains a _witness_ for this hash,
+eg. the actual `IsData` to provide to the script for validation of the transaction.
+- We don't want to invent a "diffferent" protocol to cope with the limitations of existing nodes and Cardano tech, but we could use the existing multisig implemented in Shelley, doing ephemeral key exchanges, it might still be viable for Hydra head protocol and product
+- Exploring the Plutus StateMachine abstraction. We'll try to wrap the validator we have into the StateMachine abstraction, writing the `transition` function.
+  Now just making sure we can compile a minimal SM definitino, detached from existing code. -> leads to a 730KB large IR contract
+- Why do we need to "loop" on the definition of a contract? like: 
+  ```
+  contract = (lock `select` guess) >> contract
+  ```
+
 ## 2021-03-26
 
 #### Mob session
