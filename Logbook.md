@@ -12,7 +12,7 @@ Log days in reverse chronological order, recent first.
 
 #### Hydra engineering meeting notes
 
-* Quickly going over the protocol flow examples
+* Quickly going over the protocol flow examples, mainly discussion the [coordinated](https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457356554938961&cot=14) flavor
 * Does the snapshot leader / coordinator rotate? -> yes
 * Coordinated protocol is less performant, but still much faster than main chain
 * The leader sends hashes of picked transactions to all other parties
