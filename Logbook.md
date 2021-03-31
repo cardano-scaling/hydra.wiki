@@ -32,7 +32,14 @@ Log days in reverse chronological order, recent first.
   - How will be able to re-prove the properties by researchers?
   - Implementing it as clear as possible, and also in the hydra sim can provide a basis for the researchers' formalism.
 
+#### AB
 
+Did some refactoring on [hydra-sim](https://github.com/abailly-iohk/hydra-sim) in order to prepare implementation of more protocols:
+- The trace records all "events" happening on all nodes, would be interesting to visualise what's happening in the nodes and threads using something like [splot](http://jkff.info/software/timeplotters/). It's unfortunate the library is not maintained anymore but there are probably useful replacements
+- Separated library code and executable, exposing a `runSimulation` function that runs list of nodes according to some `Options`
+- Wrote a first "integtration" test checking all transactions are actually confirmed, which is just a scaffolding for more interesting tests
+  and potentially generating various inputs in order to assert useful properties
+  
 ## 2021-03-30
 
 #### AB
