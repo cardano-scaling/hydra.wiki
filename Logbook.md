@@ -8,6 +8,31 @@ Log days in reverse chronological order, recent first.
 
 [We will add links to each month here later]
 
+## 2021-03-31
+
+#### Hydra engineering meeting notes
+
+* Quickly going over the protocol flow examples
+* Does the snapshot leader / coordinator rotate? -> yes
+* Coordinated protocol is less performant, but still much faster than main chain
+* The leader sends hashes of picked transactions to all other parties
+  - They then do apply them to a local state
+  - And only keep valid transactions (but check whether things are really conflicting if not included in Sn)
+* How do (honest) conflicts result? Two common classes
+  1. Put funds in an output where the pre-image is guessed (Game example)
+  2. State machine with multiple drivers / possible transitions
+* Is conflict resolution just to avoid closing heads?
+  - Yes, but it's not a rare event (see above)
+  - Manuel: conflict resolution is more important than speed
+  - Matthias: it better fulfills the claim of "what you can run on the mainchain, you can run in hydra"
+* The "easter" protocol is likely also a required for conflict resolution
+* All of the specified protocols are _safe_, it's only a matter of _liveness_!
+* Matthias: Will there be a specification?
+  - We are making ad-hoc changes
+  - How will be able to re-prove the properties by researchers?
+  - Implementing it as clear as possible, and also in the hydra sim can provide a basis for the researchers' formalism.
+
+
 ## 2021-03-30
 
 #### AB
