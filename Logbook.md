@@ -50,3 +50,8 @@ Log days in reverse chronological order, recent first.
   - This is all contingent on decisions from ledger team which are still being discussed
 - Burning should also control it's part of the correct SM
 
+#### AB 
+
+- Created a first property test in hydra-sim to assert all transactions are confirmed in the Simple protocol
+- I tried to express a property for snapshots but there are not guarantees in this case, so it's hard to express something interesting. 
+  However, asserting all transactions are confirmed in snapshots could be an interesting property for hte `Coordinated protocol` case, which I plan to tackle tomorrow afternoon.
