@@ -30,7 +30,7 @@ commit messages:
 7. Use the body to explain what and why vs. how
 
 > *Why*
-> 
+>
 > Git commit messages are our only source of **why** something was changed the
 > way it was changed. So we better make the readable, concise and detailed (when
 > required).
@@ -211,7 +211,7 @@ client :: IsPipelined -> IO ()
 
 ## [PROPOSAL] Prefer ticked constructors in type signatures
 
-For user-defined kinds, we want to use ticked constructors in type signatures. 
+For user-defined kinds, we want to use ticked constructors in type signatures.
 
 > *Why*
 >
@@ -225,7 +225,7 @@ data FireForget msg where
   StIdle :: FireForget msg
   StDone :: FireForget msg
 
--- BAD 
+-- BAD
 fireForgetClientPeer :: Peer (FireForget msg) AsClient StIdle m a
 fireForgetClientPeer = ...
 
@@ -236,4 +236,25 @@ fireForgetClientPeer = ...
 
 </details>
 
+## [PROPOSAL] Use camel-case for names, including acronyms
 
+Use camel-case for all identifiers, whether functions or types, including acronyms.
+
+> *Why*
+>
+> * Not-quite-camel-case identifiers introduce irregularity in names which might hamper interoperability (eg. generating snake-case identifiers from camel-case)
+
+<details>
+  <summary>See Examples</summary>
+
+```hs
+-- BAD
+data UTXO = ...
+
+data UTxO = ...
+
+-- GOOD
+data Utxo = ...
+```
+
+</details>
