@@ -8,6 +8,28 @@ Log days in reverse chronological order, recent first.
 
 - [March 2021](./march-2021)
 
+## 2021-04-02
+
+#### Mob session
+
+We plan to continue investigating how to build a valid `Init` transaction, following up on yesterday's work:
+- Verify the _State token_ UTxO. This implies checking the contract's address and the well-formedness of the `Datum`
+- Verify there is an input that's consumed to produce the _monetary policy id_
+
+- There is a dependency on the _Plutus contract_'s  code as we want to ensure we encode the right script reference, which means building an address from the script's address
+- We tried to avoid depending directly on `Plutus` types and build our own simpler structures for `Transaction`, `TransactionOutput`, `MonetaryPolicyId`...
+  We provide conversion functions to translate from one layer to the other
+- The `OnChainTransaction` module and logic should probably not depend on Plutus-specific types and build an "abstract" transaction that will be made concrete in the module responsible for actually posting the transaction on the wire.
+  - Idea for next week: Provide this "concrete" mainchain handler in the form of a _handle_ that we can stub/mock, and test one that generates realistic alonzo transactions (using Plutus infrastructure to build/check it?)
+
+#### AB
+
+- Did some refactoring from the morning session:
+  - Extracted various modules to have a somewhat cleaner and clearer dependency structure (still not perfect as Plutus is still used where it shouldn't)
+  - Separated transaction building test from the node's ETE tests
+  - Turn those tests into a QuickCheck property in order to cover more parameters (even though those are quite dummy right now)
+- I tried to generate coverage information from the tests execution but failed, will have a look next week
+
 ## 2021-04-01
 
 #### Mob session
@@ -21,7 +43,7 @@ Log days in reverse chronological order, recent first.
 - We should not care about the complications of the ledger, like certifications, or withdrawals, or specific structure of transaction for backward compatibility with Cardano network eras. Plus, some stuff is simply impossible inside Hydra Head protocol like withdrawals. This implies having our own `Transaction` type and own UTXO
 - While checking the details of outputs for peers, we stumble upon the issue of where does the `cid` comes from?
   This leads to quick discussion with research team (see below)
-- We managed to write a test case validating uniqueness of PTs and this lead us to interesting insights on the on-chain behaviou: 
+- We managed to write a test case validating uniqueness of PTs and this lead us to interesting insights on the on-chain behaviou:
   **there is some "Step 0" transaction to be posted that initialises the MP script with a _unique_ value by creating a dedicated UTXO**
 
 ##### R&D Clarification Monetary Policy script
@@ -50,8 +72,8 @@ Log days in reverse chronological order, recent first.
   - This is all contingent on decisions from ledger team which are still being discussed
 - Burning should also control it's part of the correct SM
 
-#### AB 
+#### AB
 
 - Created a first property test in hydra-sim to assert all transactions are confirmed in the Simple protocol
-- I tried to express a property for snapshots but there are not guarantees in this case, so it's hard to express something interesting. 
+- I tried to express a property for snapshots but there are not guarantees in this case, so it's hard to express something interesting.
   However, asserting all transactions are confirmed in snapshots could be an interesting property for hte `Coordinated protocol` case, which I plan to tackle tomorrow afternoon.
