@@ -6,7 +6,7 @@ later be searched, analyzed, reviewed in more formal retrospectives.
 
 Log days in reverse chronological order, recent first.
 
-- [March 2021]()
+- [March 2021](#march-2021)
 
 ## 2021-04-02
 
