@@ -20,6 +20,17 @@ Log days in reverse chronological order, recent first.
     - Also, the implementation forces all state-machine transaction to be single-output transactions only. 
     - Rest of the code is mostly about boilerplate, but doesn't really do anything complicated. Somewhat useful yet also easily done. 
 
+- Looking into how tx looks like in Alonzo
+    - TxOut are exended to now contain a datum hash. That is, an output is a product type: (Addr, Value, Datum hash)
+    - Transaction witnesses can now include new types of witnesses:
+        - Datum
+        - Contract Script
+        - Redeemer pointers (?)
+    - Some notes from the alonzo specifications:
+        - "Scripts and datum objects are referred to explicitly via their hashes, which are included in the UTxO or the transaction. Thus, they can be looked up in the transaction without any key in the data structure."
+        - "We use a reverse pointer approach and index the redeemer by a pointer to the item for which it will be used."
+
+
 
 ## 2021-04-06
 
