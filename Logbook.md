@@ -53,6 +53,7 @@ Log days in reverse chronological order, recent first.
         - "Scripts and datum objects are referred to explicitly via their hashes, which are included in the UTxO or the transaction. Thus, they can be looked up in the transaction without any key in the data structure."
         - "We use a reverse pointer approach and index the redeemer by a pointer to the item for which it will be used."
 
+- I've asked on slack some clarification about what the heck are redeemer pointers ^.^ https://input-output-rnd.slack.com/archives/CCRB7BU8Y/p1617810165239200
 
 
 ## 2021-04-06
