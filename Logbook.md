@@ -8,6 +8,19 @@ Log days in reverse chronological order, recent first.
 
 - [March 2021](#march-2021)
 
+## 2021-04-07
+
+#### MB
+
+- Looking into the source code for Plutus' State-machine, noting a few interesting points:
+    - Seems like a given state machine can only be run once at a time. This conclusion is drawn from three aspects:
+        - There's a default 'stateChooser' which determines in which state is the SM. That chooser is quite naive and only succeeds when there's only one state to chose from.
+        - To determine states to chose from, the code does lookup all UTxO at the contract address, which it then pass on to the state chooser.
+        - Since there are no parameters to the SM contract, the script address is 'constant' and therefore, all state machines running via this contract share the same address. 
+    - Also, the implementation forces all state-machine transaction to be single-output transactions only. 
+    - Rest of the code is mostly about boilerplate, but doesn't really do anything complicated. Somewhat useful yet also easily done. 
+
+
 ## 2021-04-06
 
 #### AB
