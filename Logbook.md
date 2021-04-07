@@ -10,6 +10,29 @@ Log days in reverse chronological order, recent first.
 
 ## 2021-04-07
 
+#### Engineering meeting notes
+
+- Ad-hoc reschedule in our Agenda because Jann is running late
+- We showed our Contract experiments in plutus playground and test suites
+- Touched on some questions around PlutusTx and how to find out about max size
+  - cost model is still in flux
+  - relative comparison with e.g. Marlow examples as a baseline would make sense though
+  - tx size is likely not changing much, maybe 2x
+- Jann joined and we gave a quick overview about the architecture and the Hydra head protocol
+- Question: Use the Plutus Application Backend for our "Chain client" component or not? (Option a, b from agenda)
+  + rather use whats there, but only if it fits our requirements
+  + Plutus team is currently creating a way to run the PAB in a specialized way, i.e. running a single contract
+  + Marlow is in a similar situation
+  + The PAB would provide an HTTP+Websockets API which we could use
+- Option c from agenda is likely infeasible
+  + rollbacks, keeping state in sync between offchain/onchain is hard
+- Each contract instance is connected to a wallet, e.g. to balance transactions
+- Continued discussion about wallets
+  + dedicated Hydra wallet
+  + not wanting to depend on a wallet
+  + ability to pay fees "from a hydra head"
+  + fees need to be payed by public key UTXOs?
+
 #### MB
 
 - Looking into the source code for Plutus' State-machine, noting a few interesting points:
