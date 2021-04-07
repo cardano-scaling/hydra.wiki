@@ -55,6 +55,28 @@ Log days in reverse chronological order, recent first.
 
 - I've asked on slack some clarification about what the heck are redeemer pointers ^.^ https://input-output-rnd.slack.com/archives/CCRB7BU8Y/p1617810165239200
 
+#### SN
+
+Investigating Plutus, "How to get our hands on a tx?", Two avenues:
+
+1. test predicates can assert txs
+  - assertions are done on a folded stream of `EmulatorEvents`
+  - `validatedTransactions` does extract `TxnValidate :: ChainEvent`
+  - wallet emulator creates such events when processing blocks from a tx pool
+  - `handleChain` does add txs to that pool on `QueueTx :: ChainEffect`
+  - where are `PublishTx` effects emitted?
+
+2. plutus application backend does send txs to wallet/node
+  - mocked and real chain client implementations for `PublishTx :: NodeClientEffect` use `queueTx`
+  - `makeEffect ''NodeClientEffect` generates a `publishTx` (this TH function is used in multiple places)
+  - `handleWallet` re-interprets `SubmitTxn` using `publishTx`
+  - `submitTxn` is used by `signTxAndSubmit`, from `handleTx`, from `handlePendingTransactions`
+  - that function is ultimately used from either the `Plutus.Contract.Trace.handlePendingTransactions`
+    or from the `PAB.Core.ContractInstance.processWriteTxRequests`
+
+- both kind of handle the `WriteTx` contract effect, which is somehow provided
+  by the `Contract` using some row-type black magic (`HasWriteTx`) generic
+  input/output facility
 
 ## 2021-04-06
 
