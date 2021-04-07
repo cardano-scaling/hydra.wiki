@@ -18,7 +18,12 @@ Log days in reverse chronological order, recent first.
   It should probably be enabled selectively and globally on the project as I did it.
 - Extracted `Hydra.Contract.Types` to its own module in `plutus` package, but it should probably move up the dependency chain and be part of a `hydra-core` package or something as it exposes types which are relevant for both on- and off-chain parts of Hydra protocol.
 - Just discovered one can expand TH splices using lsp-mode which provides some insights in the errors given by the plugin:
-  In Emacs, use `
+  In Emacs:
+  ```
+  (use-package lsp-treemacs
+    :ensure t)
+  ```
+  then type `s-l g e` _et voilà_
 
 - Had a look at the `IOSim` monad from [io-sim](https://github.com/input-output-hk/ouroboros-network/tree/master/io-sim) which maintains a state of all the threads and concurrency related stuff (like TVar, MVar and the like) andrecords a trace of this state changes over time, as IO actions are evaluated.
 
