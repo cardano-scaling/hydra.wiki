@@ -8,6 +8,39 @@ Log days in reverse chronological order, recent first.
 
 - [March 2021](#march-2021)
 
+## 2021-04-06
+
+#### AB
+
+- Michael provided some answer to our issue with contract's types not being compiled correctly: We need to add `-fno-strictness` as a GHC options to prevent strictness analysis of the code.
+  As I understand it from Michael's explanations, strictness analysis leads the compiler to
+  > turn some of your tuples into unboxed tuples for you if it can prove they're used strictly
+  It should probably be enabled selectively and globally on the project as I did it.
+- Extracted `Hydra.Contract.Types` to its own module in `plutus` package, but it should probably move up the dependency chain and be part of a `hydra-core` package or something as it exposes types which are relevant for both on- and off-chain parts of Hydra protocol.
+- Just discovered one can expand TH splices using lsp-mode which provides some insights in the errors given by the plugin:
+  In Emacs, use `
+
+- Had a look at the `IOSim` monad from [io-sim](https://github.com/input-output-hk/ouroboros-network/tree/master/io-sim) which maintains a state of all the threads and concurrency related stuff (like TVar, MVar and the like) andrecords a trace of this state changes over time, as IO actions are evaluated.
+
+#### Mob Session
+
+- Discussed next Engineering meeting's agenda which will be focused on Plutus and how to structure Hydra node in order to take most advantage of it.
+  - How can we integrate Plutus contracts into our system? i.e. how can we post hydra (mainchain statemachine) txs onto the chain?
+      - use the plutus application backend "as a client"
+      - use plutus as a library to construct txs (like the playground) and submit them on our own
+      - construct txs by hand and just use plutus to compile scripts
+  - Would it make sense of us being Plutus Pioneers?
+  - What factors are relevant to what can be computed "in a contract" or when is a "builtin" required?
+      - What's possible to implement, what's impossible?
+      - How can we find out the size and cost of a transaction is?
+      - Our computing examples: Multi-signature verification, merkle-patricia trees, UTXO processing
+  - How to represent the hydra UTXO set to process it reasonably efficient (e.g. in the "fanout" transaction)? -> Is the Merkle-Patricia-Trees magic efficient enough to use in the fanout validator?
+  - How can we use other modules in contract code? We failed to move type definitions (for sharing with offchain code).
+  - (Is there a way to emulate a plutus-enabled ledger until there is a plutus-enabled cardano node?)
+- Discussion about how to deal with work done by a single dev, and how to keep everyone in the team aligned?
+  - Rule 1: Code can go directly into "production" repository when produced by at least 2/3rd of the team
+  - Rule 2: It's fine to code and experiment on one's own, but this code should be presented and reviewed by the team in a mob session before integration into "production"
+
 ## 2021-04-02
 
 #### Mob session
@@ -111,12 +144,12 @@ Did some refactoring on [hydra-sim](https://github.com/abailly-iohk/hydra-sim) i
 - Separated library code and executable, exposing a `runSimulation` function that runs list of nodes according to some `Options`
 - Wrote a first "integtration" test checking all transactions are actually confirmed, which is just a scaffolding for more interesting tests
   and potentially generating various inputs in order to assert useful properties
-  
+
 ## 2021-03-30
 
 #### AB
 
-Having a quick look at Marlowe DSL for financial contracts. I am a bit disappointed as it seems the language is less powerful than the one from [Composing Contracts](https://www.cs.tufts.edu/~nr/cs257/archive/simon-peyton-jones/contracts.pdf). 
+Having a quick look at Marlowe DSL for financial contracts. I am a bit disappointed as it seems the language is less powerful than the one from [Composing Contracts](https://www.cs.tufts.edu/~nr/cs257/archive/simon-peyton-jones/contracts.pdf).
 
 #### Discussion
 
@@ -163,16 +196,16 @@ Wrapping-up:
       - http://kronosapiens.github.io/blog/2018/07/04/patricia-trees.html
       - http://users.monash.edu/~lloyd/tildeAlgDS/Tree/PATRICIA/
   - Merkle Trees
-      - A data-structure for efficiently storing a tree-like hierarchy of hashes. Each node contains a hash of its children (consequently, changing one bit of data in a children changes also all parent hashes). In essence, a key-value store with an integrity check. 
+      - A data-structure for efficiently storing a tree-like hierarchy of hashes. Each node contains a hash of its children (consequently, changing one bit of data in a children changes also all parent hashes). In essence, a key-value store with an integrity check.
       - Allows for efficiently storing values where keys are hashes (with a potentially large / infinite domain). The tree-like approach allows for only allocating space for values that need to be stored in a quite efficient manner (the more keys are added, the more efficient the structure becomes)
-      - Hashes represent paths in the tree. Typically, each digit (base16) corresponds to a branch in the node, thus the number of steps to find a value associated with a key is constant and fully deterministic. Such paths are called __radix__. 
-  - Patricia Tries 
+      - Hashes represent paths in the tree. Typically, each digit (base16) corresponds to a branch in the node, thus the number of steps to find a value associated with a key is constant and fully deterministic. Such paths are called __radix__.
+  - Patricia Tries
       - Patricia comes from: Practical Algorithm to Retrieve Information Coded in Alphanumeric
       - Comes to solve mainly two issues with Merkle trees:
           - a) Hashes are often quite large (e.g. 256 bits) which make Merkle trees' radix quite inefficient
-          - b) Hashes are __sparse__ (by construction / essence of a hashing function). Which makes tree-like structure like Merkle trees often inefficient as most nodes tend to have only one descendant.  
-      - Patricia tries leverage common parts in hashes to group keys together that wouldn't normally be grouped together. That is, a trie typically uses every part of a key whereas patricia tries instead store the position of the first bit which differentiate two sub-trees. 
-      - One interesting properties of Patricia Tries: inserting a new key only require the creation of one node (unlike standard binary tries which require a node for every new bits below a common prefix) -- which makes them very compact. 
+          - b) Hashes are __sparse__ (by construction / essence of a hashing function). Which makes tree-like structure like Merkle trees often inefficient as most nodes tend to have only one descendant.
+      - Patricia tries leverage common parts in hashes to group keys together that wouldn't normally be grouped together. That is, a trie typically uses every part of a key whereas patricia tries instead store the position of the first bit which differentiate two sub-trees.
+      - One interesting properties of Patricia Tries: inserting a new key only require the creation of one node (unlike standard binary tries which require a node for every new bits below a common prefix) -- which makes them very compact.
 
 
 #### Proposed agenda for next Engineering Meeting
@@ -186,7 +219,7 @@ Wrapping-up:
 - React to (mainchain) protocol parameter changes: How will Hydra handle changes in the underlying mainchain that could affect running heads? This verges on the broader topic of Hydra nodes and protocol updates
 - Fees/rewards handling
 
-#### AB 
+#### AB
 
 - Don't know which `Prelude` to use, as there's the `Cardano.Prelude`, the `PlutusTx.Prelude`, the base `Prelude`...
   For things like basic typeclasses and derivations I need standard Prelude or Cardano's one
@@ -196,7 +229,7 @@ eg. the actual `IsData` to provide to the script for validation of the transacti
 - We don't want to invent a "diffferent" protocol to cope with the limitations of existing nodes and Cardano tech, but we could use the existing multisig implemented in Shelley, doing ephemeral key exchanges, it might still be viable for Hydra head protocol and product
 - Exploring the Plutus StateMachine abstraction. We'll try to wrap the validator we have into the StateMachine abstraction, writing the `transition` function.
   Now just making sure we can compile a minimal SM definitino, detached from existing code. -> leads to a 730KB large IR contract
-- Why do we need to "loop" on the definition of a contract? like: 
+- Why do we need to "loop" on the definition of a contract? like:
   ```
   contract = (lock `select` guess) >> contract
   ```
@@ -260,7 +293,7 @@ Next stuff:
 
 ## 2021-03-25
 
-(AB) How are Plutus scripts actually "published" for use by cardano nodes to validate transactions? 
+(AB) How are Plutus scripts actually "published" for use by cardano nodes to validate transactions?
 - The [Alonzo](https://github.com/input-output-hk/cardano-ledger-specs/tree/master/alonzo/formal-spec) specifications says the scripts are part of the `TxWitness` structure which is part of the whole transaction. The transaction creator provides them in the form of a map from `ScriptHash` to `Script` which implies every transaction includes every script needed to validate inputs. This seems pretty inefficient in the long run but not a concern for us.
 
 SN: Read the EUTXO paper (finally), my notes
@@ -303,7 +336,7 @@ SN: Read the EUTXO paper (finally), my notes
   - investigate local development and automated testing?
   - understand what's underneath the Plutus playground
 
-_Meta-Remark_: 
+_Meta-Remark_:
 - SN noticed that leaving the mob session and coming back is tough, it's easy to lose track of what's going on
 - (AB) It's fine to go slower when you rescind with the rest of the mob, and it usually helps clarifying things that were unclear, or ill defined, or hastily written, by challenging them.
 
@@ -430,7 +463,7 @@ cardano-cli transaction sign \
 
 cardano-cli transaction submit --testnet-magic $(cat db-testnet/protocolMagicId) --tx-file tx.signed
 ```
-  
+
 ## 2021-03-19
 
 - [Simple Head and Tail](./Simple-Head-and-Tail)
