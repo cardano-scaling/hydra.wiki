@@ -12,7 +12,7 @@ Log days in reverse chronological order, recent first.
 
 ##### Mob session
 
-- Continued our discussion about what 'instances' are and whether and how the Game contract is flawed 
+- Continued our discussion about what 'instances' are and whether and how the Game contract is flawed
 - Added `setup` and `init` endpoints to our `ContractStatemachine` to investigate how the participation tokens could be forged
 - Created test cases to inspect tx's values and assert number of participation tokens being present
 - When trying to satisy the test, it seems like the `StateMachine` abstraction
@@ -22,6 +22,26 @@ Log days in reverse chronological order, recent first.
     transitions / transactions is likely required for a holistic take on this
   + Just doing the commit in a sequential fashion is likely also something we
     can do (to start with)
+
+- Discussed state of the Hydra roadmap:
+    - Assuming Plutus and PAB means more stuff on the board is less scary: HN to CN communications, reacting to TX
+    - Also, PAB assumes some deployment environment and available resources, eg. a wallet, a connection to a node, chain indexa nad metadata services...
+      This simplifies other things we thought we would need like TX signing and balancing, fees payment (at least the actual payment, not the policy or reward scheme)
+    - Some stuff we are going to experiment with on our own (yellow stickies on the board):
+      - Coordinated protocol in simulator
+      - plumbing of the PAB inside an application
+      - Enhacing Plutus SM framework with MP creation or even parallel transitions
+
+#### AB
+
+How could we embed PAB in another system/application?
+- Jann provided an example for Marlowe: https://github.com/input-output-hk/plutus/pull/2889/commits/7cc843bc7d17bfe95a54a372155d3f4560d7bb5b
+  We can probably embed it, ie. use it as a library and call haskell functions and not expose the API: The `runServer` function is just an `Eff`ect, or rather a stack of effects.
+- It would also make sense to keep it as a separate service or component and have the `hydra-node` talk to it through a REST API. In the long run, this will ensure we keep both "contexts" decoupled: The context of the Hydra (Head or other) protocols, and the context of On-chain state machine handling.
+
+Started discussion and work to recreate my development VM on IOG's GCP account:
+- Infra admins created project `iog-hydra` on IOHK's organisational account in GCP to which I have some limited access
+  Currently stuck because of the lack of permissions... waiting for the admins to unlock access to next level
 
 ## 2021-04-07
 
@@ -54,9 +74,9 @@ Log days in reverse chronological order, recent first.
     - Seems like a given state machine can only be run once at a time. This conclusion is drawn from three aspects:
         - There's a default 'stateChooser' which determines in which state is the SM. That chooser is quite naive and only succeeds when there's only one state to chose from.
         - To determine states to chose from, the code does lookup all UTxO at the contract address, which it then pass on to the state chooser.
-        - Since there are no parameters to the SM contract, the script address is 'constant' and therefore, all state machines running via this contract share the same address. 
-    - Also, the implementation forces all state-machine transaction to be single-output transactions only. 
-    - Rest of the code is mostly about boilerplate, but doesn't really do anything complicated. Somewhat useful yet also easily done. 
+        - Since there are no parameters to the SM contract, the script address is 'constant' and therefore, all state machines running via this contract share the same address.
+    - Also, the implementation forces all state-machine transaction to be single-output transactions only.
+    - Rest of the code is mostly about boilerplate, but doesn't really do anything complicated. Somewhat useful yet also easily done.
 
 - Looking into how tx looks like in Alonzo
     - TxOut are exended to now contain a datum hash. That is, an output is a product type: (Addr, Value, Datum hash)
