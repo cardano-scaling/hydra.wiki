@@ -8,6 +8,21 @@ Log days in reverse chronological order, recent first.
 
 - [March 2021](#march-2021)
 
+## 2021-04-08
+
+##### Mob session
+
+- Continued our discussion about what 'instances' are and whether and how the Game contract is flawed 
+- Added `setup` and `init` endpoints to our `ContractStatemachine` to investigate how the participation tokens could be forged
+- Created test cases to inspect tx's values and assert number of participation tokens being present
+- When trying to satisy the test, it seems like the `StateMachine` abstraction
+  does not allow to emit `TxConstraint` which result in forging of new tokens
+  + After a quick discussion with Manuel, we came to the conclusion that
+    extending the library to cater for the general concept of concurrent
+    transitions / transactions is likely required for a holistic take on this
+  + Just doing the commit in a sequential fashion is likely also something we
+    can do (to start with)
+
 ## 2021-04-07
 
 #### Engineering meeting notes
