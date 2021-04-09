@@ -8,6 +8,25 @@ Log days in reverse chronological order, recent first.
 
 - [March 2021](#march-2021)
 
+## 2021-04-09
+
+##### Mob Session
+
+- Started working on the implementation of the sequential version of the `commit` transactions
+- We stopped at the point of setting up the transactions in such a way the poster defines which UTxOs are committed to the Hydra head
+- A heated debate ensued on how to create and define those `commit` transactions
+- We parted ways with the goal of spending time on Monday together to settle the debate, based on individual experiments and elements:
+  - Possible use cases we can imagine
+  - Coding trials
+  - Design proposals
+
+#### AB
+
+- Still figuring out how to spin up Dev VMs on IOG's GCP instance. I am missing some permissions related to service accounts and storage access, notably. Requested them from Charles Morgan
+- Started scribbling some boxes-and-arrows diagrams and coding Hydra SM with commits separated from the main SM
+  - Idea is to provide a specific contract and endpoint to create 2 (or possibly more) transactions: 1 to inject some value from the wallet and create a UTxO, the other to create the commit transaction itself
+  - It seems the PTs are not actually necessary, but there must be a way to uniquely identify the Head instance in order for the SM to make progress with the right set of transactions
+
 ## 2021-04-08
 
 ##### Mob session
