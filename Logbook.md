@@ -8,6 +8,24 @@ Log days in reverse chronological order, recent first.
 
 - [March 2021](#march-2021)
 
+## 2021-04-12
+
+##### Mob Session
+
+- Discuss the Plutus Application Backend / Framework, when will it be available?
+  + There are two things, the EUTXO (Alonzo) Cardano node and the Plutus framework
+  + The former is a hard dependency, while around the latter we could work around in the worst case
+- Start discussing commit user experience / usecase (UML) diagrams
+  + First dive into comitting script outputs, how this would work
+    - Any component really which can spend a script output (wallet, plutus client?) would need to add that input + witness (redeemer) to "our" commit tx draft
+    - Observation: At least `Plutus.Statemachine` script outputs would not be able to be committed to a head, because they restrict the address used for tx outputs.
+  + When focusing back onto the two depicted scenarios, we struggle with the viewpoint of such diagrams; maybe a more concrete example use case (not to confuse with the diagram name) would help
+- We reach out to Charles and product management about product guidance and opening a stage for discussing expectations on how hydra would be used
+- Updated story map
+  + Constructing protocol transactions per se is well understood now (given we would use the PAB) -> managed/internal scenario; This would also go well with the sequential committing on-chain state machine
+  + Added a postit for constructing unmanaged/external commit transactions
+  + Increased risk of the off-chain tx validation / ledger integration as we want to explore this area next (but do not expect too much problems)
+
 ## 2021-04-09
 
 ##### Mob Session
