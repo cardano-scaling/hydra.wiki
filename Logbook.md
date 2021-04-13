@@ -8,6 +8,21 @@ Log days in reverse chronological order, recent first.
 
 - [March 2021](#march-2021)
 
+## 2021-04-13
+
+##### Pairing Session
+
+- Set off by looking into the ledger specs, finding a function which could be used for our `validateTx`/`applyTx`: The type class `Shelley.Spec.Ledger.API.Mempool.ApplyTx` and more specifically `applyTxsTransition` seems suitable
+- Created a new module in `hydra-node` and try to implement `validateTx` using the `Ledger.applyTxsTransition`
+- Wrestled with cabal dependencies and picking source-repository hashes
+- Pulled in Nicholas Clarke the the call from #ledger
+  + Quickly introduced Hydra and that we should have him on a future Engineering Meeting
+  + Roughly discussed some likely limitations of the ledger when used in Hydra, e.g. Delegation certs, Withdrawals
+  + Depending on whether we need a "custom subset" of the ledger, a Hydra-specific API (similar to that `Mempool` module) would be possible
+  + 2-phase validation as used for Alonzo will likely change the interface; isValidated flag; who is setting this? "when is the smart contract run?" needs to be defined for Hydra
+- We used the cardano-node tag `1.26.1` and all its dependency hashes and made `Hydra.Ledger` compile
+- Next step: write tests for `validateTx` and obviously parameterize it; Where to get the `Tx` from?
+
 ## 2021-04-12
 
 ##### Mob Session
