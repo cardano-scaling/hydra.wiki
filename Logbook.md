@@ -24,6 +24,17 @@ Log days in reverse chronological order, recent first.
 - Next step: write tests for `validateTx` and obviously parameterize it; Where to get the `Tx` from?
 - Also, we reduced scariness of tx validation without Plutus to orange
 
+##### AB
+
+- Completed my own personal experiment with Plutus and baking the Init/Commits/CollectCom dance into contracts
+- I went down the route of having 2 contracts/validators:
+  - one representing the `ν_com` validator from the paper which is used to discriminate the transactions of interest that `collectCom` will indeed collect
+  - the other one for the whole Hydra OCV state machine
+- It's pretty hard to wrap one's head around the programming model, and to keep clear what should be posted and where, what to verify...
+- Managed to work around the SM's limitation preventing adding `ScriptLookups` element to the transition being posted. This is necessary to make sure the transaction can consume other outputs and "run" validator scripts
+- Plutus has proper support for model-based testing using [QC](https://github.com/input-output-hk/plutus/blob/master/doc/plutus/tutorials/contract-testing.rst) which is great. Next step would be to start writing a proper _model_ of the OCV part of the Hydra head and use that to drive the tests and the development. Could be actually relevant to use the hydra-sim for that, and write the model there for proper validation from the R&D Team.
+- Code is available on a personal branch https://github.com/input-output-hk/hydra-poc/tree/abailly-iohk/commit-collectCom
+
 ## 2021-04-12
 
 ##### Mob Session
