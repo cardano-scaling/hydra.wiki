@@ -22,6 +22,7 @@ Log days in reverse chronological order, recent first.
   + 2-phase validation as used for Alonzo will likely change the interface; isValidated flag; who is setting this? "when is the smart contract run?" needs to be defined for Hydra
 - We used the cardano-node tag `1.26.1` and all its dependency hashes and made `Hydra.Ledger` compile
 - Next step: write tests for `validateTx` and obviously parameterize it; Where to get the `Tx` from?
+- Also, we reduced scariness of tx validation without Plutus to orange
 
 ## 2021-04-12
 
