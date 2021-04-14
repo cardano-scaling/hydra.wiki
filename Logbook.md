@@ -8,6 +8,21 @@ Log days in reverse chronological order, recent first.
 
 - [March 2021](#march-2021)
 
+## 2021-04-14
+
+##### Engineering meeting
+
+- **Where do UTXOs to be committed are coming from?**
+    - Your own pay-to-pub-key UTxO 
+    - Generally speaking you cannot push any arbitrary ongoing contract, because it would change the datum. 
+    - In some special cases, for example, if a contract involves all the participants of the head and have the ability to be somewhat committed to the head may be committed to the head. 
+    - Where the funds come from is however really a product / user question which is yet to define. Some use-cases:
+        - A large exchange or bank for internal operations.
+        - A consortium of financial institutions which don't necessarily fully trust each others.
+        - Custodians managing funds on the behalf of some users.
+    - Typically, when using the PAB the UTxO to commit will belong to the wallet attached to the PAB. 
+
+
 ## 2021-04-13
 
 ##### Pairing Session
