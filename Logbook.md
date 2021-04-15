@@ -96,6 +96,32 @@ We do a talking-stick style retrospective where everyone talks uninterrupted the
   - Instead, locking funds up-front (using whatever wallet) into a staging script which may then commit those funds into a hydra head (may time out) -> **side-loading**
   - A custodian contract could be built upon the side-loading concept
 
+#### AB
+
+Some simulation results for various configurations. All nodes are located in same DC so internode latency is minimal.
+
+| # nodes | # tx/node | Bandwidth (kbp/s) | Avg. confirmation (s) | tps | Simulation time |
+|---------|-----------|-------------------|-----------------------|-----|-----------------|
+| 5       | 500       | 800               | 0.88                  | 279 |                 |
+| 10      | 200       | 800               | 1.9                   | 255 |                 |
+| 20      | 100       | 800               | 3.5                   | 241 |                 |
+| 20      | 200       | 2000              | 1.58                  | 563 |                 |
+| 50      | 100       | 800               | 9.7                   | 228 |                 |
+| 100     | 200       | 2000              | 8.6                   | 522 | 175 min         |
+
+- Definitely the bandwidth has an impact on confirmation time. Is the simulation realistic in having the same bandwidth limitation per node whatever the topology of the network may be?
+  - The contention in the network at each node is taken into account in the hydra-sim model: For each message sent or received, there is an additional delay that's dependent on the `mpWriteCapacity` or `mpReadCapacity` of the node, which is configured by the `Node`'s `nodeNetworkCapacity`.
+- Within a single DC nodes are interconnected through switches which have a limited bandwidth, which is different depending on the location of the nodes (See https://arxiv.org/pdf/1712.03530.pdf for a thorough overview of network traffic in DCs):
+  - _Top-of-Rack_ switches connect all nodes in the same rack
+  - _Aggregation_ switches interconnect some racks
+  - _Core_ or _Spine_ switches interconnect a group of _Aggregation_ switches
+  This means the overall available bandwidth in a network of nodes is capped somewhere in the network.
+- However, 20 nodes x 2Mb/s = 40 Mb/s traffic maximum which is way below the capacities of a ToR (several 10s of Gb/s), so from a practical standpoint, it seems like the bandwitdh needs of even a large number of Hydra heads will be modest when compared to modern DCs capabilities.
+- Would be interesting however to compute and factor in the inter-DCs bandwidth as some limitations in the model?
+- Noticed the execution time for the 100 nodes simulation is huge. Simulation code is run in `IOSim` pure monad so it's single-threaded.
+  We can get multithreaded code by running the simulation in IO but then we lose the trace recording.
+  Could we run it using `IO` and still get a recording of the traces? This would require a specific interpreter, possibly using `Par` monad to distribute pure computations across cores, which seems kind of odd as IOSim is simulating concurrent execution of multiple threads.
+
 ## 2021-04-13
 
 ##### Pairing Session
