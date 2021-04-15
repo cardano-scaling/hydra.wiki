@@ -19,16 +19,24 @@ Archived our old _Components View_ of Hydra node following architectural discuss
 
 ##### Engineering meeting
 
-- **Where do UTXOs to be committed are coming from?**
-    - Your own pay-to-pub-key UTxO
-    - Generally speaking you cannot push any arbitrary ongoing contract, because it would change the datum.
-    - In some special cases, for example, if a contract involves all the participants of the head and have the ability to be somewhat committed to the head may be committed to the head.
-    - Where the funds come from is however really a product / user question which is yet to define. Some use-cases:
-        - A large exchange or bank for internal operations.
-        - A consortium of financial institutions which don't necessarily fully trust each others.
-        - Custodians managing funds on the behalf of some users.
-    - Typically, when using the PAB the UTxO to commit will belong to the wallet attached to the PAB.
-
+- Where do UTXOs to be committed are coming from?
+  - Your own pay-to-pub-key UTxO
+  - A Daedalus extension for Hydra with "Commit to Head" or "Pay to Head" comes to mind
+  - Generally speaking you cannot push any arbitrary ongoing contract, because it would change the datum.
+  - In some special cases, for example, if a contract involves all the participants of the head and have the ability to be somewhat committed to the head may be committed to the head. 
+  - Where the funds come from is however really a product / user question which is yet to define. Some use-cases:
+    - A large exchange or bank for internal operations.
+    - A consortium of financial institutions which don't necessarily fully trust each others.
+    - Custodians managing funds on the behalf of some users.
+  - Typically, when using the PAB the UTxO to commit will belong to the wallet attached to the PAB.
+  - Having a "Hydra wallet" (e.g. in daedalus) to which funds need to be moved for use with hydra was given as example
+  - Manuel: "You are going to have a wallet anyway, so why not use it?"
+  - Script UTXOs could be given as parameters to commit (the system would need to figure out how to unlock them then?)
+  - What about external handling, "finalizing" commit txs externally?
+    + Ex- and import of unbalanced txs thinkable
+    + But, in order to have committed funds usable in the hydra contract, the "external party" would need to know the script's address and update the datum accordingly, i.e. involves Hydra-specific knowledge -> infeasible
+  - Instead, locking funds up-front (using whatever wallet) into a staging script which may then commit those funds into a hydra head (may time out) -> **side-loading**
+  - A custodian contract could be built upon the side-loading concept
 
 ## 2021-04-13
 
