@@ -17,10 +17,19 @@ Rules:
 
 #### Mob Session
 
-- AB presented some architectural drawings based on [C4 Model]()
+- AB presented some architectural drawings based on [C4 Model](https://c4model.com/) of Software Architecture, then "heated" discussions ensued. Some takeaways from the discussion:
+  - [System View](https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457357258782603&cot=14) highlights the fact the _roles_ for operating a Hydra system, operating a _Head_ and using a _Head_ to do some transactions are different, even though of course they could be fulfilled by a single entity
+  - [Containers View](https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457357262983513&cot=14)
+    - Having additional containers beyond `Hydra Node` seems YAGNI. There is no convincing argument to build those now so we'll let those emerge from incremental evolution of the Hydra node, if need be
+    - Even having PAB as a separate container is debatable. It probably makes sense right now as it is the way it's packaged but it could as well be embeded inside the node itself
+    - _Messaging Middleware_ technology is unknown, but we would like the Hydra node to be pretty much agnostic about which messaging platform it uses to talk to other Hydra nodes as long as it provides pub/sub and PTP capabilities
+  - We updated [Components view](https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457355451602409&cot=14) merging things that seemed relevant from the proposed one, which lead to the following insights:
+    - `Ledger` should be an opaque component that's used for validating TX
+    - `Setup logic` is separate from `Head Protocol` logic, as it really allows the latter to create a Head instance. It could also be provided externally, by another tool, and does not need to be built up-front
+    - `Logging` and `Monitoring` are cross-cutting concerns that are pervasive in all components
+    - The `Cryptography` component has a shared dependency with the `Cardano node` on cryptography primitives
 - [Archived](./Graveyard#2021-04-15) our old _Components View_ of Hydra node following architectural discussion
 - We did an impromptu [retrospective](./Retrospectives#2021-04-15)
-
 
 ## 2021-04-14
 
