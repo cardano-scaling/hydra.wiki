@@ -13,6 +13,25 @@ Rules:
 
 - [March 2021](#march-2021)
 
+## 2021-04-16
+
+#### Pairing Session
+
+- AB is off today
+- After a quick discussion, we started to detail the `runHydraProtocol` function of the `Hydra.Model`
+- We identify a similarity to the Elm architecture
+- Some parts of our logic might not lead to any outputs, but only a subset of its
+- We name the former `Output`s as `Effect`s
+- We pick the Head protocol itself as such a subset and try to enumerate the `State`, `Event` and `Effect` types of this "sub-module" using the pseudo code of the paper -> `Hydra.Logic.SimpleHead` module
+  + `require` leads to "stopping execution" of a routine -> can drop `Event`
+  + but `wait` requires some kind of "re-schedule" until a condition holds ->
+    interesting to model that into our pure function
+- Copy types and create an overall `Hydra.Logic` module with the central `update :: State -> Event -> (State, [Effect])` function
+- We discuss that there likely is more "context" required, i.e. an additional `Env` argument (like a Reader)
+- We try-out and debate about various ways of composing the main logic, especially
+  when interleaving the "head logic" with "overal opening / closing logic"
+
+
 ## 2021-04-15
 
 #### Mob Session
