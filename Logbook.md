@@ -13,24 +13,63 @@ Rules:
 
 - [March 2021](#march-2021)
 
+## 2021-04-20
+
+- Call between AB and SN to discuss what we created the last two days
+  + Reconsidering the "client commands as events" approach as it would force us
+    more into supporting that asynchronous interaction model (which may be
+    good?)
+  + Discussing how the client would "query" the head state using a "whatnext"
+    example (which eventually would present possible client commands?)
+  + Drafted a `HydraHeadQuery` sub-handle to have a more constraint function
+    `whatNext` which needs access to the `HydraState` but obviously should not
+    modify it
+  + Verdict: It's more about how we *want* to structure our business logic ->
+    let's have a full-team discussion on this
+
+- SN: re-visited some exception handling resources and draft an [error
+  handling](https://github.com/input-output-hk/hydra-poc/wiki/Coding-Standards#draft-error-handling)
+  coding standard -> to be discussed
+
 ## 2021-04-19
 
 #### Pairing Session
 
-- Exploring a bit further the overall Hydra node application architecture. The original idea was to model every interaction with the outside world as events (client commands, on chain events, hydra events). However, I (Matthias) felt a bit uneasy with having client commands as events: having an extra indirection and queue felt wrong and makes error handling unpractical / difficult. Client commands are very much more of the request/response kind, and clients would expect to know whether a command succeeded or failed. Unlike other events from on-chain transactions or, from Hydra peers for which not responding (at least immediately) isn't a problem. The latter are observable by peers (and the user) through events generated as result and application state changes. So even though modelling everything as events is appealing from an external perspective (makes testing more uniform), it feels awkward when writing the actual application logic and it makes error handling difficult. 
+- Exploring a bit further the overall Hydra node application architecture. The
+  original idea was to model every interaction with the outside world as events
+  (client commands, on chain events, hydra events). However, I (Matthias) felt a
+  bit uneasy with having client commands as events: having an extra indirection
+  and queue felt wrong and makes error handling unpractical / difficult. Client
+  commands are very much more of the request/response kind, and clients would
+  expect to know whether a command succeeded or failed. Unlike other events from
+  on-chain transactions or, from Hydra peers for which not responding (at least
+  immediately) isn't a problem. The latter are observable by peers (and the
+  user) through events generated as result and application state changes. So
+  even though modelling everything as events is appealing from an external
+  perspective (makes testing more uniform), it feels awkward when writing the
+  actual application logic and it makes error handling difficult.
 
-- We've tried therefore to keep the core logic "pure pure", and moved the client commands as actions using the various handles to drive the application. This creates a top-level interface for driving the Hydra application which can be used by various type of clients (command-line, http server, etc ...) that is also relatively easy to test (by mocking the handles). Still remains however another logical unit to process events from the hydra network or from the chain. 
+- We've tried therefore to keep the core logic "pure pure", and moved the client
+  commands as actions using the various handles to drive the application. This
+  creates a top-level interface for driving the Hydra application which can be
+  used by various type of clients (command-line, http server, etc ...) that is
+  also relatively easy to test (by mocking the handles). Still remains however
+  another logical unit to process events from the hydra network or from the
+  chain.
 
-- For more fun, we've also attempted to consider error handling in this setup and distinguished between two types of errors:
+- For more fun, we've also attempted to consider error handling in this setup
+  and distinguished between two types of errors:
   - Business logic / client errors (i.e. when a client try to make an action that is impossible in the given state)  
-  - Outside-world effects errors (e.g. failing to broadcast a transaction because of network connectivity issues)
+  - Outside-world effects errors (e.g. failing to broadcast a transaction
+    because of network connectivity issues)
   
-  For the former, we want explicit error handling and error passing using Either / MonadError / ExceptT. For the latter, we opted for using exceptions, thrown directly in the code creating the handle so that consumer downstream do not have to worry about those exceptions. For some errors, it would be possible to define handles on top of handles to provide additional exception handling behavior (e.g. retrying on network error), without having to change anything in the business logic.  
-  
-
-
-
-
+  For the former, we want explicit error handling and error passing using Either
+  / MonadError / ExceptT. For the latter, we opted for using exceptions, thrown
+  directly in the code creating the handle so that consumer downstream do not
+  have to worry about those exceptions. For some errors, it would be possible to
+  define handles on top of handles to provide additional exception handling
+  behavior (e.g. retrying on network error), without having to change anything
+  in the business logic.
 
 ## 2021-04-16
 
