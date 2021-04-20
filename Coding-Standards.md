@@ -258,3 +258,64 @@ data Utxo = ...
 ```
 
 </details>
+
+## [DRAFT] Error handling
+
+Distinguish between errors which are common and errors which are exceptional,
+e.g. validating something fails "as likely" as it will not, whereas sending a
+message over the network is expected to work usually. See this
+[section](https://markkarpov.com/tutorial/exceptions.html#motivation-for-exceptions)
+for further motivation on this separation (and a good tutorial on exceptions
+overall).
+
+Here are some condensed rules we try to follow:
+
+* Try to avoid errors in the first place "by design", e.g. using smaller type like `Natural` or `NonEmpty` lists ([Source](https://www.parsonsmatt.org/2017/10/11/type_safety_back_and_forth.html))
+* Avoid `error` and it's derivates at all cost! Add a **huge** comment if you still need to use it.
+* Use `Either e a` for expected errors (or even `Maybe` if there is only one error case)
+* Use `m (Either e a)` for the same reason in monadic code
+* Heavily monadic code may use `ExceptT e m`, but we want to avoid `ExceptT e IO` and thus also in `MonadIO m` situations ([Source](https://www.fpcomplete.com/blog/2016/11/exceptions-best-practices-haskell/))
+* Exceptional situations may be reported using `MonadThrow m` and `Exception` instances
+* Add documentation about what *additional* exceptions may be thrown (and when) by a function.
+* Use `safe-exceptions` to avoid confusion of synchronous and asynchronous exceptions.
+* Use `bracket` or `ResourceT` for resource management in presence of exceptions.
+
+> *Why*
+>
+> * There will be errors, we need to deal with them.
+> * See the sources above
+
+<details>
+  <summary>See Examples</summary>
+
+```hs
+-- BAD
+takeN :: Integer -> [a] -> [a]
+
+-- BAD
+takeN :: Integer -> [a] -> Maybe [a]
+
+-- GOOD
+takeN :: Natural -> [a] -> [a]
+
+-- GOOD
+complexAlgorithm :: Input -> Either ValidationError Output
+
+-- GOOD
+complexAlgorithm :: MonadError ValidationError m => Input -> m Output
+
+-- BAD
+complexAlgorithm :: (MonadError ValidationError m, MonadIO m) => Input -> m Output
+
+-- BAD
+myFunction :: FilePath -> ExceptT MyException IO Handle
+
+-- BAD
+myFunction :: MonadIO m => FilePath -> ExceptT MyException m Handle
+
+-- GOOD
+-- | Does throw 'MyException', when ... (and any other type of 'Exception' really)
+myFunction :: (MonadThrow m, MonadIO m) => String -> m Int
+```
+
+</details>
