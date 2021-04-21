@@ -74,6 +74,28 @@ Rules:
   handling](https://github.com/input-output-hk/hydra-poc/wiki/Coding-Standards#draft-error-handling)
   coding standard -> to be discussed
 
+#### Cardano Developers Forum
+
+- Plutus Q&A Dev Call #019 (Jimmy and Colin Hobbins from Obsidian)
+- Talked about Plutus pioneers, producing lectures
+- https://github.com/input-output-hk/plutus-starter provides a starter kit containers to isntall and configure stuff, others prefer nix
+- In case of pbs, people should post issues in plutus main repo (https://github.com/input-output-hk/plutus)
+- Plutus is a moving target, engineers are busy working on it
+  - Marlowe -> making use of PAB
+  - "Haskell is the best imperative programming language" ???
+- "Why Haskell?"
+    - SCs have access to limited information, constrained interactions with the world => good match for pure FP language
+      dealing with money -> take that pretty seriously, learning is steep but seems to payoff
+    - Haskell community is happy to answer questions
+    - Haskell is different, but once it's structured correctly it does eliminate certain kinds of bugs ??
+- https://github.com/input-output-hk/plutus-pioneer-program has links to training and showcases videos
+- Marlowe is made for financial engineers, not good for arbitrary apps
+- "Alternatives to Haskell?"
+  - Plutus does not requrie the SCs to be written in Haskell, nothing Haskell specific in the VM
+  - one can write a new plutus compiler
+    IELE VM running on sidechain, similar to LLVM: https://developers.cardano.org/en/virtual-machines/iele/about/the-iele-virtual-machine/
+- Q: On-chain vs. off-chain activity?
+
 ## 2021-04-19
 
 #### Pairing Session
@@ -102,10 +124,10 @@ Rules:
 
 - For more fun, we've also attempted to consider error handling in this setup
   and distinguished between two types of errors:
-  - Business logic / client errors (i.e. when a client try to make an action that is impossible in the given state)  
+  - Business logic / client errors (i.e. when a client try to make an action that is impossible in the given state)
   - Outside-world effects errors (e.g. failing to broadcast a transaction
     because of network connectivity issues)
-  
+
   For the former, we want explicit error handling and error passing using Either
   / MonadError / ExceptT. For the latter, we opted for using exceptions, thrown
   directly in the code creating the handle so that consumer downstream do not
