@@ -56,6 +56,36 @@ Rules:
   + Obituary set based on validity ranges (easter protocol)
   + (None of these is affecting the coordinated protocol variant; But maybe already relevant architecturally)
 
+#### Completing Hydra SM in Plutus
+
+- Finishing writing a proper `README.md` for [Haskell Dev VM](https://github.com/abailly-iohk/nix-haskell-dev-vm) machine on IOHK's GCP project
+- Started implementing a `HydraModel` following Plutus tutorial from: https://docs.cardano.org/projects/plutus/en/latest/plutus/tutorials/contract-testing.html
+  * `ContractInstanceSpec` is a data family that's used to build the list of contract instances that will be part of the test.
+    In our case, all parties are supposed to be equivalent so we need a single type that will use a single schema and `Contract` endpoints
+  * Rest of the code seems relatively straightforward: define valid transitions, provide `precondition` for uninteresting actions
+  * There is `Spec` monad whose name unfortunately conflates with hspec's own `Spec` thing
+  * `nextState` method is used to provide specification for transitions (actions) at some state
+- Coding with MB to complete Hydra SM:
+  - We could have 2 endpoints for committing:
+    - 1 endpoint `commit` that takes a UTXO
+    - 1 endpoint `commitSomeValue` that takes a value and creates the needed UTXO
+  - How to extend the `Open` state to contain the UTXO set. See https://input-output-rnd.slack.com/archives/C21UF2WVC/p1618327948196800 for a discussion on the topic in `#plutus` Slack's channel. The issue is more at a testing level: How can we observe the changed Open state from the "outside", e.g once the `EmulatorTrace` got executed?
+  - Answer is that one needs to:
+    -  use `assertAccumState` to be able to check some part of the _Observable state_ of a contract's instance (contract + wallet)
+    -  This "state" can be updated in a `Contract` by using `tell` effect (`Writer` monad). The type of the writer is the first argument to `Contract`
+    - It's straightforward to set to a `[HydraState]` (we need a monoid) and then use `tell` in a client _after_ we observe the confirmation of a transaction to have the state observable off-chain from the emulator's trace (and possibly from clients too)
+
+```
+collectCom ::
+  (AsContractError e) =>
+  MonetaryPolicy ->
+  [PubKeyHash] ->
+  Contract [OnChain.HydraState] Schema e ()
+collectCom policy vks = do
+  ...
+  tell [mkOpenState committed]
+```
+
 ## 2021-04-20
 
 - Call between AB and SN to discuss what we created the last two days
