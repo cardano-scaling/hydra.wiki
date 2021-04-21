@@ -13,6 +13,49 @@ Rules:
 
 - [March 2021](#march-2021)
 
+## 2021-04-21
+
+##### Engineering meeting notes
+
+- Matthias introduces the new component diagram and kicks off some of our questions
+  + Quick discussion about the setup logic component separation interleaved
+- Ledger being a black box / parameterized by Ledger?
+  + Consensus is also done that way
+  + Caution: If not easy, maybe not worth it.
+  + We abstract it away, maybe using parametric polymorphism or just by discipline -> to keep it replacable.
+  + Benefit: Be explicit what we require (from the ledger, from txs, ...)
+- Consistency between chain and the ledger
+  + Run hydra in hydra / inception note
+  + Be able to run same contract on hydra as on chain
+  + Make sure the logic matches
+- Does the hydra node (or contracts validated in it!) need to introspect transactions?
+  + 95% no, *but* some exceptions
+    - time -> validity ranges
+    - fees? killing isomorphism?
+      + Could create synthetic fee inputs in the ledger state?
+      + Related: check whether scripts see fee inputs.
+      + Have different fees via protocol parameters? - does this not cause a problem with the PP hash?
+  + Related to the plutus cost model
+  + Do we want to hide anything to plutus scripts to make Hydra possible?
+  + Shall we merge inputs to plutus?
+  + **-> Talk to michael**
+- Limitations / subset of ledger rules:
+  + No Certificates
+  + No governance operations
+  + No withdrawals
+  + (Transaction metadata needs to be preserved)
+  + (Minting: should be possible, but maybe a protocol problem? maybe not all monetary policies? similar to contract not commit-able limitation)
+- Ledger provides an API we should use
+  + Similar to the Mempool API
+  + Responsibility that it's consistent with main chain is on the ledger side
+- Observation: Transactions are in more validation states in a hydra head -> different to the ledger on the main chain
+  + Ordering is not total / not fully sequentialized -> sets of transactions vs. contiguous
+    - Ledger relies on ordering (mempool is ordered)
+    - Mempool does revalidate and is re-filtered occasionally
+  + Conflict resolution
+  + Obituary set based on validity ranges (easter protocol)
+  + (None of these is affecting the coordinated protocol variant; But maybe already relevant architecturally)
+
 ## 2021-04-20
 
 - Call between AB and SN to discuss what we created the last two days
