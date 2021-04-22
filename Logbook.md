@@ -13,6 +13,37 @@ Rules:
 
 - [March 2021](#march-2021)
 
+## 2021-04-22
+
+#### Mob Session
+
+- Started "mobbing" on [ledger-test](https://github.com/input-output-hk/hydra-poc/tree/ledger-test) branch following some cleanup work by SN
+- the goal was to write tests (and code) to expose the ledger's interface from the POV of the Hydra Node, as client requests (and possibly other messages) come in and requires interaction with the ledger for validating/applying TXs
+- We started with `newTx` which is the "first" place where we need to validate/apply a TX
+  - First test was fine as we did not need a concrete TX representation
+  - Second test led us into a compiler errors fixing rabbit hole once we realised we needed to parameterize the Head with the transaction or ledger type and only make it concrete at the last moment, eg. in the `main` or in the tests.
+  - Turned out sprinkling `tx` all over the place and having some handle to hide the concrete `validateTx` hidden in the `HeadState` was not good
+- After 2 overran cuckoos, we stopped and reflected:
+  - We should have stopped when the tests need changes because of missing `Show` `Eq` handles
+  - It's easy to lose track of timn when piloting and in a rabbit hole
+  - Questioning mocking strategy when it comes to the ledger as it seemed to have adversarial effects
+- Some interesting takeaways:
+  - We need to take _smaller steps_ and rotate the keyboard more often to give everyone the opportunity to take a step back and think about what's going on
+  - Actually, the "best" and "most important" position in an _Ensemble_ (or _Mob_) programming setting is the _Navigator_ role: One does not have the keyboard so is free to focus on the meaning and the big picture. Having the navigator(s) get lost in the weeds of details of typing and fixing compiler errors is a _smell_
+  - When in _Pilot_ role it's very easy to get lost and frantically try to fix things
+  - We should probably stick to _smaller_ coding slices, eg. 15 minutes instead of 25
+- Also, discussing design from gathered insights while coding together:
+  - We don't want the `handleNextEvent` function, or top-level "reactor" to be tied to a queue, abstracting away from the various "handles" it depends on to do its job, this function should really just be `Event -> m [Result]`
+  - There will be some queuing at the limits of the system, eg. to handle received messages from other Nodes or Mainchain
+  - The client will access the `handleEvent` function directly and retrieves some feedback about what's been done
+  - The inner "pure" core will really express what needs to be done given some state and some event, and the outer "inmpure" shell will act on this by eg. dispatching messages to relevant interfaces
+
+Made the tests compile and run without too much changes from what we did together:
+- reverted back to using `EventQueue` in the `handleNextEvent` function
+- sprinkling Show and Eq worked fine
+- Kept the `Ledger` handle which probably is not super useful
+- Use `MockLedger` and `MockTx` to mock the ledger's interface from the Hydra head/node
+
 ## 2021-04-21
 
 ##### Engineering meeting notes
