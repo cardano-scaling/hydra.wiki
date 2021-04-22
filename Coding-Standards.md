@@ -263,29 +263,58 @@ data Utxo = ...
 
 Distinguish between errors which are common and errors which are exceptional,
 e.g. validating something fails "as likely" as it will not, whereas sending a
-message over the network is expected to work usually. See this
-[section](https://markkarpov.com/tutorial/exceptions.html#motivation-for-exceptions)
-for further motivation on this separation (and a good tutorial on exceptions
-overall).
+message over the network is expected to work usually.
 
 Here are some condensed rules we try to follow:
 
+### Total functions
+
 * Try to avoid errors in the first place "by design", e.g. using smaller type like `Natural` or `NonEmpty` lists ([Source](https://www.parsonsmatt.org/2017/10/11/type_safety_back_and_forth.html))
 * Avoid `error` and it's derivates at all cost! Add a **huge** comment if you still need to use it.
+
+All (pure) functions _must_ be _total_ so there's  no use for `error` or `panic` except as a placeholder or [Test Double](https://martinfowler.com/bliki/TestDouble.html) to remind one there's more test to write. The only reason why one would use `panic` in production code is to satisfy the completeness checker of the compiler even though we _know_ some case is impossible. In this case, it's then better to use `Data.Void.absurd`.
+
+```
+bar :: IO a
+bar = threadDelay 1_000_000 >> bar
+
+foo :: Int -> IO Int
+foo x = pure (2 * x)
+
+run :: Int -> IO ()
+run x = do
+  result <- race bar (foo x)
+  case result of
+    Left void_ -> absurd void_ -- there is no way `bar` can complete before `foo`
+    Right a -> print a
+```
+
+### Domain Errors
+
 * Use `Either e a` for expected errors (or even `Maybe` if there is only one error case)
 * Use `m (Either e a)` for the same reason in monadic code
-* Heavily monadic code may use `ExceptT e m`, but we want to avoid `ExceptT e IO` and thus also in `MonadIO m` situations ([Source](https://www.fpcomplete.com/blog/2016/11/exceptions-best-practices-haskell/))
+* We want to avoid `ExceptT e IO` and thus also in `MonadIO m` situations:
+
+`ExceptT` is bad because:
+* It's inefficient
+* It makes code more complicated
+* It does add any form of safety as the undelrying `IO`s can still throw exceptions anyhow
+
+Also, make sure `e` is a proper error type with relevant information, possibly even an `instance  Exception MyError`. And have `ToJSON` and `FromJSON` instances to be able to shove the error's information in a properly formatted log trace.
+
+And quoting Edward Yang:
+
+> canonicalizing errors that the libraries you are interoperating [with are exposing] is a good thing: it makes you think about what information you care about and how you want to present it to the user. You can always create a MyParsecError constructor which takes the parsec error verbatim, but for a really good user experience you should be considering each case individually.
+
+### Exceptions
+
 * Exceptional situations may be reported using `MonadThrow m` and `Exception` instances
 * Add documentation about what *additional* exceptions may be thrown (and when) by a function.
 * Use `safe-exceptions` to avoid confusion of synchronous and asynchronous exceptions.
 * Use `bracket` or `ResourceT` for resource management in presence of exceptions.
+* Make sure you do use `throwIO` and not `throw` if you are in the `IO` monad, since the former guarantees ordering; the latter, not necessarily.
 
-See also [this page](./error-handling) for some discussion and more references.
-
-> *Why*
->
-> * There will be errors, we need to deal with them.
-> * See the sources above
+Could we make use of [checked exceptions](http://hackage.haskell.org/package/control-monad-exception) package here? Seems like not very active  but still maintained, yet not much discussed and advocated in the community.
 
 <details>
   <summary>See Examples</summary>
@@ -318,6 +347,19 @@ myFunction :: MonadIO m => FilePath -> ExceptT MyException m Handle
 -- GOOD
 -- | Does throw 'MyException', when ... (and any other type of 'Exception' really)
 myFunction :: (MonadThrow m, MonadIO m) => String -> m Int
+
+-- ???
+-- Using something like checked exceptions
+myFunction :: (Throws MyException m, Throws OtherException m, MonadThrow m, MonadIO m) => String -> m Int
 ```
 
 </details>
+
+### References
+
+* [Michael Snoyman's](https://www.fpcomplete.com/blog/2016/11/exceptions-best-practices-haskell/) _Exception Best Practices_,
+* [Matt Parson's posts](https://www.parsonsmatt.org/2017/10/11/type_safety_back_and_forth.html) _Type Safety Back and Forth_,
+* [Mark Karpov's article](https://markkarpov.com/tutorial/exceptions.html#motivation-for-exceptions) on exceptions,
+* [Edward Yang's](http://blog.ezyang.com/2011/08/8-ways-to-report-errors-in-haskell-revisited/) _8 Ways to report errors revisited_,
+* which is based on [Eric Kidd's](http://www.randomhacks.net.s3-website-us-east-1.amazonaws.com/2007/03/10/haskell-8-ways-to-report-errors/) _8 ways to report errors in Haskell_,
+* Another Snoyman's post on [The Use of Void](https://www.fpcomplete.com/blog/2017/07/to-void-or-to-void/) to express "impossible" states
