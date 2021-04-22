@@ -280,6 +280,8 @@ Here are some condensed rules we try to follow:
 * Use `safe-exceptions` to avoid confusion of synchronous and asynchronous exceptions.
 * Use `bracket` or `ResourceT` for resource management in presence of exceptions.
 
+See also [this page](./error-handling) for some discussion and more references.
+
 > *Why*
 >
 > * There will be errors, we need to deal with them.
