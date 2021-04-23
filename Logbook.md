@@ -54,6 +54,19 @@ Rules:
 
 * Minutes from Plutus Q&A developers meeting: https://docs.google.com/document/d/1pxDwuFfAHBsd9BKGm0sILHASXVHqGL1uZjlOyh73qnw/edit
 
+#### Weekly summary & outlook
+
+What did the team achieve this week?
+- Explore the code architecture and how we would write the prototype business logic
+- Draft some command line interface (REPL) to play with it
+- Discuss ledger integration in the engineering meeting
+- Create a smoke test using a MaryTest ledger
+
+What are the main goals to achieve next week?
+- Reflect on the three approaches in writing Hydra logic and pick one for the prototype
+- Discuss multi-sig cryptography (incl. next steps on that) in the engineering meeting
+- Have a walking skeleton executable with stubbed / simulated communication paths
+
 ## 2021-04-22
 
 #### Mob Session
