@@ -70,13 +70,14 @@ Made the tests compile and run without too much changes from what we did togethe
   + Do we want to hide anything to plutus scripts to make Hydra possible?
   + Shall we merge inputs to plutus?
   + **-> Talk to michael**
-- Limitations / subset of ledger rules:
+- What subset of ledger rules applies in a Hydra head?
   + No Certificates
   + No governance operations
   + No withdrawals
   + (Transaction metadata needs to be preserved)
   + (Minting: should be possible, but maybe a protocol problem? maybe not all monetary policies? similar to contract not commit-able limitation)
-- Ledger provides an API we should use
+- How should we integrate the ledger into our project?
+  + Ledger provides an API we should use
   + Similar to the Mempool API
   + Responsibility that it's consistent with main chain is on the ledger side
 - Observation: Transactions are in more validation states in a hydra head -> different to the ledger on the main chain
