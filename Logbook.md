@@ -13,6 +13,47 @@ Rules:
 
 - [March 2021](#march-2021)
 
+## 2021-04-23
+
+#### Mob Session
+
+* Merged back `ledger-test` branch work into `master`
+  * `LedgerState` is a _type family_ indexed by the concrete ledger used
+* Starting mob with 20' sessions, did 5 rounds
+  * Wired a "real" cardano ledger into a test checking an invalid tx was actually rejected
+  * Refactored code to use `handleNextEvent` function without a queue, passing a `ClientEvent` and handling it down into `update` function
+  * This lead to some more `tx` variable percolating all over the place, then some design discussion on how to best handle
+* Follow-up Exploration paths:
+  1. DSL for head state logic (Matthias)
+  2. Monadic / handles style  (Sebastian)
+  3. State-machine modelling (Arnaud)
+* What to implement to be "represensative enough"?
+  - Init:
+    - Main state transition from Init to Open
+  - NewTx:
+    - Validate tx
+    - Needs feedback to client
+    - Modifies the ledger state
+  - ReqTx:
+    - Wait for tx on the confirmed ledger
+    - Confirms tx directly (no intermediate 'seen' ledger)
+
+* Revisiting "story board"
+  - greening some stuff around contracts writing
+  - we are not green on tx observing because we want to really wire it in the HN
+  - interleaved dependencies between Plutus and us, because if we want to support contracts in Heads, we need:
+    - to be able to validate those txs
+    - expose an API for clients to submit txs w/ contracts, possibly in a way that they believe it's a cardano node
+  - still unsure about how to validate UTXO sets on-chain -> we need to write a fan-out contract/validator
+    - we might want to limit the size of the state in the head and reject TXs that make it grow too large
+  - Networking?
+    - Using Ouroboros/cardano-node directly to channel txs between nodes?
+    - Use PTP using simple "sockets"
+
+#### AB
+
+* Minutes from Plutus Q&A developers meeting: https://docs.google.com/document/d/1pxDwuFfAHBsd9BKGm0sILHASXVHqGL1uZjlOyh73qnw/edit
+
 ## 2021-04-22
 
 #### Mob Session
