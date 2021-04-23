@@ -2,7 +2,7 @@ We have meekly meetings in which we discuss various engineering topics with Hydr
 
 The meeting notes are stored in our logbook, here is an index:
 
-[2021-03-10 - Kick-off](https://github.com/input-output-hk/hydra-node/wiki/Logbook#technical-kick-off-meeting)
+[2021-03-10 - Kick-off](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#technical-kick-off-meeting)
 
 [2021-03-17 - Offchain communication](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-03-17)
 
