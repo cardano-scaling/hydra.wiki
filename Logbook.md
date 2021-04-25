@@ -86,6 +86,13 @@ Proposed solution is to implement a dead-simple Hydra node which includes the In
 #### AB
 
 * Minutes from Plutus Q&A developers meeting: https://docs.google.com/document/d/1pxDwuFfAHBsd9BKGm0sILHASXVHqGL1uZjlOyh73qnw/edit
+* Implemented basic CI based on [GitHub actions](https://github.com/input-output-hk/hydra-poc/actions)
+  - [This gist](https://gist.github.com/domenkozar/42311c302da74c10089a8ac28afd7bbc) seems promising as it referenced `haskell.nix` and IOHK's infrastructure, but it's a bit outdatted. Workflow failed at nix installation and referenced some issues about `ACTIONS_ALLOW_UNSECURE_COMMANDS`, which led to this [page](https://github.blog/changelog/2020-10-01-github-actions-deprecating-set-env-and-add-path-commands/) but this is caused by the versions of actions used being old
+    - Upgraded cachix action: https://github.com/marketplace/actions/cachix
+  - Tried defining `default.nix` to be able to run `nix-build -A hydra-poc` but it built way too much stuff, I reverted to use `nix-shell --run ...` just like I do in Dev VM
+  - Generated a new auth token for https://hydra-node.cachix.org to be used by Github, then set the secret in the repository's `secrets` section: https://github.com/input-output-hk/hydra-poc/settings/secrets/actions
+  - Using https://markkarpov.com/post/github-actions-for-haskell-ci.html for configuring Haskell cache, also https://github.com/actions/cache/blob/main/examples.md#haskell---cabal is useful as reference on how to setup cache for Haskell
+  - With cabal caching setup, build time dropped from 40 to 5-6 minutes
 
 #### Weekly summary & outlook
 
