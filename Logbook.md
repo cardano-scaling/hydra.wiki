@@ -13,6 +13,18 @@ Rules:
 
 - [March 2021](#march-2021)
 
+## 2021-04-27
+
+#### AB
+
+In order to complete my ETE tests, I need to modify property checked so that it only takes care of what nodes are sending to the outside world, eg. on-chain TX for the `Init` and `Close` which should contain the final confirmed UTxO set
+
+- Detached some components of Node from being tied to IO and instead use [io-sim-classes](https://github.com/input-output-hk/ouroboros-network/tree/master/io-sim-classes), so that we can use [IOSim](https://github.com/input-output-hk/ouroboros-network/blob/master/io-sim/src/Control/Monad/IOSim.hs) runner to simulate IO
+- Got stuck in the Model trying to use `runIOSim` because the `IOSim` monad requires an existential `s` type parameter, eg. like `ST` does, in order to ensure thread safety and local use, so I cannot return paramaterized `Model` with the underlying monad. Solution is probably to return some result independent of the `Model` data type.
+- Managed to workaround the existential `s` but now I have a problem with my tests as I need to observe some results from the nodes but I cannot do that because I don't have the nodes available anymore in the outcome of `runModel`. This is actually a good thing as it highlights a flaw in the way the tests are writtent: They should depend on observed behaviour during the run and not on the the nodes which won't exist anymore at the end of the run.
+  Next step: Transform the test and model so that it captures the on-chain transactions sent by the nodes and accumulate those in the state so that the final proeprty check is independent on having an interface over each node.
+
+
 ## 2021-04-26
 
 #### Mob session
@@ -25,9 +37,8 @@ Rules:
   - MB did draft the business logic as a DSL + interpreter
     + We think it's cool but likely overkill
     + Faces the same problems as other approaches
-  - AB did take a step back and crafted an integration test suite which workes just "under the skin" of a `hydra-node` and uses Quickcheck for generating transactions
+  - AB did take a step back and crafted an integration test suite which works just "under the skin" of a `hydra-node` and uses Quickcheck for generating transactions
     + Groups all handles into `HydraNode` type
-    + The additional function in `ClientSide` might be redundant -> revisit this
     + We like the level at which this is testing as it's easy to interact with a `HydraNode`, but still allows stitching multiple instances into a network (as multiple threads, connected using in-process channels or local sockets)
 
 * We revisit how `hydra-sim` is doing things
@@ -42,9 +53,33 @@ Proposed solution is to implement a dead-simple Hydra node which includes the In
   - Open state is implemented using simple protocol version (or coordinated one if it's faster) and the pure SM approach
   - Close message comes form the client at any time and generates also a "fan-out" transaction with all confirmed UTxOs from the head
 * We can write high-level test observing that:
-  - given some intiial UTxO set
-  - and a sequence of NewTx posted from either nodes
-  - then we observe a fanout transaction which contains the expected UTxOs
+  - _Given_ some intiial UTxO set
+  - _When_ we sand Init then a seqeunce of NewTx posted from either nodes
+  - _Then_ we observe a fanout transaction which contains the expected UTxOs
+
+#### AB
+
+Morning goals:
+- Generate a valid tx from an existing UTxO set
+- Define a Node client interface that can be called for actions
+- Wire nodes using hydra-sim's fake network?
+
+Got side-tracked into configuring emacs projectile to correctly recognize `haskell-cabal` project and switch between test and prod files, following https://docs.projectile.mx/projectile/projects.html
+- `haskell-cabal`  project type should be recognized by default : https://github.com/bbatsov/projectile/blob/master/projectile.el#L2671 because the project is a multi-packages cabal project, with `cabal.project` at root of directory and _not_ a `*.cabal` file, it cannot
+- Interestingly, `hydra-sim` is recognized as a `nix` project type, becasue of the `default.nix` file at the top-level, and unfortunately _not_ as a `haskell-cabal` project
+- It's possible to force the project type to be recognised using `.dir-locals.el`  but this seems kind of evil
+- Another problem is that for projectile's build and test command to work, it would need to be run within `nix-shell` which takes a while to startup.
+- Entering `nix-shell` in `hydra-poc` takes > 18s => should check `nix-direnv` behaviour as this should not be the case
+
+Trying to generate a random starting state for the ledger, which has as complex structure
+- Tere exist generators for all parts though, only have to find them...
+- There is a `LedgerEnv` and a `LedgersEnv` in `STS` that differ only by the addition of an index in the former. Seems like a `MemPool` is comprised of several ledgers which are somehow indexed?
+- Turns out the `applyTxsTransition` needed a specific import to compile:
+  ```
+  import Shelley.Spec.Ledger.PParams (PParams' (..))
+  ```
+  The error message was moderately helpful even though it provided some hints about a missing instance, yet it's pretty hard to guess where the instance is or could be defined (could be in several placeS).
+- Refactoring hydra-node to extract a workable interface for a single hydra node
 
 ## 2021-04-23
 
