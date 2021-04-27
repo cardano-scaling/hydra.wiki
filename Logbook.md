@@ -13,6 +13,39 @@ Rules:
 
 - [March 2021](#march-2021)
 
+## 2021-04-26
+
+#### Mob session
+
+* We showcase what we did on Friday and this morning on our own
+  - SN did explore a "monadic" way of writing the business logic
+    + We like the `OpenState -> m OpenState` part of signatures
+    + State handling is still messy, but we think we could write helpers (similar to `mtl`)
+    + Results/errors would need to be composed quite verbosely
+  - MB did draft the business logic as a DSL + interpreter
+    + We think it's cool but likely overkill
+    + Faces the same problems as other approaches
+  - AB did take a step back and crafted an integration test suite which workes just "under the skin" of a `hydra-node` and uses Quickcheck for generating transactions
+    + Groups all handles into `HydraNode` type
+    + The additional function in `ClientSide` might be redundant -> revisit this
+    + We like the level at which this is testing as it's easy to interact with a `HydraNode`, but still allows stitching multiple instances into a network (as multiple threads, connected using in-process channels or local sockets)
+
+* We revisit how `hydra-sim` is doing things
+* Seems like a pure "reactor" function like the handleMessage in SimpleProtocolHandler is a good idea:
+  - It basically as 3 outcomes: either transition and send some message, wait which effectively reenqueues the event, or reject the transition
+  - We want to implement the Head protocol that way
+* The doubts are more: How does this interact with the "higher level" state machine, and the otehr commands that can come from various sources, incluing the init and close
+* Seems like no-one has a definitive argument on which approach is better to do this
+Proposed solution is to implement a dead-simple Hydra node which includes the Init -> Open -> Close logic, in a simplified way, and with proper tests, with one way of structuring the code (eg. the monadic one let's say) and evaluate how it looks like once implemented
+* This means:
+  - Init message comes from the "client" and sets the initial state, it also triggers on-chain message which then defines the UTxO set the head starts in
+  - Open state is implemented using simple protocol version (or coordinated one if it's faster) and the pure SM approach
+  - Close message comes form the client at any time and generates also a "fan-out" transaction with all confirmed UTxOs from the head
+* We can write high-level test observing that:
+  - given some intiial UTxO set
+  - and a sequence of NewTx posted from either nodes
+  - then we observe a fanout transaction which contains the expected UTxOs
+
 ## 2021-04-23
 
 #### Mob Session
