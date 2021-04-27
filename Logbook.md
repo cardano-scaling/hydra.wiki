@@ -23,7 +23,34 @@ In order to complete my ETE tests, I need to modify property checked so that it 
 - Got stuck in the Model trying to use `runIOSim` because the `IOSim` monad requires an existential `s` type parameter, eg. like `ST` does, in order to ensure thread safety and local use, so I cannot return paramaterized `Model` with the underlying monad. Solution is probably to return some result independent of the `Model` data type.
 - Managed to workaround the existential `s` but now I have a problem with my tests as I need to observe some results from the nodes but I cannot do that because I don't have the nodes available anymore in the outcome of `runModel`. This is actually a good thing as it highlights a flaw in the way the tests are writtent: They should depend on observed behaviour during the run and not on the the nodes which won't exist anymore at the end of the run.
   Next step: Transform the test and model so that it captures the on-chain transactions sent by the nodes and accumulate those in the state so that the final proeprty check is independent on having an interface over each node.
+The `Model` is setup but still need to flesh out actual work to handle various actions, and fill in the mocks to handle inter-node and on-chain communications
+- At first, I can have `HydraNetwork` not relay messages and only ensure the `OnChainClient` propagates `Init` and `Close` to both nodes?
+- handling `NewTx` is pretty straightforward, just need to issue the command to the `Node`, no need to care about serialization and what not as everything is in RAM
+- My idea is that `Init` callback should propagate the initial UTxO set to each node, and `Close` will introspect the nodes to retrieve their current UTxOs and store them in the HEad State
+- When this error surfaces, it's kinda scary as it means I don't really understand how TX generation works:
+  ```
+           Exception thrown while showing test case: 'FatalError {fatalErrorMessage = "Should not happen as the tx is guaranteed to be valid?"}'
+  ```
+  This certainly warrants more discussions with the ledger team in order to fully understand how to use the generators
+- Interestingly, the test now triggers an `undefined` inside the Node's code proper:
+  ```
+          Exception thrown while showing test case:
+             Prelude.undefined
+             CallStack (from HasCallStack):
+               error, called at libraries/base/GHC/Err.hs:79:14 in base:GHC.Err
+               undefined, called at src/Hydra/Ledger.hs:42:25 in hydra-node-0.1.0-inplace:Hydra.Ledger
 
+  ```
+- Replaced the `undefined` in `Ledger` with a default value which previously was built inside the `Model`. I moved the corresponding function to `Ledger` where it makes sense, allowing us to "easily" build a `LedgerState` from `Utxo`.
+  I now have another error from the Node:
+  ```
+           Exception thrown while showing test case: 'FatalError {fatalErrorMessage = "TODO: Not in OpenState"}'
+  ```
+  which is interesting as it points to the missing parts of the `Node`'s logic!
+- I should also implement basic shrinking of the `Actions` in order to reduce noise in the trace and get the simplest errors first
+  Also, the property and generator are pretty naive, which is fine as the current `Model` is simple. The actions generation should be interleaved with execution and not completely produced up-front as it makes double work when it comes to defining what actions can be generated from current model's state
+- Simplifying the model to focus on `Init`/`Close` logic, making sure I can observe the initial UTXO being passed across the nodes. I should probably have done that from the get-go, and that's also probably how we should approach the building of the node: Start from a very simple transition system, maybe even one state, then add more meaningful transitions, split and refine state as mandated by the protocol _and_ the tests
+- Making progress towards initialising the ledger's state with whatever comes from the on-chain client, hence simulating `Init --> CollectCom` sequence and properly setting the starting state of the head with the UTXO generated. The Model does not yet propagate that event but should be relatively simple to wire, then I can decomment the NewTx handling which should work out of the box (famous last words). Still facing an issue though as the failure shows I don't get _any_ confirmedLedger from the nodes which is annoying... Will sort that out tomorrow.
 
 ## 2021-04-26
 
