@@ -1,1 +1,1 @@
-Import HackMD document
+Import from HackMD: https://hackmd.io/yqO8NxZ0S-K0qjX_bAgsdQ?view
