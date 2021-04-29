@@ -17,6 +17,7 @@ Rules:
 
 #### Engineering meeting
 
+- Inigo prepared a [document](https://github.com/input-output-hk/hydra-poc/wiki/Multi-signatures) with multiple constructions
 - Multisig glossary
   - Pairing = scheme that relies on pairing means that it is not Schnorr-compatible.
   - Schnorr-compatible = verification procedure of the signature is the same as the one used for Ed25519  (analogous to how extended vs non-extended keys work on mainchain)
