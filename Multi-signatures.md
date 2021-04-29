@@ -1,4 +1,4 @@
-:information_source: Original author: Iñigo Querejeta Azurmendi in [HackMD](https://hackmd.io/yqO8NxZ0S-K0qjX_bAgsdQ?view)
+:information_source: Original author: Iñigo Querejeta Azurmendi in [HackMD](https://hackmd.io/yqO8NxZ0S-K0qjX_bAgsdQ?view). Math rendering not great in Github wikis---visit the HackMD link to view a nicely rendered text.
 
 # Multisignatures
 In this document we present a list of different multisignature constructions in order to compare them, and further select which construction fits best the protocol requirements. We study different constructions which might be contestants for such functionality, and determine whether there exists implementations. For self-containedness we include the formal definitions and security properties of multisignature schemes in [Appendix A](#Appendix-A) and [Appendix B](#Appendix-B) respectively.
@@ -25,7 +25,7 @@ However, there has been some recent constructions which are better suited for ou
 |[Mu](https://eprint.iacr.org/2018/483.pdf)[Sig](https://eprint.iacr.org/2018/068.pdf)|   N/A    | $1$ exp | $2$ exp |        $1$         |           $1$           |    $1$    |       no        | $3$ | yes| RO and DL |
 |[MuSig2](https://eprint.iacr.org/2020/1261.pdf)|   N/A    | $2\cdot v$ exp | $2$ exp |       $2$         |           $1$           |    $1$    |       no        | $2$ (can be made non-interactive) | yes| RO and OMDL |
  
-My preliminary selection is MuSig2. It is Schnorr compatible, making it easy to transition to. Users can keep using Ed25519 keys, and proceed with a very similar signature procedure. Moreover, it can be made non-interactive. MuSig is also an interesting contestant, as it is also Schnorr compatible. The main difference between the two is in a trade-off between the number of rounds and the protocol complexity. The former requires only two rounds, and can be made non-interactive. This is clearly an interesting property for our use case. However, it requires a higher communication complexity, as commitments to $v$ nonces need to be shared (see [below](#MuSig2) for what $v$ is expected to be). In contrast, MuSig requires to send a single commitment, and an additional hashed value. Another importanrt difference between the two constructions is that MuSig has several implementations, and has generated interest in several important projects (see [below](#MuSig)). MuSig2, in contrast, is a newer construction and has less adoption. 
+My preliminary selection is MuSig2. It is Schnorr compatible, making it easy to transition to. Users can keep using Ed25519 keys, and the verification algorithm stay as is. Moreover, it can be made non-interactive---the first round can be pre-computed before knowing the message. MuSig is also an interesting contestant, as it is also Schnorr compatible. The main difference between the two is in a trade-off between the number of rounds and the protocol complexity. The former requires only two rounds, and can be made non-interactive. This is clearly an interesting property for our use case. However, it requires a higher communication complexity, as commitments to $v$ nonces need to be shared (see [below](#MuSig2) for what $v$ is expected to be). In contrast, MuSig requires to send a single commitment, and an additional hashed value. Another importanrt difference between the two constructions is that MuSig has several implementations, and has generated interest in several important projects (see [below](#MuSig)). MuSig2, in contrast, is a newer construction and has less adoption. 
 
 
 Finally, in case we are willing to switch to pairing based signatures, Boneh _et al._'s construction seems to be the best suited, as we do not require forward secrecy for the multi sig, and therefore Pixel is an overkill. Boneh _et al._'s construction is simple to prove, to audit and has minimal overhead.
@@ -33,8 +33,78 @@ Finally, in case we are willing to switch to pairing based signatures, Boneh _et
 In general, I have found no implementation over Libsodium, but implementing MuSig or MuSig2 on top of it should not be too much effort. However, if we decide to go for a pairing-based solution, Libsodium is certainly not the library we will use (see this [issue](https://github.com/jedisct1/libsodium/issues/861)).
 
  
- We now expose details of the constructions in two groups: the [`Schnorr-compatible`](#Schnorr-compatible-schemes) and the [`Schnorr-incompatible`](#Schnorr-incompatible-schemes) constructions. The former are the multi-signature constructions that allow the verification procedure to be as with Schnorr signatures. In contrast, the `Schnorr-incompatible` constructions have a signature verification different to those of Schnorr. Positive point of the `Schnorr-compatible` signatures, is that the key material is exactly the same as the Schnorr signature scheme key material. We begin our analysis with `Schnorr-incompatible` schemes, and proceed with `Schnorr-compatible` schemes. 
+ We now expose details of the constructions in two groups: the [`Schnorr-compatible`](#Schnorr-compatible-schemes) and the [`Schnorr-incompatible`](#Schnorr-incompatible-schemes) constructions. The former are the multi-signature constructions that allow the verification procedure to be as with Schnorr signatures. This extends to Ed25519 signatures---an Ed25519 verifier could verify these multisignatures in the exact same way as it verifies Ed25519 signatures; it does not even need to know it is a multisignature. In contrast, the `Schnorr-incompatible` constructions have a signature verification different to those of Schnorr. Positive point of the `Schnorr-compatible` signatures, is that the key material is exactly the same as the Schnorr signature scheme key material. We begin our analysis with `Schnorr-compatible` schemes, and proceed with `Schnorr-incompatible` schemes. 
 
+
+## `Schnorr-compatible` schemes
+In this section wqe present MuSig and MuSig2. Two schemes that present a construction which is compatible with Schnorr verification procedure. 
+
+### MuSig
+This scheme was independently presented and proven secure by Boneh _et al._ [[BDN18]](https://eprint.iacr.org/2018/483.pdf) (in _Compact multi-signatures for smaller blockchains_) and by Maxwell _et al._ [[MPSW19]](https://eprint.iacr.org/2018/068.pdf) (in _Simple Schnorr Multi-Signatures with Applications to Bitcoin_).
+
+This scheme achieves Schnorr compatibility in exchange of interaction among the signees. Each signer first sends a hash of the commitment of the randomness. Then it waits for all users to send their hashes. Once all are received, it sends the commitments themselves. Waits untill all send it back. Finally, each signer individually signs the message and sends it back to the other signers (this step may be performed directly by the verifier). Any third party can act as a verifier by taking all corresponding signatures and public keys, appending them, and perform a signature verification.
+
+The complexity of this scheme is the following:
+* Signature: 1 exponantiation
+* Verification: 2 exponantiations
+* Size signature: 1 group element
+* Size of verification key: 1 group element
+* Size of signing key: $O(1)$
+* Forward security: no
+* Rounds: 3
+
+
+Apparently a musig implementation for Bitcoin
+* [here](https://github.com/gcash/bchd/blob/master/bchec/musig.go)
+
+**Notes**: proposed adoption in [BIP-0340](https://github.com/bitcoin/bips/blob/master/bip-0340.mediawiki), and available since soft fork [Taproot](https://bitcoinops.org/en/topics/taproot/).
+
+Other important names that have implemented this are
+* [Web 3 Foundation](https://github.com/w3f/schnorrkel), implemented in Rust, over Ristretto group in Curve25519 (using curve25519-dalek). And the announcement [here](https://github.com/w3f/schnorrkel/blob/master/annoucement.md).
+* [Elements Project](https://github.com/ElementsProject/secp256k1-zkp/blob/f6e4f869e03e1b4e0628e173745764038a2715f7/src/modules/thresholdsig/design.md), implemented in C, over curve secp256k1. This by far seems the most mature implementation. Also, interesting read for MuSigs: [**MuSig: A new multisignature standard**](https://blockstream.com/2019/02/18/en-musig-a-new-multisignature-standard/). 
+* [ZenGoX](https://github.com/ZenGo-X/multi-party-eddsa/wiki/Aggregated-9-Signatures), implemented in Rust, with an API over several curves. 
+
+#### Cryptographic assumption
+System is proven secure in the Random Oracle model under Discrete Log problem. 
+
+
+### MuSig2
+#### Simple Two-Round Schnorr Multi-Signatures
+There are two proofs. One that depends solely in the one-more discrete logarithm (OMDL) assumption in the Random Oracle Model (ROM), and another which is a combination of the ROM and the Algebraic Group Model (AGM).
+
+This scheme is the first two round scheme which is secure in the concurrent setting, where users are allowed to sign several messages concurrently.
+
+This scheme achieves the same as [MuSig](#MuSig) describe above, but requires 2 rounds by the signees in exchange of some performance. In particular, the participants share $v$ nonces (per message to be signed), and the authors prove that by doing that, they can reduce the number of interactions to two. If we accept the AGM, $v=2$, otherwise it must be greater than 4. The very interesting part of this scheme, is that no interaction is necessary (if we precompute the first round). In particular, the procedure is as follows: 
+* All signers generate $v$ random nonces per message to be signed,  and commit to them. They then broadcast these commitments to all other signees. This phase **can be precomputed before knowing the message**.
+* Then, each signer computes the shared public key, and the randomness used in the signing procedure. This randomness is computed out of the nonce commitments shared in the first round, and some additional randomness computed with a hash function. **It is very important that the same nonce is not used for different signatures.**
+* Finally, all signatures can be appended. This could be by a central party (aggregator), or directly by the chain or verification script. 
+
+It is crucial to never reuse the nonces in other signature procedures. They should be safely deleted. Otherwise, if the signer reuses the nonce, an adversary can trivially extract the secret key.
+
+The complexity of this scheme is the following:
+* Signature: $2\cdot v$ exponantiation
+* Verification: 2 exponantiations
+* Size signature: 2 group elements
+* Size of verification key: 1 group element
+* Size of signing key: $O(1)$
+* Forward security: no
+* Rounds: 2
+
+Implementation:
+* In the [multy-party Schnorr](https://github.com/ZenGo-X/multi-party-schnorr) repo, by ZenGo-X ().
+
+
+#### Cryptographic assumption
+System is proven secure in the Random Oracle model under the One More Discrete Logarithm (OMDL) problem. In a nutshell: 
+Input: 
+\\[A_1=g^{\alpha_1}, A_2 = g^{(\alpha_2)},\ldots, A_l=g^{(\alpha_l)},\\]
+\\[\alpha_1, \alpha_2, \alpha_{l-1},\\]
+
+for $(\alpha_i)_{i\in[1,l]}\in_R\mathbb{Z}_q$.
+
+Compute: \\[\alpha_1, \alpha_2, \alpha_{l-1},\alpha_l.\\]
+
+This proof works for $v\geq 4$. However, the authors prove that if we further assume that AGM on top of the above assumptions, the system is proved secure with $v = 2$. 
 
 
 ## `Schnorr-incompatible` schemes
@@ -95,76 +165,6 @@ for $\alpha,\gamma\in_R\mathbb{Z}_q$.
 
 Compute: 
 \\[e(g_1,g_2)^{(\gamma\cdot\alpha^{l + 1})}.\\]
-
-## `Schnorr-compatible` schemes
-In this section wqe present MuSig and MuSig2. Two schemes that present a construction which is compatible with Schnorr verification procedure. 
-
-### MuSig
-This scheme was independently presented and proven secure by Boneh _et al._ [[BDN18]](https://eprint.iacr.org/2018/483.pdf) (in _Compact multi-signatures for smaller blockchains_) and by Maxwell _et al._ [[MPSW19]](https://eprint.iacr.org/2018/068.pdf) (in _Simple Schnorr Multi-Signatures with Applications to Bitcoin_).
-
-This scheme achieves Schnorr compatibility in exchange of interaction among the signees. Each signer first sends a hash of the commitment of the randomness. Then it waits for all users to send their hashes. Once all are received, it sends the commitments themselves. Waits untill all send it back. Finally, each signer individually signs the message and sends it back to the other signers (this step may be performed directly by the verifier). Any third party can act as a verifier by taking all corresponding signatures and public keys, appending them, and perform a signature verification.
-
-The complexity of this scheme is the following:
-* Signature: 1 exponantiation
-* Verification: 2 exponantiations
-* Size signature: 1 group element
-* Size of verification key: 1 group element
-* Size of signing key: $O(1)$
-* Forward security: no
-* Rounds: 3
-
-
-Apparently a musig implementation for Bitcoin
-* [here](https://github.com/gcash/bchd/blob/master/bchec/musig.go)
-
-**Notes**: proposed adoption in [BIP-0340](https://github.com/bitcoin/bips/blob/master/bip-0340.mediawiki), and available since soft fork [Taproot](https://bitcoinops.org/en/topics/taproot/).
-
-Other important names that have implemented this are
-* [Web 3 Foundation](https://github.com/w3f/schnorrkel), implemented in Rust, over Ristretto group in Curve25519 (using curve25519-dalek). And the announcement [here](https://github.com/w3f/schnorrkel/blob/master/annoucement.md).
-* [Elements Project](https://github.com/ElementsProject/secp256k1-zkp/blob/f6e4f869e03e1b4e0628e173745764038a2715f7/src/modules/thresholdsig/design.md), implemented in C, over curve secp256k1. This by far seems the most mature implementation. Also, interesting read for MuSigs: [**MuSig: A new multisignature standard**](https://blockstream.com/2019/02/18/en-musig-a-new-multisignature-standard/). 
-* [ZenGoX](https://github.com/ZenGo-X/multi-party-eddsa/wiki/Aggregated-9-Signatures), implemented in Rust, with an API over several curves. 
-
-#### Cryptographic assumption
-System is proven secure in the Random Oracle model under Discrete Log problem. 
-
-
-### MuSig2
-#### Simple Two-Round Schnorr Multi-Signatures
-There are two proofs. One that depends solely in the one-more discrete logarithm (OMDL) assumption in the Random Oracle Model (ROM), and another which is a combination of the ROM and the Algebraic Group Model (AGM).
-
-This scheme is the first two round scheme which is secure in the concurrent setting, where users are allowed to sign several messages concurrently.
-
-This scheme achieves the same as [MuSig](#MuSig) describe above, but requires 2 rounds by the signees in exchange of some performance. In particular, the participants share $v$ nonces, and the authors prove that by doing that, they can reduce the number of interactions to two. If we accept the AGM, $v=2$, otherwise it must be greater than 4. The very interesting part of this scheme, is that no interaction is necessary (if we precompute the first round). In particular, the procedure is as follows: 
-* All signers generate $v$ random nonces, and commit to them. They then broadcast these commitments to all other signees. 
-* Then, each signer computes the shared public key, and the randomness used in the signing procedure. This randomness is computed out of the nonce commitments shared in the first round, and some additional randomness computed with a hash function. 
-* Finally, all signatures can be appended. This could be by a central party, or directly by the chain or verification script. 
-
-It is crucial to never reuse the nonces in other signature procedures. They should be safely deleted. 
-
-The complexity of this scheme is the following:
-* Signature: $2\cdot v$ exponantiation
-* Verification: 2 exponantiations
-* Size signature: 2 group elements
-* Size of verification key: 1 group element
-* Size of signing key: $O(1)$
-* Forward security: no
-* Rounds: 2
-
-Implementation:
-* In the [multy-party Schnorr](https://github.com/ZenGo-X/multi-party-schnorr) repo, by ZenGo-X ().
-
-
-#### Cryptographic assumption
-System is proven secure in the Random Oracle model under the One More Discrete Logarithm (OMDL) problem. In a nutshell: 
-Input: 
-\\[A_1=g^{\alpha_1}, A_2 = g^{(\alpha_2)},\ldots, A_l=g^{(\alpha_l)},\\]
-\\[\alpha_1, \alpha_2, \alpha_{l-1},\\]
-
-for $(\alpha_i)_{i\in[1,l]}\in_R\mathbb{Z}_q$.
-
-Compute: \\[\alpha_1, \alpha_2, \alpha_{l-1},\alpha_l.\\]
-
-This proof works for $v\geq 4$. However, the authors prove that if we further assume that AGM on top of the above assumptions, the system is proved secure with $v = 2$. 
 
 
 ### Appendix A
