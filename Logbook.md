@@ -13,6 +13,11 @@ Rules:
 
 - [March 2021](#march-2021)
 
+## 2021-04-29
+
+- Wrapping up [spike](./Spikes#bdd-property-test) on writing BDD-style tests for Hydra Node(s) combined with Property-Based Testing in order to drive our design and development of the nodes
+
+
 ## 2021-04-28
 
 #### Engineering meeting
@@ -21,7 +26,7 @@ Rules:
 - Multisig glossary
   - Pairing = scheme that relies on pairing means that it is not Schnorr-compatible.
   - Schnorr-compatible = verification procedure of the signature is the same as the one used for Ed25519  (analogous to how extended vs non-extended keys work on mainchain)
-  - Commitment = a random nonce generated and shared by each participant, for *every* signature.  
+  - Commitment = a random nonce generated and shared by each participant, for *every* signature.
 - Trade-offs regarding multi-signatures algorithms
   - Interactive rounds vs non-interactive rounds (interactive = participants must exchanges commitments)
     - Schnorr-compatible schemes require however multiple rounds of interactions between participants. So it makes the Hydra head more complicated (could be done with several rounds of broadcast 'ack')
@@ -30,12 +35,12 @@ Rules:
   - Complexity of the signature verification
   - Implementation and usage of the scheme
     - Schnorr-compatible scheme are more easily implemented, especially on top of libsodium.
-- There's no way to verify cryptographic signatures in on-chain contract at the moment, but validators can verify that transactions do include some specific signatures checked by the ledger. 
+- There's no way to verify cryptographic signatures in on-chain contract at the moment, but validators can verify that transactions do include some specific signatures checked by the ledger.
 - Requirements from the node:
   - Using Schnorr-compatible scheme is really nice / bonus
   - Relying on libsodium to implement new multisig primitives is still okay
   - Requiring the use of new crypto libraries is a big deal
-- Musig2 seems to be a likely candidate, although it's fairly new and the security proof would have to be checked with more details. 
+- Musig2 seems to be a likely candidate, although it's fairly new and the security proof would have to be checked with more details.
 
 
 ## 2021-04-27
