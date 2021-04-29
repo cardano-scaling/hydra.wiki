@@ -1,4 +1,4 @@
-:information_source: Original author: Iñigo Querejeta Azurmendi
+:information_source: Original author: Iñigo Querejeta Azurmendi in [HackMD](https://hackmd.io/yqO8NxZ0S-K0qjX_bAgsdQ?view)
 
 # Multisignatures
 In this document we present a list of different multisignature constructions in order to compare them, and further select which construction fits best the protocol requirements. We study different constructions which might be contestants for such functionality, and determine whether there exists implementations. For self-containedness we include the formal definitions and security properties of multisignature schemes in [Appendix A](#Appendix-A) and [Appendix B](#Appendix-B) respectively.
