@@ -13,6 +13,55 @@ Rules:
 
 - [March 2021](#march-2021)
 
+## 2021-04-30
+
+#### Plutus Experiment Report
+
+- summarize experience about the eUTXO model, using Hydra as an interesting use case
+- how does it work, what you put in context, how to build TX
+- what's difficult in Plutus, backward validation, feels like a lot of duplication (on-chain code is close to off-chain), sufficiently common to be a pain to maintain but sufficiently different ot have 2 code bases
+- need to see Lars' video again? -> introduction
+- multiple contracts? => non-trivial validators
+  - contract state-machine
+  - package everything in a single validator, is it a good idea? Is it even possible?
+  - design practice ? multiple validators => multiple addresses or single validator => multiple branches
+  - ambivalency between building tx and validate tx => feels like double work, confusing on/off-chain
+  - blurring the line is hard but there's redundancy by keeping it separate
+  - // with isomorphic JS => doable, but does it really payoff? useful for serialising stuff but does it really pays in the application dev?
+  - nice analogy
+  - arguments against sharing types/code between layers (generating FE code from BE code...)
+- Lars explained why `INLINEABLE` is needed => TH is used to compile Plutus and the whole expression needs to be pulled in for compilation
+- Why is plutus not compileed in a separate step?
+  - interleaved magically inside Haskell?
+  - could be a "main" function and pass that to a separate Plutus compiler?
+  - sharing should not be the default, sharing types is fine in a closed immutable world
+- what about changes in off-chain code? By having "magic" deserialisation/serialisation
+  - Plutus is doing the same thing as ASP.Net, GWT for Java -> making everything as a closed world
+- think of a life-insurance smart contract? =>
+- taking control of the binary formats to preserve backward compatibility -> make everything a ByteString
+
+#### Mob session
+
+Revisiting yesterday's code on `abort`
+
+How do we unit test validators?
+- building a ValidatorCtx/ScriptContext for unit testing purpose of specific validators?
+- we need some combinators to easily build a Tx that can serve as a context for a specific validator or validators to be run
+
+The onchain and offchain contracts are alreayd too large and complicated to be properly understandable. The tests failure are extremely hard to grok because we are testing a ccomplete trace of execution, and there is not much support to unit tests validators and endpoints apparently?
+- Got errors from passing the wrong datum in one contract, `Datum` is an opaque type and we deserialised it in _another contract_ so we ended up with a validation error
+- types are checked within the context of a single "contract"?
+- How to TDD both on-chain and off-chain contracts?
+
+Struggling to get collectcom validator passing, would passing the `Redeemer` from off-chain code might makes things code simpler?
+- the commit validator could check the redeemer passed by the collectcom or abort contains its own output
+- in order to things "in parallel", concurrency is captured by tokens being distributed to parties
+- lot of ways to construct txs and validators, but not much way to test it
+- if a validator is just enough, its easier to write and test
+- use FOL to prove the validators? => theorem about the "context" in which the validator runs
+- commits can constrain the output of the tx they are consumed
+- the commit could only check that it is part of tx where the ouptut is the "right script", hence delegating trust to this script
+
 ## 2021-04-29
 
 - Wrapping up [spike](./Spikes#bdd-property-test) on writing BDD-style tests for Hydra Node(s) combined with Property-Based Testing in order to drive our design and development of the nodes
