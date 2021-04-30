@@ -15,6 +15,20 @@ Rules:
 
 ## 2021-04-30
 
+:information_source: [Monthly report](https://input-output.atlassian.net/wiki/spaces/HYDRA/pages/2575630462/Monthly+report+-+April+2021)
+
+#### Weekly report
+
+What did the team achieve this week?
+• Worked more on plutus contracts, covered most of our use case with and without the Plutus.Contract.Statemachine library
+• Digested some experiments we made individually on writing the hydra protocol logic
+• Engineering meeting on multi-signatures and identified MuSig2 with schnorr-compatible signatures (includes Ed25519) and a non-interactive additional round to sign things as a good starting point
+• Created a monthly report https://input-output.atlassian.net/wiki/spaces/HYDRA/pages/2575630462/Monthly+report+-+April+2021
+
+What are the main goals to achieve next week?
+• Formulate a demonstrative use case which we'll use during prototype development (e.g. poker game)
+• Re-imagine our integration test suite and work our way from the outside in to implementing a hydra-node prototype
+
 #### Plutus Experiment Report
 
 - summarize experience about the eUTXO model, using Hydra as an interesting use case
