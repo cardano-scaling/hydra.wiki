@@ -13,6 +13,116 @@ Rules:
 
 - [March 2021](#march-2021)
 
+## 2021-05-03
+
+#### AB - Code Coverage Rabbit Hole
+
+- I want to generate a code coverage report for hydra-poc, and possibly publish it, but coverage generation fails:
+```
+% cabal new-test --enable-coverage all
+Error:
+    Internal libraries only supported with per-component builds.
+    Per-component builds were disabled because program coverage is enabled
+    In the package 'typerep-map-0.3.3.0'
+```
+- Looking into cabal source code for the error message: https://github.com/haskell/cabal/blob/00a2351789a460700a2567eb5ecc42cca0af913f/Cabal/ChangeLog.md
+  There is a test case which looks similar to waht I am seeing: https://github.com/haskell/cabal/blob/00a2351789a460700a2567eb5ecc42cca0af913f/cabal-testsuite/PackageTests/InternalLibraries/cabal-per-package.out and `typerep-map` has an internal library defined: https://github.com/kowainik/typerep-map/blob/main/typerep-map.cabal#L80
+- Found the place where the error message is created: https://github.com/haskell/cabal/blob/00a2351789a460700a2567eb5ecc42cca0af913f/cabal-install/src/Distribution/Client/ProjectPlanning.hs#L1378
+- So there is a concept of "per-package" and "per-component" build in cabal and the latter cannot be enabled if various conditions are set: we are in `configure` phase, cabal version is less than 1.8, the `--disable-per-component` flag is set   or coverage is set..
+- However, _per-component_ is needed for builds with so-called "internal libraries", eg. packagse containing several named libraries, which is the case of typerep-map:
+  ```
+  library typerep-extra-impls
+    import:              common-options
+    hs-source-dirs:      typerep-extra-impls
+    exposed-modules:     Data.TypeRep.CMap
+                         Data.TypeRep.OptimalVector
+                         Data.TypeRep.Vector
+
+    build-depends:       containers >= 0.5.10.2 && < 0.7
+                       , vector ^>= 0.12.0.1
+                       , deepseq ^>= 1.4
+  ```
+- Tt's working if I narrow `coverage: True` statement to the relevant packages. There was an interaction with  `cabal.project.local` file which had the `coverage: True` flag thus enabled for _all_ packages!! **Note to self**: Do not use `cabal.project.local`
+- Now running into another problem:
+  ```
+  Test suite logged to:
+  /home/curry/hydra-poc/dist-newstyle/build/x86_64-linux/ghc-8.10.4/hydra-model-0.1.0.0/t/hydra-model-test/test/hydra-model-0.1.0.0-hydra-model-test.log
+  hpc: can not find hydra-node-0.1.0-inplace/Hydra.Logic.SimpleHead in ./.hpc, /home/curry/hydra-poc/dist-newstyle/build/x86_64-linux/ghc-8.10.4/hydra-model-0.1.0.0/t/hydra-model-test/hpc/vanilla/mix/hydra-model-0.1.0.0, /home/curry/hydra-poc/dist-newstyle/build/x86_64-linux/ghc-8.10.4/hydra-model-0.1.0.0/t/hydra-model-test/hpc/vanilla/mix/hydra-model-test
+  CallStack (from HasCallStack):
+    error, called at libraries/hpc/Trace/Hpc/Mix.hs:122:15 in hpc-0.6.1.0:Trace.Hpc.Mix
+  cabal: Tests failed for test:hydra-model-test from hydra-model-0.1.0.0.
+  ```
+- So it seems there is `.tix` file and several `.mix` files whic are generated, but running hpc does not seem to find them! Found the cabal issue and fix for this problem: https://github.com/haskell/cabal/pull/7250 but it's been merged only a few weeks ago. Is there a workaround? Looking at this previous issue to find one: https://github.com/haskell/cabal/issues/5433
+- I found the right invocation to get a coverage report:
+
+  ```
+  $ /nix/store/s07x6jlslgvxwrh6fa4zwyrlvyfgp9as-ghc-8.10.4/bin/hpc markup \
+    /home/curry/hydra-poc/dist-newstyle/build/x86_64-linux/ghc-8.10.4/hydra-node-0.1.0/t/tests/hpc/vanilla/tix/tests/tests.tix \
+    '--destdir=/home/curry/hydra-poc/dist-newstyle/build/x86_64-linux/ghc-8.10.4/hydra-node-0.1.0/t/tests/hpc/vanilla/html/tests' \
+    '--hpcdir=/home/curry/hydra-poc/dist-newstyle/build/x86_64-linux/ghc-8.10.4/hydra-node-0.1.0/t/tests/hpc/vanilla/mix/tests' \
+    '--hpcdir=/home/curry/hydra-poc/dist-newstyle/build/x86_64-linux/ghc-8.10.4/hydra-node-0.1.0/hpc/dyn/mix/hydra-node-0.1.0/' \
+    --srcdir hydra-node/
+  ```
+
+  The actual invocation has `hpcdir` wrong and no `srcdir` which prevents finding the files:
+
+  ```
+  $ /nix/store/s07x6jlslgvxwrh6fa4zwyrlvyfgp9as-ghc-8.10.4/bin/hpc markup \
+    /home/curry/hydra-poc/dist-newstyle/build/x86_64-linux/ghc-8.10.4/hydra-node-0.1.0/t/tests/hpc/vanilla/tix/tests/tests.tix \
+    '--destdir=/home/curry/hydra-poc/dist-newstyle/build/x86_64-linux/ghc-8.10.4/hydra-node-0.1.0/t/tests/hpc/vanilla/html/tests' \
+    '--hpcdir=/home/curry/hydra-poc/dist-newstyle/build/x86_64-linux/ghc-8.10.4/hydra-node-0.1.0/t/tests/hpc/vanilla/mix/tests' \
+    '--hpcdir=/home/curry/hydra-poc/dist-newstyle/build/x86_64-linux/ghc-8.10.4/hydra-node-0.1.0/t/tests/hpc/vanilla/mix/hydra-node-0.1.0' \
+    '--exclude=Hydra.Node.RunSpec' '--exclude=Hydra.NodeSpec' '--exclude=Hydra.LedgerSpec' '--exclude=Main'
+  ```
+
+  The second `hpcdir` argument _does not exist_!
+- Correct invocation for `cabal test hydra-model` is:
+
+  ```
+  /nix/store/s07x6jlslgvxwrh6fa4zwyrlvyfgp9as-ghc-8.10.4/bin/hpc markup \
+    /home/curry/hydra-poc/dist-newstyle/build/x86_64-linux/ghc-8.10.4/hydra-model-0.1.0.0/t/hydra-model-test/hpc/vanilla/tix/hydra-model-test/hydra-model-test.tix  \
+    '--destdir=/home/curry/hydra-poc/dist-newstyle/build/x86_64-linux/ghc-8.10.4/hydra-model-0.1.0.0/t/hydra-model-test/hpc/vanilla/html/hydra-model-test' \
+    --hpcdir=/home/curry/hydra-poc/dist-newstyle/build/x86_64-linux/ghc-8.10.4/hydra-model-0.1.0.0/t/hydra-model-test/hpc/vanilla/mix/hydra-model-test \
+    --hpcdir=/home/curry/hydra-poc/dist-newstyle/build/x86_64-linux/ghc-8.10.4/hydra-node-0.1.0/hpc/vanilla/mix/hydra-node-0.1.0/ \
+    --hpcdir=/home/curry/hydra-poc/dist-newstyle/build/x86_64-linux/ghc-8.10.4/hydra-model-0.1.0.0/hpc/vanilla/mix/hydra-model-0.1.0.0 \
+    --srcdir hydra-node --srcdir hydra-model
+  ```
+
+#### Mob Session
+
+- Frustrating mob session this afternoon, trying to write "integration" or "acceptance" tests to _drive_ the development and design of the "Hydra Node", eg. the main component of Hydra which clients interact with.
+- Shared  with the team [Thomas Pierrain](http://tpierrain.blogspot.com/2021/03/outside-in-diamond-tdd-1-style-made.html)'s blog post on the Outside-In Diamond TDD approach he is using.
+- To summarize:
+  - Focusing on  _unit tests_ does not leverage the value proposition of TDD
+  - Tests should be written _under-the-skin_ so to speak, eg. without having to deal with a specific external representation as an interface, whether it be a RESTish API, a command-line interface, a gRPC server... This also means there is little value in bringing in some specialised test language à la [gherkin](https://cucumber.io/docs/gherkin/)
+  - They express how a typical client would use a Hydra Node: What they can observe from the node's internal state, what kind of commands or queries they can send or ask to it, along with responses they get, _from the point of view_ of the client. For example, they should express what happens from the point of view of the client when it wants to start a new Head? It should probably send an `Init` command, possibly with some parameters and configuration, this command might or might not make sense for the node depending on its current state, the command might be handled synchronously or asynchronously and thus the client might need to have some feedback, perhaps some indication about progress of the command, etc.
+  - While not depending on a particular _client-facing_ interface, they should cover as much as possible of the system, but not too much!
+    - Yet those tests should be fast, hence they should not rely on complicated IO/side-effecting setup, as there might be a lot of them
+    - So we might want to take emulate some IO-heavy parts like networking (perhaps not all of networking, maybe we can get away with local sockets and have a full protocol stack, or if it's cumbersome we can have a queue-based networking layer....)
+    - We might also want to not depend on running an actual cardano-node, or even completely abstract the `OnChain` side
+    - But having a "real" ledger makes sense and would allow us to express more user-centric use cases
+  - "fuzzers" (eg. `Arbitrary` values) are very useful in increasing the "coverage" and diversity of data used when running the tests
+
+In the case of a `HydraNode`, here is what we could have for a starter:
+
+```
+spec :: Spec
+spec = around startStopHydraNode $
+  describe "Hydra node integration" $ do
+    it "does accept Init command" $ \hydraNode -> do
+      sendCommand hydraNode Init `shouldReturn` CommandAccepted
+
+-- | This is a test-only adapter to handle actually running a single fulll
+-- `HydraNode` within the context of "high-level" tests
+startStopHydraNode :: (HydraNode MockTx IO -> IO ()) -> IO ()
+startStopHydraNode act = do
+  node <- createHydraNode mockLedger
+  withAsync (runHydraNode node) $ \thread -> do
+    act node
+    cancel thread
+```
+
+
 ## 2021-04-30
 
 :information_source: [Monthly report](https://input-output.atlassian.net/wiki/spaces/HYDRA/pages/2575630462/Monthly+report+-+April+2021)
