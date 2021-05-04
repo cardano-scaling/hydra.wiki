@@ -11,11 +11,16 @@ Rules:
   - [Graveyard](./Graveyard) for archiving part of Miro board, or actually anything else
   - [Retrospectives](./Retrospectives) for retrospective meetings' minutes
 
+- [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
 ## 2021-05-04
 
 * Started collecting information about all the Hydra protocols (besides Head) [here](https://github.com/input-output-hk/hydra-poc/wiki/Hydra-Protocols-Overview) 
+* Discussed Alonzo fee inputs ([spec](https://hydra.iohk.io/build/6236329/download/1/alonzo-changes.pdf#figure.3)) and what we think of it being in the Plutus `TxInfo` [API](https://github.com/input-output-hk/plutus/blob/b30fe5d500f46d3b49907c2f4daca568303eec9b/plutus-ledger-api/src/Plutus/V1/Ledger/Contexts.hs#L101)
+  1. In hydra this would likely be always `[]`, any script relying on it would not work obviously
+  2. Why have `txInfoInputsFees` when there are no "Redeemer budgets", which seem to be on the same "level"
+  3. Our personal plutus experience: It would be just another way to shoot yourself into the foot -> [KISS](https://en.wikipedia.org/wiki/KISS_principle)
 
 
 ## 2021-05-03
@@ -127,6 +132,7 @@ startStopHydraNode act = do
     cancel thread
 ```
 
+# April 2021
 
 ## 2021-04-30
 
