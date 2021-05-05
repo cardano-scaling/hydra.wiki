@@ -14,14 +14,56 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-05-05
+
+#### Tail Protocol Simulation Brainstorm
+
+- What to keep/throwaway from existing hydra-sim code?
+  - We could keep networking stuff (Multiplexer and friends) but communication patterns are very different in the tail??
+  - We don't want to break the head
+  - There's connection/disconnection involved in tails
+- Trying to reuse might be more complicated than writing something specific (esp. without tests...)
+- What needs to be done for the tail protocol simulation?
+  - we need only baselines _right now_ but we not only need that
+  - *let's check with Researchers*
+  - what format do we want? CSV format == columns definining the parameters of the simulation, then some measure
+- Baseline = time to send/rcv a transaction for connected tail clients through a node
+  - a tx with some UTXO is visible by all clients interested?
+- Tail = 1 server to which multiple clients are connected
+  - pure tail = message brokerage (persistence)
+  - clients can come/go but when they send a tx to the tail server, the tx is "recorded" and "guaranteed" to reach the recipient, assuming the latter is connected to the tail
+- how does a server identifies a client? -> some specific address/public key, ~ _topic_
+  - TX are isomorphic -> "standard" addresses
+  - no way to know how the pub keys are derived -> it's not trivial to derive addresses from pub keys
+  - client needs to subscribe to _addresses_ it is interested in => a client wishing to receive something through the tail must publish pub keys he is interested in
+  - "unknown" addresses would be put on-chain immediately
+- addresses of interest == topics which are kept
+  - MQTT provides some QoS
+- reusing real data from Cardano ?
+  - does not make sense to reuse as is because of data complexity
+  - but reuse the pattern, the graph structure
+  - make results depending on the number of clients (10 --> 10000 ..), extract communication pattern from existing transactions
+  - _replay_ a transactions exchanges scenario, where clients come online, post a tx, go offline, at the timestamp of the tx
+  - but clients make few transactions (like 1/day for _very active_ wallets) -> derive configuration parameters, like the distribution of clients in tx frequencies buckets
+  - find _hyper-parameters_ to resample a scenario
+  - would be interesting to know how fast a real sequence of transactions _could have been done_ on a tail
+- why Hydra?
+  - if no one cheats it's faster and cheaper
+  - if someone cheats, it's always possible to go back to the mainchain
+  - this is true of monetary txs (cannot lose money) but what about smart contracts? -> A tail server could withhold a tx containing a smart contract "invocation" with adversarial effects
+  - NFTs also could be problematic
+  - not a problem for us :) -> that's _research_
+- first step: wireframing of the simulation setup (actors, messages, networking patterns...)
+  - persistence? -> incur some added delay?
+- // simulating MQTT
+
 ## 2021-05-04
 
-* Started collecting information about all the Hydra protocols (besides Head) [here](https://github.com/input-output-hk/hydra-poc/wiki/Hydra-Protocols-Overview) 
+* Started collecting information about all the Hydra protocols (besides Head) [here](https://github.com/input-output-hk/hydra-poc/wiki/Hydra-Protocols-Overview)
 * Discussed Alonzo fee inputs ([spec](https://hydra.iohk.io/build/6236329/download/1/alonzo-changes.pdf#figure.3)) and what we think of it being in the Plutus `TxInfo` [API](https://github.com/input-output-hk/plutus/blob/b30fe5d500f46d3b49907c2f4daca568303eec9b/plutus-ledger-api/src/Plutus/V1/Ledger/Contexts.hs#L101)
   1. In hydra this would likely be always `[]`, any script relying on it would not work obviously
   2. Why have `txInfoInputsFees` when there are no "Redeemer budgets", which seem to be on the same "level"
   3. Our personal plutus experience: It would be just another way to shoot yourself into the foot -> [KISS](https://en.wikipedia.org/wiki/KISS_principle)
-
 
 ## 2021-05-03
 
