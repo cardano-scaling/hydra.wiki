@@ -25,10 +25,10 @@ Rules:
      consumedByCommit || consumedByAbort
     where
      consumedByCommit =
-       mustCommitUtxo commitScript (vk, ref) ctx  
+       mustCommitUtxo commitScript (vk, ref) ctx
      consumedByAbort =
        mustRunContract hydraScript Abort ctx
- 
+
 
    commitValidator hydraScript committedOut () ctx =
      consumedByCollectCom || consumedByAbort
@@ -42,7 +42,7 @@ Rules:
          ]
    ```
 
-   It is then the responsibility of the Hydra validator to check for instance that all participants have committed, or that an abort does indeed burn all participation tokens. Much nicer :+1: 
+   It is then the responsibility of the Hydra validator to check for instance that all participants have committed, or that an abort does indeed burn all participation tokens. Much nicer :+1:
 
 
 #### Tail Protocol Simulation Brainstorm
@@ -93,6 +93,41 @@ Rules:
   1. In hydra this would likely be always `[]`, any script relying on it would not work obviously
   2. Why have `txInfoInputsFees` when there are no "Redeemer budgets", which seem to be on the same "level"
   3. Our personal plutus experience: It would be just another way to shoot yourself into the foot -> [KISS](https://en.wikipedia.org/wiki/KISS_principle)
+
+#### AB Fixing Coordinated Protocol
+
+Messing up with [ghcid](https://github.com/ndmitchell/ghcid/)  in order to try to speedup tests execution time turnaround.
+- It does not work out-of-the-box, so investigating how to run `cabal repl` to prepare the proper command for `ghcid`, but giving up on this for the moment
+
+- Found the code responsible for the `divide by zero` observed by Sebastian: We are computing averages of an empty list
+- Trying to setup a crude [watch](https://linux.die.net/man/1/inotifywait) based loop in hydra-sim to get better tests feedback
+- Got a basic `watch.py` script working that run `cabal test` on each change, based on a previous [tcr](https://github.com/abailly/xxi-century-typed/blob/master/minilang/tcr) script, now looking for a way to speed compilation time. Give up after a while as I cannot seem to be able to load stuff in GHCi  correctly
+- Now making some progress in ensuring average computations are safer: Want to return 0 when averaging an empty list
+- Retrying to run simulations with coordinated protocol and checking why I got no difference with Simple vanilla proto. Actually the Coordinated protocol code is pretty naive and does not work as is, need to modify and update both signed and confirmed transactions set as the snapshot daemon only reap out _confirmed_ transactions for snapshotting purpose
+  The problem in `Analyse` is that we look for the _confirmation_ message to check the number of confirmed transactions processed by the cluster, which does not work in the case of `Coordinated` protocol because there aren't any. What we want is to get an estimate of the tps for transactions which are part of a snapshot, or an estimate of  the number of tx/second derived from the number of snapshots per second
+- Got some more sensible results running simulation with Vanilla and Coordinated protocol for a small test case side-by-side, but there is a discrepancy in `Processed 500 transactions`, which comes from the `concurrency` level set in the simulation which arbitrarily limits the number of "in-flight" transactions, so that when this limit is reached, no more transactions can be submitted. The `hsTxsInflight` field of the node's state needs to be updated when the transactions are confirmed by a snapshot.
+- Finally get consistent results, eg. the same number of transactions is processed in all runs, and the throughput is better in the coordinated case:
+  *Simple:*
+
+  ```
+  Processed 2000 transactions.
+  Made 4 snapshots.
+  Transaction throughput (tx per second): 635.8583367237499
+  Snapshot throughput (tx in snaps per second): 567.6559905357556
+  Average tx confirmation time: 0.75892149875s
+  Average snapshot size: 500.0
+  ```
+
+  *Coordinated:*
+  ```
+  There were 2000 unconfirmed transactions.
+  Processed 2000 transactions.
+  Made 8 snapshots.
+  Transaction throughput (tx per second): 0.0
+  Snapshot throughput (tx in snaps per second): 965.1536551009842
+  Average tx confirmation time: 0s
+  Average snapshot size: 250.0
+  ```
 
 ## 2021-05-03
 
