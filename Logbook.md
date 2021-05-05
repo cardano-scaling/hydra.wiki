@@ -16,6 +16,35 @@ Rules:
 
 ## 2021-05-05
 
+#### MB
+
+- While working on the [Hydra Walkthrough](https://hackmd.io/c1hpXLmcRT-gHXRDVHkvDA?view), I thought about attempting to simplify a bit the on-chain validation logic to avoid re-using the same validation functions in multiple validators as Sebastien raised this as a confusing part on several occasions. I had thought for a few days about this so it was good timing to try it out and it seems to work pretty nicely (test code and off-chain code is untouched (except some cosmethic changes) and everything still seem to work. The main idea is to delegate most of the validation logic from the commit and initial validators to the main Hydra validator; the trick for achieving this is to require that one of the input is actually a UTxO held by the Hydra contract (for which we know the address that is unique per Head instance) with an expected redeemer as transition. This highly simplifies the commit and initial validator which then only need to check for what is specific to them, and leave the rest of the validations to the Hydra validators. It materializes as such:
+
+   ```hs
+   initialValidator HeadParameters{policyId} hydraScript commitScript vk ref ctx =
+     consumedByCommit || consumedByAbort
+    where
+     consumedByCommit =
+       mustCommitUtxo commitScript (vk, ref) ctx  
+     consumedByAbort =
+       mustRunContract hydraScript Abort ctx
+ 
+
+   commitValidator hydraScript committedOut () ctx =
+     consumedByCollectCom || consumedByAbort
+    where
+     consumedByCollectCom =
+       mustRunContract hydraScript CollectCom ctx
+     consumedByAbort =
+       and
+         [ mustRunContract hydraScript Abort ctx
+         , mustReimburse committedOut ctx
+         ]
+   ```
+
+   It is then the responsibility of the Hydra validator to check for instance that all participants have committed, or that an abort does indeed burn all participation tokens. Much nicer :+1: 
+
+
 #### Tail Protocol Simulation Brainstorm
 
 - What to keep/throwaway from existing hydra-sim code?
