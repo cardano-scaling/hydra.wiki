@@ -14,6 +14,24 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-05-06
+
+##### Mob Session
+
+- Continued on the `hydra-node:test:integration` test, although we seem not to agree on what an integration test is
+- Connect the pre-existing logic of `init` with the test suite
+- Added a test case about hydra node behavior for `init` and `commit` for a single hydra node
+- Interleaved discussion about level of detail and what this test suite should be covering
+- Bit the bullet and started formulating a test case involving two hydra nodes
+  where one would `init` and `commit`, but the other only `commit` and then
+  wanting to `newTx`
+- This led us to implementing a mocked "chain" and corresponding `OnChain` interfaces to connect the two nodes -> made the test pass!
+- When implementing this, we realized that having the business logic in two
+  separate places (concretely: `Node.init` and `Logic.update` functions) felt
+  weird and that an approach of having client commands (`ClientRequest`) next to
+  other events and a single function for `State -> Event -> Outcome` is the
+  natural way forward
+
 ## 2021-05-05
 
 #### MB
