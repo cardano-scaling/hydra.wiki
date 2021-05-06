@@ -32,6 +32,11 @@ Rules:
   other events and a single function for `State -> Event -> Outcome` is the
   natural way forward
 
+#### AB - Continuous Test
+
+- Wrote an `autotest.sh` script that (ab)uses cabal's [GHC_ENVIRONMENT](https://ghc.gitlab.haskell.org/ghc/doc/users_guide/packages.html#envvar-GHC_ENVIRONMENT) and [ghci](https://github.com/ndmitchell/ghcid) to load all source files and run all Hspec tests. This is pretty fast thanks to the use of ghci.
+- Things got a bit trickier trying to also compile and run hydra-plutus tests: The tests use [tasty](https://hackage.haskell.org/package/tasty) so no luck running them without some more additional fiddling, and the PLC plugin requires additional flags and slows down the compilation process
+
 ## 2021-05-05
 
 #### MB
