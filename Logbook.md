@@ -18,7 +18,7 @@ Rules:
 
 ##### Pairing Session
 
-- Only AB and SN today, MB focus on hyrda simulations
+- Only AB and SN today, MB focus on hydra simulations
 - We worked in a fully TDD mode today
 - Added a couple of tests to cover the full lifecycle of a hydra head
 - We got rid of the `init`, `newTx` and `close` functions as we were putting
