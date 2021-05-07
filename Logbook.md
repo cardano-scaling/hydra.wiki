@@ -37,6 +37,14 @@ Rules:
   easy to digest and review -> hopes are high that this is also a good interface
   to researchers
 
+Research papers on Pub/Sub perf/reliability modelling :
+
+- https://hal.inria.fr/hal-01893926/document
+- http://www.dvs.tu-darmstadt.de/publications/pdf/jms2009PS.pdf
+- https://arxiv.org/pdf/1709.00333.pdf
+- http://www.scalagent.com/IMG/pdf/Benchmark_MQTT_servers-v1-1.pdf
+- http://wiki.zeromq.org/whitepapers:measuring-performance
+
 ## 2021-05-06
 
 ##### Mob Session
