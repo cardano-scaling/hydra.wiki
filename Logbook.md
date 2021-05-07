@@ -14,6 +14,29 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-05-07
+
+##### Pairing Session
+
+- Only AB and SN today, MB focus on hyrda simulations
+- We worked in a fully TDD mode today
+- Added a couple of tests to cover the full lifecycle of a hydra head
+- We got rid of the `init`, `newTx` and `close` functions as we were putting
+  `ClientEvent`s into the event queue of the hydra node instead
+- Interesting forth and back on the interface between test suite and
+  `runHydraNode`, notably the `sendCommand` and `waitForResponse` abstractions
+  for the `HydraProcess`
+- Fully embrace that asynchronous interaction pattern for the time being
+- Fleshing out the `Hydra.Logic.update` function felt very natural
+- Having tests with two nodes required to be explicit individual `HeadState`s
+  and alternating between `ClientEffect` and `ChainEffect`, i.e. the test
+  suite + architecture didn't allow for short-cuts, which is a *great property*
+  (in SN's opinion)
+- Furthermore, the actual business logic is contained in `Hydra.Logic` as pure
+  function and with some syntactic sugar / helper functions will be likely be
+  easy to digest and review -> hopes are high that this is also a good interface
+  to researchers
+
 ## 2021-05-06
 
 ##### Mob Session
