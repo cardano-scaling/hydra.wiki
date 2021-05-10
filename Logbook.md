@@ -14,6 +14,47 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-05-10
+
+##### SN
+
+- Thinking about and drafting requirements for our networking layer:
+  + Connect hydra-nodes to form a Hydra head
+    - static configuration
+    - setup based on Init (command or tx metadata?)
+  + Allow for similar topology as Cardano network
+    - essentially NAT & firewall traversal
+    - [Syncthing relays](https://docs.syncthing.net/specs/relay-v1.html) TCP/TLS connections, which might be similar
+  + Deliver messages to other Hydra head participants
+    - No individual messages required though
+  + Capable of routing/addressing?
+    - Share connections between multiple Hydra Heads and target individual groups of paricipants (multicast)
+    - Head-Head communication
+    - Routing in bitcoin lightning:
+      [FLARE](https://bitfury.com/content/downloads/whitepaper_flare_an_approach_to_routing_in_lightning_network_7_7_2016.pdf)
+    - what does this mean?
+- Had meetings about getting to know people and potential use cases for Hydra
+- Thought about what the Hydra Prototype user interface features / user stories could be
+  + Assumptions for the prototype:
+    - Only one Head per process
+    - Connected wallet with funds (behind Chain client)
+    - Focus on explaining not efficiency
+  + Features: 
+    - Display current Head state and possible actions (commands)
+    - Visualize committed / current UTXO set
+    - Visualize network & chain events
+    - Display peers / connections
+    - Connect to peers (add/remove)
+    - Initialize a Head by providing parameters
+    - Display commit prompt
+    - Commit value to a Head
+    - Display that all committed / prompt to collect
+    - Close a Head
+    - Display contestation period / prompt (when something to contest)
+    - Pick & load transaction from file to send into Head
+    - Display errors
+    - Display node metrics
+
 ## 2021-05-07
 
 ##### Pairing Session
