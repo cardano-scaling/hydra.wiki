@@ -16,7 +16,7 @@ Rules:
 
 ## 2021-05-11
 
-- Taking a stab on a prototype user journey using an [activity diagram](http://www.plantuml.com/plantuml/uml/TP11JiGm34NtEOMNiE02dGLp5TDufXQkKoKEfQY79qqY5HYnpCz_zlU_9iDeUHQthoX2jhkgk26HUhXbzGaimBJvYD0i5xVNvyieJ5g8OOo4HjtqJbkw52seqcWdl135uuELZL7ugm24lbhdcUrSrkHrOY5uqc208j1CHlxrsG4CAnv4Y5qlWqbzHOvv8iVg_WMe7i92sWVlgDkPlTvfdmbiYY7VfsPwF552el-IgL5wJDRqtz5kh3zEFqiV8gKindhlDU07ik1ROLZ_j9yiBEvAwlCitm00)
+- Taking a stab on a prototype user journey using an [activity diagram](http://www.plantuml.com/plantuml/svg/TP11JiGm34NtEOMNiE02dGLp5TDufXQkKoKEfQY79qqY5HYnpCz_zlU_9iDeUHQthoX2jhkgk26HUhXbzGaimBJvYD0i5xVNvyieJ5g8OOo4HjtqJbkw52seqcWdl135uuELZL7ugm24lbhdcUrSrkHrOY5uqc208j1CHlxrsG4CAnv4Y5qlWqbzHOvv8iVg_WMe7i92sWVlgDkPlTvfdmbiYY7VfsPwF552el-IgL5wJDRqtz5kh3zEFqiV8gKindhlDU07ik1ROLZ_j9yiBEvAwlCitm00)
 
 ## 2021-05-10
 
