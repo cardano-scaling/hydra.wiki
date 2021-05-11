@@ -100,6 +100,13 @@ Looking into existing messaging middleware/platforms we could use for Hydra. The
 
 We should probably make core Hydra node ignorant of the underlying network topology and allow for various deployment and configuration options, possibly with different "plugins" for different messaging infrastructure.
 
+#### Research Meeting
+
+- Presented the work done on the simulation and researchers raised a few points:
+  - The client "deactivation" behavior should be more immediate. That is, we expect client to go offline pretty much immediately after having submitted a transaction. We may also consider the case where clients may simply go online to pull latest data from the server without submitting anything. The simulation needs to be adjusted accordingly. 
+
+  - They expressed interest into hooking real data into the system as an alternative approach to using baselines. The idea would be to run the simulation in a fast-forward mode but using real data from the main chain. Using stake keys as identifiers, we currently have more than 680.000 wallets / clients which is deemed unrealistic for a single tail so we want to group some wallets together to reduce the number of clients down to ~1000 and have an increased traffic per client. Then, use such a dataset to feed the simulation with various parameters and show that the tail would have been able to run such a traffic at a higher throughput (maybe?)
+
 ## 2021-05-10
 
 ##### SN
@@ -171,6 +178,17 @@ Research papers on Pub/Sub perf/reliability modelling :
 - https://arxiv.org/pdf/1709.00333.pdf
 - http://www.scalagent.com/IMG/pdf/Benchmark_MQTT_servers-v1-1.pdf
 - http://wiki.zeromq.org/whitepapers:measuring-performance
+
+
+#### Hydra Tail Simulation
+
+- Created some scripts to (a) download the mainchain data, (b) process and transform the data to group it by "wallet / stake keys".
+  https://gist.github.com/KtorZ/7d9994b7ee3215957628370386866802 
+
+- Started working on a [simplified Tail simulation](https://github.com/input-output-hk/hydra-sim/blob/Ktorz/hydra-tail-simulation/src/Hydra/Tail/Simulation.hs) from the hydra-sim code.
+  - I've re-used the same approach as for the Head, that is, running a simulation in the IOSim monad, and then analyzing it. Except that for now, I am not yet analyzing the data :grimacing: ... simply printing out the trace to stdout.
+  - So far, it's modelling a very simple message broker with simple pre-configured subscriptions. 
+  - Each client has the same behavior, but has random activation and deactivation patterns as discussed with the researchers. 
 
 ## 2021-05-06
 
