@@ -17,6 +17,59 @@ Rules:
 ## 2021-05-11
 
 - Taking a stab on a prototype user journey using an [activity diagram](http://www.plantuml.com/plantuml/svg/TP11JiGm34NtEOMNiE02dGLp5TDufXQkKoKEfQY79qqY5HYnpCz_zlU_9iDeUHQthoX2jhkgk26HUhXbzGaimBJvYD0i5xVNvyieJ5g8OOo4HjtqJbkw52seqcWdl135uuELZL7ugm24lbhdcUrSrkHrOY5uqc208j1CHlxrsG4CAnv4Y5qlWqbzHOvv8iVg_WMe7i92sWVlgDkPlTvfdmbiYY7VfsPwF552el-IgL5wJDRqtz5kh3zEFqiV8gKindhlDU07ik1ROLZ_j9yiBEvAwlCitm00)
+- Random Discussion / brain storm between SN/AB
+  + Is a single-node hydra head meaningful? It basically would be an aggregating / sub-ledger. Maybe simplifies "using application"? "Cardano-ledger-as-a-service"
+  + Poker game as a narrative
+    - could be simple payment txs -> good enough
+    - but also plutus running in Hydra is thinkable -> would require PAB "in front of" Hydra
+  + About network requirements:
+    - There are no real requirements onto networking as far as the Hyrda protocol goes
+    - Different to Cardano-node, where the consensus requires things
+
+- New networking requirements draft for tomorrow's engineering meeting:
+
+  + Reliable message delivery to *all* other Hydra Head members (at least once)
+    - must-have
+    - i.e. multicast to Head
+  
+  + Does work in a decentralized manner
+    - must or should?
+    - i.e. no central message broker required
+    - if centralized is a no-go, is a centralized relay / discover service ok?
+
+  + Allow for connections of hydra-nodes running next to cardano-nodes
+    - should
+    - even if they are behind NAT / Firewalls
+    - "Similar topology as cardano-node" is not really required though
+
+  + Allow multiple heads communicate over the same network
+    - should
+    - ideally in a non-wasteful manner
+
+  + Allow for private messaging within a Hydra Head
+    - should
+    - e.g. using encryption and/or dedicated connections
+
+  + Network topology can be independent of Head topology
+    - should
+    - a single peer / connection may not represent a single Head member directly
+
+  + Know connectivity to other Head members
+    - nice-to-have
+    - however, this needs to be dealt with simple timeouts anyways (same as if
+      someone deliberately stalls)
+
+  + Connection failures do not force the head to be closed
+    - nice-to-have
+    - How long being offline is allowed?
+    - Resilience / persistence -> re-deliver messages when node re-connects
+    - Which component does re-deliver messages?
+    - This is why there will be a Tail protocol -> NOT A REQUIREMENT?
+    
+     
+  
+  
+  
 
 ## 2021-05-10
 
@@ -29,7 +82,7 @@ Rules:
   + Allow for similar topology as Cardano network
     - essentially NAT & firewall traversal
     - [Syncthing relays](https://docs.syncthing.net/specs/relay-v1.html) TCP/TLS connections, which might be similar
-  + Deliver messages to other Hydra head participants
+  + Deliver messages to other Hydra head members
     - No individual messages required though
   + Capable of routing/addressing?
     - Share connections between multiple Hydra Heads and target individual groups of paricipants (multicast)
@@ -141,7 +194,7 @@ Research papers on Pub/Sub perf/reliability modelling :
          ]
    ```
 
-   It is then the responsibility of the Hydra validator to check for instance that all participants have committed, or that an abort does indeed burn all participation tokens. Much nicer :+1:
+   It is then the responsibility of the Hydra validator to check for instance that all members have committed, or that an abort does indeed burn all participation tokens. Much nicer :+1:
 
 
 #### Tail Protocol Simulation Brainstorm
@@ -417,8 +470,8 @@ Struggling to get collectcom validator passing, would passing the `Redeemer` fro
   - Schnorr-compatible = verification procedure of the signature is the same as the one used for Ed25519  (analogous to how extended vs non-extended keys work on mainchain)
   - Commitment = a random nonce generated and shared by each participant, for *every* signature.
 - Trade-offs regarding multi-signatures algorithms
-  - Interactive rounds vs non-interactive rounds (interactive = participants must exchanges commitments)
-    - Schnorr-compatible schemes require however multiple rounds of interactions between participants. So it makes the Hydra head more complicated (could be done with several rounds of broadcast 'ack')
+  - Interactive rounds vs non-interactive rounds (interactive = members must exchanges commitments)
+    - Schnorr-compatible schemes require however multiple rounds of interactions between members. So it makes the Hydra head more complicated (could be done with several rounds of broadcast 'ack')
   - Pairing / Schnorr-compatibility
   - Size of the signatures
   - Complexity of the signature verification
@@ -817,7 +870,7 @@ collectCom policy vks = do
   - Your own pay-to-pub-key UTxO
   - A Daedalus extension for Hydra with "Commit to Head" or "Pay to Head" comes to mind
   - Generally speaking you cannot push any arbitrary ongoing contract, because it would change the datum.
-  - In some special cases, for example, if a contract involves all the participants of the head and have the ability to be somewhat committed to the head may be committed to the head.
+  - In some special cases, for example, if a contract involves all the members of the head and have the ability to be somewhat committed to the head may be committed to the head.
   - Where the funds come from is however really a product / user question which is yet to define. Some use-cases:
     - A large exchange or bank for internal operations.
     - A consortium of financial institutions which don't necessarily fully trust each others.
@@ -1118,13 +1171,13 @@ We plan to continue investigating how to build a valid `Init` transaction, follo
 - The SM should do automatically the handling of the MP script
 - Some constraints on MP script from the paper:
   - there is a new MP for every head, so probably makes sense to have hash of a nonce
-  - we could hash the pub keys of participants but they might reuse keys across head instances
+  - we could hash the pub keys of members but they might reuse keys across head instances
 - Forging only can happen on the Initial transaction, hence: There must be a hardcoded UTXO to be spent/consumed by the Initial tx and validated by MP script (see `Currency` example)
   - no 2 UTXOs with same TX hash can happen, so the CID can be the Transaction Id of the consumed UTXO
 - SM token is also forged in this initial transaction and its behaviour is similar to how MP is used to forge participant tokens
   - There was a decision to keep PT and ST separate but we could use the same MP, forge n+1 PTs where the first one is used as ST for the SM
 - Concept of _Forwarding MP script_: The SM validator could do everything the MP script does
-  - But: MP would be more involved in the future as we could forge new PTs for adding participants
+  - But: MP would be more involved in the future as we could forge new PTs for adding members
 - Haskell types are slightly different for both scripts in Plutus: A MP script does not have a _redeemer_ argument whereas validator has one
   - We could use same script for both, with different arguments passed -> if redeemer is `Nothing` we are in MP mode
   - This is all contingent on decisions from ledger team which are still being discussed
@@ -1684,7 +1737,7 @@ Next:
 - Discussing the need of authenticated communication channels between Hydra peers.
     - From *Hydra: Head Protocol*, page 10:
       > _Each party [...] establishes pairwise authenticated channels to all other parties [...]. The parties then exchange, via the pairwise authenticated channels, some public-key material. This public-key material is used both for the authentication of head-related on-chain transactions that are restricted to head members [...] and for multisignature-based event confirmation in the head. The initiator then establishes the head by submitting an initial transaction to the mainchain [...]._
-    - To which extend to participants have to "know" each others beforehand?
+    - To which extend to members have to "know" each others beforehand?
     - Could the chain be used to establish the authenticated channels?
     - Does it matter to ensure with whom we're communicating? TLS could ensure that channels are end-to-end  encrypted, but can't enforce the other end of a TLS channel is one of the "expected" participant without central authority and TLS only.
     - Some similarities with multi-party wallets and multisig coordination servers, except that in the context of the wallet, sessions are very short-lived, and the coordination server is used as a middle-man.
