@@ -42,7 +42,7 @@ Rules:
   + Assumptions for the prototype:
     - Only one Head per process
     - Connected wallet with funds (behind Chain client)
-    - Focus on explaining not efficiency
+    - -Focus on explaining not efficiency- Interactive user interface (whereas later iterations are likely driven by an API)
   + Features: 
     - Display current Head state and possible actions (commands)
     - Visualize committed / current UTXO set
