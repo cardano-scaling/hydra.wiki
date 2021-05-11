@@ -16,6 +16,8 @@ Rules:
 
 ## 2021-05-11
 
+#### SN
+
 - Taking a stab on a prototype user journey using an [activity diagram](http://www.plantuml.com/plantuml/svg/TP11JiGm34NtEOMNiE02dGLp5TDufXQkKoKEfQY79qqY5HYnpCz_zlU_9iDeUHQthoX2jhkgk26HUhXbzGaimBJvYD0i5xVNvyieJ5g8OOo4HjtqJbkw52seqcWdl135uuELZL7ugm24lbhdcUrSrkHrOY5uqc208j1CHlxrsG4CAnv4Y5qlWqbzHOvv8iVg_WMe7i92sWVlgDkPlTvfdmbiYY7VfsPwF552el-IgL5wJDRqtz5kh3zEFqiV8gKindhlDU07ik1ROLZ_j9yiBEvAwlCitm00), as well as some [wireframes](./prototype-ui-wireframe.pdf)
 - Random Discussion / brain storm between SN/AB
   + Is a single-node hydra head meaningful? It basically would be an aggregating / sub-ledger. Maybe simplifies "using application"? "Cardano-ledger-as-a-service"
@@ -26,12 +28,14 @@ Rules:
     - There are no real requirements onto networking as far as the Hyrda protocol goes
     - Different to Cardano-node, where the consensus requires things
 
+#### Preparing Engineering meeting
+
 - New networking requirements draft for tomorrow's engineering meeting:
 
   + Reliable message delivery to *all* other Hydra Head members (at least once)
     - must-have
     - i.e. multicast to Head
-  
+
   + Does work in a decentralized manner
     - must or should?
     - i.e. no central message broker required
@@ -66,6 +70,17 @@ Rules:
     - Which component does re-deliver messages?
     - This is why there will be a Tail protocol -> NOT A REQUIREMENT?
 
+#### Pairing session
+
+- We had to pending/failing tests to fix after we introduced several commit transactions
+- We need to collect and "tally" the commits until we've seen all parties committing, then post the `CollectCom` transaction, and only then move to the `Open` state
+  - Introduced some types and structure to represent the logic of init/commit/collectcom
+    - The `Init` command takes a list of `Party`. This is simply a number right now but should actually be the list of keys of the involved parties
+    - These keys yield a `Set` of `ParticipationToken` that are created as part of the `InitTx` transaction
+    - Each `Commit` consumes its own `ParticipationToken` which is removed by all participants when they see the `CommitTx` transaction
+    - The last committed posts the `CollectComTx` which actually opens the state (with the UTxOs posted)
+  - tests failed  before we added the last step so we also changed the simluated `OnChain` client to simply drop "duplicate" transactions, where duplicate transactions are simply identical `OnChainTx` values. This is an approximation of the blockchain behaviour which won't let you post 2 transactions that consume the same inputs, which is modelled here by having 2 identical values.
+
 ## 2021-05-10
 
 ##### SN
@@ -91,7 +106,7 @@ Rules:
     - Only one Head per process
     - Connected wallet with funds (behind Chain client)
     - ~Focus on explaining not efficiency~ Interactive user interface (whereas later iterations are likely driven by an API)
-  + Features: 
+  + Features:
     - Display current Head state and possible actions (commands)
     - Visualize committed / current UTXO set
     - Visualize network & chain events
