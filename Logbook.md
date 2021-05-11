@@ -81,6 +81,25 @@ Rules:
     - The last committed posts the `CollectComTx` which actually opens the state (with the UTxOs posted)
   - tests failed  before we added the last step so we also changed the simluated `OnChain` client to simply drop "duplicate" transactions, where duplicate transactions are simply identical `OnChainTx` values. This is an approximation of the blockchain behaviour which won't let you post 2 transactions that consume the same inputs, which is modelled here by having 2 identical values.
 
+#### AB - Message bus
+
+Looking into existing messaging middleware/platforms we could use for Hydra. The idea is that rather than building in some messaging tranport system we could simply leverage existing software providing the kind of network primitives we are interested in:
+
+* decentralised solutions are better
+* for the head, it boils down to: Secure transport, P2P and Multicast messaging, reliable delivery (at least once?) to all nodes
+* for the tail, we might need: Pub/sub, persistence
+
+* https://matrix.org/, a distributed/decentralised system for Messaging and VoIP. main server is https://github.com/matrix-org/synapse/ a python implementation.
+* https://nats.io/ geared towards messaging for software/IOT, eg. more like MQTT than Jabber. There is a Haskell client: https://github.com/ondrap/nats-queue Mostly pub/sub but can also do req/response. Server is built in Go: https://github.com/nats-io/nats-server
+* MQTT has quite a few servers/clients available: https://mqtt.org/software/ (including Haskell client: http://hackage.haskell.org/package/net-mqtt)
+  Reference server is [Mosquitto](https://mosquitto.org/). MQTT brokers are mostly centralised in nature, so one has to setup a [MQTT Bridge](https://medium.com/jungletronics/mosquitto-bridge-5b44e9687fb3) to provide relaying capabilities, which seems like an additional layer of complexity.
+* [Grav](https://github.com/suborbital/grav) is only available embedded in Go programs, but provides broker-less message routing
+* [Kafka](http://kafka.apache.org/) is one of the most deployed message broker, but it's very centralised, relying on zookeeper cluster to keep kafka cluster information. Not suitable for our use case probably...
+* [RabbitMQ](https://rabbitmq.com/distributed.html) also provides way to make the message broker distributed, usign either a clustering mode which replicates everything across a cluster of nodes, but it's still very centralised.
+* [NSQ](https://nsq.io/) is another "real-time" distributed messaging platform, in go. Seems pretty similar to nats but much less mature. There is an embyronic Haskell client https://github.com/pharaun/hsnsq
+
+We should probably make core Hydra node ignorant of the underlying network topology and allow for various deployment and configuration options, possibly with different "plugins" for different messaging infrastructure.
+
 ## 2021-05-10
 
 ##### SN
