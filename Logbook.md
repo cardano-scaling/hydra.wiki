@@ -14,6 +14,29 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-05-12
+
+#### Engineering Meeting
+
+- *Does work in a decentralized manner?*
+    - Sounds more like a philosophical question. Charles would probably say that it must be. 
+    - From a technical standpoint, maybe not. Especially for the MVP. But from the security standpoint, not relying on a central external service for the good functioning of the protocol is essential. 
+- *Allow for connections of hydra-nodes running next to cardano-node?*
+    - Seems to be a confusing question... need rephrasing / additional context
+    - This question is more about deployment / infrastructure than about networking
+- *Allow for private messaging within the Head?*
+    - Sort of orthogonal to the networking layer, can be added on top if needed.
+- *Allow multiple heads communicate over the same network*
+    - What's multiple? 10? 100.000? 
+    - The paper assumes point-to-point connection, but it is a requirement for the _physical_ network? 
+    - May depend on the use-case and what head members do want? Both use-cases where members want to share a network or to have a private one can are imaginable. We perhaps want to keep that somewhat flexible and allow users to chose what type of network they want to join / establish head on. 
+- *Should all failures force the head to be closed?*
+    - Hard to answer as it depends on how much we still want to trust other peer
+    - We maybe need a more elaborate heuristic and allow some flexibility to cope with possible network failures. However, behaviors which impact the liveness too much should likely force closing of the head. 
+- *Know connectivity of head members*
+    - Harder to do in a decentralized setup than centralized one. 
+    - Right thing to do usually: rely on replies as part of the protocol and don't bother with low-level networking stuff for that. 
+
 ## 2021-05-11
 
 #### SN
