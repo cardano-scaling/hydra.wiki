@@ -19,23 +19,27 @@ Rules:
 #### Engineering Meeting
 
 - *Does work in a decentralized manner?*
-    - Sounds more like a philosophical question. Charles would probably say that it must be. 
-    - From a technical standpoint, maybe not. Especially for the MVP. But from the security standpoint, not relying on a central external service for the good functioning of the protocol is essential. 
+    - Sounds more like a philosophical question. Charles would probably say that it must be.
+    - From a technical standpoint, maybe not. Especially for the MVP. But from the security standpoint, not relying on a central external service for the good functioning of the protocol is essential.
+    - The Head protocol is not live under adversarial conditions anyhow, so there is no extra security gained from running over a decentralised network
+    - From a product/MVP standpoint, not much is lost with having a centralised solution at first
 - *Allow for connections of hydra-nodes running next to cardano-node?*
     - Seems to be a confusing question... need rephrasing / additional context
     - This question is more about deployment / infrastructure than about networking
+    - It depends on the use cases envisioned => Hydra nodes should be flexible to support different kind of network connectivity?
 - *Allow for private messaging within the Head?*
     - Sort of orthogonal to the networking layer, can be added on top if needed.
 - *Allow multiple heads communicate over the same network*
-    - What's multiple? 10? 100.000? 
-    - The paper assumes point-to-point connection, but it is a requirement for the _physical_ network? 
-    - May depend on the use-case and what head members do want? Both use-cases where members want to share a network or to have a private one can are imaginable. We perhaps want to keep that somewhat flexible and allow users to chose what type of network they want to join / establish head on. 
+    - What's multiple? 10? 100.000?
+    - The paper assumes point-to-point connection, but is it a requirement for the _physical_ network?
+    - May depend on the use-case and what head members do want? Both use-cases where members want to share a network or to have a private one can are imaginable. We perhaps want to keep that somewhat flexible and allow users to chose what type of network they want to join / establish head on.
 - *Should all failures force the head to be closed?*
     - Hard to answer as it depends on how much we still want to trust other peer
-    - We maybe need a more elaborate heuristic and allow some flexibility to cope with possible network failures. However, behaviors which impact the liveness too much should likely force closing of the head. 
+    - The _closing policy_ was intentionally left implicit in the paper, it could be configurable.
+    - We maybe need a more elaborate heuristic and allow some flexibility to cope with possible network failures. However, behaviors which impact the liveness too much should likely force closing of the head.
 - *Know connectivity of head members*
-    - Harder to do in a decentralized setup than centralized one. 
-    - Right thing to do usually: rely on replies as part of the protocol and don't bother with low-level networking stuff for that. 
+    - Harder to do in a decentralized setup than centralized one.
+    - Right thing to do usually: rely on replies as part of the protocol and don't bother with low-level networking stuff for that.
 
 ## 2021-05-11
 
@@ -126,7 +130,7 @@ We should probably make core Hydra node ignorant of the underlying network topol
 #### Research Meeting
 
 - Presented the work done on the simulation and researchers raised a few points:
-  - The client "deactivation" behavior should be more immediate. That is, we expect client to go offline pretty much immediately after having submitted a transaction. We may also consider the case where clients may simply go online to pull latest data from the server without submitting anything. The simulation needs to be adjusted accordingly. 
+  - The client "deactivation" behavior should be more immediate. That is, we expect client to go offline pretty much immediately after having submitted a transaction. We may also consider the case where clients may simply go online to pull latest data from the server without submitting anything. The simulation needs to be adjusted accordingly.
 
   - They expressed interest into hooking real data into the system as an alternative approach to using baselines. The idea would be to run the simulation in a fast-forward mode but using real data from the main chain. Using stake keys as identifiers, we currently have more than 680.000 wallets / clients which is deemed unrealistic for a single tail so we want to group some wallets together to reduce the number of clients down to ~1000 and have an increased traffic per client. Then, use such a dataset to feed the simulation with various parameters and show that the tail would have been able to run such a traffic at a higher throughput (maybe?)
 
@@ -206,12 +210,12 @@ Research papers on Pub/Sub perf/reliability modelling :
 #### Hydra Tail Simulation
 
 - Created some scripts to (a) download the mainchain data, (b) process and transform the data to group it by "wallet / stake keys".
-  https://gist.github.com/KtorZ/7d9994b7ee3215957628370386866802 
+  https://gist.github.com/KtorZ/7d9994b7ee3215957628370386866802
 
 - Started working on a [simplified Tail simulation](https://github.com/input-output-hk/hydra-sim/blob/Ktorz/hydra-tail-simulation/src/Hydra/Tail/Simulation.hs) from the hydra-sim code.
   - I've re-used the same approach as for the Head, that is, running a simulation in the IOSim monad, and then analyzing it. Except that for now, I am not yet analyzing the data :grimacing: ... simply printing out the trace to stdout.
-  - So far, it's modelling a very simple message broker with simple pre-configured subscriptions. 
-  - Each client has the same behavior, but has random activation and deactivation patterns as discussed with the researchers. 
+  - So far, it's modelling a very simple message broker with simple pre-configured subscriptions.
+  - Each client has the same behavior, but has random activation and deactivation patterns as discussed with the researchers.
 
 ## 2021-05-06
 
