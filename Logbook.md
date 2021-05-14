@@ -14,6 +14,29 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-05-14
+
+#### AB Solo Coding
+
+Plan for today:
+- make 2 nodes communicate with each other by implementing mock `NewTx` command and `ReqTx` message
+- implement `HydraNetwork`
+  - a central MQ, eg. [Google Pub/Sub](https://cloud.google.com/pubsub): only need 1 address for configuration, namely the topic?
+  - 0MQ -> https://gitlab.com/twittner/zeromq-haskell/-/tree/develop/examples
+  - Ouroboros (see FireForget example)
+  - Considering testing https://hackage.haskell.org/package/amqp which is a RabbitMQ client
+    - GCP provides pre-canned images of a RabbitMQ server: https://console.cloud.google.com/marketplace/product/click-to-deploy-images/rabbitmq?project=iog-hydra&folder=&organizationId=
+    - Better to use a simple docker image: https://registry.hub.docker.com/_/rabbitmq/
+
+- Got a passing "integration test" whereby 2 nodes apply transactions upon receiving a `ReqTx` message and update their ledger, using a MockTx. Fleshed out more of the internal logic, with shortcutting the whole confirmation dance in order to get to the point (have nodes exchangin transactions) faster
+- Hit a minor problem is that there's actually 2 networks involved in the Hydra nodes cluster:
+  - One between nodes, using `HydraNetwork`
+  - One to the chain, using `OnChainTx`
+  - So I need some sort of mock chain to be able to interconnect nodes one to each other
+- Went on implemeting a 0MQ based `mock-chain` program that can route transactions posted by several nodes. This was relatively straightforward except for the time I wasted because I forgot a call to `subscribe` and of course there's nothing to tell me I wasn't able to receive anything.
+  In the end, it's now possible to have 1 or more nodes talk to a `mock-chain` instance running somewhere (can be tcp, or unix sockets or even in memory queues) and run the Init -> commit -> close logic
+- Note there exists [Curve0MQ](http://curvezmq.org/) which is a protocol for encrypting communications between 0MQ sockets.
+
 ## 2021-05-12
 
 #### Engineering Meeting
