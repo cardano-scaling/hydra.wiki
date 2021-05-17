@@ -17,8 +17,9 @@ Rules:
 ## 2021-05-17
 
 - AB Moved changes made in `master` to `abailly-iohk/network-experiments`
+- SN Tried to verbalize & illustrate the testing strategy as a [pyramid](https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457358868081926&cot=14)
 
-#### Proposed Levels of testing for Hydra Head protocol:
+#### AB Proposed Levels of testing for Hydra Head protocol:
 
 - [_End-to-End_](https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457358845818545&cot=14) or _System_ tests:
   - Goal: Demonstrate working solution with all the bits and pieces in place
