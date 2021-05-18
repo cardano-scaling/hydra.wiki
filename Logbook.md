@@ -14,6 +14,60 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-05-18
+
+#### Morning Pair Programming
+
+- Picking up where we left on implementing Ouroboros-based networking solution, looking at cardano-node code to understand how to do connections with retries
+  - chasing Node's call stack but getting in the weeds of packages, looking at `Subscription` which seemed promising
+  - Had to go low-level Looking for ways to resolve strings into `SockAddr`, ouroboros uses iproute package but is it really useful? Probably for better error handling but the examples use `read`...
+  - got a failing test after 1.5 hours adding low-level networking code, now trying to listen to server
+  - got a passing test at last, we need to wait once both servers are running in order to make sure the message reaches its destination
+
+#### AB working on 0MQ
+
+Implementing `HydraNetwork` over 0MQ sockets, plan is to use `Pub/Sub` sockets: Each node will open a single `Pub` socket to broadcast messages and multiple `Sub` sockets to each peer. This is gross and does not provide any kind of reliability but will suffice for the moment.
+    - It would be nice to handle node crashes by providing an out-of-band messages catchup mechanism, eg. using some form of `Req/Rep` socket or possibly a `Dealer/Router` to load balance across nodes? When a node recovers from crash, it can ask any of its peers for the previous messages.
+- using `lsof -p <pid>` I can see the sockets are connected to each other:
+  ```
+  ghc     53011 curry   62u     IPv4 143439      0t0      TCP localhost:59420->localhost:55677 (ESTABLISHED)
+  ghc     53011 curry   63u  a_inode   0,14        0    11421 [eventfd]
+  ghc     53011 curry   64u  a_inode   0,14        0    11421 [eventpoll]
+  ghc     53011 curry   65u     IPv4 140876      0t0      TCP localhost:55677->localhost:59420 (ESTABLISHED)
+  ghc     53011 curry   66u  a_inode   0,14        0    11421 [eventfd]
+  ghc     53011 curry   67u     IPv4 141503      0t0      TCP localhost:55679 (LISTEN)
+  ghc     53011 curry   68u  a_inode   0,14        0    11421 [eventfd]
+  ghc     53011 curry   69u  a_inode   0,14        0    11421 [eventfd]
+  ghc     53011 curry   70u  a_inode   0,14        0    11421 [eventpoll]
+  ghc     53011 curry   71u     IPv4 143440      0t0      TCP localhost:44422->localhost:55679 (ESTABLISHED)
+  ghc     53011 curry   72u  a_inode   0,14        0    11421 [eventfd]
+  ghc     53011 curry   73u  a_inode   0,14        0    11421 [eventpoll]
+  ghc     53011 curry   74u     IPv4 144626      0t0      TCP localhost:55679->localhost:44422 (ESTABLISHED)
+  ghc     53011 curry   75u  a_inode   0,14        0    11421 [eventfd]
+  ghc     53011 curry   76u     IPv4 140877      0t0      TCP localhost:36162->localhost:55678 (ESTABLISHED)
+  ghc     53011 curry   77u     IPv4 140878      0t0      TCP localhost:59426->localhost:55677 (ESTABLISHED)
+  ghc     53011 curry   78u     IPv4 138975      0t0      TCP localhost:55678->localhost:36162 (ESTABLISHED)
+  ghc     53011 curry   79u     IPv4 144627      0t0      TCP localhost:55677->localhost:59426 (ESTABLISHED)
+  ghc     53011 curry   80u     IPv4 138976      0t0      TCP localhost:44428->localhost:55679 (ESTABLISHED)
+  ghc     53011 curry   81u     IPv4 144628      0t0      TCP localhost:55679->localhost:44428 (ESTABLISHED)
+  ghc     53011 curry   82u     IPv4 138977      0t0      TCP localhost:36168->localhost:55678 (ESTABLISHED)
+  ghc     53011 curry   83u     IPv4 141504      0t0      TCP localhost:55678->localhost:36168 (ESTABLISHED)
+  ```
+
+Some interesting takeaways from fiddling with 0MQ:
+
+- From https://zguide.zeromq.org/docs/chapter1/#Getting-the-Message-Out
+
+  > Note that when you use a SUB socket you must set a subscription using `zmq_setsockopt()` and `SUBSCRIBE`, as in this code. If you don’t set any subscription, you won’t get any messages. It’s a _common mistake for beginners_.
+
+- From https://zguide.zeromq.org/docs/chapter2/#Missing-Message-Problem-Solver
+
+  > Even if you synchronize a SUB and PUB socket, you may still lose messages. It’s due to the fact that internal queues aren’t created until a connection is actually created. If you can switch the bind/connect direction so the SUB socket binds, and the PUB socket connects, you may find it works more as you’d expect.
+
+  I tried inverting the `bind`s and `connect`s between `Sub` and `Pub` and it still works but I nevertheless have to wait before broadcasting, which makes sense because there are 3 "nodes" involved and the various threads can still start out of order.
+- The 0MQ guide proposes various ways to synchronize publish/subscribe patterns. In practice, we can live with it in a prototype because the nodes will still synchronise through the mainchain but we'll need a proper solution in the medium term otherwise it won't be practical. Nodes need to have a guarantee messages are delivered and fetchable, even in case of crashes and restarts.Probably the "right" way to do that would be to REQ/REP sockets and check proper delivery of messages. 0MQ provides a `poll` mechanism which allows one to receive/send over multiple sockets in an asynchronous way.
+  Also, https://zguide.zeromq.org/docs/chapter2/#Node-Coordination suggest to use REQ/REP for synchronising nodes first, before using pub/sub.
+
 ## 2021-05-17
 
 - AB Moved changes made in `master` to `abailly-iohk/network-experiments`
