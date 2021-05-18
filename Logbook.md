@@ -68,6 +68,27 @@ Some interesting takeaways from fiddling with 0MQ:
 - The 0MQ guide proposes various ways to synchronize publish/subscribe patterns. In practice, we can live with it in a prototype because the nodes will still synchronise through the mainchain but we'll need a proper solution in the medium term otherwise it won't be practical. Nodes need to have a guarantee messages are delivered and fetchable, even in case of crashes and restarts.Probably the "right" way to do that would be to REQ/REP sockets and check proper delivery of messages. 0MQ provides a `poll` mechanism which allows one to receive/send over multiple sockets in an asynchronous way.
   Also, https://zguide.zeromq.org/docs/chapter2/#Node-Coordination suggest to use REQ/REP for synchronising nodes first, before using pub/sub.
 
+#### SN Walk through the call stack of cardano-node connecting to it's peers
+
+Not complete, only the most important functions regarding connecting the network are mentioned
+
+  -   `handleSipleNode`: sets up `diffusionArguments` from configuration etc.
+      -   `Node.run`: sets up `llrnRunDataDiffusion` with `stdLowLevelRunNodeArgsIO` and calls `runWith`
+          -   `Node.runWith`: runs `DiffusionApplications` using `llrnRunDataDiffusion`
+          -   `stdLowLevelRunNodeArgsIO`: defines `llrnRunDataDiffusion` in terms of `stdRunDataDiffusion`
+              -   `stdRunDataDiffusion`: `runDataDiffusion`
+                  -   `runDataDiffusion`: forks all the threads, notably &ldquo;subscription workers&rdquo; for peers
+                      -   `runIpSubscriptionWorker`: primes `ipSubscriptionWorker` with `DiffusionApplications` / `DiffusionArguments`
+                          -   `NodeToNode.ipSubscriptionWorker`: a `Subscription.ipSubscriptionWorker` with `connectToNode'` as continuation
+                              -   `Subscription.ipSubscriptionWorker`
+                                  -   `subscriptionWorker`: a `worker` with `socketStateChangeTx` and `completeApplicationTx` callbacks
+                                      -   `worker`: tries to connect and invokes continuation on succesful connections?
+                                          -   `subscriptionLoop`: loops over subscription targets and tries to connect (via `innerLoop` and `innerStep`)
+                                              -   `safeConnect`: bracket around Snocket open / close + extra actions (for updating some connection status)
+                                                  -   `connAction`: updates subscription worker state and calls continuation
+                                          -   `mainLoop`
+                              -   `connectToNode'`: start a handshake and given ourobouros application (here `DiffusionApplications`) using existing socket
+
 ## 2021-05-17
 
 - AB Moved changes made in `master` to `abailly-iohk/network-experiments`
