@@ -14,6 +14,12 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-05-19
+
+#### MB
+
+- Wrapped up an [initial PR](https://github.com/input-output-hk/hydra-sim/pull/16) for the Hydra Tail simulation, and reviewed it with Philipp in a call, walking him through the approach and the datasets. I also introduced some "last minute" requests changes shared by the researchers during the research meeting (namely: look at the transaction volume in USD instead of Ada and do not include transactions made to Byron addresses in the dataset).
+
 ## 2021-05-18
 
 #### Morning Pair Programming
