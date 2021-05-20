@@ -14,6 +14,38 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-05-20
+
+#### Mob/Pair Programming
+
+**Goal**: Shape the prototype driven by outside-in tests
+
+Short-term plan:
+1. Write an "end-to-end" test describing some basic interaction between 3 nodes run as processes
+   1. ~~With a simple Init [1,2,3] command~~
+   2. With complete sequence, including transactions
+2. Make it pass using:
+   1. A basic pub/sub 0MQ-based network layer
+   2. ~~A mock chain transporting mock transactions~~
+   3. A mock ledger
+   4. ~~Exposing the node's API through a socket~~
+3. Implement a REPL talking to a node through its socket API
+4. Implement proper logging to get some more structured feedback from running nodes
+4. Implement actual Mary chain (!) ledger inside node
+5. Replace mock chain with realish chain based on Plutus SC and simulated cardano node
+6. Replace 0MQ-based network with Ouroboros-based network
+7. Implement Head protocol using hydra-sim as a library (eg. using the same code for simulation and implementation of the heart of the protocol, as long as we can)
+
+- Spent time troubleshooting threads locking while writing a simple test for MockZMQChain, turns out the `ipc://` and `inproc://` transports are somehow blocking in a way I did not try to investigate, so changed to using `tcp://` and it works
+  - SN confirm it's a by idea to use those in Haskell code -> let's stick to `tcp://` transport
+- we finally have a working 3-nodes cluster
+  - we start a mock chain on default ports (56789 and 56790)
+  - we start 3 nodes that connect to the mock chain
+
+- Working with Unix sockets was somewhat of a PITA, but exposing an interface which is full duplex forces the client into a specific direction, not encouraging users towards a request/response as HTTP would do, plus we can always rebuild HTTP on top of it
+  - Hydra node clients should expect fully asynchronous behaviour
+  - Websockets would be a drop-in replacement for what we have now (UNIX sockets)
+
 ## 2021-05-19
 
 #### Hydra Engineering Meeting
@@ -21,28 +53,28 @@ Rules:
 ##### Q&A
 
 - What kind of information will Hydra node exchanges between each others
-    - Messages with envelope, mostly transactions and signatures. 
+    - Messages with envelope, mostly transactions and signatures.
 - In the case of Cardano, the protocol is purposely defensive to prevent overflow from peers. This prevents another peer from overflowing you with message. Instead, you request for messages from peers (pull-based approach).
 - Marcin: you need to know what is going to be the environment in order to design / choose the networking model. For example, if connections are authenticated, then it means there's a notion of identity which brings its own set of problems in. For example: how easy is it to get a new id?  Can you trust a peer behind an id?
-- For Hydra, channels between peers are authenticated. And, heads are mostly private, between a small set of participants who _knows_ each other upfront. Keys / identities and network addresses aren't published on any public media, but rather shared via some off band mechanism. A typical use-case: two exchanges setting up a head to speed up their traffic. 
-- Marcin: Pull-based protocol works best in network protocols because the party which needs the information actually drives the demand. It does not create additional traffic.  
-- Another need for Hydra is the need for running multiple heads with (possibly) different peers. Such that, a Hydra peer may multicast to only _some_ peers but not all of them. 
-    - Marcin: A similar use-case may be the "block-fetch" protocol which download blocks from a single peer, and not from the entire network. 
+- For Hydra, channels between peers are authenticated. And, heads are mostly private, between a small set of participants who _knows_ each other upfront. Keys / identities and network addresses aren't published on any public media, but rather shared via some off band mechanism. A typical use-case: two exchanges setting up a head to speed up their traffic.
+- Marcin: Pull-based protocol works best in network protocols because the party which needs the information actually drives the demand. It does not create additional traffic.
+- Another need for Hydra is the need for running multiple heads with (possibly) different peers. Such that, a Hydra peer may multicast to only _some_ peers but not all of them.
+    - Marcin: A similar use-case may be the "block-fetch" protocol which download blocks from a single peer, and not from the entire network.
 - In the case where we could pick ouroboros-network, is there a way to streamline our development requirements to the team? How?
-    - To be discussed with project managers. 
-- Marcin: Since you have a fixed set of participants, there's no need for peer discovery. This is very much like the Cardano network _currently_ works where the topology is fixed and known from the start. 
+    - To be discussed with project managers.
+- Marcin: Since you have a fixed set of participants, there's no need for peer discovery. This is very much like the Cardano network _currently_ works where the topology is fixed and known from the start.
 
 ##### Walkthrough
 
 - Did we use the right functions / integration approach?
-    - Marcin: Yes. Although, you're using the old interface for the multiplexer. The downside being that if you run multiple protocols and one of them finishes, the connection is torn down. There's a new interface changing this. 
-- ouroboros-network mostly gives us point-to-point connections, so the network (as in a logical group of peers) only lives in the application logic which has to manage all the connection itself, correct? 
+    - Marcin: Yes. Although, you're using the old interface for the multiplexer. The downside being that if you run multiple protocols and one of them finishes, the connection is torn down. There's a new interface changing this.
+- ouroboros-network mostly gives us point-to-point connections, so the network (as in a logical group of peers) only lives in the application logic which has to manage all the connection itself, correct?
     - Marcin: Indeed. If you want a broadcast, then your application needs to send a message through each of the connections.
     - In your opinion, Is this something which should be handled by the network protocol itself (using something like diffusion), or in the application logic?
-        - Marcin: We do something similar with the transaction submission in Cardano. What is done here is to first announce what transaction ids that we know, and then let peers choose which one they want to download.  
-- Another interesting topic w.r.t to the network layer is the lifespan of a message. How long does it take for a message to expire? 
-    - In the case of Hydra, this is mitigated to some extend by snapshots and, by possibly having explicit re-submission by the application logic. 
-- If possible, sticking to direct point-to-point connection may be simpler but relaying using ouroboros-network is possible (like it's done for transactions). Use cases will be the main decision driver here. 
+        - Marcin: We do something similar with the transaction submission in Cardano. What is done here is to first announce what transaction ids that we know, and then let peers choose which one they want to download.
+- Another interesting topic w.r.t to the network layer is the lifespan of a message. How long does it take for a message to expire?
+    - In the case of Hydra, this is mitigated to some extend by snapshots and, by possibly having explicit re-submission by the application logic.
+- If possible, sticking to direct point-to-point connection may be simpler but relaying using ouroboros-network is possible (like it's done for transactions). Use cases will be the main decision driver here.
 
 
 #### MB
