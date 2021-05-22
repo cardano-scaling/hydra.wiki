@@ -14,6 +14,47 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-05-21
+
+#### Mob Programming
+
+- Goal: Extend the existing ETE test to post a `NewTx` and then expect `TxReceived` event on other nodes
+- Extending the test is pretty straightforward, we also improve how it waits and reports errors
+- We spend time troubleshooting ETE test which does not behave as expected. This is caused by some odd behaviour in the API parsing input messages which blocks and does not fail as expected -> We need to switch to something better than Unix sockets and `Read/Show` serialisation
+- ETE tests are flacky because if a node is slow to start it can lose messages from the chain: The chain sync `Sub`scription connection happens in the background and can lose messages that are `Pub`lished before it's connected => We need to make sure the node _is connected_ to the chain in order to be sure it's started, then notify the client in some ways
+  - use `ClientResponse` message once the connection is established
+  - also can send regular status messages at some predefined interval, like a heartbeat
+  - use ZMQ's monitor function for the mock chain but to be connected to
+  - We should also _catch-up_ with previous messages from the chain
+- API is an interesting problem because it needs to run as a server and communicate with client and sending responses only when connected
+- Our logging is really crude, we need really to move to iohk-monitoring based `Control.Tracer`s
+
+Updated plan:
+1. Write an "end-to-end" test describing some basic interaction between 3 nodes run as processes
+   1. ~~With a simple Init [1,2,3] command~~
+   2. ~~With complete sequence, including transactions~~
+2. ~~Make it pass using:~~
+   1. ~~A basic pub/sub 0MQ-based network layer~~
+   2. ~~A mock chain transporting mock transactions~~
+   3. ~~A mock ledger~~
+   4. ~~Exposing the node's API through a socket~~
+3. Implement a REPL talking to a node through its socket API
+4. Implement proper logging to get some more structured feedback from running nodes
+4. Implement actual Mary chain (!) ledger inside node
+5. Replace mock chain with realish chain based on Plutus SC and simulated cardano node
+6. Replace 0MQ-based network with Ouroboros-based network
+7. Implement Head protocol using hydra-sim as a library (eg. using the same code for simulation and implementation of the heart of the protocol, as long as we can)
+
+We close the day and week with a short recap and next week's goals
+
+#### AB
+
+- Rewrite ETE test to use text messages instead of redundant data type
+- Working on limiting ETE tests flackiness and minor:
+  - added a function in the mock chain and the client to « catchup »: the client first connects to the chain, pulls transactions log and then subscribe to  chain sync. This seemed to me more in line with what we would do for real.
+  - It s not completely fool proof of course, we would need to actually start syncing before catching up and deduping to ensure we don’t lose any txs but that’s a reasonable approximation for now and it seems to stabilise the tests
+  - This is actually an problem which manifests itself with our mock ZMQ chain but a one we'll have with a real chain client: How to ensure completeness and total ordering of the transactions log relevant to a head? See [Miro board](https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457359136231264&cot=14) for some exposition of the problem, to be discussed.
+
 ## 2021-05-20
 
 #### Mob/Pair Programming
@@ -37,7 +78,7 @@ Short-term plan:
 7. Implement Head protocol using hydra-sim as a library (eg. using the same code for simulation and implementation of the heart of the protocol, as long as we can)
 
 - Spent time troubleshooting threads locking while writing a simple test for MockZMQChain, turns out the `ipc://` and `inproc://` transports are somehow blocking in a way I did not try to investigate, so changed to using `tcp://` and it works
-  - SN confirm it's a by idea to use those in Haskell code -> let's stick to `tcp://` transport
+  - SN confirm it's a bad idea to use those in Haskell code -> let's stick to `tcp://` transport
 - we finally have a working 3-nodes cluster
   - we start a mock chain on default ports (56789 and 56790)
   - we start 3 nodes that connect to the mock chain
