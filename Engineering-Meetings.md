@@ -19,3 +19,5 @@ The meeting notes are stored in our logbook, here is an index:
 [2021-04-28 - Multi-signatures](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-04-28)
 
 [2021-05-12 - Networking requirements](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-05-12)
+
+[2021-05-19 - Ouroboros Network Q&A](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-05-19)
