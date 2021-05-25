@@ -16,7 +16,7 @@ Rules:
 
 ## 2021-05-25
 
-#### Prototype backlog 
+#### Prototype backlog
 
 - We prepared a new frame on our [miro
   board](https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457355615834879&cot=14)
@@ -34,9 +34,27 @@ Rules:
 - Started to use `iohk-monitoring` framework in the `hydra-node` similarly as we
   already did in the `local-cluster` tests also using a `Logging` module as
   adapter (also anticipating, that the logging framework might change at some
-  point -> anti-corruption layer)
+  point -> anti-corruption layer):  From: Serge Kosyrev
+
+  > What to use if iohk-monitoring is deprecated?
+  > @Arnaud Bailly, contra-tracer as basis for the client code, and trace-dispatcher (which is currently being developed in the cardano-node repository) in place of the rest of the iohk-monitoring stack.
 - Simplified usage away from `Severity`-levels to only have `data Verbosity =
   Quiet | Verbose` and a single `--quiet` command line flag
+
+#### AB - Solo Programming
+
+- Merging MB's branch with plutus contracts work, trying to understand why one plutus test is failing. Coming back to this after a few week make it somewhat hard to grok again. It's actually expected the test fails, it is a negative test that  asserts the given transaction should fail
+- Tried to make tests' description more explicit for our future selves.
+- Regarding transactions synchronisation issues when nodes come up and down, this is the pattern that's of interest for us: https://zguide.zeromq.org/docs/chapter5/#Getting-an-Out-of-Band-Snapshot
+  - This requires an ordering of messages, which is somewhat easily done for on-chain transactions
+  - We start syncing first but don't process the messages until we get state catched-up with
+  - We then release the queue for processing and discard received transactions that are logically part of the new state
+- Migrating our crude text-based traces to contra-tracer:
+  - [x] migrate all logs to use Tracer framework in hydra-node
+  - [x] configure logs to be quiet/verbose so that tests can be silent
+  - [x] move APIServer code to own module
+  - [ ] make it possible to capture logs when tests fail -> use wallet's utility  as in https://github.com/input-output-hk/cardano-wallet/blob/e3f9854a2c968e1b51de5f47579b0b8e60c8a118/lib/test-utils/src/Test/Utils/Trace.hs#L66
+  - [x] check exit code of started processes in tests to not wait when the process fails (exits with non-zero code)
 
 ## 2021-05-21
 
