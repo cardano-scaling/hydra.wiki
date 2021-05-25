@@ -45,7 +45,9 @@ Updated plan:
 6. Replace 0MQ-based network with Ouroboros-based network
 7. Implement Head protocol using hydra-sim as a library (eg. using the same code for simulation and implementation of the heart of the protocol, as long as we can)
 
-We close the day and week with a short recap and next week's goals
+We close the day and week with a short recap and next week's goals. Also we
+decided that we want to further discuss and detail the steps mentioned above
+into a prioritized backlog on our virtual whiteboard early next week.
 
 #### AB
 
