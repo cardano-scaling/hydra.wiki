@@ -14,6 +14,30 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-05-25
+
+#### Prototype backlog 
+
+- We prepared a new frame on our [miro
+  board](https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457355615834879&cot=14)
+  and collected work items still to be done for the prototype
+- After filtering, grouping and discussing those items, we also identified which of them should be tackled definitely in an ensemble session
+- The alternative being doing those tasks individually on the side on a branch and only integrate them together
+- Although informal, this low-tech way of structuring the next month seemed sufficient to us
+
+#### Pair programming
+
+- Use `websockets` instead of a UNIX domain socket in `hydra-node` and E2E tests
+- This forced us to not cheat like we did with the domain socket and set up a
+  broadcast channel before starting the server, then responses to need to be
+  fanned-out to all connected clients
+- Started to use `iohk-monitoring` framework in the `hydra-node` similarly as we
+  already did in the `local-cluster` tests also using a `Logging` module as
+  adapter (also anticipating, that the logging framework might change at some
+  point -> anti-corruption layer)
+- Simplified usage away from `Severity`-levels to only have `data Verbosity =
+  Quiet | Verbose` and a single `--quiet` command line flag
+
 ## 2021-05-21
 
 #### Mob Programming
