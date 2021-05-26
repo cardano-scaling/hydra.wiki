@@ -19,6 +19,12 @@ Rules:
 * Ad-hoc discussion on the tail simulation and collected
   [notes](https://docs.google.com/document/d/1Pr-B43n0zID-tJ5LHQQjxS5J8oPcLeHW5F_ltj0qy1s/edit?ts=60a5813d#)
   which we would like to discuss / have as feedback to researchers
+* Add `Amount` to `Commit` and `NewTx` API commands and account for it in the
+  `MockLedgerState`. We deliberately simplified the commited UTxO state to just
+  a map of `Amount` and added a new end-to-end test (which should likely become
+  a more lower-level test) which should not accept a `NewTx` which exceeds the
+  current amount in the ledger state.
+* Made the `hydra-poc` repository public and relayouted the README page a bit.
 
 ## 2021-05-25
 
