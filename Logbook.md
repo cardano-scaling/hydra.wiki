@@ -14,6 +14,12 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-05-26
+
+* Ad-hoc discussion on the tail simulation and collected
+  [notes](https://docs.google.com/document/d/1Pr-B43n0zID-tJ5LHQQjxS5J8oPcLeHW5F_ltj0qy1s/edit?ts=60a5813d#)
+  which we would like to discuss / have as feedback to researchers
+
 ## 2021-05-25
 
 #### Prototype backlog
