@@ -28,6 +28,13 @@ Rules:
 
 ## 2021-05-25
 
+
+#### Hydra Tail Simulation
+
+- I've continued working on the Hydra tail simulation, now including the concept of payment window and settlement delays. Also reworked a bit the on-chain data to discard some of the less relevant data points. PR opened here: https://github.com/input-output-hk/hydra-sim/pull/17
+
+- Stored results of some simulations in https://hackmd.io/xpiQkHB7Q6SHXRjjxnXC9g?view, we've raised a couple of questions / ideas to the research team as a result. 
+
 #### Prototype backlog
 
 - We prepared a new frame on our [miro
