@@ -14,7 +14,7 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
-## 2021-05-26
+## 2021-05-27
 
 #### Mob Session
 
@@ -53,7 +53,26 @@ Rules:
   * It's not clear how to send metrics to the tracer, see [traceCounter](https://github.com/input-output-hk/cardano-node/blob/ad76ebe63e138f5bdaa91117f7583b145b687b85/cardano-node/src/Cardano/Node/Configuration/Logging.hs#L291) function in the node for an example? Seems relatively straightforward.
     * Ideally, I would like the same trace to be used both as tracing and sometimes as a metric, in order not to clutter the code with tracing statements
 
+## 2021-05-26
+
+* Ad-hoc discussion on the tail simulation and collected
+  [notes](https://docs.google.com/document/d/1Pr-B43n0zID-tJ5LHQQjxS5J8oPcLeHW5F_ltj0qy1s/edit?ts=60a5813d#)
+  which we would like to discuss / have as feedback to researchers
+* Add `Amount` to `Commit` and `NewTx` API commands and account for it in the
+  `MockLedgerState`. We deliberately simplified the commited UTxO state to just
+  a map of `Amount` and added a new end-to-end test (which should likely become
+  a more lower-level test) which should not accept a `NewTx` which exceeds the
+  current amount in the ledger state.
+* Made the `hydra-poc` repository public and relayouted the README page a bit.
+
 ## 2021-05-25
+
+
+#### Hydra Tail Simulation
+
+- I've continued working on the Hydra tail simulation, now including the concept of payment window and settlement delays. Also reworked a bit the on-chain data to discard some of the less relevant data points. PR opened here: https://github.com/input-output-hk/hydra-sim/pull/17
+
+- Stored results of some simulations in https://hackmd.io/xpiQkHB7Q6SHXRjjxnXC9g?view, we've raised a couple of questions / ideas to the research team as a result.
 
 #### Prototype backlog
 
