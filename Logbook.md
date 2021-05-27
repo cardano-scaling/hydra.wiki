@@ -14,6 +14,45 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-05-26
+
+#### Mob Session
+
+- Reviewing [PR](https://github.com/input-output-hk/hydra-poc/pull/4)
+  - better to use more generic or more specialised functions (eg. `traverse` vs. `mapRight`?) => better use more generic when it's a "standard" function, like from Functor/applicative/monad universe
+  - What's the right process for reviewing PRs assuming we would like to avoid asycnhronous discussions? writer presenting it to the others vs. readers going through it and asking questions?
+
+- Trying to design a user journey based on an "Exchange" scenario
+  - having real crypto exchanges example is difficult as we don't know how they work, we would set unwanted expectations, and we don't know if exchanges really have a use case for Hydra Head
+  - expressing it as something more abstract trading/marketplace?
+- How about NFT market?
+  - who owns the NFTs ? is the marketmaker the one who owns them?
+  - smart contracts could be used to guarantee you can trade the NFTs?
+  - using multisig script to validate sell, trusting some intermediary?
+- Ask for help from an expert in exchanges?
+- Discussion about internal vs. external commits and transactions:
+  - We settled on having commits being done from the PAB's wallet because this is _simpler_ as the commmit transaction needs access to the spent UTxOs and be funded
+  - Actually the commits could also be done as _external_ transactions, with only the Hydra node observing them. Transactions driving the Head SM would still be done _internally_, using PAB/Wallet
+  - Another scenario is where _all_ the transactions will be crafted and posted externally, with the Hydra node only observing the chain and providing a view on the current state and parameters needed to create a transaction
+
+#### AB Solo Programming
+
+- Remove hardcoding of host and port for hydra node executables:
+  - Add `--host` argument to define the interface to listen on
+  - Add `--port` argument to define the port to listen on
+  - Add `--peers` argument to define which hosts to connect to
+  - Add `--api-host` and `--api-port` to define host/port for API connections
+- Seems like using the [iproute](https://hackage.haskell.org/package/iproute) package for managing IP addresses would be a good idea, this is what's done already inside ouroboros networking layer.
+- Trying to apply the _Parse, don't validate_ principle on the `Option` type and associated value, making sure things are properly parsed at the input side of the side and produce valid values with the proper types.
+- working on adding metrics to the hydra-node server so that we can get some metrics and monitoring tools.
+  - There is https://github.com/fimad/prometheus-haskell client library for [Prometheus](http://prometheus.io)
+  - The "standard" way of exposing metrics is to provide a HTTP server on some port with a `/metrics` endpoint, the Prometheus format is defined here: https://prometheus.io/docs/instrumenting/exposition_formats/
+- Wrote an ETE test to query metrics on a running node using HTTP, assuming EKG format: https://hackage.haskell.org/package/ekg-0.4.0.15/docs/System-Remote-Monitoring.html -> test fails
+  * Added EKG server to the [Switchboard](https://github.com/input-output-hk/iohk-monitoring-framework/blob/master/iohk-monitoring/src/Cardano/BM/Backend/Switchboard.lhs), hopefully it should be closed when the tracer is shutdown
+  * The test runs too fast and the server is not up when the client requests the metrics so it fails without being able to connect to it => need to retry with some delay, which is fine as the tests are wrapped in a timeout anyways
+  * It's not clear how to send metrics to the tracer, see [traceCounter](https://github.com/input-output-hk/cardano-node/blob/ad76ebe63e138f5bdaa91117f7583b145b687b85/cardano-node/src/Cardano/Node/Configuration/Logging.hs#L291) function in the node for an example? Seems relatively straightforward.
+    * Ideally, I would like the same trace to be used both as tracing and sometimes as a metric, in order not to clutter the code with tracing statements
+
 ## 2021-05-25
 
 #### Prototype backlog
