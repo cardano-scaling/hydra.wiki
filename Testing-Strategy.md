@@ -8,7 +8,7 @@ We are aiming for outside-in TDD approach:
 
 ## Testing Hierarchy
 
-![](Testing-hierarchy.jpg)
+![](Testing-pyramid.jpg)
 
 This diagram illustrates the various level of automated tests we run while developing Hydra node, and their relationship.
 
