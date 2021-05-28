@@ -6,7 +6,11 @@ We are aiming for outside-in TDD approach:
   * We do _most of our work_ in the _Executable Specifications_ layer while we are developing the core domain functions, eg. the Head protocol. The rationale being this is the level at which we can test the most complex behaviours in the fastest and safest possible way as we everything runs without external dependencies or can even run as pure code using [io-sim](https://github.com/input-output-hk/ouroboros-network/tree/master/io-sim)
   * We tactically drop to _Unit tests_ level when dealing with the protocol's "fine prints"
 
-## Testing Granularity
+## Testing Hierarchy
+
+![](Testing-hierarchy.jpg)
+
+This diagram illustrates the various level of automated tests we run while developing Hydra node, and their relationship.
 
 ###  _End-to-End_ or _System_ tests
 
