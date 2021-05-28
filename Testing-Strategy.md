@@ -22,7 +22,7 @@ This diagram illustrates the various level of automated tests we run while devel
     - A few functional scenarios checking all the parts are talking to each other correctly
     - Also used for load/resilience assessment (eg. real-life sized benchmarks)
 
-###  Executable Specifications
+###  Behavioural tests
 
 ![](Executable-specs.jpg)
 
