@@ -35,6 +35,13 @@ Rules:
   - Actually the commits could also be done as _external_ transactions, with only the Hydra node observing them. Transactions driving the Head SM would still be done _internally_, using PAB/Wallet
   - Another scenario is where _all_ the transactions will be crafted and posted externally, with the Hydra node only observing the chain and providing a view on the current state and parameters needed to create a transaction
 
+
+#### MB Article Write-up
+
+- Continued the Hydra / Plutus walkthrough article. Reviewed some of the earlier part and completed the Init / Abort and commit phases. Now remains the collect com, and likely some polishing: https://hackmd.io/c1hpXLmcRT-gHXRDVHkvDA?view
+
+- I've reached out to Romain about the whether this is indeed in the lights of what he had in mind. It's quite technical and really targetted towards developers starting with Plutus but I think it could make a nice blogpost / walkthrough.
+
 #### AB Solo Programming
 
 - Remove hardcoding of host and port for hydra node executables:
