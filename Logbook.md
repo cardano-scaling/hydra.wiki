@@ -14,6 +14,27 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-05-31
+
+#### AB Solo Programming
+
+- Reading https://blog.statechannels.org/virtual-channels/
+  They provide a demo for paid torrenting: https://blog.statechannels.org/introducing-web3torrent/ which enables seeders to get paid for maintaining torrents and leechers to make micropayments for each downloaded block.
+- Reading more about prometheus metrics, because that's what we need to expose at the end as Prometheus is the defacto standard in software monitoring
+  The EKG adapter needs some kind of wrapping of EKG store in Prometheus' `ResourceT`: https://hackage.haskell.org/package/ekg-prometheus-adapter
+
+#### Mob Session
+
+- Reviewing PR on monitoring -> The burden of updating metrics should lay on the consumer, the producer of a trace should not be aware about it
+- Working on brodcasting for Ouroboros network implementation:
+  - As we are not relaying messages in any way, we need a way to duplicate messages for each client connection when sending
+    We don't have `TChan` in MonadSTM or io-sim-classes, but they are handy as they provide broadcasting and duplicating messages capabilities. Asking for more information from the network team: It was simply never needed, so we could provide a PR!
+    However, this is not the way ouroboros is meant to work, as it's really a duplex network where any part can initiate a connection.
+- Struggle to get the configuration right when all nodes are connecting to each other nodes: In the ouroboros `Worker` code, the `Snocket` is bound to the local address, passing 0 as port binds it to a random system-assigned address which is what we want for a client. So we need to distinguish the client and the server's addresses when initialising the network stack
+- Replacing 0MQ with Ouroboros network in the main and ETE tests. Establishing connection is slower so we need a mechanism to know whether or not the node is connected to its network.
+  - We push  an event in the internal queue when the `NetworkConnected` and send a `NodeConnectedToNetwork` response effect
+- This is currently done in the `runHydraNode` function but it really should happen only in the network layer and be just like any other event.
+
 ## 2021-05-27
 
 #### Mob Session
