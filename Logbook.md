@@ -52,6 +52,8 @@ Potential solution inspired by `Ouroboros.Network.TxSubmission.Outbound`/`Inboun
   - with unique message ids => only put in inbound buffer message with unknown ids => we need to keep an index of all seen message ids so far
   - we could also _link_ messages from a single peer in the same way a git commit is linked to its predecessor => we only have to keep "branches" per peer and prune branches as soon as we have received messages with IDs => instead of an index of all messages, we have an ordered index by peer
 
+See also [Miro board](https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457359563694801&cot=14)
+
 # May 2021
 
 ## 2021-05-31
