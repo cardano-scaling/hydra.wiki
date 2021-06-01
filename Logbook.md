@@ -54,6 +54,57 @@ Potential solution inspired by `Ouroboros.Network.TxSubmission.Outbound`/`Inboun
 
 See also [Miro board](https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457359563694801&cot=14)
 
+#### Hydra CI integration
+
+- We got our `hydra-poc` repository enabled as a jobset on the `Cardano` project: https://hydra.iohk.io/jobset/Cardano/hydra-poc#tabs-configuration
+- Goal: Have our shell derivation be built by Hydra (CI) so we can use the cached outputs from `hyrda.iohk.io`
+- Try to get the canonical simple `pkgs.hello` built using `<nixpkgs>` fails, also pinning the nixpkgs using `builtins.fetchTarball` seems not to work
+- Seems like only `master` is built (although there is some mention of "githubpulls" [here](https://github.com/input-output-hk/ci-ops/blob/01fea23e823308fd43a204af414ba8a9136dd9de/jobsets/spec.json#L34))
+- Pinning using `bultings.fetchTarball` resulted in
+```
+"access to URI 'https://github.com/nixos/nixpkgs/archive/1232484e2bbd1c84f968010ea5043a73111f7549.tar.gz' is forbidden in restricted mode"
+```
+- Adding a `sha256` to the `fetchTarball` does not seem to help either
+- Using `nix-build -I release.nix ./release.nix -A hello --restrict-eval` the same error can be reproduced locally
+- This begs the question now, how upstream sources are fetched? niv?
+- Setting off to re-creating the sources.nix/.json structure of similar projects using `niv`
+- Seems like fetching `iohk-nix` and using that `nixpkgs` did the trick and `pkgs.hello` could be built now!
+- Verifying by changing the `hello` job (no rebuild if evaluation resulted in same derivation)
+- Adding a job to build the shell derivation of `shell.nix`; this will definitely fail because `mkShell` prevents build, but doing it to check whether fetching dependencies is allowed this time within restricted eval -> nice, got the expected error
+```
+nobuildPhase
+
+This derivation is not meant to be built, aborting
+
+builder for '/nix/store/7a2xd6y966i24jyir6722fp5dga44m0q-hydra-node-env.drv' failed with exit code 1
+```
+- Quick hack to have it building on hyrda is to replace `mkShell` with `stdenv.mkDerivation`
+  + This might not be a perfect drop-in replacement because `mkShell` merges buildInputs, nativeBuildInputs, ...
+  + This makes it pass, but the closure is 0.0MB .. so likely not going to work for caching build tools
+
+- Instead, I continue with replacing `mkShell` with `haskell.nix`'s `shellFor` as the latter seems not to prevent building
+  + Requires us to use `haskell-nix.project` which makes the whole thing built by nix (well, why not)
+  + This in turn requires `--sha256` comments in the `cabal.project`
+  + Those sha256sums can be determined like this `nix-prefetch-git https://github.com/shmish111/purescript-bridge.git 6a92d7853ea514be8b70bab5e72077bf5a510596`
+  + (Do we really need all those purescript dependencies?)
+  + Moved things around so there is now a `default.nix` which holds our packages and for example the `hydra-node` exe can be built using: `nix-build -A hydra-node.components.exes.hydra-node`
+- Created this `release.nix` now and have the CI build it, ideally a local build of the shell would download stuff from `hydra.iohk.io`:
+```
+{ ... }:
+let
+  hsPkgs = import ./default.nix { };
+in
+{
+  # Build shell derivation to cache it
+  shell = import ./shell.nix { };
+
+  # Build executables only (for now)
+  hydra-node = hsPkgs.hydra-node.components.exes.hydra-node;
+  mock-chain = hsPkgs.hydra-node.components.exes.mock-chain;
+}
+```
+
+
 # May 2021
 
 ## 2021-05-31
