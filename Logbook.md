@@ -13,6 +13,46 @@ Rules:
 
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
+- [May 2021](#may-2021)
+
+## 2021-06-01
+
+#### Pair Programming
+
+Our connection check for ZMQ-based networking was naive and the test is failing in CI. We need a proper protocol-level test that's based on actual messages sent and received between the nodes, but this is more involved as it requires some modifications to the logic itself: NetworkEffect should not be handled until the network is actually connected so there is a handshake phase before that.
+
+Goal for pair session:
+- move network check from HydraNode to the Network layer
+- note that the `NetworkMutableState` layer in Ouroboros network contains already information about the peers so we could use that, but this mean we need some monitoring thread to check changes in this state and send some notification
+
+Discussing pull-based protocol:
+- ask each peer what is "new"? => we need a global counter on messages, but how do you get one?
+- Request for new messages
+- -> How to provide new messages -> snapshot based synchronization point? => there is an intertwining of network and application layer
+- locally incrementing counter -> vector of numbers?
+- we would like to avoid having having a link between network layer which exchange messages and application layer which takes care of confirmation/snapshotting
+- msgids are unique => "give me all msgids you have" then merge with what you have
+- having multiple heads over a single network? -> we need prefix-based namespacing
+
+Potential solution inspired by `Ouroboros.Network.TxSubmission.Outbound`/`Inbound` protocols:
+- each message has a unique id (hash of message?)
+- node maintains one outbound messages buffer (ring buffer?) which is fed by `NetworkEffect`
+  - => guarantees proper ordering of messages from the Head's logic
+  - server maintains an index for each peer about messages the peer has requested (similar to _acknowledged_ txs)
+  - this index is advanced when peer requests "new" messages => we just send X messages from its index and advance it
+  - buffer can be flushed (write index advanced) to index Y when all peers are passed Y
+- node has one inbound messages buffer
+  - it maintains an index of seen messages for each peer it knows
+  - it periodically polls the peers for new messages and retrieves those not seen, advancing its index
+  - messages received are sent to an inbound buffer
+-  head pull from inbound buffer and tries to apply message to its state
+   - if OK => message is put in the outbound queue, eg. it's a `NetworkEffect`
+   - if `Wait` => message is put back in inbound buffer to be reprocessed later
+- Problem: how do we prevent messages from looping?
+  - with unique message ids => only put in inbound buffer message with unknown ids => we need to keep an index of all seen message ids so far
+  - we could also _link_ messages from a single peer in the same way a git commit is linked to its predecessor => we only have to keep "branches" per peer and prune branches as soon as we have received messages with IDs => instead of an index of all messages, we have an ordered index by peer
+
+# May 2021
 
 ## 2021-05-31
 
