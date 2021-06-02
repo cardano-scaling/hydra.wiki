@@ -3,6 +3,12 @@
 This page stores pictures from our working [Miro board](https://miro.com/app/board/o9J_lRyWcSY=/) which are considered no more relevant, or accurate, or true.
 We still want to keep them around in order to be able to understand down the road how or on what basis some decisions were made, or some options discarded.
 
+## 2021-06-02
+
+Replaced by more detailed and precise view
+
+![](Hydra - Components View (Hydra Node).jpg)
+
 ## 2021-05-21
 
 Got replaced when we collected and prioritized next steps for the prototype to
