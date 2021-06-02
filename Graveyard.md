@@ -7,7 +7,7 @@ We still want to keep them around in order to be able to understand down the roa
 
 Replaced by more detailed and precise view
 
-![](Hydra - Components View (Hydra Node).jpg)
+![](hydra-c4-components-view.jpg)
 
 ## 2021-05-21
 
