@@ -15,6 +15,24 @@ Rules:
 - [March 2021](#march-2021)
 - [May 2021](#may-2021)
 
+## 2021-06-03
+
+#### Pair Programming
+
+Worked on completing the [user journey](https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457359362827304&cot=14) as an End-to-End test:
+- Add closing logic of the head
+- Add a `UTxO` type family in Ledge. This propagates constraints everywhere, we really need a proper typeclass as an interface to ledger and transaction related types and functions, while keeping a _handle_ for validation and confirmation of transactions
+- We need to post fanout transaction after some contestation period, which requires a way to `Delay` this effect
+  - Trying to model this as a special case of `postTx` highlights the fact this is putting too much responsibility on the `OnChainClient` interface
+  - Option 1 would be to handle the delay in the event loop: provide a `Delay` effect which enqueues an event, and do not process the event before it times out
+  - Option 2 is to `Delay` an effect and spawn an `async` to do the effect later
+  - In the particular case at hand, we just handle a single effect which is posting a FanoutTx
+- Got a passing test with hardcoded contestation period and delay effect (option 2)
+- Trying the other option (delay event) and keeping it as it seems "better":
+  - applying an effect unconditionally after some time is probably wrong in general
+  - when delaying an event, we make this delayed action dependent on the state _at the time_ of its handling and not at the time of its initiation which makes more sense: Some planned for effects might have become irrelevant because of concurrent changes
+  - We also move `Wait` out of `Effect` and into `Outcome` although it's not used yet
+
 ## 2021-06-01
 
 #### Pair Programming
