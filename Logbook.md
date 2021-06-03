@@ -33,6 +33,28 @@ Worked on completing the [user journey](https://miro.com/app/board/o9J_lRyWcSY=/
   - when delaying an event, we make this delayed action dependent on the state _at the time_ of its handling and not at the time of its initiation which makes more sense: Some planned for effects might have become irrelevant because of concurrent changes
   - We also move `Wait` out of `Effect` and into `Outcome` although it's not used yet
 
+#### Solo Programming
+
+- Implement `--version` flag for `hydra-node`, see [PR](https://github.com/input-output-hk/hydra-poc/pull/11)
+  - this reuses what is done in the [cardano-wallet](https://github.com/input-output-hk/cardano-wallet/blob/master/lib/core/src/Cardano/Wallet/Version.hs) with a minor tweak to use the SHA1 as a _label_ in the sense of [semver](https://semver.org/). The version number is extracted from `hydra-node.cabal` file via `Paths_hydra_node` module and the git SHA1 is injected using TH from command `git rev-parse HEAD`
+  - We could also use `git describe HEAD` as a way to get both tag and commit info from git but then this information would be redundant with what cabal provides
+  - When running this command in `ouroboros-network` for example, I get the following result:
+    ```
+    $ git describe --tags HEAD
+    node/1.18.0-1169-gba062897f
+    ```
+    This is so because a git repo can contain several packages, each with an executable or library at a different version so version tags alone might not give enough information and one needs to namespace tags.
+
+## 2021-06-02
+
+#### Pull-based networking
+
+The following diagram was drawn to provide some more concrete grounds for the _Engineering meeting_ (see below for minutes).
+
+![](Pull-based-Hydra-Network-Messaging.jpg)
+
+#### Engineering Meeting
+
 ## 2021-06-01
 
 #### Pair Programming
