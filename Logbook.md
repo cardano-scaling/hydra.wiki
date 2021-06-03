@@ -45,6 +45,8 @@ Worked on completing the [user journey](https://miro.com/app/board/o9J_lRyWcSY=/
     ```
     This is so because a git repo can contain several packages, each with an executable or library at a different version so version tags alone might not give enough information and one needs to namespace tags.
 
+- Working on [Technical Architecture Document](./Technical-Architecture)
+
 ## 2021-06-02
 
 #### Pull-based networking
