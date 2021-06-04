@@ -34,6 +34,20 @@ We discussed again what we learned from the engineering meeting:
 - Do we need Relaying?
   + It complicates things, but eventually is required
   + So we leave it out for now and refined the drawing for a fully connected network without relaying
+  
+#### Weekly digest
+
+What did the team achieve this week?
+- Discussed the pull-based approach to networking using ouroboros-network, internally and in the Hydra engineering meeting
+- Took our preliminary user journey, extended our end-to-end tests based on this and drove implementation of the "closing" of a Head using that
+- Build Hydra-the-project using Hydra-the-CI, primarily to cache derivations used for our nix-shell
+- Provide first metrics from the hydra-node using prometheus
+- Provided feedback about data and tail simulation results to researchers, adapted the simulations with updates to the protocol and ran more simulations
+
+What are the main goals to achieve next week?
+- Welcome Ahmad as Product manager to the team and onboard him
+- Fill in the gaps in our Head logic and implement the coordinated Head protocol in a test-driven way
+- Finalize tail simulations for the paper
 
 ## 2021-06-03
 
