@@ -15,6 +15,26 @@ Rules:
 - [March 2021](#march-2021)
 - [May 2021](#may-2021)
 
+## 2021-06-04
+
+We discussed again what we learned from the engineering meeting:
+- We don't need the buffer, a simple outbound queue suffices
+- Mixing of business logic and network part we feel uneasy, although we get the point of the benefits
+- The tx submission protocol is still different
+  + The 2-state part of it at least
+  + The size of our messages are not always big
+- Separation of "events to handle" and "buffer"
+- We got the point of robustness and are sold to it
+  + Resilience in presence of (network) crashes and less often need to close the head
+- Main difference to tx submission:
+  + We maybe not have a problem with ordering
+  + As long as we relay all messages in order
+  + And do not drop some messages in the application
+- Snapshots provide the same natural pruning
+- Do we need Relaying?
+  + It complicates things, but eventually is required
+  + So we leave it out for now and refined the drawing for a fully connected network without relaying
+
 ## 2021-06-03
 
 #### Pair Programming
