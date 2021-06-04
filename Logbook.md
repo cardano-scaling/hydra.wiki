@@ -57,6 +57,46 @@ The following diagram was drawn to provide some more concrete grounds for the _E
 
 #### Engineering Meeting
 
+Agenda
+- We showcase our current understanding of how Hydra head messaging could be done using a pull-based ouroboros-network layer (after we had a quick look on the cardano-node tx submission in-/outbound parts)
+- Discussion on things we misunderstood or have not considered, as well as where to look in the cardano codebase for stealing code
+
+Minutes
+- Intro & Arnaud walks through the pull-based message flow image
+- Did we understand it properly? Duncan starts to highlight differences to the cardano-node
+    + Why a ring-buffer?
+    + Tx validation does side-step deduplication, invalid txs can just be dropped
+    + Keep positive information instead of negative, i.e. keep track of expectations / whitelist instead of a blacklist9
+    + Use application knowledge to now what to keep -> is this possible?
+    + Maybe we can decide in the "application" level better "how long to keep" some messages
+- 2-step protocol is to flood the network only with ids, not the actual transactions
+    + We might have big messages as well
+    + Adds latency, but not too much (because of pipelining)
+- Mempool holds transactions and is flushed when there is a new block
+    + Implicitly because txs become invalid when they are incorporated in the ledger state
+    + Provides a natural point when to collect garbage by clearing the mempool
+    + Mempool code is using finger trees
+    + Mempool provides back-pressure because it has a bounded size
+    + similar idea as depicted ring buffer
+- What is our positive tracking state? It is expecting AckTx upon seeing a ReqTx?
+    + Discuss "Events to handle" 
+    + How long would the protocol wait for a ReqTx after seeing an AckTx -> application level decision
+    + Can we get stuck to this?
+    + How would relaying work? A relay node would not pick the ReqTx and keep it in a buffer, but still relay it
+    + Seeing a snapshot confirmed would flush the buffer in a relay as well
+- Caveat in ouroboros-network right now:
+    + Possibility of multiple equal messages received at the same time
+    + Sharing some state between servers (inbound) could work around that 
+- We could use simulations to also simulate multiple hop broadcast
+- What is bandwidth saturation property?
+    + Aligning the window of in-flight transaction + pipelining to saturate
+- Why? What is the benefit of this kind of network architecture?
+    + very robust and very flexible
+    + everything is bounded
+    + deals with back-pressure cleanly
+    + deals with coming and going of (relaying) nodes
+    + it's efficient (maybe only using 2-step broadcast)
+
 ## 2021-06-01
 
 #### Pair Programming
