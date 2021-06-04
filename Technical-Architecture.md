@@ -9,7 +9,7 @@
 ### Reactive core
 
 At its heart the hydra-node is a reactive loop that:
-1. Consumes _iunput events_ sequentially from an internal queue,
+1. Consumes _input events_ sequentially from an internal queue,
 2. Applies each _event_ to the current _state_ yielding potentially an _updated state_ and a sequence of _effects_,
 3. Execute each _effect_ sequentially.
 
@@ -24,6 +24,8 @@ Therefore, the main API is exposed using the [Websocket](https://datatracker.iet
 > **TODO**: Rename ClientRequest -> Command and ClientResponse -> Result to be consistent?
 
 This implies client software should be implemented accordingly and most notably cannot rely on any kind of synchronous response to give feedback to potential users or higher-level clients.
+
+> **COMMENT(SN)**: These responses might also be sent unfacilitated by a client, e.g. when some other hydra-node initializes a Head and "your" hydra-node sees that init transactions on chain, it would send a response indicating such without an explicit request
 
 ### Effects
 
@@ -60,6 +62,8 @@ The following diagram represents the internal structure of the HydraNode and the
 ### OnChain Client
 
 ![](hydra-head-chain-interaction.png)
+
+### Network
 
 ### Head State
 
