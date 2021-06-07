@@ -15,6 +15,20 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-06-07
+
+#### Ensemble programming
+
+- Continued in fleshing out the actual protocol by extending the `EndToEndSpec`
+- Added a `NewTx` client request and assert that the submitted `tx` (only an integer in `MockTx`) is in the closed and finalized `UTxO` set (only a list of txs for `MockTx`)
+- We could make that test green by simply taking the first `AckTx` and treat it as enough to update the `confirmedLedger` + `nub` when applying transactions to the mock ledger
+- This is obviously faking the real logic, so we wrote a `HeadLogicSpec` unit test, which asserts that only after seeign an `AckTx` from each `party`, the tx is added to the `HeadState` as confirmed transaction
+- We keep a `Map tx (Set Party)` as a data structure for all seen `signatures` and made this test pass
+  + This hinted that we likely want to have a `TxId tx` type family and forced us to add some more `Eq tx` and `Show tx` constraints
+  + We all think that refactoring all the type families into a type class is long overdue!
+- When trying the full end-to-end test again, we realize that our `Hydra.Network.Ouroboros` is not broadcasting messages to itself, but the logic relies on this fact
+  + We add this semantics and a `pending` test, which should assert this properly
+
 ## 2021-06-04
 
 We discussed again what we learned from the engineering meeting:
