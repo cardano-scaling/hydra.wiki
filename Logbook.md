@@ -19,7 +19,7 @@ Rules:
 
 #### Ensemble programming
 
-- Continued in fleshing out the actual protocol by extending the `EndToEndSpec`
+- Continued in fleshing out the actual protocol by extending the `EndToEndSpec`, following  the [user journey](https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457359362827304&cot=14)
 - Added a `NewTx` client request and assert that the submitted `tx` (only an integer in `MockTx`) is in the closed and finalized `UTxO` set (only a list of txs for `MockTx`)
 - We could make that test green by simply taking the first `AckTx` and treat it as enough to update the `confirmedLedger` + `nub` when applying transactions to the mock ledger
 - This is obviously faking the real logic, so we wrote a `HeadLogicSpec` unit test, which asserts that only after seeign an `AckTx` from each `party`, the tx is added to the `HeadState` as confirmed transaction
@@ -28,6 +28,35 @@ Rules:
   + We all think that refactoring all the type families into a type class is long overdue!
 - When trying the full end-to-end test again, we realize that our `Hydra.Network.Ouroboros` is not broadcasting messages to itself, but the logic relies on this fact
   + We add this semantics and a `pending` test, which should assert this properly
+
+Today's TDD pattern was interesting and we should reflect on how to improve it:
+* We started with a (failing) ETE test that injects a new transaction and expect it to be seen confirmed eventually at all nodes
+* We made the test pass naively by confirming it on the first `AckTx` message received
+* We then wrote a unit test at the level of the `HeadLogic`'s `update` function to assert a more stringent condition, namely that a node confirms a transaction iff. it has received `AckTx` from _all the parties_ in the Head, including itself
+* To make this unit test pass we had to modify the state of the Head by:
+  * adding the list of parties in the `HeadParameters`, which lead to a discussion on whether or not this was the right thing to do as the `HeadParameters` being part of `HeadState` implies the head's logic can change them which does not make sense for the list of parties
+  * adding a map from transactions (ideally TxIDs) to a Set of signatures in the `SimpleHeadState`, which is the `transactionObjects` part of the state in the paper
+  * Then we tally the "signatures" from the `AckTx` we receive, until we get all of them and then we confirm the tx
+* The EndToEnd test was still failing though. Analysing the trace we noticed that nodes were not receiving their own `ReqTx` and `AckTx` messages which means the tx could never be confirmed
+  * => This is an _assumption_ we made but never concretised through a test
+  * This should be a property of the network layer and tested there
+* Fixing that (without a test) was easy enough but the EndToEnd test still fails
+* Going through the logs again, everything seemed fine, all messages were there but we simply did not see the expected `TxConfirmed` message
+  * Increasing timeouts did not help
+  * Only node 1 ever confirmed a transaction
+  * the issue was that the list of known parties is only initialised as a consequence of the `Init` command, which contains this list, so the other nodes never receive it
+* On the plus side:
+  * Our high-level EndToEnd test caught _two_ errors
+  * The traces are relatively straighforward to analyse and provide accurate information about a node's behaviour (not so much for the network traces which are somewhat too noisy)
+* On the minus side:
+  * Troubleshooting protocol errors from the traces is hard
+  * Our HeadLogic unit test somehow relied on the assumption the network would relay the node's own messages, an assumption which is true in the mock network in `BehaviorSpec` but not tested and hence false in concrete `Ouroboros` and `ZeroMQ` implementations.
+
+#### Solo Work  (AB)
+
+* More work on [Technical Architecture](technical-architecture) document, adding sections on networking and on-chain messaging
+* Started extraction of _principles_ section into [Architecture Decision Records](https://adr.github.io/), which are currently available in a [branch](https://github.com/input-output-hk/hydra-poc/tree/abailly-iohk/introduce-adrs/docs/adr)
+* Also started work on generifying the `HydraNetwork` layer in order to be able to implement network related features without relying on specific technological implementation. This is also in a [branch](https://github.com/input-output-hk/hydra-poc/tree/abailly-iohk/network-heartbeat)
 
 ## 2021-06-04
 

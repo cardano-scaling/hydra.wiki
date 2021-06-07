@@ -4,34 +4,11 @@
 
 ## Principles
 
+* Principles and patterns are documented using [Architecture Decision Records](https://github.com/input-output-hk/hydra-poc/blob/abailly-iohk/introduce-adrs/docs/adr/0001-record-architecture-decisions.md)
+* Hydra Node works is designed around a [Reactive Core](https://github.com/input-output-hk/hydra-poc/blob/abailly-iohk/introduce-adrs/docs/adr/0002-reactive-core.md)
+* It exposes a [Duplex Asynchronous API](https://github.com/input-output-hk/hydra-poc/blob/abailly-iohk/introduce-adrs/docs/adr/0003-asynchronous-duplex-api.md) using WebSockets protocol
+
 > **TODO**: This should really be [ADRs](https://adr.github.io/)?
-
-### Reactive core
-
-At its heart the hydra-node is a reactive loop that:
-1. Consumes _input events_ sequentially from an internal queue,
-2. Applies each _event_ to the current _state_ yielding potentially an _updated state_ and a sequence of _effects_,
-3. Execute each _effect_ sequentially.
-
-This design is basically identical to React's [redux](https://react-redux.js.org/) behaviour which in turn is inspired by [The Elm Architecture](https://guide.elm-lang.org/architecture/) which itself is a simplification of [Functional Reactive Programming](https://en.wikipedia.org/wiki/Functional_reactive_programming) principles.
-
-### Asynchronous Duplex Client API
-
-The _reactive_ nature of the Hydra node means _Request-response_ paradigm is not a good fit to provide a _Client API_: Clients input a _stream_ of _commands_ to a node which in turns issues a stream of _responses_ representing the observable outcome of previous commands and interaction with peers in the network.
-
-Therefore, the main API is exposed using the [Websocket](https://datatracker.ietf.org/doc/html/rfc6455) protocol with inputs and outputs conforming to some textual representation of `Command`s and `Result`s.
-
-> **TODO**: Rename ClientRequest -> Command and ClientResponse -> Result to be consistent?
-
-This implies client software should be implemented accordingly and most notably cannot rely on any kind of synchronous response to give feedback to potential users or higher-level clients.
-
-> **COMMENT(SN)**: These responses might also be sent unfacilitated by a client, e.g. when some other hydra-node initializes a Head and "your" hydra-node sees that init transactions on chain, it would send a response indicating such without an explicit request
-
-### Effects
-
-* Effects pertaining to the Hydra domain are implemented using the [Handle](https://jaspervdj.be/posts/2018-03-08-handle-pattern.html) pattern
-* System-level effects and general IO are used via the [io-sim-classes](https://github.com/input-output-hk/ouroboros-network/tree/master/io-sim-classes) package which provides typeclasses abstracting over basic IO operations.
-* Instantiation to concrete IO is pushed at the outermost layers
 
 ### With-pattern for Duplex Channels
 
@@ -91,6 +68,10 @@ The following diagram represents the internal structure of the HydraNode and the
 * As clients can come and go at any time, the server also provides a `Rep` type socket for clients to request [past transactions](https://github.com/input-output-hk/hydra-poc/blob/master/hydra-node/src/Hydra/Chain/ZeroMQ.hs#L108)
   * The Hydra node [catch-up](https://github.com/input-output-hk/hydra-poc/blob/master/hydra-node/src/Hydra/Chain/ZeroMQ.hs#L144) with past transactions when it [starts the On-Chain client](https://github.com/input-output-hk/hydra-poc/blob/master/hydra-node/exe/hydra-node/Main.hs#L40).
 
+### PAB Chain Client
+
+> **Note**: This client is not currently implemented, see the _Chain Client and Smart Contracts_ section for more details.
+
 ### Network
 
 * The [Network](https://github.com/input-output-hk/hydra-poc/blob/master/hydra-node/src/Hydra/Network.hs) component provides the Node an asynchronous messaging interface to the Hydra Network, e.g to other Hydra nodes
@@ -99,11 +80,17 @@ The following diagram represents the internal structure of the HydraNode and the
   * A `NetworkEffect` is produced by the `HeadLogic` to request posting of a transaction by the actual network implementation, while the latter enqueues a `NetworkEvent` when it receives a message from the a peer,
 * The `HydraNetwork`'s only interface is `broadcast` which means all messages are sent to all Hydra peers
   > **NOTE**: This is a departure from the protocol's description in the [original paper](https://iohk.io/en/research/library/papers/hydrafast-isomorphic-state-channels/) but it's hinted at as a possible alternative to unicast on p.21's footnote.
-* We provide 2 implementations of the network
+* We provide 2 implementations of the network, one based on the [ouroboros-network](https://github.com/input-output-hk/ouroboros-network/tree/master/ouroboros-network-framework) framework and one based on [0MQ](https://zeromq.org/)
+  > **NOTE**: While it is more work to maintain two implementations for the same interface, we think this cost is more than offset by the benefits this provides: Interfaces must not leak implementation details and it provides options for deployment and configuration.
 
 #### Ouroboros Network
 
-* The [Ouroboros]() based network implementation
+* The [Ouroboros](https://github.com/input-output-hk/hydra-poc/blob/master/hydra-node/src/Hydra/Network/Ouroboros.hs) based network layer implements a dumb [FireForget](https://github.com/input-output-hk/hydra-poc/blob/master/hydra-node/src/Hydra/Network/Ouroboros/Type.hs) protocol
+* Contrary to other protocols implemented in Ouroboros, this is a push-based protocol
+
+#### ZeroMQ Network
+
+* The [0MQ](https://github.com/input-output-hk/hydra-poc/blob/master/hydra-node/src/Hydra/Network/ZeroMQ.hs) based network
 
 ### Head State
 
@@ -126,4 +113,5 @@ The following diagram represents the internal structure of the HydraNode and the
 
 ### Hydra Plutus Smart Contracts
 
-### Mock Chain
+* This [article](https://hackmd.io/c1hpXLmcRT-gHXRDVHkvDA?view) provides a detailed walkthrough of the design and implementation of Hydra head protocol on-chain smart contracts
+* Those smart contracts will be embedded with a dedicated [Plutus Application Backend](https://github.com/input-output-hk/plutus/blob/master/plutus-pab/examples/uniswap/Main.hs)
