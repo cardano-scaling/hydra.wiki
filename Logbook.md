@@ -11,9 +11,9 @@ Rules:
   - [Graveyard](./Graveyard) for archiving part of Miro board, or actually anything else
   - [Retrospectives](./Retrospectives) for retrospective meetings' minutes
 
+- [May 2021](#may-2021)
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
-- [May 2021](#may-2021)
 
 ## 2021-06-04
 
@@ -34,7 +34,7 @@ We discussed again what we learned from the engineering meeting:
 - Do we need Relaying?
   + It complicates things, but eventually is required
   + So we leave it out for now and refined the drawing for a fully connected network without relaying
-  
+
 #### Weekly digest
 
 What did the team achieve this week?
@@ -113,14 +113,14 @@ Minutes
     + Mempool provides back-pressure because it has a bounded size
     + similar idea as depicted ring buffer
 - What is our positive tracking state? It is expecting AckTx upon seeing a ReqTx?
-    + Discuss "Events to handle" 
+    + Discuss "Events to handle"
     + How long would the protocol wait for a ReqTx after seeing an AckTx -> application level decision
     + Can we get stuck to this?
     + How would relaying work? A relay node would not pick the ReqTx and keep it in a buffer, but still relay it
     + Seeing a snapshot confirmed would flush the buffer in a relay as well
 - Caveat in ouroboros-network right now:
     + Possibility of multiple equal messages received at the same time
-    + Sharing some state between servers (inbound) could work around that 
+    + Sharing some state between servers (inbound) could work around that
 - We could use simulations to also simulate multiple hop broadcast
 - What is bandwidth saturation property?
     + Aligning the window of in-flight transaction + pipelining to saturate
