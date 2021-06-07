@@ -39,6 +39,15 @@ This implies client software should be implemented accordingly and most notably 
 * We use this pattern to provide implementations of various interfaces to components of the system with which the Node exchanges messages:
   ```
 
+### Broadcast Network
+
+* Hydra nodes always _broadcast_ messages over a Hydra network, expecting each message to reach every node without having explicit addressing
+* While unicast or multicast appear to be a better fit and less wasteful of network resources, systematic broadcasting has several advantages:
+  * It does not seem to save much messages as broadcasting `AckTx` messages removes the need to send a `ConfTx`: Each node can confirm transactions on its own
+  * Coupled with a fully-connected network topology, it simplifies messages handling and routing: Simply send everything to everyone and handle any message received
+  * It makes it simpler to build non-fully connected networks, and more generally accomodate for various network topologies: Nodes act both as destinary of messages and relays to propagate messages over the network until they reach all interested parties.
+    > **NOTE**: This is directly inspired by how transactions are propagated between cardano-node using ouroboros [TxSubmission](https://github.com/input-output-hk/ouroboros-network/tree/master/ouroboros-network/src/Ouroboros/Network/TxSubmission) protocol
+
 
 ## Hydra Node
 
@@ -59,27 +68,46 @@ The following diagram represents the internal structure of the HydraNode and the
 
 ### Head Logic
 
-* It implements the Head Protocol's _state machine_ as a _pure function_.
+* This component implements the Head Protocol's _state machine_ as a _pure function_.
 * The protocol is described in two parts in the [Hydra paper]():
-  * One part detailing how the Head deals with _clients input_, eg. [ClientRequest](https://github.com/input-output-hk/hydra-poc/blob/master/hydra-node/src/Hydra/Logic.hs#L47):
+  * One part detailing how the Head deals with _clients input_, eg. [ClientRequest](https://github.com/input-output-hk/hydra-poc/blob/master/hydra-node/src/Hydra/HeadLogic.hs#L47):
     ![](hydra-head-protocol-client.png)
-  * Another part detailing how the Head reacts to _peers input_ provided by the network, eg. [HydraMessage](https://github.com/input-output-hk/hydra-poc/blob/master/hydra-node/src/Hydra/Logic.hs#L68):
+  * Another part detailing how the Head reacts to _peers input_ provided by the network, eg. [HydraMessage](https://github.com/input-output-hk/hydra-poc/blob/master/hydra-node/src/Hydra/HeadLogic.hs#L68):
     ![](hydra-head-protocol-network.png)
 
 ### OnChain Client
 
 * The OnChain client implements the _Head-Chain Interaction_ part of the protocol:
   ![](hydra-head-chain-interaction.png)
-* Incoming and outgoing on-chain transactions are modelled as an [OnChainTx](https://github.com/input-output-hk/hydra-poc/blob/master/hydra-node/src/Hydra/Logic.hs#L77) data type that abstracts away the details of the structure of the transaction.
-* The `ChainEffect` produced by the Head Logic's state machine contains representing a transaction to be posted on-chain. The node delegates the actual posting of the transaction to a `OnChain` handle wrapping a single `postTx` function.
+* Incoming and outgoing on-chain transactions are modelled as an [OnChainTx](https://github.com/input-output-hk/hydra-poc/blob/master/hydra-node/src/Hydra/HeadLogic.hs#L77) data type that abstracts away the details of the structure of the transaction.
+* The `ChainEffect` produced by the Head Logic's state machine represents a transaction to be posted on-chain. The node delegates the actual posting of the transaction to a `OnChain` handle wrapping a single `postTx` function.
 * Incoming transactions from the chain are handled using a similar _Callback_ function which is passed to the actual _chain client_ upon initialisation of the node.
-  * Typically, this function wraps incoming `OnChainTx` as `ChainEvent` and put them into the _Event queue_
+  * This function wraps incoming `OnChainTx` as `ChainEvent` and put them into the _Event queue_ for later processing by the Node's  _Reactive loop_
+
+#### Mock Chain Client
+
+* In order to ease the development process, we provide an idealised version of a blockchain client, implemented using [0MQ](https://zeromq.org/).
+* The server is implemented as a standalone [executable](https://github.com/input-output-hk/hydra-poc/blob/master/hydra-node/exe/mock-chain/Main.hs) which simply stores and forwards all transactions received to all connected clients using Pub/Sub connections.
+* As clients can come and go at any time, the server also provides a `Rep` type socket for clients to request [past transactions](https://github.com/input-output-hk/hydra-poc/blob/master/hydra-node/src/Hydra/Chain/ZeroMQ.hs#L108)
+  * The Hydra node [catch-up](https://github.com/input-output-hk/hydra-poc/blob/master/hydra-node/src/Hydra/Chain/ZeroMQ.hs#L144) with past transactions when it [starts the On-Chain client](https://github.com/input-output-hk/hydra-poc/blob/master/hydra-node/exe/hydra-node/Main.hs#L40).
 
 ### Network
 
+* The [Network](https://github.com/input-output-hk/hydra-poc/blob/master/hydra-node/src/Hydra/Network.hs) component provides the Node an asynchronous messaging interface to the Hydra Network, e.g to other Hydra nodes
+* Similar to the On-chain client:
+  * Incoming and outgoing messages are modelled as [HydraMessage](https://github.com/input-output-hk/hydra-poc/blob/master/hydra-node/src/Hydra/Logic.hs#L68) data type
+  * A `NetworkEffect` is produced by the `HeadLogic` to request posting of a transaction by the actual network implementation, while the latter enqueues a `NetworkEvent` when it receives a message from the a peer,
+* The `HydraNetwork`'s only interface is `broadcast` which means all messages are sent to all Hydra peers
+  > **NOTE**: This is a departure from the protocol's description in the [original paper](https://iohk.io/en/research/library/papers/hydrafast-isomorphic-state-channels/) but it's hinted at as a possible alternative to unicast on p.21's footnote.
+* We provide 2 implementations of the network
+
+#### Ouroboros Network
+
+* The [Ouroboros]() based network implementation
+
 ### Head State
 
-* The main component of the Head is an interface to the [Ledger](https://github.com/input-output-hk/hydra-poc/blob/master/hydra-node/src/Hydra/Ledger.hs) which allows the head to maintain and update the state of _Seen_ or _confirmed_ transactions and UTxOs according to its protocol.
+* The main component of the Head is an interface to the [Ledger](https://github.com/input-output-hk/hydra-poc/blob/master/hydra-node/src/Hydra/Ledger.hs) which allows the head to maintain and update the state of _Seen_ or _Confirmed_ transactions and UTxOs according to its protocol.
 
 ### Logging
 
