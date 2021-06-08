@@ -1,16 +1,8 @@
 # Technical Architecture
 
+> **NOTE**: This document should be superseded by embedded documentation in the repository once PR #13 is merged
+
 > This document is constant work-in-progress which serves as raw material for more formal documents that would be published as part of the release lifecycle of Hydra node.
-
-## Principles
-
-* Principles and patterns are documented using [Architecture Decision Records](https://github.com/input-output-hk/hydra-poc/blob/abailly-iohk/introduce-adrs/docs/adr/0001-record-architecture-decisions.md)
-* Hydra Node works is designed around a [Reactive Core](https://github.com/input-output-hk/hydra-poc/blob/abailly-iohk/introduce-adrs/docs/adr/0002-reactive-core.md)
-* It exposes a [Duplex Asynchronous API](https://github.com/input-output-hk/hydra-poc/blob/abailly-iohk/introduce-adrs/docs/adr/0003-asynchronous-duplex-api.md) using WebSockets protocol
-* We use the [Handle pattern](https://github.com/input-output-hk/hydra-poc/blob/abailly-iohk/introduce-adrs/docs/adr/0004-use-handle-to-model-effects.md) to "model" effectful computations
-* We use [IOSim](https://github.com/input-output-hk/hydra-poc/blob/abailly-iohk/introduce-adrs/docs/adr/0005-use-io-sim.md) for all concurrency primitives
-* Network [broadcasts all messages](https://github.com/input-output-hk/hydra-poc/blob/abailly-iohk/introduce-adrs/docs/adr/0006-network-broadcasts-all-messages.md)
-* Components are defined using [with-pattern](https://github.com/input-output-hk/hydra-poc/blob/abailly-iohk/introduce-adrs/docs/adr/0007-with-pattern-for-duplex-channels.md)
 
 ## Hydra Node
 
