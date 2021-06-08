@@ -7,24 +7,10 @@
 * Principles and patterns are documented using [Architecture Decision Records](https://github.com/input-output-hk/hydra-poc/blob/abailly-iohk/introduce-adrs/docs/adr/0001-record-architecture-decisions.md)
 * Hydra Node works is designed around a [Reactive Core](https://github.com/input-output-hk/hydra-poc/blob/abailly-iohk/introduce-adrs/docs/adr/0002-reactive-core.md)
 * It exposes a [Duplex Asynchronous API](https://github.com/input-output-hk/hydra-poc/blob/abailly-iohk/introduce-adrs/docs/adr/0003-asynchronous-duplex-api.md) using WebSockets protocol
-
-> **TODO**: This should really be [ADRs](https://adr.github.io/)?
-
-### With-pattern for Duplex Channels
-
-* _With pattern_ or _bracket pattern_ is a functional programming idiom, a particular instance of _Continuation-Passing Style_, whereby one component that controls some resource that is consumed by another component of the system, is created via a function that takes as argument a function consuming the resource, instead of returning it.
-* We use this pattern to provide implementations of various interfaces to components of the system with which the Node exchanges messages:
-  ```
-
-### Broadcast Network
-
-* Hydra nodes always _broadcast_ messages over a Hydra network, expecting each message to reach every node without having explicit addressing
-* While unicast or multicast appear to be a better fit and less wasteful of network resources, systematic broadcasting has several advantages:
-  * It does not seem to save much messages as broadcasting `AckTx` messages removes the need to send a `ConfTx`: Each node can confirm transactions on its own
-  * Coupled with a fully-connected network topology, it simplifies messages handling and routing: Simply send everything to everyone and handle any message received
-  * It makes it simpler to build non-fully connected networks, and more generally accomodate for various network topologies: Nodes act both as destinary of messages and relays to propagate messages over the network until they reach all interested parties.
-    > **NOTE**: This is directly inspired by how transactions are propagated between cardano-node using ouroboros [TxSubmission](https://github.com/input-output-hk/ouroboros-network/tree/master/ouroboros-network/src/Ouroboros/Network/TxSubmission) protocol
-
+* We use the [Handle pattern](https://github.com/input-output-hk/hydra-poc/blob/abailly-iohk/introduce-adrs/docs/adr/0004-use-handle-to-model-effects.md) to "model" effectful computations
+* We use [IOSim](https://github.com/input-output-hk/hydra-poc/blob/abailly-iohk/introduce-adrs/docs/adr/0005-use-io-sim.md) for all concurrency primitives
+* Network [broadcasts all messages](https://github.com/input-output-hk/hydra-poc/blob/abailly-iohk/introduce-adrs/docs/adr/0006-network-broadcasts-all-messages.md)
+* Components are defined using [with-pattern](https://github.com/input-output-hk/hydra-poc/blob/abailly-iohk/introduce-adrs/docs/adr/0007-with-pattern-for-duplex-channels.md)
 
 ## Hydra Node
 
@@ -46,7 +32,7 @@ The following diagram represents the internal structure of the HydraNode and the
 ### Head Logic
 
 * This component implements the Head Protocol's _state machine_ as a _pure function_.
-* The protocol is described in two parts in the [Hydra paper]():
+* The protocol is described in two parts in the [Hydra paper](https://iohk.io/en/research/library/papers/hydrafast-isomorphic-state-channels/):
   * One part detailing how the Head deals with _clients input_, eg. [ClientRequest](https://github.com/input-output-hk/hydra-poc/blob/master/hydra-node/src/Hydra/HeadLogic.hs#L47):
     ![](hydra-head-protocol-client.png)
   * Another part detailing how the Head reacts to _peers input_ provided by the network, eg. [HydraMessage](https://github.com/input-output-hk/hydra-poc/blob/master/hydra-node/src/Hydra/HeadLogic.hs#L68):
