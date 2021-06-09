@@ -15,6 +15,32 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-06-08
+
+Discussed ADRs and the [Architecture PR](https://github.com/input-output-hk/hydra-poc/pull/13)
+- Add a README.md into `docs/adrs` could help navigate it and serve as an index of important (non-superseeded) ADRs
+- Move component description to Haddocks of modules as they are very detailed and source code centric
+- The component diagram could serve as an overview and serve as an index of important modules linking to the `.hs` file or ideally the rendered module documentation (later)
+- This way we have a minimal overhead and as-close-to-code architecture documentation
+- We might not keep the Haddocks (when we also throw away code), but the ADRs definitely qualify as a deliverable and will serve us well for developing the "real" product
+
+Paired on making the ETE tests green
+- Initialize the `parties` in `HeadParameters` from `InitTx` instead of the `Init` client request
+- Re-use `Set ParticipationToken` for this, although we might not be able to do this anymore in a later, more realistic setting
+
+Fixed the `NetworkSpec` property tests as they were failing with `ArithUnderflow`, by ensuring we generate `Positive Int`
+
+Worked on refactoring the `UTxO` and `LedgerState` type families into a single `class Tx`
+- This class also collects all `Eq` and `Show` constraints as super classes
+- Makes the standalone `deriving instance` a bit simpler as they only require a `Tx tx` constraint
+- Possible next step: Get rid of the `tx` type variable using existential types, eg. `data HydraMessage = forall tx. Tx tx => ReqTx tx`
+
+Started work on driving protocol logic to snapshotting
+- We changed `HeadIsClosed` to report on snapshotted `UTxO`, a `SnapshotNumber` and a list of confirmed (hanging) transactions
+- We introduced `data SnapshotStrategy = NoSnapshots | SnapshotAfter Natural`
+- Updated `BehaviorSpec` to have this new format for `HeadIsClosed` and a `SnapshotStrategy`, but no actual assertion of the txs being in the snapshotted `UTxO` set or a non-zero snapshot number
+- Interesting question: What happens if nodes have different snapshot strategies?
+
 ## 2021-06-07
 
 #### Ensemble programming
