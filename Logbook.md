@@ -65,7 +65,7 @@ Some more references on this :
   Tune](https://medium.com/nick-tune-tech-strategy-blog/self-documenting-architecture-80c8c2429cb8)
   discusses the issues with living documentation and self-documenting architecture
 
-##### Little Inception Problem
+#### Little Inception Problem
 
 When closing a head, a head member must provide:
 
@@ -96,6 +96,15 @@ Likely, transaction inside the head shall be more limited in size than mainnets,
 transactions, or, we must find a way to produce commits or snapshots which does
 not involve passing full transactions (ideally, passing only the resulting UTxO
 and providing a signature for each UTxO consumption could save a lot of space).
+
+#### Refactoring BehaviorSpec
+
+We managed to make the BehaviorSpec use `io-sim` and I continued a bit on refactoring, notably the startHydraNode is now a withHydraNode. https://github.com/input-output-hk/hydra-poc/pull/14
+
+Multiple things though:
+- I could not get rid of HydraProcess completely, as the test still needs a way to capture ClientResponse and waitForResponse, so I renamed it to TestHydraNode at least
+- The `capturedLog` could be delegated to `IOSim` / `Trace` instead of the custom handle / `withHydraNode`
+- This `withHydraNode` looks a hell like the more general [with-pattern](https://github.com/input-output-hk/hydra-poc/blob/master/docs/adr/0007-with-pattern-component-interfaces.md) and we probably should refactor the `hydra-node/exe/Main.hs` to use such a `withHydraNode` as well (with the API server attached), while the test requires the simple `sendResponse = atomically . putTMVar response` *decoration*
 
 ## 2021-06-08
 
