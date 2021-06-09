@@ -18,7 +18,54 @@ Rules:
 
 ## 2021-06-09
 
-###### Little Inception Problem
+#### Pairing session
+
+- Review PR #13 and made a lot improvements to wordings. Some
+  follow-up actions we might want to undertake to better align code
+  and architecture description:
+  * Renane `ClientRequest` and `ClientResponse` to `Input` and `Output` respectively
+  * Add some juicy bits from [Nygard's article](https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions) to ADR 0001
+  * Rename `OnChain` -> `ChainClient` and check consistency for this component
+  * Check links in Github docs/ directory, could be done in an
+    [action](https://geoffhudik.com/tech/2020/10/05/automate-checking-markdown-links-with-github-actions/)
+  * publish haddock as github pages
+  * publish `docs/` content alongside Haddock documentation
+- Left
+  [ADR0007](https://github.com/input-output-hk/hydra-poc/blob/master/docs/adr/0007-with-pattern-component-interfaces.md)
+  as `Proposed` pending some concrete example with the network layer
+
+#### AB Solo Programming
+
+- Kept working and mostly done with working on [Network Heartbeat](https://github.com/input-output-hk/hydra-poc/tree/abailly-iohk/network-heartbeat)
+  as a kind of show case for ADR0007, PR should follow soon
+- In the spirit of [Living Documentation]() I have also started
+  exploring the using [GHC
+  Annotations](https://ghc.gitlab.haskell.org/ghc/doc/users_guide/extending_ghc.html)
+  to identify architecturally significant TLDs. Currently only scaffolding things and annotating elements with `Component` to
+  identify the things which are components in our architecture.
+
+I managed to have a [working
+plugin](https://github.com/input-output-hk/hydra-poc/tree/abailly-iohk/annotations-for-architecture)
+that list all annotated elements
+along with their annotation into a file. The idea would be to generate
+a markdown-formatted file containing entries for each annotated
+element, possibly with comments and linking to the source code. This
+file would be generated during build and published to the
+documentation's site thus ensuring up-to-date and accurate information
+about each architecturally significant element in the source code.
+
+Some more references on this :
+* There is even a
+  [study](https://easychair.org/publications/download/pcP5) on the
+  impact of architectural annotations on software archiecture
+  comprehension and understanding.
+* [Structurizr](https://structurizr.com/)
+  leverages annotations for documenting C4 architecture
+* [Nick
+  Tune](https://medium.com/nick-tune-tech-strategy-blog/self-documenting-architecture-80c8c2429cb8)
+  discusses the issues with living documentation and self-documenting architecture
+
+##### Little Inception Problem
 
 When closing a head, a head member must provide:
 
@@ -29,7 +76,7 @@ When closing a head, a head member must provide:
 
 The on-chain code must then check that:
 
-- All the signatures for transactions are valid 
+- All the signatures for transactions are valid
 - The signature of the snapshot is valid
 - All transactions can be applied to the current snapshot's UTxO
 
@@ -38,16 +85,16 @@ transaction body, but not for verifying signatures of any arbitrary piece
 of metadata in the transaction. Which pushes the signature verification
 onto the contract itself which is likely not realistic given (a) the
 complexity of such primitive and (b) the execution budget necessary to
-verify not one, but many signatures. 
+verify not one, but many signatures.
 
-Besides, each transaction must figure in the close transaction, with their signature. 
+Besides, each transaction must figure in the close transaction, with their signature.
 Running some _rapid_ calculation and considering a typical 250 bytes transaction on the
-mainchain, it would mean that around 60 transactions can fit in a close, 
-not even considering the snapshot itself and other constituents such as, the contract. 
+mainchain, it would mean that around 60 transactions can fit in a close,
+not even considering the snapshot itself and other constituents such as, the contract.
 
 Likely, transaction inside the head shall be more limited in size than mainnets,
-transactions, or, we must find a way to produce commits or snapshots which does 
-not involve passing full transactions (ideally, passing only the resulting UTxO 
+transactions, or, we must find a way to produce commits or snapshots which does
+not involve passing full transactions (ideally, passing only the resulting UTxO
 and providing a signature for each UTxO consumption could save a lot of space).
 
 ## 2021-06-08
