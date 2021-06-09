@@ -15,6 +15,41 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+
+## 2021-06-09
+
+###### Little Inception Problem
+
+When closing a head, a head member must provide:
+
+- A set of transactions not yet in a previous snapshot
+- A set of transaction signatures
+- A snapshot number
+- A snapshot signature
+
+The on-chain code must then check that:
+
+- All the signatures for transactions are valid 
+- The signature of the snapshot is valid
+- All transactions can be applied to the current snapshot's UTxO
+
+The Ledger has a mechanism for verifying additional signatures of the
+transaction body, but not for verifying signatures of any arbitrary piece
+of metadata in the transaction. Which pushes the signature verification
+onto the contract itself which is likely not realistic given (a) the
+complexity of such primitive and (b) the execution budget necessary to
+verify not one, but many signatures. 
+
+Besides, each transaction must figure in the close transaction, with their signature. 
+Running some _rapid_ calculation and considering a typical 250 bytes transaction on the
+mainchain, it would mean that around 60 transactions can fit in a close, 
+not even considering the snapshot itself and other constituents such as, the contract. 
+
+Likely, transaction inside the head shall be more limited in size than mainnets,
+transactions, or, we must find a way to produce commits or snapshots which does 
+not involve passing full transactions (ideally, passing only the resulting UTxO 
+and providing a signature for each UTxO consumption could save a lot of space).
+
 ## 2021-06-08
 
 Discussed ADRs and the [Architecture PR](https://github.com/input-output-hk/hydra-poc/pull/13)
