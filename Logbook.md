@@ -16,6 +16,16 @@ Rules:
 - [March 2021](#march-2021)
 
 
+## 2021-06-10
+
+#### Pairing session
+
+- Some discussions about UTxO vs Ledger state in the context of the Head. The entire paper 
+  really only considers UTxO and only makes it possible to snapshot and fanout UTxOs. This means
+  that other typical information in the ledger state (e.g. stake keys, pools, protocol params) are
+  not representable inside the head; Should the head refuse to validate transactions which carry such 
+  additional information / certificates? 
+
 ## 2021-06-09
 
 #### Pairing session
