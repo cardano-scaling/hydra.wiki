@@ -37,6 +37,11 @@ Rules:
   not representable inside the head; Should the head refuse to validate transactions which carry such 
   additional information / certificates? 
 
+- Discussion about closing / fanout and inception problem. Asking ledger team
+  about possibilities of how to validate such transactions without actually
+  providing the transactions. We need some clarity on this and will bring this
+  up in the next Hydra engineering meeting.
+
 ## 2021-06-09
 
 #### Pairing session
@@ -44,7 +49,7 @@ Rules:
 - Review PR #13 and made a lot improvements to wordings. Some
   follow-up actions we might want to undertake to better align code
   and architecture description:
-  * Renane `ClientRequest` and `ClientResponse` to `Input` and `Output` respectively
+  * Rename `ClientRequest` and `ClientResponse` to `Input` and `Output` respectively
   * Add some juicy bits from [Nygard's article](https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions) to ADR 0001
   * Rename `OnChain` -> `ChainClient` and check consistency for this component
   * Check links in Github docs/ directory, could be done in an
