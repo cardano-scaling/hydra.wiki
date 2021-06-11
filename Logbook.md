@@ -27,6 +27,42 @@ Rules:
   + Note to ourselves: We should revisit the "contestation phase"...
   + What would we do when we see a `CommitTx` when we are not in `CollectingState`?
 
+#### AB Solo Programming
+
+* Fiddling w/ CI:
+  Looking at way to run github actions locally, using https://github.com/nektos/act
+
+  Seems like https://github.com/cachix/install-nix-action does not work properly because it is running in a docker image and requires systemd to provide multi-user nix access. Adding `install_options: '--no-daemon'` does not help, the option gets superseded by other options from the installer.
+  Following suggestions from the README, trying to use a different ubuntu image but that's a desparate move anyhow, because a docker image will probably never provide systemd -> 💣
+* Fixing cache problem in GitHub actions: https://github.com/input-output-hk/hydra-poc/runs/2795848475?check_suite_focus=true#step:6:1377 shows that we are rebuilding all dependencies, all the time. however, when I run locally a build within `nix-shell` those packages are properly cached in `~/.cabal/store so they should be cached in the CI build too
+
+  Seems like the cache is actually not created: https://github.com/input-output-hk/hydra-poc/runs/2795848475?check_suite_focus=true#step:10:2
+  The cache key is computed thus:
+  ```
+         key: ${{ runner.os }}-${{ hashFiles('cabal.project.freeze') }}
+  ```
+  but the `cabal.project.freeze` file was removed in a previous commit. Adding it back should give us back better caching behavior.
+
+  _However_: cabal.project.freeze is generated _with flags_ which then conflicts with potential `cabal.project.local` flags, and it's not really needed as long as the `index-state` is pinned down -> use `cabal.project` as the key to the caching index
+* Red Bin:
+
+  Setup a [Red bin](https://medium.com/meilleursagents-engineering/continuous-improvement-practices-part-1-red-bin-9ba0cb5eea83) for defects in the software development process: https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457360036232067&cot=14, and added it as part of [coding Standards](Coding-Standards)
+
+* Looking at how to improve tests results report in the CI:
+
+  - There is a [junit-report-action](https://github.com/marketplace/actions/junit-report-action) which provides checks fro PR reporting
+  - another one is [test-reporter](https://github.com/marketplace/actions/test-reporter)
+  - and yet another [publish-unit-test-results](https://github.com/marketplace/actions/publish-unit-test-results)
+
+  This means we need to publish the tests execution result in JUnit XML format:
+  - [hspec-junit-formatter](https://github.com/freckle/hspec-junit-formatter#readme) provides a way to do that but it requires some configuration in the Main file which kind of breaks hspec-discover mechanism in a way? I think it's possible to use hspec-discover with a non empty file though...
+
+* Wrapping up work on publishing Haddock documentation in CI.
+
+  Instead of having multiple steps with inline bash stuff in the CI job, I would rather have a `build-ci.sh` script that's invoked from the step and contains everyghing
+
+  We now have a website published at URL https://input-output-hk.github.io/hydra-poc 🍾
+
 ## 2021-06-10
 
 #### Pairing session
