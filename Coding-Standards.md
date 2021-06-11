@@ -365,7 +365,7 @@ myFunction :: (Throws MyException m, Throws OtherException m, MonadThrow m, Mona
 * Another Snoyman's post on [The Use of Void](https://www.fpcomplete.com/blog/2017/07/to-void-or-to-void/) to express "impossible" states
 
 
-## [DRAFT] Constraints grouping
+## [PROPOSAL] Constraints grouping
 
 When a type declaration includes more than one constraints, use _tuple_ notation instead of _double-arrow_ notation.
 
@@ -392,6 +392,18 @@ processEffect ::
   Tracer m (HydraNodeLog tx) ->
   Effect tx ->                                                                                                                 Generate signature comments
   m ()
+
+-- GOOD
+processEffect ::                                                                                                               Generate signature comments
+  ( MonadAsync m
+  , MonadTimer m
+  , MonadThrow m
+  ) =>
+  HydraNode tx m ->
+  Tracer m (HydraNodeLog tx) ->
+  Effect tx ->
+  m ()
+processEffect HydraNode{hn, oc, sendResponse, eq} tracer e = do
 
 -- GOOD
 createEventQueue :: MonadSTM m => m (EventQueue m e)                                                                               Unfold createEventQueue
