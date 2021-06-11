@@ -410,3 +410,15 @@ createEventQueue :: MonadSTM m => m (EventQueue m e)                            
 ```
 
 </details>
+
+## [PROPOSAL] Use Red Bin to track and address "defects"
+
+Use a [Red Bin](https://planet-lean.com/red-bins-lean-software-development/) to quickly identify, analyse, track and resolve defects in the process.
+* When a _defect_ is spotted, place a sticky in the [Red bin](https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457360036232067&cot=14) area of our Miro board. A "defect" is anything that goes in our way: Inconsistencies in formatting, long build times, flacky tests, unclear names, ill understood code or tool...
+* If there's already a similar issue, add a 👍 emoji to the sticky
+* Work on the defect as soon as possible
+* _optional_: Link to an entry in [Logbook](Logbook) explaining the issue and if possible analysing it: Why it matters, what possible solutions there are
+
+> *Why*
+>
+> Identifying and resolving defects quickly and relentlessly is a key practice to improve quality of both the process and the product
