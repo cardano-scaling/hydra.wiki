@@ -31,16 +31,80 @@ Rules:
 
 #### Pairing session
 
-- Some discussions about UTxO vs Ledger state in the context of the Head. The entire paper 
+- Some discussions about UTxO vs Ledger state in the context of the Head. The entire paper
   really only considers UTxO and only makes it possible to snapshot and fanout UTxOs. This means
   that other typical information in the ledger state (e.g. stake keys, pools, protocol params) are
-  not representable inside the head; Should the head refuse to validate transactions which carry such 
-  additional information / certificates? 
+  not representable inside the head; Should the head refuse to validate transactions which carry such
+  additional information / certificates?
 
 - Discussion about closing / fanout and inception problem. Asking ledger team
   about possibilities of how to validate such transactions without actually
   providing the transactions. We need some clarity on this and will bring this
   up in the next Hydra engineering meeting.
+
+Ensembling on snapshotting code:
+* We need a snapshot number and can assume strategy is always `SnapshotAfter 1`, ie. we don't yet handle the number of txs to snapshot
+* We can handle leadership by having a single node with a `SnapshotAfter` strategy
+* Failing test is easy: invert the UTxo set and list of Txs in the Closing message
+* We should use tags instead of `Text` for CBOR serialisation
+
+*Meta*: Can we really TDDrive development of a protocol such as the
+Hydra Head? Working on the snapshot part makes it clear that there are
+a lot of details to get right, and a small step inside-out TDD
+approach might not fit so well: We lose the "big picture" of the
+protocol
+
+Representation of UTXO in Mock TX is a bit cumbersome because it's the same as a list of TXs
+  * TODO: Use a `newtype` wrapper to disambiguate?
+
+#### AB Solo Programming
+
+Improving network heartbeat
+[PR])https://github.com/input-output-hk/hydra-poc/pull/15)  following
+code review.
+
+Reviewing test refactoring [PR](https://github.com/input-output-hk/hydra-poc/pull/14) together
+  * need to introduce io-sim-classes lifted versions for various hspec combinators
+  * first step towards a `Test.Prelude`
+  * still not strict shutdown, there are dangling threads which are not properlu closed/bracketed
+  * we could have a more polymorphic describe/it combinators to allow running in somehitng else than IO
+  * for tracing, we could create a tracer that piggybacks on dynamic tracing in IOSim
+
+
+Reviewing network heartbeat [PR](https://github.com/input-output-hk/hydra-poc/pull/13) together:
+  * Current heartbeat is not very useful, a more useful one would be a
+    heartbeat that only sends a ping if last message was sent more
+    than `ping_interval` before
+  * [X] rename `HydraNetwork` -> `Network`
+
+#### 14:38
+
+At least 2 shortcomings in current snapshotting:
+* Leader never changes and is hardcoded to 1
+* Actually tally Acks before confirming the snapshot
+* Have a better representation for MockTx
+* Replace single tx `applyTransaction` with applying a list of txs
+
+Implementing `BroadcastToSelf` network transformer that will ensure all sent messages are also sent back to the node
+
+Interestingly, when I wire in `withBroadcastToSelf` into `Main` at the outer layer, the test for prometheus events in ETE test fails with one less event: This is so because we now only send back network events that are actually sent by the logic, and so we are missing the `Ping 1` which the node sends initially for heartbeat.
+
+Inverting the order of `withHeartbeat` and `withBroadcastToSelf` fixes the issue and we get back the same number of events than before
+
+Created [PR](https://github.com/input-output-hk/hydra-poc/pull/16)  for `BroadcastToSelf`
+
+Want to publish haddock to github pages
+
+Generating documentation for all our packages amounts to
+```
+$ cabal haddock -fdefer-plugin-errors all
+```
+
+@mpj put together some nix hack to combine the haddocks for a bunch of modules: https://github.com/input-output-hk/plutus/pull/484
+
+The problem is that all docs are generated individually into packages' build directory which makes it somewhat painful to publish. I could hack something with hardcoded links to a root index.html for each project in a single page?
+
+There is an updated nix expression at https://github.com/input-output-hk/plutus/blob/master/nix/lib/haddock-combine.nix
 
 ## 2021-06-09
 
