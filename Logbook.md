@@ -16,6 +16,17 @@ Rules:
 - [March 2021](#march-2021)
 
 
+## 2021-06-11
+
+#### Ensemble session
+
+- Change fanout logic to use the `FanoutTx` instead of the `ClosedState`
+- Discussion that `FanoutTx` should be always able to be handled
+- Define a more general property that `OnChainTx` can be handled in all states
+  + Uncovered another short cut we took at the `CloseTx`
+  + Note to ourselves: We should revisit the "contestation phase"...
+  + What would we do when we see a `CommitTx` when we are not in `CollectingState`?
+
 ## 2021-06-10
 
 #### Pairing session
