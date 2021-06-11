@@ -363,3 +363,38 @@ myFunction :: (Throws MyException m, Throws OtherException m, MonadThrow m, Mona
 * [Edward Yang's](http://blog.ezyang.com/2011/08/8-ways-to-report-errors-in-haskell-revisited/) _8 Ways to report errors revisited_,
 * which is based on [Eric Kidd's](http://www.randomhacks.net.s3-website-us-east-1.amazonaws.com/2007/03/10/haskell-8-ways-to-report-errors/) _8 ways to report errors in Haskell_,
 * Another Snoyman's post on [The Use of Void](https://www.fpcomplete.com/blog/2017/07/to-void-or-to-void/) to express "impossible" states
+
+
+## [DRAFT] Constraints grouping
+
+When a type declaration includes more than one constraints, use _tuple_ notation instead of _double-arrow_ notation.
+
+Parenthesis are not needed when there is a single constraint.
+
+<details>
+  <summary>See Examples</summary>
+
+```hs
+-- BAD
+processEffect ::
+  MonadAsync m =>
+  MonadTimer m =>
+  MonadThrow m =>
+  HydraNode tx m ->
+  Tracer m (HydraNodeLog tx) ->
+  Effect tx ->                                                                                                                 Generate signature comments
+  m ()
+
+-- GOOD
+processEffect ::
+  (MonadAsync m, MonadTimer m, MonadThrow m) =>
+  HydraNode tx m ->
+  Tracer m (HydraNodeLog tx) ->
+  Effect tx ->                                                                                                                 Generate signature comments
+  m ()
+
+-- GOOD
+createEventQueue :: MonadSTM m => m (EventQueue m e)                                                                               Unfold createEventQueue
+```
+
+</details>
