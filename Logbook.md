@@ -15,6 +15,38 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-06-13
+
+#### SN Solo
+
+Read the artcile about [Life and death of plasma](https://medium.com/dragonfly-research/the-life-and-death-of-plasma-b72c6a59c5ad)
+- gives a good overview of Ethereum scalability solutions
+- starts explaining former Plasma ideas and more recent zk- and optimistic rollups
+- more details about [rollups](https://ethereum.org/en/developers/docs/scaling/layer-2-rollups/#rollups)
+- the zero-knowledge (zk) stuff is still a bit strange, but is maybe just more fancy crypto in place to do the same as Hydra's multi-signatures incl. plutus validation?
+- optimistic rollups remind me of collateralization / punishment mechanisms as they are discussed for the something like the Hydra tail
+
+Looking into how to interact with / embed the PAB as `ChainClient`:
+- Starting with "using" the PAB the normal way, i.e. launch it + the playground from the plutus repository?
+  + This [PAB Architecture](https://github.com/input-output-hk/plutus/blob/master/plutus-pab/ARCHITECTURE.adoc)
+    document mentions that "Additional configurations can be created in Haskell
+    using the plutus-pab library."
+- The [plutus-starter repository](https://github.com/input-output-hk/plutus-starter) seems to be a good starting point to running the PAB
+  + Using vscode with it's devcontainer support (for now)
+  + `pab/Main.hs` seems to a stand-alone PAB with the `GameContract` "pre-loaded"
+  + contract instances can be "activated" and endpoints can be invoked using HTTP, while websockets are available for observing state changes
+  + The stand-alone PAB runs a simulation by `Simulator.runSimulationWith` with `mkSimulatorHandlers`, which essentially does simulate multiple wallets / contract instances like the `EmulatorTrace`
+  + Using this we should be able to define a chain client, which talks to such a stand-alone (simulated) PAB instance
+- Is there also a way to run `PABAction` in a non-simulated way against a mocked wallet / cardano-node?
+  + Besides the Simulator, there is only `PAB.App.runApp` which calls `runPAB`, this time with `appEffectHandlers`
+  + This seems to be the "proper" handle for interfacing with a wallet and cardano-node, notably:
+    - Starts `Client.runTxSender`, `Client.runChainSync'` and `BlockchainEnv.startNodeClient`, seemingly connecting to a cardano-node given a `MockServerConfig`
+    - Keeps contract state optionally in an `SqliteBackend`
+    - Calls a "contract exe" using `handleContractEffectContractExe`? (this is not what we need)
+    - Interacts with a real wallet using `handleWalletClient`
+  + The `App.Cli` seems to be used for various things (refer to `ConfigCommand` type)
+  + This definitely hints towards the possibility of using PAB as-a-library for realizing a chain client interface, but seems to be quite involved now and not ready yet.
+-     
 
 ## 2021-06-11
 
@@ -59,7 +91,7 @@ Rules:
 
 * Wrapping up work on publishing Haddock documentation in CI.
 
-  Instead of having multiple steps with inline bash stuff in the CI job, I would rather have a `build-ci.sh` script that's invoked from the step and contains everyghing
+  Instead of having multiple steps with inline bash stuff in the CI job, I would rather have a `build-ci.sh` script that's invoked from the step and contains everything
 
   We now have a website published at URL https://input-output-hk.github.io/hydra-poc 🍾
 
