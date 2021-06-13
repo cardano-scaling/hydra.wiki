@@ -46,7 +46,10 @@ Looking into how to interact with / embed the PAB as `ChainClient`:
     - Interacts with a real wallet using `handleWalletClient`
   + The `App.Cli` seems to be used for various things (refer to `ConfigCommand` type)
   + This definitely hints towards the possibility of using PAB as-a-library for realizing a chain client interface, but seems to be quite involved now and not ready yet.
--     
+- Set off to draft a `Hydra.Chain.ExternalPAB` which uses HTTP requests to talk to a PAB running our contract offchain code
+  + The scenario is very similar to lectures 6 and 10 of the [plutus pioneer program](https://github.com/input-output-hk/plutus-pioneer-program)
+  + Created a `hydra-pab` executable in `hydra-plutus` repository
+  + Required to change many `source-repository-package` and `index-state` ... this was a PITA
 
 ## 2021-06-11
 
