@@ -223,7 +223,7 @@ client :: IsPipelined -> IO ()
 
 </details>
 
-## [PROPOSAL] Prefer ticked constructors in type signatures
+## Prefer ticked constructors in type signatures
 
 For user-defined kinds, we want to use ticked constructors in type signatures.
 
@@ -250,7 +250,7 @@ fireForgetClientPeer = ...
 
 </details>
 
-## [PROPOSAL] Use camel-case for names, including acronyms
+## Use camel-case for names, including acronyms
 
 Use camel-case for all identifiers, whether functions or types, including acronyms.
 
@@ -273,7 +273,7 @@ data Utxo = ...
 
 </details>
 
-## [DRAFT] Error handling
+## [PROPOSAL] Error handling
 
 Distinguish between errors which are common and errors which are exceptional,
 e.g. validating something fails "as likely" as it will not, whereas sending a
@@ -286,22 +286,7 @@ Here are some condensed rules we try to follow:
 * Try to avoid errors in the first place "by design", e.g. using smaller type like `Natural` or `NonEmpty` lists ([Source](https://www.parsonsmatt.org/2017/10/11/type_safety_back_and_forth.html))
 * Avoid `error` and it's derivates at all cost! Add a **huge** comment if you still need to use it.
 
-All (pure) functions _must_ be _total_ so there's  no use for `error` or `panic` except as a placeholder or [Test Double](https://martinfowler.com/bliki/TestDouble.html) to remind one there's more test to write. The only reason why one would use `panic` in production code is to satisfy the completeness checker of the compiler even though we _know_ some case is impossible. In this case, it's then better to use `Data.Void.absurd`.
-
-```
-bar :: IO a
-bar = threadDelay 1_000_000 >> bar
-
-foo :: Int -> IO Int
-foo x = pure (2 * x)
-
-run :: Int -> IO ()
-run x = do
-  result <- race bar (foo x)
-  case result of
-    Left void_ -> absurd void_ -- there is no way `bar` can complete before `foo`
-    Right a -> print a
-```
+All (pure) functions _must_ be _total_ so there's  no use for `error` or `panic` except as a placeholder or [Test Double](https://martinfowler.com/bliki/TestDouble.html) to remind one there's more test to write. The only reason why one would use `panic` in production code is to satisfy the completeness checker of the compiler even though we _know_ some case is impossible, but then we should think very hard of a better solution.
 
 ### Domain Errors
 
@@ -327,8 +312,6 @@ And quoting Edward Yang:
 * Use `safe-exceptions` to avoid confusion of synchronous and asynchronous exceptions.
 * Use `bracket` or `ResourceT` for resource management in presence of exceptions.
 * Make sure you do use `throwIO` and not `throw` if you are in the `IO` monad, since the former guarantees ordering; the latter, not necessarily.
-
-Could we make use of [checked exceptions](http://hackage.haskell.org/package/control-monad-exception) package here? Seems like not very active  but still maintained, yet not much discussed and advocated in the community.
 
 <details>
   <summary>See Examples</summary>
@@ -361,10 +344,6 @@ myFunction :: MonadIO m => FilePath -> ExceptT MyException m Handle
 -- GOOD
 -- | Does throw 'MyException', when ... (and any other type of 'Exception' really)
 myFunction :: (MonadThrow m, MonadIO m) => String -> m Int
-
--- ???
--- Using something like checked exceptions
-myFunction :: (Throws MyException m, Throws OtherException m, MonadThrow m, MonadIO m) => String -> m Int
 ```
 
 </details>
@@ -379,7 +358,7 @@ myFunction :: (Throws MyException m, Throws OtherException m, MonadThrow m, Mona
 * Another Snoyman's post on [The Use of Void](https://www.fpcomplete.com/blog/2017/07/to-void-or-to-void/) to express "impossible" states
 
 
-## [PROPOSAL] Constraints grouping
+## Constraints grouping
 
 When a type declaration includes more than one constraints, use _tuple_ notation instead of _double-arrow_ notation.
 
