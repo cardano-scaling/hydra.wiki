@@ -23,7 +23,16 @@ Rules:
   + The fact that all our `Contract`s are parameterized by `HeadParameters` is a bit annoying, going to hardcode it like in the `ContractTest` for now
   + Using it in a PAB seems to require `ToSchema` instances, `TxOut` has no such instances -> orphan instances
   + Compiles now and available endpoints can be queried using HTTP: `curl localhost:8080/api/new/contract/definitions | jq '.[].csrSchemas[].endpointDescription.getEndpointDescription'`
-
+  + Added code which activates all (currently 2) wallets and writes `Wxxx.cid` files similar as Lars has done it in the plutus pioneers examples
+  + The de-/serialization seems to silently fail
+    - e.g. `init` endpoint does have a `()` param
+    - `curl -X POST http://localhost:8080/api/new/contract/instance/$(cat W1.cid)/endpoint/init -H 'content-type: application/json' --data '{}'` does not work, but returns `200 OK` and `[]` as body
+    - `curl -X POST http://localhost:8080/api/new/contract/instance/$(cat W1.cid)/endpoint/init -H 'content-type: application/json' --data '[]'` does work and simulate submitting the init tx
+    - Also, after failing like above, the next invocation will block!?
+    - Multiple correct invocations of `init` do work
+- Messed around with getting ouroboros-network and the ledger things work again (..because of bumped dependencies..because of plutus)
+- Created a first `ExternalPAB` which just uses `req` to invoke the "init" endpoint 
+  
 ## 2021-06-13
 
 #### SN Solo
