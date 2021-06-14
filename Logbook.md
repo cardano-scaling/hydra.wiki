@@ -15,6 +15,15 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-06-14
+
+#### SN Solo
+
+- Continue work on getting a `hydra-pab` running
+  + The fact that all our `Contract`s are parameterized by `HeadParameters` is a bit annoying, going to hardcode it like in the `ContractTest` for now
+  + Using it in a PAB seems to require `ToSchema` instances, `TxOut` has no such instances -> orphan instances
+  + Compiles now and available endpoints can be queried using HTTP: `curl localhost:8080/api/new/contract/definitions | jq '.[].csrSchemas[].endpointDescription.getEndpointDescription'`
+
 ## 2021-06-13
 
 #### SN Solo
@@ -42,7 +51,7 @@ Looking into how to interact with / embed the PAB as `ChainClient`:
   + This seems to be the "proper" handle for interfacing with a wallet and cardano-node, notably:
     - Starts `Client.runTxSender`, `Client.runChainSync'` and `BlockchainEnv.startNodeClient`, seemingly connecting to a cardano-node given a `MockServerConfig`
     - Keeps contract state optionally in an `SqliteBackend`
-    - Calls a "contract exe" using `handleContractEffectContractExe`? (this is not what we need)
+    - Calls a "contract exe" using `handleContractEffectContractExe` -> this is not what we want, right?
     - Interacts with a real wallet using `handleWalletClient`
   + The `App.Cli` seems to be used for various things (refer to `ConfigCommand` type)
   + This definitely hints towards the possibility of using PAB as-a-library for realizing a chain client interface, but seems to be quite involved now and not ready yet.
