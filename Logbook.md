@@ -17,6 +17,38 @@ Rules:
 
 ## 2021-06-14
 
+#### Ensemble Session
+
+Reviewing what needs to be done on `HeadLogic`
+- InitTx parameters should probably be PubKeyHash, participation tokens are not really used in the protocol itself, they are part of the OCV
+- Is the result of observing init tx different than posting it -> not at this stage
+- commits are not ok -> we should replace that with UTxOs
+  - collectCom is faked -> empty UTxO and does not care with committed values -> should be a parameter of CollectComTx that's observed
+- do the chainclient knows about tx? -> it needs to in order to create/consumes UTxOs at least in the `collectCom` `fanout` transactions
+
+discussion about how to use the mainchain as an event sourced DB?
+- Is the chain the ultimate source of truth? Is our property (that all chain events should be valid in all states) about chain events true?
+  - committx are not only layer 2, they are observable on chain and not only in the head
+  - the committx event does not change the state, but for the last Commit which triggers the `CollectComTx`
+  - a node could bootstrap its state from the chain by observing the events there
+
+- Pb: How to fit a list of tx inside a tx?
+  - you might not care because you are not going to post a tx which contains those, because nodes contain some state that allow them to check
+  - we really want to check that with the research team: How does the closetx/contest really should work on-chain?
+  - if the closetx is not posting the full data, there is no way observing it from the chain one can reconstruct it
+- What would we be seeing on the chain? it should be ok to post only proofs
+  - **verify the OCV code for Head**
+
+- what's the safety guarantees after all?
+
+Problems w/ current head protocol implementation:
+  - size of txs, putting list of txs and snapshots as part of Close and Context will probably overcome the limits of Tx size in cardano
+  - OCV requires validation transactions and this seems very hard to do in the blockchain, or at least computationally intensive
+  - size of UTxOs in the FanOut tranasction might be very large
+
+A lot of complexity comes from the fact txs can be confirmed outside of snapshots and we need to account for those supernumerary txs on top of snapshots, what if we only cared about snapshots?
+
+
 #### SN Solo
 
 - Continue work on getting a `hydra-pab` running
@@ -31,8 +63,8 @@ Rules:
     - Also, after failing like above, the next invocation will block!?
     - Multiple correct invocations of `init` do work
 - Messed around with getting ouroboros-network and the ledger things work again (..because of bumped dependencies..because of plutus)
-- Created a first `ExternalPAB` which just uses `req` to invoke the "init" endpoint 
-  
+- Created a first `ExternalPAB` which just uses `req` to invoke the "init" endpoint
+
 ## 2021-06-13
 
 #### SN Solo
