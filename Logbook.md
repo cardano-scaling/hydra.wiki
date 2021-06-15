@@ -15,6 +15,128 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-06-15
+
+#### AB Solo Programming
+
+Going to modify HeadLogic to actually commit and collect UTxOs.
+- Changed Commit and CommitTx to take UTxOs. To minimize change I tried to make `MockTx` a `Num` but this was really silly so I just bit the bullet and changed all occurences with a list of numbers to a `UTxO MockTx` which is jsut a `[MockTx]`
+- Tests are now inconsistent because we return empty snapshots and do not take into account the committed UTxOs. I modified `BehaviorSpec` to reflect how close and finalise txs should look like and now they all fail of course, so I will need to fix the actual code.
+- Now facing the  issue that UTxO tx is not a Monoid, which is the case only because UTxOs in Mary is not a monoid: https://input-output-rnd.slack.com/archives/CCRB7BU8Y/p1623748685431600 Looking at UTxO and TxIn definition, it seems defining a Monoid instance would be straightforward... I define an orphan one just for the sake of moving forward.
+- We can now commit and collect properly UTxOs and all unit tests are passing, fixing ete test
+- ETE test is failing after modification with a cryptic error: Seems like it fails to detect the `HeadIsOpen` message with correct values, now digging into traces
+  - Found the issue: The `Commit` command requires a UTxO whihc in our case is a list of txs. This reveals the limits of using Read/Show instance for communicating with the client, as it makes the messages dependent on spaces and textual representation which is hard to parse https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457360210681480&cot=14
+- submitted PR #20
+
+Started work on a more thorough property test that will hopefully exercise more logic, using `SimpleTx`:
+- Property test is hanging mysteriously, probably because the run keeps failing, trying to make sense of it by writing a single test with a single generated list of txs and initial UTxO
+- The list was geneated in reverse order and reversed when applied, now generating in the correct order which implies modifying the shrinker. I changed the generator for sequences to take a UTxO but did not change the maximum index. This works fine when starting with `mempty` but of course not when starting with something...
+- Implemented waiting for `HeadIsFinalised` message but I still get no Utxo, so most probably I am not waiting enough when injecting new transactions. Tried to add a wait for `SnapshotConfirmed` but was not conclusive either ⇒ Going to capture the traces of each node and dump them in case of errors, captured through the `IOSim` tracing capabilities.
+- Capturing traces in IOSim, but now some other tests are failing, namely the ones about capturing logs which totally makes sense.
+- Wrote a tracer for `IOSim` but I fail to see the logs using `traceM` which uses `Dynamic` based tracing. Well, the problem is "obvious": I am trying to get dynamic `HydraLog` logs but I only have `Node` logs...
+- Still having failing tests when trying to apply several transactions, but I now have a failure:
+  ```
+         FailureException (HUnitFailure (Just (SrcLoc {srcLocPackage = "main", srcLocModule = "Hydra.BehaviorSpec", srcLocFile = "hydra-node/test/Hydra/BehaviorSpec.hs", srcLocStartLine = 229, srcLocStartCol = 31, srcLocEndLine = 229, srcLocEndCol = 110})) (ExpectedButGot Nothing "SnapshotConfirmed 7" "TxInvalid (SimpleTx {txId = 2, txInputs = fromList [5,6,9], txOutputs = fromList [10,11]})"))
+  ```
+
+  What happens is that I try to apply transactions to quickly when we get the `NewTx` command, whereas it should actually `Wait` for it to be applicable.
+  I guess this points to the need of handling `Wait` outcome...
+- Handling `Wait` is easy enough as we already have a `Delay` effect. The test now fails beacuse the `waitForResponse` checks the next response whereas we want to wait for some response.
+- The test fails with a `HUnitFailure` being thrown which is annoying because normally I would expect the failure to be caught by the `runSimTrace` so I can react on it later on. The problem is that the `selectTraceEvents` function actually throws a `FailureException` when it encounters an exception in the event trace, which is annoying, so I need a custom selector.
+- Wrote another function to actually retrieve the logs from the `EventLog` but it's choking on the amount of data and representing the logs. Trimming the number of transactions finally gives me the logs, which are somewhat huge:
+  ```
+         No Utxo computed, trace: [ProcessingEvent (ClientEvent (Init [1,2]))
+  , ProcessingEffect (OnChainEffect (InitTx (fromList [ParticipationToken {totalTokens = 2, thisToken = 1},ParticipationToken {totalTokens = 2, thisToken = 2}])))
+  , ProcessingEvent (OnChainEvent (InitTx (fromList [ParticipationToken {totalTokens = 2, thisToken = 1},ParticipationToken {totalTokens = 2, thisToken = 2}])))
+  , ProcessedEffect (OnChainEffect (InitTx (fromList [ParticipationToken {totalTokens = 2, thisToken = 1},ParticipationToken {totalTokens = 2, thisToken = 2}])))
+  , ProcessedEvent (ClientEvent (Init [1,2]))
+  , ProcessingEffect (ClientEffect ReadyToCommit)
+  , ProcessingEvent (OnChainEvent (InitTx (fromList [ParticipationToken {totalTokens = 2, thisToken = 1},ParticipationToken {totalTokens = 2, thisToken = 2}])))
+  , ProcessedEffect (ClientEffect ReadyToCommit)
+  , ProcessedEvent (OnChainEvent (InitTx (fromList [ParticipationToken {totalTokens = 2, thisToken = 1},ParticipationToken {totalTokens = 2, thisToken = 2}])))
+  , ProcessingEffect (ClientEffect ReadyToCommit)
+  , ProcessedEffect (ClientEffect ReadyToCommit)
+  , ProcessedEvent (OnChainEvent (InitTx (fromList [ParticipationToken {totalTokens = 2, thisToken = 1},ParticipationToken {totalTokens = 2, thisToken = 2}])))
+  , ProcessingEvent (ClientEvent (Commit (fromList [1])))
+  , ProcessingEffect (OnChainEffect (CommitTx (ParticipationToken {totalTokens = 2, thisToken = 1}) (fromList [1])))
+  , ProcessingEvent (ClientEvent (Commit (fromList [2])))
+  , ProcessingEffect (OnChainEffect (CommitTx (ParticipationToken {totalTokens = 2, thisToken = 2}) (fromList [2])))
+  , ProcessedEffect (OnChainEffect (CommitTx (ParticipationToken {totalTokens = 2, thisToken = 1}) (fromList [1])))
+  , ProcessedEvent (ClientEvent (Commit (fromList [1])))
+  , ProcessingEvent (OnChainEvent (CommitTx (ParticipationToken {totalTokens = 2, thisToken = 1}) (fromList [1])))
+  , ProcessedEffect (OnChainEffect (CommitTx (ParticipationToken {totalTokens = 2, thisToken = 2}) (fromList [2])))
+  , ProcessedEvent (ClientEvent (Commit (fromList [2])))
+  , ProcessedEvent (OnChainEvent (CommitTx (ParticipationToken {totalTokens = 2, thisToken = 1}) (fromList [1])))
+  , ProcessingEvent (OnChainEvent (CommitTx (ParticipationToken {totalTokens = 2, thisToken = 1}) (fromList [1])))
+  , ProcessingEvent (OnChainEvent (CommitTx (ParticipationToken {totalTokens = 2, thisToken = 2}) (fromList [2])))
+  , ProcessedEvent (OnChainEvent (CommitTx (ParticipationToken {totalTokens = 2, thisToken = 1}) (fromList [1])))
+  , ProcessedEvent (OnChainEvent (CommitTx (ParticipationToken {totalTokens = 2, thisToken = 2}) (fromList [2])))
+  , ProcessingEvent (OnChainEvent (CommitTx (ParticipationToken {totalTokens = 2, thisToken = 2}) (fromList [2])))
+  , ProcessingEffect (OnChainEffect (CollectComTx (fromList [1,2])))
+  , ProcessedEffect (OnChainEffect (CollectComTx (fromList [1,2])))
+  , ProcessedEvent (OnChainEvent (CommitTx (ParticipationToken {totalTokens = 2, thisToken = 2}) (fromList [2])))
+  , ProcessingEvent (OnChainEvent (CollectComTx (fromList [1,2])))
+  , ProcessingEvent (OnChainEvent (CollectComTx (fromList [1,2])))
+  , ProcessingEffect (ClientEffect (HeadIsOpen (fromList [1,2])))
+  , ProcessingEffect (ClientEffect (HeadIsOpen (fromList [1,2])))
+  , ProcessedEffect (ClientEffect (HeadIsOpen (fromList [1,2])))
+  , ProcessedEvent (OnChainEvent (CollectComTx (fromList [1,2])))
+  , ProcessedEffect (ClientEffect (HeadIsOpen (fromList [1,2])))
+  , ProcessedEvent (OnChainEvent (CollectComTx (fromList [1,2])))
+  , ProcessingEvent (ClientEvent (NewTx (SimpleTx {txId = 1, txInputs = fromList [2], txOutputs = fromList [3,4,5,6,7,8,9,10,11,12]})))
+  , ProcessingEffect (NetworkEffect (ReqTx (SimpleTx {txId = 1, txInputs = fromList [2], txOutputs = fromList [3,4,5,6,7,8,9,10,11,12]})))
+  , ProcessingEvent (NetworkEvent (ReqTx (SimpleTx {txId = 1, txInputs = fromList [2], txOutputs = fromList [3,4,5,6,7,8,9,10,11,12]})))
+  , ProcessedEffect (NetworkEffect (ReqTx (SimpleTx {txId = 1, txInputs = fromList [2], txOutputs = fromList [3,4,5,6,7,8,9,10,11,12]})))
+  , ProcessedEvent (ClientEvent (NewTx (SimpleTx {txId = 1, txInputs = fromList [2], txOutputs = fromList [3,4,5,6,7,8,9,10,11,12]})))
+  , ProcessingEffect (NetworkEffect (AckTx 2 (SimpleTx {txId = 1, txInputs = fromList [2], txOutputs = fromList [3,4,5,6,7,8,9,10,11,12]})))
+  , ProcessingEvent (ClientEvent (NewTx (SimpleTx {txId = 2, txInputs = fromList [3,6,7,8,11,12], txOutputs = fromList [13,14,15,16,17,18]})))
+  , ProcessingEffect (Delay 0.1s (ClientEvent (NewTx (SimpleTx {txId = 2, txInputs = fromList [3,6,7,8,11,12], txOutputs = fromList [13,14,15,16,17,18]}))))
+  , ProcessedEffect (Delay 0.1s (ClientEvent (NewTx (SimpleTx {txId = 2, txInputs = fromList [3,6,7,8,11,12], txOutputs = fromList [13,14,15,16,17,18]}))))
+  , ProcessedEvent (ClientEvent (NewTx (SimpleTx {txId = 2, txInputs = fromList [3,6,7,8,11,12], txOutputs = fromList [13,14,15,16,17,18]})))
+  , ProcessedEffect (NetworkEffect (AckTx 2 (SimpleTx {txId = 1, txInputs = fromList [2], txOutputs = fromList [3,4,5,6,7,8,9,10,11,12]})))
+  , ProcessedEvent (NetworkEvent (ReqTx (SimpleTx {txId = 1, txInputs = fromList [2], txOutputs = fromList [3,4,5,6,7,8,9,10,11,12]})))
+  , ProcessingEvent (NetworkEvent (ReqTx (SimpleTx {txId = 1, txInputs = fromList [2], txOutputs = fromList [3,4,5,6,7,8,9,10,11,12]})))
+  , ProcessingEvent (NetworkEvent (AckTx 2 (SimpleTx {txId = 1, txInputs = fromList [2], txOutputs = fromList [3,4,5,6,7,8,9,10,11,12]})))
+  , ProcessingEffect (NetworkEffect (AckTx 1 (SimpleTx {txId = 1, txInputs = fromList [2], txOutputs = fromList [3,4,5,6,7,8,9,10,11,12]})))
+  , ProcessedEvent (NetworkEvent (AckTx 2 (SimpleTx {txId = 1, txInputs = fromList [2], txOutputs = fromList [3,4,5,6,7,8,9,10,11,12]})))
+  , ProcessingEvent (NetworkEvent (AckTx 1 (SimpleTx {txId = 1, txInputs = fromList [2], txOutputs = fromList [3,4,5,6,7,8,9,10,11,12]})))
+  , ProcessedEffect (NetworkEffect (AckTx 1 (SimpleTx {txId = 1, txInputs = fromList [2], txOutputs = fromList [3,4,5,6,7,8,9,10,11,12]})))
+  , ProcessedEvent (NetworkEvent (ReqTx (SimpleTx {txId = 1, txInputs = fromList [2], txOutputs = fromList [3,4,5,6,7,8,9,10,11,12]})))
+  , ProcessingEffect (ClientEffect (TxConfirmed (SimpleTx {txId = 1, txInputs = fromList [2], txOutputs = fromList [3,4,5,6,7,8,9,10,11,12]})))
+  , ProcessingEvent (NetworkEvent (AckTx 2 (SimpleTx {txId = 1, txInputs = fromList [2], txOutputs = fromList [3,4,5,6,7,8,9,10,11,12]})))
+  , ProcessedEvent (NetworkEvent (AckTx 2 (SimpleTx {txId = 1, txInputs = fromList [2], txOutputs = fromList [3,4,5,6,7,8,9,10,11,12]})))
+  , ProcessingEvent (NetworkEvent (AckTx 1 (SimpleTx {txId = 1, txInputs = fromList [2], txOutputs = fromList [3,4,5,6,7,8,9,10,11,12]})))
+  , ProcessingEffect (ClientEffect (TxConfirmed (SimpleTx {txId = 1, txInputs = fromList [2], txOutputs = fromList [3,4,5,6,7,8,9,10,11,12]})))
+  , ProcessedEffect (ClientEffect (TxConfirmed (SimpleTx {txId = 1, txInputs = fromList [2], txOutputs = fromList [3,4,5,6,7,8,9,10,11,12]})))
+  , ProcessingEffect (NetworkEffect (ReqSn 1 [SimpleTx {txId = 1, txInputs = fromList [2], txOutputs = fromList [3,4,5,6,7,8,9,10,11,12]}]))
+  , ProcessedEffect (NetworkEffect (ReqSn 1 [SimpleTx {txId = 1, txInputs = fromList [2], txOutputs = fromList [3,4,5,6,7,8,9,10,11,12]}]))
+  , ProcessedEvent (NetworkEvent (AckTx 1 (SimpleTx {txId = 1, txInputs = fromList [2], txOutputs = fromList [3,4,5,6,7,8,9,10,11,12]})))
+  , ProcessingEvent (NetworkEvent (ReqSn 1 [SimpleTx {txId = 1, txInputs = fromList [2], txOutputs = fromList [3,4,5,6,7,8,9,10,11,12]}]))
+  , ProcessingEffect (NetworkEffect (AckSn (Snapshot {number = 1, utxo = fromList [1,3,4,5,6,7,8,9,10,11,12], confirmed = [SimpleTx {txId = 1, txInputs = fromList [2], txOutputs = fromList [3,4,5,6,7,8,9,10,11,12]}]})))
+  , ProcessedEffect (NetworkEffect (AckSn (Snapshot {number = 1, utxo = fromList [1,3,4,5,6,7,8,9,10,11,12], confirmed = [SimpleTx {txId = 1, txInputs = fromList [2], txOutputs = fromList [3,4,5,6,7,8,9,10,11,12]}]})))
+  , ProcessedEvent (NetworkEvent (ReqSn 1 [SimpleTx {txId = 1, txInputs = fromList [2], txOutputs = fromList [3,4,5,6,7,8,9,10,11,12]}]))
+  , ProcessingEvent (NetworkEvent (AckSn (Snapshot {number = 1, utxo = fromList [1,3,4,5,6,7,8,9,10,11,12], confirmed = [SimpleTx {txId = 1, txInputs = fromList [2], txOutputs = fromList [3,4,5,6,7,8,9,10,11,12]}]})))
+  , ProcessingEffect (ClientEffect (SnapshotConfirmed 1))
+  , ProcessedEffect (ClientEffect (SnapshotConfirmed 1))
+  , ProcessedEvent (NetworkEvent (AckSn (Snapshot {number = 1, utxo = fromList [1,3,4,5,6,7,8,9,10,11,12], confirmed = [SimpleTx {txId = 1, txInputs = fromList [2], txOutputs = fromList [3,4,5,6,7,8,9,10,11,12]}]})))
+  , ProcessingEvent (ClientEvent (NewTx (SimpleTx {txId = 2, txInputs = fromList [3,6,7,8,11,12], txOutputs = fromList [13,14,15,16,17,18]})))
+  , ProcessingEffect (NetworkEffect (ReqTx (SimpleTx {txId = 2, txInputs = fromList [3,6,7,8,11,12], txOutputs = fromList [13,14,15,16,17,18]})))
+  , ProcessedEffect (NetworkEffect (ReqTx (SimpleTx {txId = 2, txInputs = fromList [3,6,7,8,11,12], txOutputs = fromList [13,14,15,16,17,18]})))
+  , ProcessedEvent (ClientEvent (NewTx (SimpleTx {txId = 2, txInputs = fromList [3,6,7,8,11,12], txOutputs = fromList [13,14,15,16,17,18]})))
+  , ProcessingEvent (NetworkEvent (ReqTx (SimpleTx {txId = 2, txInputs = fromList [3,6,7,8,11,12], txOutputs = fromList [13,14,15,16,17,18]})))
+  , ProcessingEffect (NetworkEffect (AckTx 1 (SimpleTx {txId = 2, txInputs = fromList [3,6,7,8,11,12], txOutputs = fromList [13,14,15,16,17,18]})))
+  , ProcessedEffect (NetworkEffect (AckTx 1 (SimpleTx {txId = 2, txInputs = fromList [3,6,7,8,11,12], txOutputs = fromList [13,14,15,16,17,18]})))
+  , ProcessedEvent (NetworkEvent (ReqTx (SimpleTx {txId = 2, txInputs = fromList [3,6,7,8,11,12], txOutputs = fromList [13,14,15,16,17,18]})))
+  , ProcessingEvent (NetworkEvent (AckTx 1 (SimpleTx {txId = 2, txInputs = fromList [3,6,7,8,11,12], txOutputs = fromList [13,14,15,16,17,18]})))
+  , ProcessedEvent (NetworkEvent (AckTx 1 (SimpleTx {txId = 2, txInputs = fromList [3,6,7,8,11,12], txOutputs = fromList [13,14,15,16,17,18]})))]
+  ```
+- While running a longer test to apply transactions, I got the following error:
+  ```
+   FatalError {fatalErrorMessage = "UNHANDLED EVENT: on 1 of event NetworkEvent (AckSn (Snapshot {number = 1, utxo = fromList [1,3,4,5,6,7,8,9], confirmed = [SimpleTx {txId = 1, txInputs = fromList [2], txOutputs = fromList [3,4,5,6,7,8,9]}]})) in state ClosedState (fromList [1,3,4,5,6,7,8,9])"}
+   ```
+
+   Which is quite unexpected, indeed.
+
 ## 2021-06-14
 
 #### Ensemble Session
