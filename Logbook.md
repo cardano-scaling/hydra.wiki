@@ -15,6 +15,51 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-06-16
+
+#### Hydra Engineering meeting
+
+Status update on Multi-Signature work by @Inigo and how to proceed with "verification over a non prime order group"
+- MuSig2 is non defined about non-prime curves
+- Ristretto: encode non-prime group specially to "protect security?"
+- Goal is still that the verifier does not need to know about this
+- Where to go frome here?
+  + Sandro, Peter and Matthias would be able to work through current findings, but need to find time for it
+  + How urgent? Not needed right now.. but in the next weeks/months (quarter) would be good
+- There is a rust implementation of Ristretto-Ed25519 used by Jormungandr?
+  + https://github.com/input-output-hk/chain-libs/blob/efe489d1bafa34ab763a4bfdddb6057d0080033a/chain-vote/src/gang/ristretto255.rs
+  + Uses ristretto for all cryptographic operations, maybe not fully transparent for verifier.
+  + Inigo will have a look whether this is similar.
+- In general we think this should be possible (without changing the verifier), but we noted that we would need to know if this plan does not work out rather earlier than later
+
+We want to speak about the On-Chain-Verification (OCV) algorithms:
+  - Q: OCV close is confusing, does "apply a transaction to snapshot" needs to be really done on-chain? it is theoretically possible, but practically too expensive in terms of space and time
+  - Q: Leaving (hanging) transactions aside, would closing / contesting a head mean that the whole UTxO set need to be posted on chain?
+
+  + Verifying signatures is possibly expensive, can't be offloaded to the ledger as "parts" of the tx
+  + When closing a head, you do not need to provide the full tx on close -> Merkle trees allow to post only hashed information
+    - yet? maybe avenue of improvement
+  + For distributing outputs (fanout), splitting it in multiple txs ought to be used
+  + MPT are pretty essential to implement the protocol
+  + We would only provide proofs of transactions being applicable to a UTXO set
+  + What happens if all participants lose the pre-images (not enough info on chain)?
+    - The security requires that at least one participant behaves well
+    - Losing memory of everything is not well-behaved
+    - Blockchains are not databases!
+  + Simulations showed that snapshotting is not affecting performance, so number of hanging transactions could be bounded
+    - Snapshotting after every transaction would limit number of txs per snapshot naturally
+    - Does not require much data being submitted or time expensive things (e.g. tx validation)
+  + Whats the point of signing transactions in the first place?
+    - Helps in performance because of concurrency
+    - Especially when txs do not depend on each other
+  + How expensive is signature validation in plutus?
+    - Discussions around, not sure, rough guesses at first, but then:
+    - 42 microseconds on Duncan's desktop
+  + How would be find out whether something fits in space/time with plutus
+    - Ballpark: micro or milliseconds is ok, more is not
+    - In the plutus repository there is a benchmark/tests and we could compare it with that (also with marlowe scripts)
+  + Re-assure: When broadcasting Acks we don't need Confs, right? Yes
+
 ## 2021-06-15
 
 #### AB Solo Programming
