@@ -60,6 +60,14 @@ We want to speak about the On-Chain-Verification (OCV) algorithms:
     - In the plutus repository there is a benchmark/tests and we could compare it with that (also with marlowe scripts)
   + Re-assure: When broadcasting Acks we don't need Confs, right? Yes
 
+#### AB Solo Programming
+
+* Pushed some minor "Quality-of-life" changes to `master`:
+  * Use a `TQueue` instead of `TMVar` as a channel to send responses to clients in test, _because_ the latter makes the communication synchronous which blocks the node if a client does not read sent responses
+  * Add Node's id to logs _because_ logs in `BehaviorSpec` can come from different nodes
+  * Remove one `panic` from `update`, return a `LogicError` and throw returned exception at the level of `eventHandler` _because_ otherwise we fail to properly capture the log and don't know what sequence of action lead to the error
+* Implemented a `SimpleTx` transaction type that mimics UTxOs and pushed a PR
+
 ## 2021-06-15
 
 #### AB Solo Programming
