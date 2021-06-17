@@ -42,6 +42,41 @@ Rules:
   should not rely on it for our success (seeing Cardano)
 - We part by thinking about "the goal" and meet again next week
 
+#### Ensemble Programming
+
+Implementing `Wait` for `ReqTx`
+  * We don't need to add more information to `Wait` as we know the event it carries from the event processor
+  * But we would need it for tracing/infomration/tracking purpose higher up in the stack?
+
+Writing a `BehaviorSpec` to check we are indeed processing the `Wait`:
+  * Although there is a `panic` in the event processing logic, it's not forced so we don't see it fails there
+  * ⇒ `waitForResponse` transaction confirmed
+  * We see test failing on a timeout, still not panicking through -> Why?
+  * The test fails before reaching `Wait` failure -> removing verification in `NewTx` for the moment in  order to ensure we actually `panic`
+  * Do we need `Wait` or can we just return a `Delay` effect? Seems like even though they are equivalent, they are actually 2 different concepts, we want the `outcome` to express the fact the state in unchanged, and unchangeable, while waiting
+
+What's next?
+  * there's a `panic` in ackTx
+  * there's another one in `ackSn` -> need to check all transactions apply
+  * There's no way we can currently express the paper's constraints for `AckSn` because messages are always ordered and all nodes are supposedly honest
+  * in the paper we receive a list of hashes for transactions instead of transactions again -> optimisation for later
+
+Back to `reqSn`:
+  *  we can only right now write unit tests and not higher-level ones, because we don't have a way to construct a ahead-of-time snapshot. possible solutions:
+    * write an adversarial node
+    * increase concurrency level of event processing to produce out-of-order (or lagging code)
+    * remove the limitation on network messages ordering so that we can simulate reordering of messages?
+  * lifting the condition on snapshot number to a guard at the case level expressed as `require` in the paper
+  * adding more unit tests with ill-constructed snapshots, distinguishing `Wait` results from return `Error`
+
+Implementing leader check in `ReqSn`, got surprised by the behaviour of `REqSn` and `isLeader`:
+  * having declarations far from their use in tests is annoying
+  * snapshot leader is still hard-coded to one
+
+Renaming `SnapshotAfter` to `SnapshotAfterEachTx`
+
+Signing and verifying is the next interesting to do as this will lead us to replace the fake `Party` type with some actually interesting data for peers in the network, eg. pub/private keys, signing, multisigning, hashes...
+
 ## 2021-06-16
 
 #### Hydra Engineering meeting
