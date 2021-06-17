@@ -17,6 +17,33 @@ Rules:
 
 ## 2021-06-16
 
+#### Roadmapping session
+
+- Quick introduction to [impact mapping technique](https://www.impactmapping.org/) by Arnaud
+- We exercise a quick example on the miro board
+- Starting discussion about our goal - start with "why"
+- It should be SMART (the acronym)?
+- Our vision is "Hydra is supporting growth and adoption of the cardano ecosystem"
+- But that is not a goal, per se; it is not measurable
+- There is also OKRs (in how to specify goals)
+- Is our goal to reach X number of transactions done through hydra, or rather X percent of all Cardano transactions being done on hydra? i.e. should it be relative?
+- We can imagine many ways to contribute to many different goals, but which one is most valuable to us, to the business, to the world?
+- Is value locked or number of transactions a useful metric for adoption?
+- What are people using Cardano right now?
+  + NFT sales since mary
+  + Oracle providers
+  + Metadata for tracking and recording things
+- Are fees a problem right now for Cardano? i.e. is it a good goal to reduce them using Hydra (in some applications)
+- We are building a solution for the community; in the spirit of open-source development
+- We are not building a turn-key-solution for individual customers
+- However, we could build one showcase-product using a more general platform
+- Creating a reference implementation is all good & fine, also the theoretical
+  possibility of other implementations interacting with our solution; but we
+  should not rely on it for our success (seeing Cardano)
+- We part by thinking about "the goal" and meet again next week
+
+## 2021-06-16
+
 #### Hydra Engineering meeting
 
 Status update on Multi-Signature work by @Inigo and how to proceed with "verification over a non prime order group"
