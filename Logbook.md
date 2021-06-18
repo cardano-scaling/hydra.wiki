@@ -15,13 +15,44 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-06-18
+
+#### Ensemble "Programming"
+
+Quick discussion about https://github.com/input-output-hk/hydra-poc/pull/23 on how to make tests better, solution to test's synchronization problem is to do the same thing as in `EndToEnd` test:
+  * If client's connection fails, retry until some timeout fires
+  * Sync the sending of message with client's being connected
+
+
+Then we did not actually program but went through MPT principles to understand what their use entails, and get some intuitions on how they work
+
+Going through construction of MPT: https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457360345521692&cot=14, with some references articles in mind:
+* https://medium.com/@chiqing/merkle-patricia-trie-explained-ae3ac6a7e123
+* https://blog.ethereum.org/2015/11/15/merkling-in-ethereum/
+* https://easythereentropy.wordpress.com/2014/06/04/understanding-the-ethereum-trie/
+* https://eth.wiki/en/fundamentals/patricia-tree
+
+Some conclusions:
+* We need to bound the size of UTxO in the snapshot and the number of hanging transactions to make it sure honest nodes can post a `Close` or `Contest` as a single transaction
+* The Fanout is not bounded in size because it can be made into several transactions, but the close is because it needs to be atomic otherwise adversaries could stall the head and prevent closing or contestation by exhausting the contestation period (something like slowloris?)
+* Nodes should track the size of snapshots and hanging txs in the head state and refuse to sign more txs when reaching a limit
+* MPTs are useful for 2 aspects: having a O(log(n)) bound on the siez of proof for each txout to add/remove, enabling splitting of fanout
+* We need to bound the number of UTxO "in flight", which is what the _concurrency level_ is about, but we need not to track the TX themselves as what counts in size is number of txout add/removed
+* what about size of contracts? if adding MPT handling to contracts increase the size too much, this will be annoying
+  * size of types, even when church-encoded
+
+Syncing for solo work:
+  * AB: Coordinated protocol, tying loose ends on PRs
+  * MB: docker
+  * SN: Key material configuration
+
 ## 2021-06-17
 
 #### Merkle Patricia Tree Exploration
 
-- Merkle Patricia Trees (MPT) are supposed to come as a potential solution to the problem w.r.t to the size and feasibility of close / contest / fanout transactions. 
+- Merkle Patricia Trees (MPT) are supposed to come as a potential solution to the problem w.r.t to the size and feasibility of close / contest / fanout transactions.
 - Verifying the membership of an element to the tree requires the MPT root hash, the element itself, and all the nodes on the path from the element to the root. Note that the path is typically rather short, especially on "small" (e.g. < 1000) UTxO sets where the chances of finding common prefixes longer than 3 digits is already quite small.
-- An MPT are _bigger_ than a simple key:value map since they include hashes of each nodes. Although on the plus side, since they are trees, MPT can be split into subtrees. 
+- An MPT are _bigger_ than a simple key:value map since they include hashes of each nodes. Although on the plus side, since they are trees, MPT can be split into subtrees.
 - One thing is still a little bit unclear to me w.r.t the "security proof" coming with the verification of a tree. Unlike Merkle trees, which requires all the OTHER nodes' hashes to perform a verification, (that is, requires the missing information needed to re-hash the structure and compare it with the root), MPT require the nodes on the path and prove membership by simply walking the path from the root down to the element. How does one prove that the given hashes do indeed correspond to what they claim? In the case of Ethereum (which also uses MPT for storing various piece of information, like the balances of all accounts), a node maintain the entire MPT, so arguably, if someone provides a node with a path and ask for verification, then necessarily if the node finds a path down to the element then the proof was valid (provided that the node itself only maintain a valid MPT, but that's a given). In the case of Hydra and on-chain validator however, the MPT is meant to be provided by the user in the Close / Contest or Fanout transactions. There's therefore no guarantee that the tree will actually be valid and it must be verified, which requires the entire tree to re-compute the chain of hashes (or more exactly, like Merkle trees, it requires all the _other_ nodes, but since each layer can have 16 branches... all the _other_ nodes is almost all the tree...).
 
 #### Roadmapping session
