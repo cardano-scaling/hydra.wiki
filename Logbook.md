@@ -65,6 +65,22 @@ Improving WS ServerSpec tests, it's annoying that [runServer](https://hackage.ha
 * [runClient](https://hackage.haskell.org/package/websockets-0.12.7.2/docs/src/Network.WebSockets.Client.html#runClient) rethrows an exception thrown by `connect` to the socket, and [concurrently_](https://hackage.haskell.org/package/async-2.2.3/docs/Control-Concurrent-Async.html#v:concurrently) rethrows it too, but [withAsync](https://hackage.haskell.org/package/async-2.2.3/docs/Control-Concurrent-Async.html#g:3) provides an `Async` which "holds" the return value, or exception, thrown by inner thread.
 * When running the test client, I need to catch exceptions and retry with a timeout limit
 
+#### SN Solo
+
+* Had a quick look into the "Configure nodes with key pairs" topic and it is actually quite undefined:
+* Do we really want to parameterize the node with other parties pubkeys or rather pass them with the other `HeadParameters` from the client using the `Init` command?
+* Where would the key material come from? i.e. would we use the `cardano-cli`, another cardano tool or something we create?
+* I'm a bit overwhelmed by the wealth of "crypto modules" providing key handling in the already existing cardano ecosystem, here some notes:
+  - `cardano-base/cardano-crypto-class/src/Cardano/Crypto/DSIGN/Class.hs` along with it's `Ed25519` seems to be the very basic de-/serialization of ed25519 keys and signing/verifying them
+  - The cardano-cli seems to use `cardano-node/cardano-cli/src/Cardano/CLI/Shelley/Key.hs` for deserializing keys
+  - `readVerificationKeyOrFile` indicates that verification keys are stored in an "TextEnvelope" as Bech32 encoded values, also that there are multiple `keyrole`s
+  - `cardano-node/cardano-api/src/Cardano/Api/KeysShelley.hs` contains several key types (roles) - how different are they really?
+  - Normal and extended keys are seemingly distinguished:
+    + normal are basically tagged `Shelley.VKey` from `cardano-ledger-specs`
+    + extended keys are newtype wrapped `Crypto.HD.XPub` from `cardano-crypto`
+  - The `Shelley.VKey` from above is defined in `cardano-ledger-specs/shelley/chain-and-ledger/executable-spec/src/Shelley/Spec/Ledger/Keys.hs` and is a newtype-wrapped `VerKeyDSIGN` from `cardano-crypto-class`, parameterized with `StandardCrypto` defined in `ouroboros-network/ouroboros-consensus-shelley/src/Ouroboros/Consensus/Shelley/Protocol/Crypto.hs` .. which is selecting `Ed25519` via `type DSIGN StandardCrypto = Ed25519DSIGN`
+* How deep into this stack :point_up_2: do we want dive / how coupled to these packages do we want to be?
+
 
 ## 2021-06-17
 
