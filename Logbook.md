@@ -46,6 +46,26 @@ Syncing for solo work:
   * MB: docker
   * SN: Key material configuration
 
+#### AB Solo Programming
+
+Considering adding `graphmod` generated diagram of modules in the architecture documents.
+Graph can be generated with:
+
+```
+find . -name \*.hs | grep -v dist-newstyle | graphmod -isrc/ -itest | tred | dot -Tpdf -o deps.pdf
+```
+
+Which could be run as part of the build and added to the `docs/` directory
+
+Removes `MockTx` everywhere in favor of `SimpleTx`, including in "documentation". This highlights once again that `Read/Show` are not ideal serialisation formats.
+
+Improving WS ServerSpec tests, it's annoying that [runServer](https://hackage.haskell.org/package/websockets-0.12.7.2/docs/Network-WebSockets.html#g:10) cannot be given a `Socket` but always requires a `Port`.
+* [Warp](https://hackage.haskell.org/package/warp-3.3.16/docs/Network-Wai-Handler-Warp.html) provides `openFreePort` function to allocate a random `Socket` and a `Port`, and it happens we have warp package in scope so let's use that.
+* Using a "Semaphore" to synchronize clients and responses sending but still having a race condition as the clients can start before the server so are unable to connect.
+* [runClient](https://hackage.haskell.org/package/websockets-0.12.7.2/docs/src/Network.WebSockets.Client.html#runClient) rethrows an exception thrown by `connect` to the socket, and [concurrently_](https://hackage.haskell.org/package/async-2.2.3/docs/Control-Concurrent-Async.html#v:concurrently) rethrows it too, but [withAsync](https://hackage.haskell.org/package/async-2.2.3/docs/Control-Concurrent-Async.html#g:3) provides an `Async` which "holds" the return value, or exception, thrown by inner thread.
+* When running the test client, I need to catch exceptions and retry with a timeout limit
+
+
 ## 2021-06-17
 
 #### Merkle Patricia Tree Exploration
