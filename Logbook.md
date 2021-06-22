@@ -15,6 +15,21 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-06-22
+
+#### SN Solo
+
+Continued work on the "external" PAB chain client
+- All kinds of dependency errors led me to copying the `cabal.project` from the latest `plutus-starter` verbatim (below our own `packages`)
+- This then also required an `allow-newer` because of `attoparsec` as dependency of `snap-server` as dependency of `ekg` as dependency of `iohk-monitoring`
+- Hit a wall as everything from the branch compiled but `master` was still broken -> paired with AB to fix master
+- After merging `master` back in, ledger tests were still failing
+- Weirdly the (more recent?) `cardano-ledger-specs` version via `plutus` is now having `applyTxsTransition` again as exported function. So I went on to change (back) the `Hydra.Ledger.MaryTest` implementation
+- One of `hydra-plutus` tests was failing
+  + Investigated closer with AB and we identified that `assertFailedTransaction` was not providing our predicate with any failed transactions (but we expect one)
+  + Asked in the #plutus channel, and the reason is, that the wallet now does validate txs before submitting them and they would not be part of `failedTransactions` anymore
+  + However there is no alternative to assert this (right now - they are working on it), so I marked the tests as `expectFail`
+
 ## 2021-06-18
 
 #### Ensemble "Programming"
