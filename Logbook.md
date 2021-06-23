@@ -30,6 +30,47 @@ Continued work on the "external" PAB chain client
   + Asked in the #plutus channel, and the reason is, that the wallet now does validate txs before submitting them and they would not be part of `failedTransactions` anymore
   + However there is no alternative to assert this (right now - they are working on it), so I marked the tests as `expectFail`
 
+#### AB Solo
+
+Still having troubles with master not building and tests failing:  0MQ based tests for mock chain are hanging
+* Found "faulty" commit to be the one replacing the `Natural` in `Party` with an actual Verification key which is not unexpected.
+* Replacing `arbitraryNatural` by a `genParty` which contains an `undefined` value so that I can track what happens and where this is evalauted
+* Looks like it's hanging in the `reads` function
+  ```
+  instance Read Party where
+     readsPrec = error "TODO: use json or cbor instead"
+  ```
+  is what we have, going to replace with a dummy value just for the sake of checking it's the issue
+
+  We are using `concurrently_` which runs until all threads are finished, replacing with `race_` to run until one of the threads finishes so that we catch exceptions earlier. I suspect one of the thread crashes due to the faulty read and the other ones are hanging.
+
+Pairing with SN, we managed to get ZeroMQ test to stop hanging by implementing proper `Read` instance for `PArty` and orphan for `MockDSIGN`
+Still having test failures in options and serialisation
+
+Working on PR https://github.com/input-output-hk/hydra-poc/pull/25
+  * Network tests are still flaky, esp. the Ouroboros ones which fail every so often in an odd way: the timeout that expires is the inner one waiting for the MVar and not the outer one
+  * Depending on hydra-node in local-cluster seems kinda wrong so trying to sever that link
+
+## 2021-06-21
+
+#### AB Solo
+
+Trying to remove some warnings in cabal build about incorrect versions, aparently coming from https://github.com/haskell/cabal/issues/5119 which is not fixed (last comment is from 11 days ago and is about looking for a good soul to make a PR...). Going to leave as it is now, unfortunately.
+
+Trying to fix flackiness of network tests, possibly using traces as a synchronisation mechanism rather than waiting:
+* Running the tests repeatedly does not reproduce the errors seen. The traces dumped are not very informative on what's going wrong unfortunately...
+* Running the tests with `parallel` breaks, probably because the Ouroboros tests reuse the same ports?
+* Using local Unix sockets with unique names would make the tests more reliable but then it would not test the same thing.
+
+Refactoring local-cluster code to remove `Logging` --> shaving yak moving `Ports` module which could also be useful in hydra-node. This lead to [this PR](https://github.com/input-output-hk/hydra-poc/pull/25) to unify/simplify/clarify code in local-cluster project.
+* Use random ports allocator in `NetworkSpec` tests to ensure tests use own ports
+* Ouroboros tests are now consistently failing when allocating random ports, seems like tests are either very fast, or timeout, which means there is a race condition somewhere.
+* Oddly enough, test in CI fails on the inner wait for taking recevied value from MVar
+
+#### Ensemble Programming
+
+* Worked together on adding keys for identifying _parties_
+
 ## 2021-06-18
 
 #### Ensemble "Programming"
