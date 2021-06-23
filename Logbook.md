@@ -15,6 +15,14 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-06-23
+
+#### SN
+
+* Started to write down instructions on how to use the `hydra-node` in a demo scenario here: https://github.com/input-output-hk/hydra-poc/tree/demo
+* Heartbeating is somewhat in the way right now
+* The `--node-id` is only used for the logs right now, maybe use change the command line options to just use 4000 + `node-id` when `--api-port` not set explicitly etc? 
+
 ## 2021-06-22
 
 #### SN Solo
