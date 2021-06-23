@@ -17,6 +17,12 @@ Rules:
 
 ## 2021-06-23
 
+* Walk-through of recent `ExternalPAB` work, made it finally pass tests and merge it to `master` as an "experiment covered by tests"
+* Discussed issues with `ouroboros-networking`, re-/connection and `errorPolicies`
+* Reflected on current work backlog, prototype scope (on the miro board), as
+  well as what we think would be a meaningful scope for the next and following
+  quarter (in Confluence)
+
 #### SN
 
 * Started to write down instructions on how to use the `hydra-node` in a demo scenario here: https://github.com/input-output-hk/hydra-poc/tree/demo
