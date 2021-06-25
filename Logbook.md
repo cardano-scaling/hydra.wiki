@@ -39,6 +39,13 @@ In hydra-sim this is handled by having a `NewSn` message coming from a [daemon](
 * When leader emitted a `ReqSn`, change the state and `Wait` if there are more `ReqTx` coming in until the snapshot has been processed by all nodes?
 * Implement _snapshotting thread_ that wraps the `HeadLogic` inside the node and injects `NewSn` messages at the right time?
 
+#### SN
+
+* Trying to reduce `Resolving dependencies...` time. This is slowing us down as it can take *ages* recently.
+* Likely this is coming from `cabal` as it needs to solve all the dependencies and constraints. As we have added some more dependencies recently this time got longer (> 10mins for some of us)
+* Idea: side-step dependency solving by keeping the `plan.json`; this is what `.freeze` files are doing? Using `haskell.nix`, this is what [materialization](https://input-output-hk.github.io/haskell.nix/tutorials/materialization/) is doing
+* Followed the steps in the `haskell.nix` manual and it seems to be faster now for me.. but also on `master`, so maybe the fact, that a plan is cached is _also_ cached in my `/nix/store` now?
+
 ## 2021-06-24
 
 #### AB Solo
