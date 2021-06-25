@@ -39,7 +39,16 @@ In hydra-sim this is handled by having a `NewSn` message coming from a [daemon](
 * When leader emitted a `ReqSn`, change the state and `Wait` if there are more `ReqTx` coming in until the snapshot has been processed by all nodes?
 * Implement _snapshotting thread_ that wraps the `HeadLogic` inside the node and injects `NewSn` messages at the right time?
 
-#### SN
+#### SN on overlapping snapshots
+
+* From the ensemble session we identified, that we would be fine to just accrue `seenTxs` while the current snapshot is getting signed and a later snapshot would include them.
+* We also identified where changes are necessary in the protocol, but exercising this in the `HeadLogicSpec` is unconfortable as this is ideally expressed in assertions on the whole node's behavior on processing multiple events
+* So I set off to revive the `Hydra.NodeSpec`, which ought to be the right level of detail to express such scenarios
+* For example:
+  + Test that the node processes as the snapshot leader `[ReqTx, ReqTx, ReqTx]` into `[ReqSn, ReqSn, ReqSn]` with a single tx each, and
+  + (keeping the state) processes then `[ReqSn, ReqTx, ReqTx]` into `[AckSn]` plus some internal book keeping on `seenTxs`
+
+#### SN on materialization
 
 * Trying to reduce `Resolving dependencies...` time. This is slowing us down as it can take *ages* recently.
 * Likely this is coming from `cabal` as it needs to solve all the dependencies and constraints. As we have added some more dependencies recently this time got longer (> 10mins for some of us)
