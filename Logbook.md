@@ -15,6 +15,71 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-06-25
+
+#### Ensemble Programming
+
+We want to send a `ReqSn` after each (or window) `ReqTx` for the coordinated protocol
+* Renamed and simplified `confirmedTxs` -> `seenTxs` as a list of TXs
+* Renamed `confirmedUTxO` -> `seenUTxO`
+* Changing `TxConfirmed` notification to `TxSeen` => There are not `confirmedTxs` in the `Closed` output anymore, only UTxO => There are no _hanging transactions_ anymore because transactions become really valid only after a snapshot is issued
+* Rip out `AckTx` from the protocol
+* Check non leader does not send `ReqSn`
+
+There is a problem with leader "election" in the `ReqTx`: By default, we use number 1 but really we want to use the index of a party in a list of parties.
+This list should not contain duplicate and the ordering should be the same for all nodes. And independent of the actual implementation of the ordering, like an `Ord` instance in Haskell. => this should be specified somewhere in our API? or the contracts actually...
+
+* Replace `allParties` with `otherParties` so that we make the `Environment` more fail proof
+* Slightly struggling to make the `isLeader` function right, sticking to hardcoded first element of the list of parties in the current head
+* `initEnvironment` had snapshot strategy hardcoded to `NoSnapshot` => predicate for leader fails. Also had an off-by-one error in determining the leader, using index 1 instead of 0
+
+What happens when the leader concurrently emits 2 different snapshots with different content? This can happen if the leader receives 2 different `ReqTx` in "a row"?
+
+In hydra-sim this is handled by having a `NewSn` message coming from a [daemon](https://github.com/input-output-hk/hydra-sim/blob/c14eed0462fb47dc81455b96d12759abbf788240/src/HydraSim/HeadNode.hs#L213) that triggers the snapshotting: This message just takes all "confirmed" transactions accrued in the leader's state and create a new snapshot out of it, hence `ReqTx` can be processed concurrently as long as they cleanly apply to the current pending UTxO. We don't have such a mechanism in our current hydra-node implementation so the `ReqSn` emission is triggered by the `ReqTx` handling which leads to potentially conflicting situation. Possible solutions are:
+* When leader emitted a `ReqSn`, change the state and `Wait` if there are more `ReqTx` coming in until the snapshot has been processed by all nodes?
+* Implement _snapshotting thread_ that wraps the `HeadLogic` inside the node and injects `NewSn` messages at the right time?
+
+## 2021-06-24
+
+#### AB Solo
+
+Troubleshooting NetworkSpec with Marcin, it appears the problem comes from the `ipRetryDelay` which is hardcoded to 10s in the `Worker.hs` code in Ouroboros. Increasing the test's timeout to 30s makes it pass as the worker thread now has the time to retry connecting. Here is the relevant part of the code:
+
+```
+ -- We always wait at least 'ipRetryDelay' seconds between calls to
+ -- 'getTargets', and before trying to restart the subscriptions we also
+ -- wait 1 second so that if multiple subscription targets fail around the
+ -- same time we will try to restart with a valency
+ -- higher than 1.
+```
+
+Note that `Subscriptions` will be replaced by https://input-output-hk.github.io/ouroboros-network/ouroboros-network/Ouroboros-Network-PeerSelection-Governor.html so it does not make sense to try to make this delay configurable.
+
+#### Ensemble Programming
+
+Working together on signing and validating messages. We now correctly pass the keys to the nodes at startup and when we initialise the head.
+We won't care about `AckTx` because in the coordinated protocol, we don't sign individual transactions, only the snapshots.
+
+Writing a unit test in the head to ensure we don't validate a snapshot if we get a wrong signature:
+* Modify `AckSn` to pass a `Signed Snapshot` which will contain the signature for the given data
+* Do we put the data in the signature? probably not usually
+
+Why is there not a `Generic` instance for `FromCBOR/ToCBOR`?
+
+There is a `Typeable a` constraint on `FromCBOR` for the sake of providing better error reporting. `Typeable` is special: https://ghc.gitlab.haskell.org/ghc/doc/users_guide/exts/deriving_extra.html#deriving-typeable-instances
+
+Discussion around how to define "objects" we need for our test, esp. if we sould explicitly have a valid signature for the test which checks leadershipr -> this begs for having [test builder](https://ardalis.com/improve-tests-with-the-builder-pattern-for-test-data/) to help us define "interesting" values
+
+We need different tests for the verification of signature of snapshot:
+ * snapshot signed is not the right one but is signed by right party
+ * snapshot is the right one but signed by wrong party (unknown one or invalid key)
+ * check that when we received a valid signature from an unknown party, we don't use it as AckSn
+
+Going to continue pairing beginning of afternoon to get to a green state, then working on our own:
+* JSON interface
+* Saner Heartbeat
+* Merging NetworkSpec stuff
+
 ## 2021-06-23
 
 * Walk-through of recent `ExternalPAB` work, made it finally pass tests and merge it to `master` as an "experiment covered by tests"
@@ -27,7 +92,7 @@ Rules:
 
 * Started to write down instructions on how to use the `hydra-node` in a demo scenario here: https://github.com/input-output-hk/hydra-poc/tree/demo
 * Heartbeating is somewhat in the way right now
-* The `--node-id` is only used for the logs right now, maybe use change the command line options to just use 4000 + `node-id` when `--api-port` not set explicitly etc? 
+* The `--node-id` is only used for the logs right now, maybe use change the command line options to just use 4000 + `node-id` when `--api-port` not set explicitly etc?
 
 ## 2021-06-22
 
