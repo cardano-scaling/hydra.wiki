@@ -30,6 +30,21 @@ Rules:
   - query current ledger state
   - provide feedback upon commit
   - provide feedback upon invalid tx
+  - latch client effects to allow clients to "catch up"
+
+- Discussed demo story:
+  + Three parties because this is not lightning
+  + Websocket clients connected to each node
+  + Init, no parameters because it's a "single head per node" right now
+  + Commit some UTxO (only numbers for simple ledger) taking turns, last node will also CollectCom
+    - use numbers indicating "ownership" of party (11, 12 for party 1), but Simple ledger has no notion of ownership or allowed to spend
+  + Submit a couple of transactions and occasionally query utxo setin between
+    - a valid tx
+    - an invalid tx -> because already spent (using the same utxo)
+    - a "not yet valid" tx -> because utxo not yet existing (gets put on hold)
+    - a tx "filling the gap" and making the one before also valid -> both are snapshotted
+  + Close the head, all hydra nodes should `NotContest`, contestation period should be around 10 seconds
+  + Fanout get's posted and is seen in by all nodes 
 
 ## 2021-06-25
 
