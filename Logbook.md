@@ -15,6 +15,22 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-06-28
+
+- Review [Heartbeat PR](https://github.com/input-output-hk/hydra-poc/pull/33)
+  - Discussion about Peers vs. Parties -> It makes sense to use `Party` because we interested in having
+- Review [JSON PR](https://github.com/input-output-hk/hydra-poc/pull/29) Have "generic" in all sense of the term instance of `Arbitrary` possibly using [generic-random](https://hackage.haskell.org/package/generic-random-1.4.0.0/docs/Generic-Random.html) -> Write a _coding convention_ about it:
+  - It makes sense to have one `Arbitrary` instance for all "API" types
+  - We can use that in tests when we don't care about the actual value and get more coverage
+  - We can refine it through `newtype` wrappers when needed
+  - Does not preclude the use of specialised generators when testing properties
+
+- Missing from demo:
+  - remove snapshotted txs from the seen txs
+  - query current ledger state
+  - provide feedback upon commit
+  - provide feedback upon invalid tx
+
 ## 2021-06-25
 
 #### Ensemble Programming
@@ -139,7 +155,7 @@ Still having troubles with master not building and tests failing:  0MQ based tes
 
   We are using `concurrently_` which runs until all threads are finished, replacing with `race_` to run until one of the threads finishes so that we catch exceptions earlier. I suspect one of the thread crashes due to the faulty read and the other ones are hanging.
 
-Pairing with SN, we managed to get ZeroMQ test to stop hanging by implementing proper `Read` instance for `PArty` and orphan for `MockDSIGN`
+Pairing with SN, we managed to get ZeroMQ test to stop hanging by implementing proper `Read` instance for `Party` and orphan for `MockDSIGN`
 Still having test failures in options and serialisation
 
 Working on PR https://github.com/input-output-hk/hydra-poc/pull/25
