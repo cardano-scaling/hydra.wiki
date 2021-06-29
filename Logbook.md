@@ -15,6 +15,57 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-06-29
+
+#### Updating materialization
+
+Noticed that the `nix-build` and with that also the `docker build` is not succeeding with this error:
+```
+error: builder for '/nix/store/5qzggg7ljjhmxr1jfvbfm48333vs76mm-hydra-prelude-lib-hydra-prelude-1.0.0.drv' failed with exit code 1;
+       last 10 log lines:
+       > Setup: Encountered missing or private dependencies:
+       > QuickCheck -any,
+       > aeson -any,
+       > cardano-binary -any,
+       > generic-random -any,
+       > network -any,
+       > quickcheck-instances -any,
+       > random-shuffle -any,
+       > warp -any
+       >
+       For full logs, run 'nix log /nix/store/5qzggg7ljjhmxr1jfvbfm48333vs76mm-hydra-prelude-lib-hydra-prelude-1.0.0.drv'.
+```
+This indicates that cabal's build plan is missing those dependencies. As we are somewhat "pinning" the whole build plan using nix to avoid long `Resolving dependencies...`, `cabal` does not automatically create a new build plan here. So errors like these can be resoled by updating the `materialized` dependencies:
+
+Temporarily remove `plan-sha256` (and `materialized`?) from `default.nix` and run
+```
+$ nix-build -A hydra-node.project.plan-nix.passthru.calculateMaterializedSha | bash
+trace: To make project.plan-nix for hydra-poc a fixed-output derivation but not materialized, set `plan-sha256` to the output of the 'calculateMaterializedSha' script in 'passthru'.
+trace: To materialize project.plan-nix for hydra-poc entirely, pass a writable path as the `materialized` argument and run the 'updateMaterialized' script in 'passthru'.
+1ph1yazxqrrbh0q46mdyzzdpdgsvv9rrzl6zl2nmmrmd903a0805
+```
+The provided `1ph1yazxqrrbh0q46mdyzzdpdgsvv9rrzl6zl2nmmrmd903a0805` can be set as new `plan-sha256` and then
+```
+$ nix-build -A hydra-node.project.plan-nix.passthru.updateMaterialized | bash
+these 3 derivations will be built:
+  /nix/store/zfm0h0lfm4j025lsgrvhqwf2lirpqnp1-hydra-poc-plan-to-nix-pkgs.drv
+  /nix/store/90dk71nv40sppysrq35sqxsxhyx6wy9x-generateMaterialized.drv
+  /nix/store/dg34q3d7v2djmlrgwigybmj93z8rw330-updateMaterialized.drv
+building '/nix/store/zfm0h0lfm4j025lsgrvhqwf2lirpqnp1-hydra-poc-plan-to-nix-pkgs.drv'...
+Using index-state 2021-06-02T00:00:00Z
+Warning: The package list for 'hackage.haskell.org-at-2021-06-02T000000Z' is
+18807 days old.
+Run 'cabal update' to get the latest list of available packages.
+Warning: Requested index-state 2021-06-02T00:00:00Z is newer than
+'hackage.haskell.org-at-2021-06-02T000000Z'! Falling back to older state
+(2021-06-01T22:42:25Z).
+Resolving dependencies...
+Wrote freeze file: /build/tmp.E719eYkdj0/cabal.project.freeze
+building '/nix/store/90dk71nv40sppysrq35sqxsxhyx6wy9x-generateMaterialized.drv'...
+building '/nix/store/dg34q3d7v2djmlrgwigybmj93z8rw330-updateMaterialized.drv'...
+```
+Should have updated the materialized files, ready to be checked in.
+
 ## 2021-06-28
 
 - Review [Heartbeat PR](https://github.com/input-output-hk/hydra-poc/pull/33)
