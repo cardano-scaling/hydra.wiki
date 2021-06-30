@@ -66,6 +66,43 @@ building '/nix/store/dg34q3d7v2djmlrgwigybmj93z8rw330-updateMaterialized.drv'...
 ```
 Should have updated the materialized files, ready to be checked in.
 
+#### Pairing session
+
+Merging [JSON PR](https://github.com/input-output-hk/hydra-poc/pull/29) with some changes in EndToEndSpec to make things more readable
+* We noticed that instances of ClientInput / ServerOutput for JSON are handwritten, which is annoying to maintain.
+Trying to find a way to have those generated automatically. It's annoying right now because `ServerOutput` constructors have no field names so we would get something like `{"tag": "ReadyToCommit", "content": [ ...]}` which is annoying.
+* Tried to use `genericShrink` for defining shrinker for `ServerOutput` but it does not work because of overlapping instances.
+* Need to move types to own module and only export the type and the constructors, not accessors, so that the latter get used by generic JSON deriving but not usable for partial fields access. -> Some legwork, do it later.
+
+Working on improving notifications to end users:
+* Renaming `sendResponse` -> `sendOutput` for consistency with the changes in types for API stuff.
+* Writing a test for API Server to check we get some error message when input cannot be serialised
+* Implementing `Committed` output message for clients to be notified of all commits
+* Got an unexpected test failure in the init -> commit test because we were not waiting for `ReadyToCommit`. Now fixing more failures on BehaviorSpec because we are adding more messages in the mix -> Tests are very strict in the ordering of messgaes read and checked, unlike `HeadLogicSpec` or `EndToEndSpec`.
+  `BehaviorSpec` is somehow becoming a liability as tests are somewhat hard to change and very brittle to changes in ordering of messages and adding new messages => it this unavoidable?
+
+#### AB Solo programming
+
+Working on querying current ledger's state: Client send a `GetUTxO` input message and receives in return an output listing all consumed UTxOs, and possibly the list of transactions.
+* Writing a predicate to wait until some message is seen, with intermediate messages being simply discarded. This seems not to work out of the box though, as there is a timeout thrown. The problem was that no node was doing snapshotting, so there was no way I could observe `SnapshotConfirmed`!
+* Adding the capability to query Committed Utxo before head is open
+
+Having a stab at integrating prometheus stats collector in our demo stack and possibly adding more metrics collection:
+* Distribution of confirmation time for each tx?
+* Number of confirmed tx
+
+Noticed that running `MonitoringSpec` tests which use a warp server to run monitoring service ends with:
+```
+Hydra.Logging.Monitoring
+  Prometheus Metrics
+tests: Thread killed by timeout manager
+    provides count of confirmed transactions from traces
+tests: Thread killed by timeout manager
+    provides histogram of txs confirmation time from traces
+```
+
+This is apparently a [recent issue](https://github.com/yesodweb/wai/issues/850)
+
 ## 2021-06-28
 
 - Review [Heartbeat PR](https://github.com/input-output-hk/hydra-poc/pull/33)
@@ -95,7 +132,7 @@ Should have updated the materialized files, ready to be checked in.
     - a "not yet valid" tx -> because utxo not yet existing (gets put on hold)
     - a tx "filling the gap" and making the one before also valid -> both are snapshotted
   + Close the head, all hydra nodes should `NotContest`, contestation period should be around 10 seconds
-  + Fanout get's posted and is seen in by all nodes 
+  + Fanout get's posted and is seen in by all nodes
 
 ## 2021-06-25
 
