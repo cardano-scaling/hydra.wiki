@@ -31,6 +31,8 @@ Bandwidth is fixed to 2000MB/s, all nodes are colocated in same DC, transactions
 | 100       | 10          | 717            | 500       |
 | 100       | 1           | 314            | 50        |
 
+To compare with [Simple Protocol](./Logbook#ab-4)'s results.
+
 #### Ensemble Programming Session
 
 We should make an ADR for hiding technical layers behind modules, eg. `Hydra.Network` encapsulates and re-exports everything network-related.
