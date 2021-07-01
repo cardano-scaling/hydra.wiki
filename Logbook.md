@@ -11,9 +11,39 @@ Rules:
   - [Graveyard](./Graveyard) for archiving part of Miro board, or actually anything else
   - [Retrospectives](./Retrospectives) for retrospective meetings' minutes
 
+- [June 2021](#june-2021)
 - [May 2021](#may-2021)
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
+
+# June 2021
+
+## 2021-06-30
+
+#### AB Solo Programming
+
+Fixing issues with my Prometheus PR: The transaction map used to record confirmation time keeps growing and keys are never deleted so should fix that.
+
+Trying to refactor code to use `\case` instead of pattern-matching on arguments, not sure if it's really better though. It spares couple lines of declaration for the function itself and removes the need for wildcards on unused arguments which is better, but might obscure some inner patterns potentially leading to more refactoring? -> Lead to proposed [Coding standard](./Coding-Standards).
+
+#### Ensemble Programming
+
+While running through the demo we noticed that the nodes stop abruptly because there is a `ReqTx` coming in while in `Closed` state.
+It's possible that some txs are in flight while closing the head so deifnitely a case we should handle gracefully. Yet there's the question of why we see a tx being in `Wait` state for a while.
+* Writing a unit test to assert we don't crash in this case -> really, we should just simply not crash when we get an `InvalidEvent` => write a property test throwing events at a node and making sure it does not throw
+
+Got annoyed by `mock-chain` [not being configurable](https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457360827330926&cot=14): Running the demo interacts with the tests.
+
+We observe that when peers are not connected, messages are "lost" but the client behaviour is weird and does not say much about it.
+We might want to:
+* Pass the list of known parties to the `Heartbeat` so it knows which parties should be up from the get go
+* Get past outputs from the server so we can see the Connected/Disconnected
+* Discussion about the `Wait`s: We should really not reenqueue all the time, but wait till the state change and reprocess the event.
+
+How do we distinguish between transactions that are invalid _now_ and ones that _could be_ valid at some later point => This drags us into the weed of interpreting ledger's errors or crawling past txs/utxos to check which ones have been consumed.
+* Providing some non-authoritative feeback when `NewTx` is sent is better: Check tx is valid and provide a `ClientEffect` reporting that
+
+Adding `TxValid` / `TxInvalid` `ServerOutput` to provide feedback to the client when it submits a new transaction.
 
 ## 2021-06-29
 
