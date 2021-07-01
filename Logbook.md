@@ -16,6 +16,37 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-07-01
+
+#### Ensemble Programming Session
+
+We should make an ADR for hiding technical layers behind modules, eg. `Hydra.Network` encapsulates and re-exports everything network-related.
+
+##### Implementing Abort
+
+What happens when CollectComTx and AbortTx happen concurrently?
+* We should not observe both coming back from the chain, but this assumes the chain is safe
+* We have this property stating we can receive messages in any state, but it's probably wrong
+* We should guard the `OnChainEvent` handlers too with the state
+
+We should take care of mainchain rollbacks at some point:
+* Chain can be rolled back up to 36 hours in the past
+* This means our whole state could disappear, with the rug pulled under our feet while we run the head
+* => we need to wait for opening the head until we get sufficient confidence it cannot be rolled back?
+* Also relevant for contestation => if you have enough stake you could succeed in forcing a rollback which means you could cheat...
+* => delays full finalization even further
+* Heads us in the direction of long-running heads, with incremental commits/decommits (with same problem of rollbacks)
+* Ouroboros Genesis should solve part of the issue
+
+There's a tradeoff between acceptable risk and head duration -> TINSTAAFL
+
+There is an error in our code: We transition `Abort` to `ClosedState` which is wrong, but we cannot really observe that.
+* The only way is to make sure there are some actions we can or cannot do. Also, states naming is not consistent with the paper -> renaming `InitState` to `ReadyState`
+* Also, there is no need for a `FinalState` as there's only one head. When we `Abort` or finalize the head, we move back to `ReadyState` which means we can test the correctness of the abort by sneding `Init` again.
+* Test fails because we had some uniqueness requirement on the txs in mocked chain in `BehaviorSpec` so sending `InitTx [1,2]` twice fails -> remove the uniqueness requirements
+
+Removing our property stating we should handle on-chain transactions in all states -> it's not true anymore. Then adding some unit tests in HeadLogicSpec to assert `CollectComtX` and `AbortTx` are exclusive of each other.
+
 # June 2021
 
 ## 2021-06-30
