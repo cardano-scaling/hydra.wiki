@@ -420,3 +420,36 @@ Also provide tests for (de)serialisation using [hspec-aeson-golden](https://hack
   * Using any kind of automatic derivation (`Generic`, `stock`, `anyclass`...) prevents various kind of runtime errors like missing cases
   * Having an `Arbitrary` instance for all base types does not prevent using specialised ones but makes it easy to use those for generating _arbitrary_ test data thus improving coverage of tests
 </details>
+
+## [PROPOSAL] Favor Lambda-case
+
+When pattern-matching on the _last argument_ of a function, use [Lambda-case](https://ghc.gitlab.haskell.org/ghc/doc/users_guide/exts/lambda_case.html) expressions instead of multiple equations.
+
+<details>
+  <summary>Rationale</summary>
+* Especially when the number of cases is important, eg. more than a handful, repeating a function's name and arguments obscures the intention of the code.
+* When not all arguments are used in all branches of the pattern, compiler requires to use _wildcards_ for unused names which decreases readability of the code.
+</details>
+
+<details>
+<summary>See Examples</summary>
+
+-- BAD
+ monitor metricsMap (Node (ProcessingEvent _ (NetworkEvent (ReqTx _ tx)))) = do
+   ...
+ monitor metricsMap (Node (ProcessedEffect _ (ClientEffect (SnapshotConfirmed snapshot)))) = do
+   ...
+ monitor metricsMap (Node (ProcessedEvent _ _)) =
+   ...
+ monitor _ _ = pure ()
+
+ -- GOOD
+ monitor transactionsMap metricsMap = \case
+    (Node (ProcessingEvent _ (NetworkEvent (ReqTx _ tx)))) -> do
+      ...
+    (Node (ProcessedEffect _ (ClientEffect (SnapshotConfirmed snapshot)))) -> do
+      ...
+    (Node (ProcessedEvent _ _)) -> ..
+      ...
+    _ -> ..
+</details>
