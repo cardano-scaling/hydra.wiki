@@ -24,8 +24,8 @@ Bandwidth is fixed to 2000MB/s, all nodes are colocated in same DC, transactions
 
 | Nr. nodes | concurrency | tps (snapshot) | snap size |
 |-----------|-------------|----------------|-----------|
-| 20        | 1           | 259            | 10        |
 | 20        | 10          | 685            | 100       |
+| 20        | 1           | 259            | 10        |
 | 50        | 10          | 709            | 250       |
 | 50        | 1           | 296            | 25        |
 | 100       | 10          | 717            | 500       |
