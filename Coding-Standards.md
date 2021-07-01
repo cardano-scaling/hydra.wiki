@@ -416,9 +416,11 @@ Also provide tests for (de)serialisation using [hspec-aeson-golden](https://hack
 
 <details>
   <summary>Rationale</summary>
+
   * `Eq` and `Show` are needed for test assertions and generally useful for pattern matching, guards, predicates...
   * Using any kind of automatic derivation (`Generic`, `stock`, `anyclass`...) prevents various kind of runtime errors like missing cases
   * Having an `Arbitrary` instance for all base types does not prevent using specialised ones but makes it easy to use those for generating _arbitrary_ test data thus improving coverage of tests
+
 </details>
 
 ## [PROPOSAL] Favor Lambda-case
@@ -427,13 +429,16 @@ When pattern-matching on the _last argument_ of a function, use [Lambda-case](ht
 
 <details>
   <summary>Rationale</summary>
+
 * Especially when the number of cases is important, eg. more than a handful, repeating a function's name and arguments obscures the intention of the code.
 * When not all arguments are used in all branches of the pattern, compiler requires to use _wildcards_ for unused names which decreases readability of the code.
+
 </details>
 
 <details>
 <summary>See Examples</summary>
 
+```hs
 -- BAD
  monitor metricsMap (Node (ProcessingEvent _ (NetworkEvent (ReqTx _ tx)))) = do
    ...
@@ -452,4 +457,6 @@ When pattern-matching on the _last argument_ of a function, use [Lambda-case](ht
     (Node (ProcessedEvent _ _)) -> ..
       ...
     _ -> ..
+```
+
 </details>
