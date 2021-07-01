@@ -18,6 +18,19 @@ Rules:
 
 ## 2021-07-01
 
+#### Some Coordinated protocol simulation results
+
+Bandwidth is fixed to 2000MB/s, all nodes are colocated in same DC, transactions are assumed to be always non-conflicting.
+
+| Nr. nodes | concurrency | tps (snapshot) | snap size |
+|-----------|-------------|----------------|-----------|
+| 20        | 1           | 259            | 10        |
+| 20        | 10          | 685            | 100       |
+| 50        | 10          | 709            | 250       |
+| 50        | 1           | 296            | 25        |
+| 100       | 10          | 717            | 500       |
+| 100       | 1           | 314            | 50        |
+
 #### Ensemble Programming Session
 
 We should make an ADR for hiding technical layers behind modules, eg. `Hydra.Network` encapsulates and re-exports everything network-related.
