@@ -16,6 +16,32 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-07-02
+
+#### Ensemble Programming
+
+Deciding what to do next in the aftermath of first milestone meeting and update:
+* Protocol is still not complete: There are a bunch of TODOs and Contest is not at all implemented . This is rather straightforward so better do it in solo mode
+* PAB integration: we'll wait for SN to do this together
+* Continuing smart contracts: We are not handling all transitions in the Head SCs and there's still a failing test (commented out)
+
+Fixing commented test in `ContractTest`: Adding a `tryCallEndpoint` that returns something if an error thrown within the contract endpoint, then we can assert the return value. However there is a `assertContractError` functino that assert predicate over a  `ContractError`  supposedly thrown by a contract's instances.
+
+Implemented basic endpoints logic for `close`
+
+* Add a `Snapshot` type containing a list of UTxO and a snapshot number. We should add the multisig later.
+* Add `OnChain` validator: It's pretty straightforward as there's not much to check.
+* Add `OffChain` code to submit transaction for the close -> test fails with a mysterious
+
+  ```
+        [WARNING] Slot 7: 00000000-0000-4000-8000-000000000000 {Contract instance for wallet 1}:
+                          Contract instance stopped with error: WalletError (ValidationError (ScriptFailure (EvaluationError ["Missing signature","checkScriptContext failed"])))
+  ```
+
+**Note**: In the OCV algorithms, there's no mention of checking equality between the amount(s) initially committed and the amount of each transition in the SM, nor with the UTxO decommitted. This is implicit in the fact the snapshot committed is valid and signed hence has been produced by a valid ledger, yet it would probalby be better to check it in the OCV?
+
+
+
 ## 2021-07-01
 
 #### Some Coordinated protocol simulation results
