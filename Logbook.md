@@ -16,6 +16,30 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-07-06
+
+#### Research meetings
+
+* Had multiple meetings with researchers today
+
+* First it was about doing some additional Tail simulations:
+  - Using shelley data
+  - Focus on (optimistic) latency and ‘window recycling’
+  - Do some kind of "pro-active" snapshotting when reaching a certain window watermark, e.g. 0.8[-w,w]
+  - Ideally when the sender knows it is offline for at least `s` (settlement delay)
+  - Increase `s` to a more realistic length of ~500 slots / ~3h
+  - We are most interested in confirmation times (not really throughput) -> plot each tx individually as pointcloud? with time and value as axes?
+
+* But originally, this is motivated by "prioritization" of Hydra Tail / Head, which was then discussed in the full Research Meeting
+  - Pointed out that the Hydra Head is more realistic to be implemented any time soon
+  - Maybe "prioritization" issue is about just the wrong appearance of Tail being the only solution to (micro-)payments?
+  - Eventually pitched our MVP idea for a delegated hydra head
+  - Was somewhat well received and also incremental approach on creating this made sense to most
+
+* After Aggelos talked to Charles though, the "delegated hydra head" seemed to
+  be a non-solution because of regulatory obligations being implied by it being
+  actually a "custodial hydra head"
+
 ## 2021-07-05
 
 #### Pairing
