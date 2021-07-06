@@ -16,6 +16,168 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-07-05
+
+#### Pairing
+
+While fixing PR review's issues, I noticed one problem with the use of JUnit formatter: It does not output anything anymore, the output is sent to the XML file but not to the console which is annoying. Trying to find a way to [configure format](https://hackage.haskell.org/package/hspec-core-2.8.2/docs/Test-Hspec-Core-Runner.html#v:configFormat) and get _both_ outputs. Managed to combine the 2 formatters, JUnit XML file generator and console reporter. Seems like there could be a generic function to define there, something like:
+
+```
+both :: (a -> m ()) -> (a -> m ()) -> (a -> m ())
+both one two a = one a >> two a
+```
+
+This is aptly defined as [tee](https://hackage.haskell.org/package/status-notifier-item-0.3.0.5/docs/StatusNotifier-Util.html#v:tee).
+
+Trying to understand why our `close` contract fails to validate properly, and at which points validation fails.
+We get an error about some signature not being done but it seems we add the constraints and lookups that are needed. Trying to dump the generated transcations using `logInfo` to see how it looks like.
+* Trying to use `ownPubKey` to sign the transaction instead of the pub key we pass in the contract but to no avail, it's still failing.
+* Trying to add `traceIfFalse` in the `OnChain` code => now fails in the `collectCom` transaction.
+* Trying to trim down the `close` validator to bare minimum.
+* Turnaround time is long: > 1 minute per compilation cycle which is horribly slow
+* Why is `collectCom` somtimes failing while we are changing seemingly unrelated code?
+
+Going through Plutus code that constructs a transaction, trying to understand where it's validated and what each part is doing.
+
+Trying to trace the transactions that are posted. It's not possible to get the ones that are not validated by the wallet, seems like only the failing on ledger ones are dumped.
+
+Plan for afternoon:
+- Remove mock-chain -> complete PAB with lightweight contract logic so that we get a complete `OnChain` client talking to PAB
+- Good to have a look at the plutus pioneer program again
+
+#### AB Solo Programming
+
+Keep troubleshooting `cloes` contract failure: Seems pretty clear the failure is in the amounts but what's unclear is why adding traces can have side effects that make the `collectCom` transaction validation to fail. going to try to validate the transaction and then investigate the effects of traces.
+
+Just adding the single validation `mustBeSignedByOneOf` makes the test fails _at the collectcom_ call which does not really make sense.
+
+Trying to remove `and` and the list of constraints makes the test pass!
+* Adding check on amounts with `&&` operator (which is supposed to fail) makes the test fail and the error message is cryptic
+* Trying to add `&& True` makes the test pass -> Seems like it's not the operator the problem, but the operand?
+
+It's hard to troubleshoot errors when one cannot print/trace values: `traceIfFalse` takes a `String` but one cannot pass `show` from vlaues on chain apparently?
+
+* Trying to remove check on equality of committed values/closed values which seems to break thigns a lot, focusing on the correct transitioning to `Closed` state
+* Trying to replace the amount computed from the inputs with constant lovelace value of 1 and pass that off-chain
+
+  With a constant `adaLovelaceValue 1` the transactions successfully completes but the test now fails with the wallet's balance not being the one expected. Alice's wallet should have changed by -1000 but it actually changed by 999 which probably comes from the fact it submitted the close transaction that only output 1 lovelace and the rest of the inputs went to Alice's wallet. Changing the test to have the transaction posted by Bob gives the same result, plus the state is not changed!!
+* The `payToTheScript` constraint in off-chain correctly generates a value that contains the committed ADAs and the participation tokens. Need to add that constraint in the on-chain validator which seems to be what we doing before but maybe not?
+
+  Putting an incorrect value in validator's verification raises an error in the `close` contract as expected.
+
+* Ended up submitting a [Plutus Bug](https://github.com/input-output-hk/plutus/issues/3488) to try to have a better understanding of what's going on with our failures in the `close` contract's invocation.
+
+Going to beef up Dev VM with [C2](https://cloud.google.com/compute/docs/compute-optimized-machines) instance to have a faster CPU => does not significantly change turnaround time.
+
+Changing the way the amount is computed in the validator changes the outcome of the test: Now I can see the transaction validation failing _on-chain_ and the transaction is dumped to the console, which does not help that much troubleshooting it as it's huge progress nevertheless.
+
+It seems the transaction has no input with value, I can see only a single input which is the script address with datum and redeemer.
+
+The inputs and outputs of the `CollectCom` transaction are:
+
+```
+                   {inputs:
+                                  - 268bf918b954642de3e4a1b2d108dee48f2ed4a0f9c974b35c6291b60070ab54!1
+                                    Redeemer: <>
+                                  - 3832e5b62e1bf8df95054f42d522ec24388b407652dd8564281a30367dcac0ad!1
+                                    Redeemer: <>
+                                  - 63fcd1840fb27fa8eef570f6f8ea42f1309518c17d4e252f3ee2ddc4c4492848!1
+                                    Redeemer: <>
+                               collateral inputs:
+                               outputs:
+                                 - Value (Map [(,Map [("",2000)]),(1dd1049cbd0ff6c47602ac8ce76d9d0558edec1c8f417ad6fd4a2111d8b10f10,Map [(0x21fe31dfa154a261626bf854046fd2271b7bed
+4b6abe45aa58877ef47f9721b9,1),(0x39f713d0a644253f04529421b9f51b9b08979d08295959c4f3990ee617f5139f,1)])]) addressed to
+                                   addressed to ScriptCredential: 43071a376b64c7e305c2fedff9125e3d498f2d00ab0f486fdcaad81baa99dbe1 (no staking credential)
+```
+
+The I/Os for the close transaction are:
+
+
+```
+                              {inputs:
+                                  - 4fb4fd36491388958f3299ea539b574fdca790e8b5668599e99cac6ba5a39fac!1
+                                    Redeemer: <<1,
+                                    [<<<"2\130\148\246\255\SUB;X\235\236\191j\224\fZj\137\221\SOs i\EM\235\137\FS\199H(\192\178\178">,
+                                    <>>,
+                                    [<"", [<"", 1480>]>],
+                                    <>>,
+                                    <<<"\FS|\224\211\DC3\244\DEL\141R\144\229^i\171B\170E\DC2+E\180\186k\171\154>]T\252\171ub">,
+ ....
+                         outputs:
+                                 - Value (Map [(,Map [("",2000)]),(1dd1049cbd0ff6c47602ac8ce76d9d0558edec1c8f417ad6fd4a2111d8b10f10,Map [(0x21fe31dfa154a261626bf854046fd2271b7bed
+4b6abe45aa58877ef47f9721b9,1),(0x39f713d0a644253f04529421b9f51b9b08979d08295959c4f3990ee617f5139f,1)])]) addressed to
+                                   addressed to ScriptCredential: 43071a376b64c7e305c2fedff9125e3d498f2d00ab0f486fdcaad81baa99dbe1 (no staking credential)
+
+```
+
+Logging the `utxoAt` result in the `close` endpoint  that gives the `TxOutTx` attached to the script's address:
+
+```
+    Contract log: String "State machine UTxO: fromList [
+    (TxOutRef {txOutRefId = 4fb4fd36491388958f3299ea539b574fdca790e8b5668599e99cac6ba5a39fac, txOutRefIdx =  1}
+    ,TxOutTx {txOutTxTx = Tx {
+    txInputs = fromList [ TxIn {txInRef = TxOutRef {txOutRefId = 268bf918b954642de3e4a1b2d108dee48f2ed4a0f9c974b35c6291b60070ab54, txOutRefIdx = 1}
+                               , txInType = Just (ConsumeScriptAddress Validator { <script> } (Redeemer {getRedeemer = Constr 0 []}) (Datum {getDatum = Constr 0 [Constr 0 [Constr 0 [B \"9\\247\\DC3\\208\\166D%?\\EOTR\\148!\\185\\245\\ESC\\155\\b\\151\\157\\b)YY\\196\\243\\153\\SO\\230\\ETB\\245\\DC3\\159\"],Constr 1 []],List [Constr 0 [B \"\",List [Constr 0 [B \"\",I 1000]]]],Constr 1 []]}))}
+                          ,TxIn {txInRef = TxOutRef {txOutRefId = 3832e5b62e1bf8df95054f42d522ec24388b407652dd8564281a30367dcac0ad, txOutRefIdx = 1}
+                               , txInType = Just (ConsumeScriptAddress Validator { <script> } (Redeemer {getRedeemer = Constr 0 []}) (Datum {getDatum = Constr 0 []}))}
+                          ,TxIn {txInRef = TxOutRef {txOutRefId = 63fcd1840fb27fa8eef570f6f8ea42f1309518c17d4e252f3ee2ddc4c4492848, txOutRefIdx = 0}
+                               , txInType = Just ConsumePublicKeyAddress}
+                          ,TxIn {txInRef = TxOutRef {txOutRefId = 63fcd1840fb27fa8eef570f6f8ea42f1309518c17d4e252f3ee2ddc4c4492848, txOutRefIdx = 1}
+                                , txInType = Just (ConsumeScriptAddress Validator { <script> } (Redeemer {getRedeemer = Constr 0 []}) (Datum {getDatum = Constr 0 [Constr 0 [Constr 0 [B \"!\\254\\&1\\223\\161T\\162abk\\248T\\EOTo\\210'\\ESC{\\237Kj\\190E\\170X\\135~\\244\\DEL\\151!\\185\"],Constr 1 []],List [Constr 0 [B \"\",List [Constr 0 [B \"\",I 1000]]]],Constr 1 []]}))}]
+, txCollateral = fromList [TxIn {txInRef = TxOutRef {txOutRefId = 63fcd1840fb27fa8eef570f6f8ea42f1309518c17d4e252f3ee2ddc4c4492848, txOutRefIdx = 0}, txInType = Just ConsumePublicKeyAddress}]
+, txOutputs = [
+    TxOut {txOutAddress = Address {addressCredential = PubKeyCredential 21fe31dfa154a261626bf854046fd2271b7bed4b6abe45aa58877ef47f9721b9
+                  , addressStakingCredential = Nothing}
+         , txOutValue = Value (Map [(,Map [(\"\",99915670)])])
+         , txOutDatumHash = Nothing}
+    , TxOut {txOutAddress = Address {addressCredential = ScriptCredential 43071a376b64c7e305c2fedff9125e3d498f2d00ab0f486fdcaad81baa99dbe1, addressStakingCredential = Nothing}
+       , txOutValue = Value (Map [(,Map [(\"\",2000)]),(1dd1049cbd0ff6c47602ac8ce76d9d0558edec1c8f417ad6fd4a2111d8b10f10,Map [(0x21fe31dfa154a261626bf854046fd2271b7bed4b6abe45aa58877ef47f9721b9,1),(0x39f713d0a644253f04529421b9f51b9b08979d08295959c4f3990ee617f5139f,1)])])
+       , txOutDatumHash = Just 2b0b15c43ac83cb6d7a68f7ed516e3017964b30f44d2d828408dd9559c8df82d
+       }]
+, txForge = Value (Map [])
+, txFee = Value (Map [(,Map [(\"\",52304)])])
+, txValidRange = Interval {ivFrom = LowerBound NegInf True, ivTo = UpperBound PosInf True}
+, txForgeScripts = fromList []
+, txSignatures = fromList [(d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a,2dba3d2cc78c83aef5e080be8dbf85645f90a44edf596913abe466b8cd0634a4250239a127792629702cd8cc4178360999699590e05b38ad2cee9eed12d9bb01)]
+, txData = fromList [(2b0b15c43ac83cb6d7a68f7ed516e3017964b30f44d2d828408dd9559c8df82d,Datum {getDatum = Constr 1 ...[]]]]})
+                     ,(2cdb268baecefad822e5712f9e690e1787f186f5c84c343ffdc060b21f0241e0,Datum {getDatum = Constr 0 []}),(d38a1142ade90b55793912774ec6b633b03b810ce2f7513b9776d628a5387aa5,Datum {getDatum = Constr 0 [....]]})
+                    ,(f37dfa2dac3e68fad98162f5fe2db3ea5e253dccad695ba540b16cbcdc486ece,Datum {getDatum = Constr 0...]})]}
+, txOutTxOut = TxOut {txOutAddress = Address {addressCredential = ScriptCredential 43071a376b64c7e305c2fedff9125e3d498f2d00ab0f486fdcaad81baa99dbe1
+                                             , addressStakingCredential = Nothing}
+                     , txOutValue = Value (Map [(,Map [(\"\",2000)]),(1dd1049cbd0ff6c47602ac8ce76d9d0558edec1c8f417ad6fd4a2111d8b10f10,Map [(0x21fe31dfa154a261626bf854046fd2271b7bed4b6abe45aa58877ef47f9721b9,1),(0x39f713d0a644253f04529421b9f51b9b08979d08295959c4f3990ee617f5139f,1)])])
+                     , txOutDatumHash = Just 2b0b15c43ac83cb6d7a68f7ed516e3017964b30f44d2d828408dd9559c8df82d}})]"
+```
+
+Submitted TX in the close:
+
+```
+Tx {
+  txInputs = fromList [ TxIn  {txInRef = TxOutRef {txOutRefId = 4fb4fd36491388958f3299ea539b574fdca790e8b5668599e99cac6ba5a39fac, txOutRefIdx = 0}
+                             , txInType = Just ConsumePublicKeyAddress}
+                      , TxIn { txInRef = TxOutRef {txOutRefId = 4fb4fd36491388958f3299ea539b574fdca790e8b5668599e99cac6ba5a39fac, txOutRefIdx = 1}
+                             , txInType = Just (ConsumeScriptAddress Validator { <script> } (Redeemer {getRedeemer = Constr 1 [Constr...}))}]
+ , txCollateral = fromList [ TxIn {txInRef = TxOutRef {txOutRefId = 4fb4fd36491388958f3299ea539b574fdca790e8b5668599e99cac6ba5a39fac, txOutRefIdx = 0}
+                                 , txInType = Just ConsumePublicKeyAddress}]
+ , txOutputs = [ TxOut {txOutAddress = Address {addressCredential = PubKeyCredential 21fe31dfa154a261626bf854046fd2271b7bed4b6abe45aa58877ef47f9721b9, addressStakingCredential = Nothing}
+                      , txOutValue = Value (Map [(,Map [(\"\",99894975)])])
+                      , txOutDatumHash = Nothing}
+                ,TxOut {txOutAddress = Address {addressCredential = ScriptCredential 43071a376b64c7e305c2fedff9125e3d498f2d00ab0f486fdcaad81baa99dbe1, addressStakingCredential = Nothing}
+                , txOutValue = Value (Map [(,Map [(\"\",2000)]),(1dd1049cbd0ff6c47602ac8ce76d9d0558edec1c8f417ad6fd4a2111d8b10f10,Map [(0x21fe31dfa154a261626bf854046fd2271b7bed4b6abe45aa58877ef47f9721b9,1),(0x39f713d0a644253f04529421b9f51b9b08979d08295959c4f3990ee617f5139f,1)])])
+                , txOutDatumHash = Just 98f5b7eed56b55ca67fb14a2f90708dc7e4939bdc424af280ad934d8343388fb}]
+ , txForge = Value (Map [])
+ , txFee = Value (Map [(,Map [(\"\",20695)])])
+ , txValidRange = Interval {ivFrom = LowerBound NegInf True, ivTo = UpperBound PosInf True}
+ , txForgeScripts = fromList []
+ , txSignatures = fromList [(d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a,bd8f627fef117528a32c8a48c0fa7992e2bbd03fee8b219c72b3a1f95ea8ec97140875009f4bfd7f1e9da7f263c619ff556a202a1d0d2cc9173b10a2445b8b01)]
+ , txData = fromList [(2b0b15c43ac83cb6d7a68f7ed516e3017964b30f44d2d828408dd9559c8df82d
+                      ,Datum {getDatum = Constr 1 [...]]})
+                    ,(98f5b7eed56b55ca67fb14a2f90708dc7e4939bdc424af280ad934d8343388fb
+                     ,Datum {getDatum = Constr 2 [Constr 0 [...]})]}"
+```
+
+Transaction seems correct, though!
+
+
 ## 2021-07-02
 
 #### Ensemble Programming
