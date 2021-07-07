@@ -27,7 +27,7 @@ Rules:
 ```
 * Having another go with a `1.25.1` `cardano-node` and a separate `ogmios` instance to get it fully synchronized while I continue in running tail simulations on the part of the dataset what I have
 * After confirming that I have somewhat similar data, I ran the simulation `cabal exec hydra-tail-simulation run -- --payment-window 100 --settlement-delay 120 datasets/events-clients:1000-compression:20000.csv` to see whether I get also somewhat similar results as in the paper
-  + I got these results
+  + I got these results and the average confirmation time seems to somewhat correspond to the graph in the T2P2 paper for 1000 nodes (12.4 seconds)
 ```
 RunOptions
     { slotLength = 1 s
@@ -62,7 +62,6 @@ Analyze
     , averageConfirmationTime = 10.123735995981168
     }
 ```
-  + The average confirmation time seems to somewhat correspond to the graph in the T2P2 paper for 1000 nodes (12.4 seconds)
 
 * Possible next steps:
   + Store all confirmation times and plot them (likely will show that the average is strongly biased by a small number of slow txs which required a snapshot)
