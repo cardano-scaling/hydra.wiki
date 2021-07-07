@@ -26,6 +26,50 @@ Rules:
 [f30db018:cardano.node.DnsSubscription:Error:6539] [2021-07-07 07:41:28.21 UTC] Domain: "relays-new.cardano-mainnet.iohk.io" Application Exception: 18.158.202.103:3001 InvalidBlock (At (Block {blockPointSlot = SlotNo 28173266, blockPointHash = e42dacc3f7406a85b2e561fffc84118c63a5b71d05d3cb0272dbc2d11c235d2c})) (ValidationError (ExtValidationErrorLedger (HardForkLedgerErrorFromEra S (S (S (Z (WrapLedgerErr {unwrapLedgerErr = BBodyError (BlockTransitionError [LedgersFailure (LedgerFailure (DelegsFailure (WithdrawalsNotInRewardsDELEGS (fromList [(RewardAcnt {getRwdNetwork = Mainnet, getRwdCred = KeyHashObj (KeyHash "47edd4e27aa5ef468603ded3c3250b3fd53ac196d9009c3a189e3f2a")},Coin 14393994)])))),LedgersFailure (LedgerFailure (DelegsFailure (WithdrawalsNotInRewardsDELEGS (fromList [(RewardAcnt {getRwdNetwork = Mainnet, getRwdCred = KeyHashObj (KeyHash "aac051310c2760fae362766ab5e7dd27404da3f72732d68ea7ec0c2a")},Coin 1296084)])))),LedgersFailure (LedgerFailure (DelegsFailure (WithdrawalsNotInRewardsDELEGS (fromList [(RewardAcnt {getRwdNetwork = Mainnet, getRwdCred = KeyHashObj (KeyHash "e7a92b469d4af1e2b70efc3638f084757655e99a954d48aae232d488")},Coin 12093106)])))),LedgersFailure (LedgerFailure (DelegsFailure (WithdrawalsNotInRewardsDELEGS (fromList [(RewardAcnt {getRwdNetwork = Mainnet, getRwdCred = KeyHashObj (KeyHash "4ddc9a17c1e23a56f1e01718387f45e646b3bf9f83c0ba285b04e347")},Coin 1781746)])))),LedgersFailure (LedgerFailure (DelegsFailure (WithdrawalsNotInRewardsDELEGS (fromList [(RewardAcnt {getRwdNetwork = Mainnet, getRwdCred = KeyHashObj (KeyHash "ee9345b6e27716c48d68abd805aaca347ba2a65060c47f3e46904320")},Coin 1297137)]))))])})))))))
 ```
 * Having another go with a `1.25.1` `cardano-node` and a separate `ogmios` instance to get it fully synchronized while I continue in running tail simulations on the part of the dataset what I have
+* After confirming that I have somewhat similar data, I ran the simulation `cabal exec hydra-tail-simulation run -- --payment-window 100 --settlement-delay 120 datasets/events-clients:1000-compression:20000.csv` to see whether I get also somewhat similar results as in the paper
+  + I got these results
+```
+RunOptions
+    { slotLength = 1 s
+    , paymentWindow = Just
+        ( Ada 100 )
+    , settlementDelay = SlotNo 120
+    , verbosity = Verbose
+    , serverOptions = ServerOptions
+        { region = LondonAWS
+        , concurrency = 16
+        , readCapacity = 102400 KBits/s
+        , writeCapacity = 102400 KBits/s
+        }
+    }
+SimulationSummary
+    { numberOfClients = 1000
+    , numberOfEvents = 1035738
+    , numberOfTransactions = NumberOfTransactions
+        { total = 517869
+        , belowPaymentWindow = 259512
+        , belowHalfOfPaymentWindow = 207355
+        , belowTenthOfPaymentWindow = 123539
+        }
+    , averageTransaction = Ada 24
+    , lastSlot = SlotNo 1184
+    }
+[...]
+Analyze
+    { numberOfConfirmedTransactions = 28346
+    , maxThroughput = 218.99746835443037
+    , actualThroughput = 23.92067510548523
+    , averageConfirmationTime = 10.123735995981168
+    }
+```
+  + The average confirmation time seems to somewhat correspond to the graph in the T2P2 paper for 1000 nodes (12.4 seconds)
+
+* Possible next steps:
+  + Store all confirmation times and plot them (likely will show that the average is strongly biased by a small number of slow txs which required a snapshot)
+  + Increase settlement delay to 3h and re-run a simulation
+  + Add pro-active snapshotting when reaching a certain window limit (without lookahead)
+  + Only do pro-active snapshotting when sender knows not to have another tx anytime soon (> settlement delay) 
+
 
 ## 2021-07-06
 
