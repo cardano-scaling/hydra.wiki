@@ -62,6 +62,8 @@ Analyze
     , averageConfirmationTime = 10.123735995981168
     }
 ```
+* Just realized that if I run the simulations with an events file I got from MB for 1000 nodes and 20000 compression, I get the same `12.4` seconds average confirmation time.
+  + I wonder though why that `events-clients_1000-compression_20000.csv` only has `519` compressed slots, while my recreated `20000` compression of a *shorter* block chain has `1184` compressed slots?
 
 * Possible next steps:
   + Store all confirmation times and plot them (likely will show that the average is strongly biased by a small number of slow txs which required a snapshot)
