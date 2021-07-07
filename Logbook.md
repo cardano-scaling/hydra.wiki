@@ -45,7 +45,7 @@ Rules:
 * In order to be able to redo some of the simulations, I started by following these [instructions](https://github.com/input-output-hk/hydra-sim/blob/c14eed0462fb47dc81455b96d12759abbf788240/scripts/tail/README.md)
 * First I was using the combined Docker image for `cardano-node-ogmios` against a somewhat old `db` of a `cardano-node` and invoking `npm run pipeline` against the ogmios server running with that state
   + For this I had to add `nodejs-14_x` to the `shell.nix` of `hydra-sim`
-  + Also the download first fails because of a non-existing `reader.end()` function, but restarting the pipeline picks up the downloaded `blocks.json`
+  + Also the download first fails because of `TypeError: reader.end is not a function`, but restarting the pipeline picks up the downloaded `blocks.json`
 * When seeing that the data is not complete (slot no is way too low), I realized my `cardano-node` had problems extending the chain
 * After trying several different tags and also re-synching completely from scratch, I found that there seems to be an issue with recent `cardano-node` versions and the allegra hard fork (in retrospect) - This was also observed by others [on slack](https://input-output-rnd.slack.com/archives/CCZSDE005/p1624871157006400)
 * Synching with the `1.25.1` node (using a docker image) seems to work now
