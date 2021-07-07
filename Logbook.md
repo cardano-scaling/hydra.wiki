@@ -71,6 +71,15 @@ Analyze
   + Add pro-active snapshotting when reaching a certain window limit (without lookahead)
   + Only do pro-active snapshotting when sender knows not to have another tx anytime soon (> settlement delay) 
 
+* Using the same data as above, but with a 500 slot settlement window (~3h), we get double on the average confirmation time and about half of `confirmedTransactions`:
+```
+Analyze
+    { numberOfConfirmedTransactions = 14048
+    , maxThroughput = 218.99746835443037
+    , actualThroughput = 11.854852320675105
+    , averageConfirmationTime = 22.912008787073507
+    }
+```
 
 ## 2021-07-06
 
