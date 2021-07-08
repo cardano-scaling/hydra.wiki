@@ -62,7 +62,7 @@ txId,confirmationTime
 1253964900297[2],1.1418798826e-2
 ```
 * After adding some `trace`s and above minimal `events.csv`, it can be found that the second tx is `reenqueue`d, but the third transaction actually gets handled before, thus delaying the second tx again -> double settlement delay on the confirmation time
-* Refactoring the code to not re-enqueue, but handle the message directly on `SnapshotDone` improves the situation, but due to concurrency in the server there is still a chance of "new" `NewTx` being handled before the "re-handled" `NewTx` 
+* Refactoring the code to not re-enqueue, but handle the message directly on `SnapshotDone` improves this particular situation, but due to concurrency in the server there is still a chance of "new" `NewTx` being handled before the "re-handled" `NewTx` and even a confirmation of around `3s` was seen 
 
 ## 2021-07-07
 
