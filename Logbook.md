@@ -54,6 +54,13 @@ slot,clientId,event,size,amount,recipients
 2,1,pull,,,
 2,1,new-tx,297,53964900,2
 ```
+results in these times with `s=3600`:
+```
+txId,confirmationTime
+1053964900297[2],1.1441610433e-2
+1153964900297[2],7200.044700244114
+1253964900297[2],1.1418798826e-2
+```
 * After adding some `trace`s and above minimal `events.csv`, it can be found that the second tx is `reenqueue`d, but the third transaction actually gets handled before, thus delaying the second tx again -> double settlement delay on the confirmation time
 
 ## 2021-07-07
