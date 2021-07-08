@@ -36,6 +36,26 @@ To observe the init transaction being posted, we listen to outputs paid to our p
 
 The fact we have a `Party` in the node and another one in the contracts code is annoying => we have the same wire format so its fine for the moment, but a `PArty` should not be tied to specific types in `Crypto` module, it should jsut provide material to build keys which are just bytestrings
 
+#### Working on tail simulations
+
+* Produced plots for multiple scenarios with high settlement times (as started yesterday)
+* Obviously we have either very fast or transactions just after the settlement delay, but there is also a noticable set of txs at `2s`
+* Investigating why this could be:
+* The tail server does decide when a client `NeedSnapshot`, based on the results of `matchBlocked`
+* There are multiple `withTMVar` blocks -> suspecting a race condition
+* Created a reproducer `events.csv`:
+```
+slot,clientId,event,size,amount,recipients
+0,1,pull,,,
+0,2,pull,,,
+0,1,new-tx,297,53964900,2
+1,1,pull,,,
+1,1,new-tx,297,53964900,2
+2,1,pull,,,
+2,1,new-tx,297,53964900,2
+```
+* After adding some `trace`s and above minimal `events.csv`, it can be found that the second tx is `reenqueue`d, but the third transaction actually gets handled before, thus delaying the second tx again -> double settlement delay on the confirmation time
+
 ## 2021-07-07
 
 #### Updating tail simulations
