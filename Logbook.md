@@ -16,6 +16,26 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-07-08
+
+#### Ensemble Programming
+
+Working on PAB again, trimming down what we have done so far to the bare minimum.
+The goal is to have  the `InitTx` transaciton with PTs posted and observed from the mainchain:
+* `setup` contract creates the thread token and starts the SM
+* We need to have  the cardano pubkeys available to post the init transaction, because we want to pay PTs to those pubkeys
+* We see the transaction that creates a UTXO for token creation purpose, then the transaction that starts the state machine, with the thread token being added to the initiator's wallet.
+* We got stuck with explicit `threadToken` threading, seems like it's not actually implemented right now so passing the thread token to the `mkStateMachine` function does not work and makes the transactions unbalanced.
+    * https://github.com/input-output-hk/plutus/pull/3452 is the PR that introduces auto-forging of ST
+    * We want to reuse the same `CurrencySymbol` for the ST and the PTs but this won't be possible after that PR is merged.
+    * Using `Currency.forgeContract` to forge both ST and PTs but ignoring the former at the moment because it makes the transition fails.
+
+Added wallet identifier to run `withEXternalPAB` and have a test with 2 parties so that we can actually be sure the party that checks the transaction has been posted is different from the one that actually initiate the head.
+
+To observe the init transaction being posted, we listen to outputs paid to our pubkeyhash with some arbitrary currency symbol (the "unique id" of our head) and our pubkeyhash as a token name (and amount of 1),
+
+The fact we have a `Party` in the node and another one in the contracts code is annoying => we have the same wire format so its fine for the moment, but a `PArty` should not be tied to specific types in `Crypto` module, it should jsut provide material to build keys which are just bytestrings
+
 ## 2021-07-07
 
 #### Updating tail simulations
@@ -69,7 +89,7 @@ Analyze
   + Store all confirmation times and plot them (likely will show that the average is strongly biased by a small number of slow txs which required a snapshot)
   + Increase settlement delay to 3h and re-run a simulation
   + Add pro-active snapshotting when reaching a certain window limit (without lookahead)
-  + Only do pro-active snapshotting when sender knows not to have another tx anytime soon (> settlement delay) 
+  + Only do pro-active snapshotting when sender knows not to have another tx anytime soon (> settlement delay)
 
 * Using the same data as above, but with a 500 slot settlement delay, we get double on the average confirmation time and about half of `confirmedTransactions`:
 ```
@@ -98,6 +118,55 @@ Analyze
     , averageConfirmationTime = 484.0768607394298
     }
 ```
+
+#### Complete PAB Interactions
+
+Trying (again) to complete the first test of PAB, passing some parties' keys to the `Init` transaction and have it recorded and observed on the chain through smart contracts and PAB.
+
+We are making too many shortcuts in the PAB/Main thing so things don't make sense to me...
+
+There's confusion between the contract activation logic which basically instantiate a contract and returns a contract identifier that can later be used to invoke endpoints on it, and the actual endpoints handling. To watch transactions from the state machine one needs to run a contract that waits for state changes which requires the thread token (or a state machine client which is created through the thread token)
+
+There is a logical problem: We cannot start the state machine until we have the `initTx` command, that's what got me confused. Also, how does the endpoint mapping works through the webserver? Seems like we are using `Builtin` and calling `init` endpoint but it does seem to be declared anywhere => This is the case in our presetn incarnation, as we have not declared any endpoint so this can't possibly work.
+
+How can I observe the state of a SM if I don't know it's thread token? And then how do I know it's thread token if I did not create the SM in the first place?
+
+As show in the `Auction` contract's test, the `buyer` needs an external way of getting the thread token to observe the SM progression:
+
+```
+auctionTrace1 :: Trace.EmulatorTrace ()
+auctionTrace1 = do
+    sellerHdl <- Trace.activateContractWallet w1 seller
+    _ <- Trace.waitNSlots 3
+    currency <- extractAssetClass sellerHdl
+    hdl2 <- Trace.activateContractWallet w2 (buyer currency)
+    _ <- Trace.waitNSlots 1
+    Trace.callEndpoint @"bid" hdl2 trace1WinningBid
+    void $ Trace.waitUntilTime $ apEndTime params
+    void $ Trace.waitNSlots 2
+```
+
+In all instances of `StateMachine` I could find, this is done through forging a currency which can then be used as a unique identifier that's either used directly or as part of some larger initial state.
+
+Here in the `TokenSale` example from `week08` of PPP, the token is part of the `TokenSale` initialiser.
+```
+tsStateMachine :: TokenSale -> StateMachine (Maybe Integer) TSRedeemer
+tsStateMachine ts = mkStateMachine (Just $ tsNFT ts) (transition ts) isNothing
+```
+
+This implies that a node that's not initiating a head won't be able to know what's the head identifier is if there's no way to get it through another mean: Either out-of-band, through the Head members network, or by watching a specific contract's address which is only dependent of the `HeadParameters` and henceforth knowable by all parties. Could also be some other address where the participation tokens are forged, with the PTs being defined with a currency symbol which is _exactly_ the thread token.
+
+_Init_ for SM should then:
+* Create a unique thread token for the head -> this will be the head identifier
+* Post a transaction with outputs containing PTs for each head participant sent to their HeadParameter's pub keys -> like what we do now
+
+All parties observe this known address and retrieve the PT sent to them to know what is the SM thread token -> then they can start monitoring the SM and observe its state changes specifically.
+
+We need to pass both `HydraKey` abd `CardanoKey` in the `InitTx` so that listeners can retrieve Participation tokens and then the state machine's token.
+Listening should happen in 2 stages:
+1. listen to the `InitTx` by listening to PTs being paid to one's pubkey
+2. listen to the state machine's changes using the PT's currency symbol as key to the state machine's instance
+
 
 ## 2021-07-06
 
