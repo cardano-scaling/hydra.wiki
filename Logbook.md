@@ -62,7 +62,12 @@ txId,confirmationTime
 1253964900297[2],1.1418798826e-2
 ```
 * After adding some `trace`s and above minimal `events.csv`, it can be found that the second tx is `reenqueue`d, but the third transaction actually gets handled before, thus delaying the second tx again -> double settlement delay on the confirmation time
-* Refactoring the code to not re-enqueue, but handle the message directly on `SnapshotDone` improves this particular situation, but due to concurrency in the server there is still a chance of "new" `NewTx` being handled before the "re-handled" `NewTx` and even a confirmation of around `3s` was seen 
+* Refactoring the code to not re-enqueue, but handle the message directly on `SnapshotDone` improves this particular situation, but due to concurrency in the server there is still a chance of "new" `NewTx` being handled before the "re-handled" `NewTx` and even a confirmation of around `3s` was seen
+
+##### Pro-active-snapshotting
+
+* Implementing the `--pro-active-snapshot` was not trivial due to the lack of tests, but with a small / constructed set of events and some `trace` it could be done (.. should've really written test myself this time :/)
+* Preliminary results of the 1000 compression data set (24320 compressed slots) with `s=3600` and pro-active-snapshot limit of `p=0.8` show a `242.50993413052075` slot average confirmation time, which is quite a bit better than the `313.5453135554798` slots average confirmation without the pro-active snapshotting.
 
 ## 2021-07-07
 
