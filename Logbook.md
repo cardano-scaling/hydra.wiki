@@ -68,6 +68,11 @@ txId,confirmationTime
 
 * Implementing the `--pro-active-snapshot` was not trivial due to the lack of tests, but with a small / constructed set of events and some `trace` it could be done (.. should've really written test myself this time :/)
 * Preliminary results of the 1000 compression data set (24320 compressed slots) with `s=3600` and pro-active-snapshot limit of `p=0.8` show a `242.50993413052075` slot average confirmation time, which is quite a bit better than the `313.5453135554798` slots average confirmation without the pro-active snapshotting.
+* There is a different number of `confirmedTransactions` when running the same dataset just with `--pro-active-snpapshot` on and off, why?
+* Likely caused by the way the simulation is structured:
+  * Threads are forked for running the server and client loops, each client processing `[Event]` and reacting on messages fromt the server (e.g. blocking the loop while doing a snapshot)
+  * Each client is having a local notion of `currentSlot` and gets delayed when blocking the event processing loop
+  * The simulation is stopped after a pre-calculated time, currently `lastSlot of events + 2 * settlementDelay` converted to seconds
 
 ## 2021-07-07
 
