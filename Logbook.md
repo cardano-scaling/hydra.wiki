@@ -16,6 +16,32 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-07-12
+
+#### SN Solo
+
+* Besides multiple organisational things, I started to look into the issue of `Plutus.Contract.Statemachine`'s `runStep` erroring with `InsufficientFunds` when using `Just threadToken`
+* I started by creating a minimal reproducer example which contains of a very simple plutus state machine with two states `data State = First | Second` and a single `data Input = Step` as well as this trivial `transition oldState _ = Just (mempty, oldState{stateData = Second})`
+* The following code is then printing `SMCContractError (WalletError (InsufficientFunds \\\"Total: Value (Map [(,Map [(\\\\\\\"\\\\\\\",99985508)])]) expected: Value (Map [(858535eed6775064eed795dd9261d258dd97ad51983877cc3df52e3a10ed6108,Map [(\\\\\\\"thread token\\\\\\\",1)])])\\\"))`
+```
+contract :: Contract () BlockchainActions String ()
+contract = do
+  threadToken <- mapError show Currency.createThreadToken
+  logInfo @String $ "Forged thread token: " <> show threadToken
+
+  let client = stateMachineClient threadToken
+  void $ mapSMError $ SM.runInitialise client First mempty
+  logInfo @String $ "Initialized state machine"
+
+  res <- mapSMError $ SM.runStep client Step
+  case res of
+    SM.TransitionFailure (SM.InvalidTransition os i) -> logInfo @String $ "Invalid transition: " <> show (os, i)
+    SM.TransitionSuccess s -> logInfo @String $ "Transition success: " <> show s
+ where
+  mapSMError = mapError (show @String @SM.SMContractError)
+```
+* Next: updating `cabal.project` to a newer version of `plutus` and all our transitive dependencies
+
 ## 2021-07-08
 
 #### Ensemble Programming
