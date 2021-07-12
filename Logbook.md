@@ -18,6 +18,8 @@ Rules:
 
 ## 2021-07-12
 
+* Talked to a developer of Marlowe as I found out that they are looking into "Merkelization" of the interpreter AST, which seems to be quite similar to our (researchers) ideas of using MPTs for not needing to store the whole UTxO set in the Hydra mainchain tx. 
+
 #### SN Solo
 
 * Besides multiple organisational things, I started to look into the issue of `Plutus.Contract.Statemachine`'s `runStep` erroring with `InsufficientFunds` when using `Just threadToken`
