@@ -24,7 +24,7 @@ Rules:
 * Networking effect comes from routing payments using layered hashes/secrets (similar ot Tor / onion routing)
   + natural consequence: _Lighning only works with fungible tokens!_
   + great for privacy as each party only knows previous and next hop
-* Liquidity is a big problem 
+* Liquidity is a big problem
   + "can't receive until sent", Wallets tackle this by providing channels on-demand, e.g. Phoenix's [pay-to-open](https://medium.com/@ACINQ/phoenix-part-2-pay-to-open-4a8a482dd4d)
   + by default, each payment channel needs to be liquid enough to forward the transactions value -> hard to pay $1M through lightning
   + spreading payments over multiple channels is getting researched (and implemented?) recently
@@ -42,9 +42,11 @@ Rules:
   + They seem to have a lightning node integrated / running
   + But only use a "light" bitcoin node to interact with the main chain (primarily as the [storage required](https://wiki.ion.radar.tech/tutorials/nodes/lnd#chainwatcher-backends) is huge), e.g. [neutrino](https://github.com/lightninglabs/neutrino)
 
+* (AB) took [some notes](./Lightning-Network.md) on [Lightning Network](https://lightning.network/lightning-network-paper.pdf) paper
+
 ## 2021-07-12
 
-* Talked to a developer of Marlowe as I found out that they are looking into "Merkelization" of the interpreter AST, which seems to be quite similar to our (researchers) ideas of using MPTs for not needing to store the whole UTxO set in the Hydra mainchain tx. 
+* Talked to a developer of Marlowe as I found out that they are looking into "Merkelization" of the interpreter AST, which seems to be quite similar to our (researchers) ideas of using MPTs for not needing to store the whole UTxO set in the Hydra mainchain tx.
 
 #### SN Solo
 

@@ -1,0 +1,7 @@
+# Lightning Network
+
+The core idea of _Lightning_ is to separate the signing and creation of transactions from the actual broadcasting to the blockchain. Each bi-partite _payment channel_ maintain the balance of the 2 parties through a _pair of exclusive commitment transactions_ where each member of the pair can be posted by only one party, with outputs constructed in such a way that the other party can receive the _total amount_ in the channel should the transaction be posted illegitimately.
+
+When 2 parties want to do some payment, they can agree to construct a new pair of _commitment transactions_ and reveal the private key for their _revocable delivery output_ so that each party can then build a _breach recovery_ transaction: If a party posts an old _commitment_ transaction, the counterparty can immediately post this breach recovery transaction and thus get all the money of the payment channel.
+
+A _lightning network_ is needed when one wants to send money to another party to which it has no direct payment channel. This is made possible by constructing a _Hashed Timelock Contract_ which is tied to one output of the commitment transaction. This contract ensures the output can only be spent if one provides a value _R_ which is the preimage of a known _hash(R)_ value, within a certain time limit. The fact that R is known only by both parties makes it possible to _route_ the payment through other nodes without running the risk of money being stolen. The trick is to decrease the timeout for the HTLC for each hop traversed.
