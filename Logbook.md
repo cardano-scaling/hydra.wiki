@@ -40,7 +40,7 @@ Rules:
   + My thoughts on this: Are watchtowers this a way to make the Head protocol somewhat offline capable as well? i.e. backup multi-signed snapshots for potential contestation before you go offline .. obviously this is a trade-off for privacy (the watchtower sees all intermediate snapshots) unless we can also make this in an encrypted fashion?
 * How are non-custodial lightning wallets possible?
   + They seem to have a lightning node integrated / running
-  + But only use a "light" bitcoin node to interact with the main chain (primarily as the [storage required](https://wiki.ion.radar.tech/tutorials/nodes/lnd#chainwatcher-backends) is huge)
+  + But only use a "light" bitcoin node to interact with the main chain (primarily as the [storage required](https://wiki.ion.radar.tech/tutorials/nodes/lnd#chainwatcher-backends) is huge), e.g. [neutrino](https://github.com/lightninglabs/neutrino)
 
 ## 2021-07-12
 
