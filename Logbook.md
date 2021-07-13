@@ -16,6 +16,32 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-07-13
+
+#### SN Reading up on lightning
+
+* Two-party payment channels secured via hashes + time locks
+* Networking effect comes from routing payments using layered hashes/secrets (similar ot Tor / onion routing)
+  + natural consequence: _Lighning only works with fungible tokens!_
+  + great for privacy as each party only knows previous and next hop
+* Liquidity is a big problem 
+  + "can't receive until sent", Wallets tackle this by providing channels on-demand, e.g. Phoenix's [pay-to-open](https://medium.com/@ACINQ/phoenix-part-2-pay-to-open-4a8a482dd4d)
+  + by default, each payment channel needs to be liquid enough to forward the transactions value -> hard to pay $1M through lightning
+  + spreading payments over multiple channels is getting researched (and implemented?) recently
+* Lightning nodes need to be online to be safe .. right?
+  + there is this game-theoretic way of punishing if peer broadcasts old commitment txs (LN-penalty)
+  + [Watchtowers](https://wiki.ion.radar.tech/tech/research/watchtowers)
+    - it seems like these are used to allow lightning nodes to be offline for a longer time without losing much safety
+    - they detect and ensure that no old states are posted on chain and do even dispute with more recent states of the payment channel
+    - typically implemented as a third party service to which lightning nodes send encrypted data with the tx id triggering the dispute being the encryption key
+  + [eltoo](https://wiki.ion.radar.tech/tech/research/eltoo)
+    - a not-yet-implemented way to enforce continuity of states without incorporating all of them (?)
+    - drop-in replacement of the penalty mechanism
+  + My thoughts on this: Are watchtowers this a way to make the Head protocol somewhat offline capable as well? i.e. backup multi-signed snapshots for potential contestation before you go offline .. obviously this is a trade-off for privacy (the watchtower sees all intermediate snapshots) unless we can also make this in an encrypted fashion?
+* How are non-custodial lightning wallets possible?
+  + They seem to have a lightning node integrated / running
+  + But only use a "light" bitcoin node to interact with the main chain (primarily as the [storage required](https://wiki.ion.radar.tech/tutorials/nodes/lnd#chainwatcher-backends) is huge)
+
 ## 2021-07-12
 
 * Talked to a developer of Marlowe as I found out that they are looking into "Merkelization" of the interpreter AST, which seems to be quite similar to our (researchers) ideas of using MPTs for not needing to store the whole UTxO set in the Hydra mainchain tx. 
