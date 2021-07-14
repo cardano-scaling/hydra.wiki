@@ -30,8 +30,10 @@ Rules:
   + the packages are not enough and we need the patched libsodium
   + so I updated `shell.nix` with a "cabal-only" / "non-haskell.nix" variant of a shell derivation accessible by `nix-shell -A cabalOnly` 
 * Seems like multiple things have changed in recent `plutus`
-  + `MonetaryPolicy` is now named `MintingPolicy`, wrapping / compiling it is different, Several constraints have been renamed, `BlockChainActions` has been renamed or is not exported the same way etc.
+  + `MonetaryPolicy` is now named `MintingPolicy`, wrapping / compiling it is different, Several constraints have been renamed, `BlockChainActions` seems to have been removed etc.
   + Instead of fixing all this, I removed non-repro code from the cabal module list
+* Finally, I needed to update the `SM.hs` code to use the new `Plutus.Contract.StateMachine.getThreadToken` function and could re-run the minimal reproducer example -> `runStep` still fails with `InsufficientFunds` 
+* Next step: use `runStepWith` and specify a `mustSpendScriptOutput` by hand
 
 ## 2021-07-13
 
