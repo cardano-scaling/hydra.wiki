@@ -33,7 +33,79 @@ Rules:
   + `MonetaryPolicy` is now named `MintingPolicy`, wrapping / compiling it is different, Several constraints have been renamed, `BlockChainActions` seems to have been removed etc.
   + Instead of fixing all this, I removed non-repro code from the cabal module list
 * Finally, I needed to update the `SM.hs` code to use the new `Plutus.Contract.StateMachine.getThreadToken` function and could re-run the minimal reproducer example -> `runStep` still fails with `InsufficientFunds` 
-* Next step: use `runStepWith` and specify a `mustSpendScriptOutput` by hand
+* Reported this as an [issue](https://github.com/input-output-hk/plutus/issues/3546)
+
+#### Tail simulations
+
+* Added analysis of how much of the confirmed transactions are within `1`, `10` and `0.1` slots and discussed that with researchers. Here are the previously recorded results for the `1000` slot compression (`25323` slots) results with `s=10800`, with pro-active snapshotting at `p=0.8`:
+```
+txs-1000clients-25323slots-10800s-0.8p.csv
+Analyze
+    { numberOfConfirmedTransactions = 17999
+    , averageConfirmationTime = 625.6537533845784
+    , percentConfirmedWithin1Slot = 0.9408300461136729
+    , percentConfirmedWithin10Slots = 0.9408856047558197
+    , percentConfirmedWithinTenthOfSlot = 0.9245513639646648
+    }
+```
+and without pro-active snapshotting
+```
+txs-1000clients-25323slots-10800s.csv
+Analyze
+    { numberOfConfirmedTransactions = 19761
+    , averageConfirmationTime = 747.7579325380825
+    , percentConfirmedWithin1Slot = 0.9313293861646678
+    , percentConfirmedWithin10Slots = 0.9313799908911492
+    , percentConfirmedWithinTenthOfSlot = 0.9168058296644906
+    }
+```
+* I also did perform simulation of the data with `100` slot compression (`253227` simulated slots) to see how a ~3h settlement delay `s=10800` would fair
+```
+txs-1000clients-253227slots-10800s-0.8p.csv
+Analyze
+    { numberOfConfirmedTransactions = 46952
+    , averageConfirmationTime = 980.7909634163951
+    , percentConfirmedWithin1Slot = 0.9134861134775941
+    , percentConfirmedWithin10Slots = 0.9135500085193389
+    , percentConfirmedWithinTenthOfSlot = 0.8959362753450332
+    }
+```
+* Surprisingly, the performance is not as good as on the `1000` slot compression data. We would have expected that the settlement delay would fall "in between" transactions more often with a data set with less traffic. In discussions we speculated that the data might be biased due to the nature of the simulation, where all txs are "fast" until `s` and in the end all txs require snapshots (as no funds are incoming)
+  + Proposed solution: Add an option to `--discard-edges` on analysis, i.e. keep it for measuring confirmation times (influence), but not calculate it into the results.
+  + This required a breaking change in how the results are written to disk: Previously the txref was "node + slot + .." packed as string and lexical sorting was not honoring "when" a transaction happened. So I do record now the slot + this label as a `TxRef`, making the type effectively ordered by slot, but factually invalidating all previous results (they were not ordered), so I just added the slot as another column in the CSV to avoid confusion
+* Given another simulation run on the `20000` slot compression (`1266` slots) set with `s=100`, we expect that the "edges" in the range of `s` with slots 0-100 and 1166-1266 (or even more) are biased in one way or the other (i.e. all txs until `s` are "fast"). The non-discarded results are:
+```
+λ cabal exec hydra-tail-simulation -- analyze --discard-edges 0 txs-1000clients-1266slots-100s.csv 
+Analyze
+    { numberOfConfirmedTransactions = 37448
+    , averageConfirmationTime = 10.018317012686664
+    , percentConfirmedWithin1Slot = 0.9032258064516129
+    , percentConfirmedWithin10Slots = 0.9038666951506088
+    , percentConfirmedWithinTenthOfSlot = 0.879619739371929
+    }
+```
+* Discarding edges for `100` and `200` confirm that it "settles" in the "center" of the simulation run, although only slightly in this example:
+```
+λ cabal exec hydra-tail-simulation -- analyze --discard-edges 100 txs-1000clients-1266slots-100s.csv
+Analyze
+    { numberOfConfirmedTransactions = 30787
+    , averageConfirmationTime = 10.968831519346255
+    , percentConfirmedWithin1Slot = 0.8934940072108357
+    , percentConfirmedWithin10Slots = 0.8942735570208205
+    , percentConfirmedWithinTenthOfSlot = 0.8709845064475266
+    }
+λ cabal exec hydra-tail-simulation -- analyze --discard-edges 200 txs-1000clients-1266slots-100s.csv
+Analyze
+    { numberOfConfirmedTransactions = 26721
+    , averageConfirmationTime = 10.80831723318664
+    , percentConfirmedWithin1Slot = 0.8944276037573444
+    , percentConfirmedWithin10Slots = 0.8953257737360129
+    , percentConfirmedWithinTenthOfSlot = 0.872609558025523
+    }
+```
+
+
+
 
 ## 2021-07-13
 
