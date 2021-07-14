@@ -104,9 +104,6 @@ Analyze
     }
 ```
 
-
-
-
 ## 2021-07-13
 
 #### SN Reading up on lightning
