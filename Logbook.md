@@ -29,6 +29,9 @@ Rules:
 * An alternative is to use an ad-hoc shell to get my hands on ghc and cabal, e.g. `nix-shell -p ghc -p cabal-install -p pkgconfig -p zlib`
   + the packages are not enough and we need the patched libsodium
   + so I updated `shell.nix` with a "cabal-only" / "non-haskell.nix" variant of a shell derivation accessible by `nix-shell -A cabalOnly` 
+* Seems like multiple things have changed in recent `plutus`
+  + `MonetaryPolicy` is now named `MintingPolicy`, wrapping / compiling it is different, Several constraints have been renamed, `BlockChainActions` has been renamed or is not exported the same way etc.
+  + Instead of fixing all this, I removed non-repro code from the cabal module list
 
 ## 2021-07-13
 
