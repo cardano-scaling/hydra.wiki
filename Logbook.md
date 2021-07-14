@@ -16,12 +16,26 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-07-14
+
+#### Working on the Plutus reproducer
+
+* Updating dependencies in `cabal.project` to build the minimal example from 2 days ago with most recent `plutus` version
+* This is non-trivial! When simply bumping all the `source-repository-package` tags to the ones plutus is using, I get a conflict when resolving dependencies
+* Disabling `hydra-node` (and `local-cluster`) helps, as the conflict is somehow because of our use of `cardano-node`/`ouroroboros-network` vs. it's usage via plutus in the `hydra-pab` exe?
+* To get the nix-shell updated, this is also involving a lot of updating sha256 sums and taking some things from `cardano-node` and others from `plutus`, e.g.
+  + if we use the same `haskell.nix` rev as `plutus`, but stick with `ghc8104`, this would have the compiler be built along with ALL the packages (plutus seems to be using a custom ghc)
+  + using the `haskell.nix` rev from `cardano-node`, requires us to be using a slightly older hackage index-state and use `ghc8105` to get at least SOME of the dependencies and not need to compile ghc
+* An alternative is to use an ad-hoc shell to get my hands on ghc and cabal, e.g. `nix-shell -p ghc -p cabal-install -p pkgconfig -p zlib`
+  + the packages are not enough and we need the patched libsodium
+  + so I updated `shell.nix` with a "cabal-only" / "non-haskell.nix" variant of a shell derivation accessible by `nix-shell -A cabalOnly` 
+
 ## 2021-07-13
 
 #### SN Reading up on lightning
 
 * Two-party payment channels secured via hashes + time locks
-* Networking effect comes from routing payments using layered hashes/secrets (similar ot Tor / onion routing)
+* Networking effect comes from routing payments using layered hashes/secrets (similar to Tor / onion routing)
   + natural consequence: _Lighning only works with fungible tokens!_
   + great for privacy as each party only knows previous and next hop
 * Liquidity is a big problem
