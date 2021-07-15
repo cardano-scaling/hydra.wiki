@@ -23,6 +23,15 @@ Rules:
 
 Detailed notes [here](./Retrospectives#2021-07-15) along with link to Miro board.
 
+#### AB Learning about Lightning
+
+* Added [notes on eltoo](./Lightning-Network#eltoo) to Lightning network page.
+* Fun fact: The [LND](https://github.com/lightningnetwork/lnd) implementation of lightning network daemon as over 1000 files of Go source code
+
+These [slides](https://github.com/OrfeasLitos/PaymentChannels/raw/6b41c60375b0f51df93328942bc88f0a844cbb1a/ln-slides/slides.pdf) from Orfeos are pretty much useless without accompanying talk
+
+Following links from eltoo site, I found _Yet another_ micropayment [network](https://tik-old.ee.ethz.ch/file//a20a865ce40d40c8f942cf206a7cba96/Scalable_Funding_Of_Blockchain_Micropayment_Networks%20(1).pdf) proposal.
+
 ## 2021-07-14
 
 #### Working on the Plutus reproducer
