@@ -16,6 +16,13 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+
+## 2021-07-15
+
+#### Team Retrospective
+
+Detailed notes [here](./Retrospectives#2021-07-15) along with link to Miro board.
+
 ## 2021-07-14
 
 #### Working on the Plutus reproducer
@@ -28,11 +35,11 @@ Rules:
   + using the `haskell.nix` rev from `cardano-node`, requires us to be using a slightly older hackage index-state and use `ghc8105` to get at least SOME of the dependencies and not need to compile ghc
 * An alternative is to use an ad-hoc shell to get my hands on ghc and cabal, e.g. `nix-shell -p ghc -p cabal-install -p pkgconfig -p zlib`
   + the packages are not enough and we need the patched libsodium
-  + so I updated `shell.nix` with a "cabal-only" / "non-haskell.nix" variant of a shell derivation accessible by `nix-shell -A cabalOnly` 
+  + so I updated `shell.nix` with a "cabal-only" / "non-haskell.nix" variant of a shell derivation accessible by `nix-shell -A cabalOnly`
 * Seems like multiple things have changed in recent `plutus`
   + `MonetaryPolicy` is now named `MintingPolicy`, wrapping / compiling it is different, Several constraints have been renamed, `BlockChainActions` seems to have been removed etc.
   + Instead of fixing all this, I removed non-repro code from the cabal module list
-* Finally, I needed to update the `SM.hs` code to use the new `Plutus.Contract.StateMachine.getThreadToken` function and could re-run the minimal reproducer example -> `runStep` still fails with `InsufficientFunds` 
+* Finally, I needed to update the `SM.hs` code to use the new `Plutus.Contract.StateMachine.getThreadToken` function and could re-run the minimal reproducer example -> `runStep` still fails with `InsufficientFunds`
 * Reported this as an [issue](https://github.com/input-output-hk/plutus/issues/3546)
 
 #### Tail simulations
@@ -75,7 +82,7 @@ Analyze
   + This required a breaking change in how the results are written to disk: Previously the txref was "node + slot + .." packed as string and lexical sorting was not honoring "when" a transaction happened. So I do record now the slot + this label as a `TxRef`, making the type effectively ordered by slot, but factually invalidating all previous results (they were not ordered), so I just added the slot as another column in the CSV to avoid confusion
 * Given another simulation run on the `20000` slot compression (`1266` slots) set with `s=100`, we expect that the "edges" in the range of `s` with slots 0-100 and 1166-1266 (or even more) are biased in one way or the other (i.e. all txs until `s` are "fast"). The non-discarded results are:
 ```
-λ cabal exec hydra-tail-simulation -- analyze --discard-edges 0 txs-1000clients-1266slots-100s.csv 
+λ cabal exec hydra-tail-simulation -- analyze --discard-edges 0 txs-1000clients-1266slots-100s.csv
 Analyze
     { numberOfConfirmedTransactions = 37448
     , averageConfirmationTime = 10.018317012686664
@@ -103,7 +110,6 @@ Analyze
     , percentConfirmedWithinTenthOfSlot = 0.872609558025523
     }
 ```
-
 ## 2021-07-13
 
 #### SN Reading up on lightning

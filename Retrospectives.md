@@ -1,5 +1,62 @@
 # Team Retrospectives
 
+## 2021-07-15
+
+See [Miro board](https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457361408235191&cot=14) for original material. Some more notes below from discussion about each issue.
+
+- :smile: / :frowning: No Jira:
+  - Not feeling confident with making promises, not confident with planning aspects
+  - lots of gut feeling for estimates
+  - Jira is not synonym of structure, we do have a structure => there's a way to get the good things (projections) w/o the bad things (overweight)
+  - Miro does not try to promise certainty/exactness
+  - => have a way to give estimates?
+- :smile: Sebastian's Leadership
+  - Doing great
+- :smile: Testing: Discussed a lot about it and bit of a friction but feel confident we are on the same page
+  - Keep pressing on not only doing unit tests, helps a lot fleshing the implementation
+  - Testing gives confidence in the long run, saves time. Everyone is convinced we should do it.
+- :smile: Good communication w/in the team
+  - disagreement does not lead to resentment
+  - missing it when someone is not there, feeling less energy with one less people
+  - pairing/ensemble programming feels more productive with 2 people?
+  - ensemble with 3 adds more insights, content, feels less efficient but more effective
+- :smile: Pairing/mobbing:
+  - => obey the timer more strictly
+  - => decrease the length of cycles
+  - sometimes doing and erasing later it is faster than discussing
+- :frowning: source dependency management is a pain
+  - diamond dependencies with conflicts through various pieces of the code
+  - nix does not help there -> additional roadblock in our setting
+  - use of haskell.nix is clunky?
+  - have a trimmed down nix-shell which only builds system dependencies and use plain cabal to build all haskell deps
+  - options seem to be: keep the nix stuff and train ourselves _or_ switch entirely another tool?
+  - haskell.nix does not really work with stack because no one is using it
+  - => spend some time next week deciding how to move forward
+- :smile: Miro:
+  - everything is in the right place
+- :smile: No Project manager
+  - we are still doing _project management_
+  - there is not a team depending on us, we depend on other teams, synchronizing happens "informally" in the engineering meeting or through conversations with people
+  - _Arbitrary Bureaucratic PM Work_ -> just filling out forms, just more work
+  - project managers are mostly doing reporting anyway
+- :smile: Demo:
+  - no glitch, very confident to add something and play with it live
+- :confused: Tail research:
+  - good to be involved but very unbounded work, could drift off
+  - things are not clear on the amount of work needed
+  - how to manage expectations in a better way? we are doing dev and _also_ helping research
+  - => kanban with dedicated 1/6th slot for research work
+- :frowning: No users yet:
+  - have something out that people could start using or give us feedback on
+  - => build more documentation!
+- :confused: Plutus:
+  - feels somewhat overwhelming yet feel better than a month ago
+  - slow, hard to get feedback, errors are hard to decrypt
+  - => keep isolating plutus specific code
+- :smile: property tests:
+  - use it more often, even where there's a single test
+  - we sometimes have tests about _some transaction_ => transform into PBT
+
 ## 2021-04-15
 
 We do a talking-stick style retrospective where everyone talks uninterrupted then hand-over the (virtual) talking stick to their "neighbour" until everyone passes.
@@ -36,7 +93,7 @@ We do a talking-stick style retrospective where everyone talks uninterrupted the
   - open, but wouldn't mind with a traditional workflow
 - AB:
   - tried mob and it worked
-  - about taking decisions: we should have a project charter in which we define our decision process 
+  - about taking decisions: we should have a project charter in which we define our decision process
 - MB:
   - want to avoid bikeshedding and lengthy PRs
   - small team is good, you don't go faster adding more people
@@ -50,7 +107,7 @@ We do a talking-stick style retrospective where everyone talks uninterrupted the
 - AB:
   - I appreciate on that team
   - backlog is totally fine
-  - it's good and important to set goals for ensemble sessions, even for each keyboard-passing-round 
+  - it's good and important to set goals for ensemble sessions, even for each keyboard-passing-round
 - MB:
   - make something out of the team
   - how do we measure progress -> Team Charter
