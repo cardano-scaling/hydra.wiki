@@ -16,6 +16,38 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-07-16
+
+#### Planning Session
+
+See [Miro board](https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457360830290453&cot=14)
+
+#### AB Revisiting Smart contracts testing
+
+Viewing [Testing smart contracts](https://www.youtube.com/watch?v=V9_14jjJiuQ) by John Hughes
+
+Trying to start again implementing a proper model for the head smart contracts, based on https://alpha.marlowe.iohkdev.io/doc/plutus/tutorials/contract-testing.html and John Hughes video. I think this should be our very first next step because it will help us get a complete picture of the smart contracts we need to implement and guide the implementation whatever form it can take, invidual validators or state machine based.
+I want to get back to the paper and formalise the SM specification there in code.
+
+#### Meeting w/ Ahmad
+
+* Defining value dimensions for a Layer 2 solution:
+  * Speed
+  * Transaction cost
+  * Security model, custodial vs. non-custodial, level of trust required
+  * Decentralisation
+  * Ledger capability
+  * Scale of participants
+  * ...
+* Map different solutions on a [spider web chart](https://en.wikipedia.org/wiki/Radar_chart) (aka. radar chart)
+* Do the same thing for technical parts/components needed, defining how feasible they are:
+  * The dimensions are the technical components of possible solution(s)
+  * The scale of the dimension is the maturity level of that particular technical part
+* Solutions are composed of components
+  * We can then relate the "desirability"/value of a solution in front of its "feasibility"/maturity
+  * This should be done collaboratively wiht various stakeholders in order to foster discussions on values, solutions, dimensions
+
+*Idea*: Create a Hydra testnet with several Hydra nodes connected together, that expose an API that can be used by clients, eg. a dedicated wallet for experimenting.
 
 ## 2021-07-15
 
