@@ -16,6 +16,44 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-07-19
+
+#### Ensemble Session
+
+Trying to troubleshoot our `close` contract again. Removing the call to `close` endpoint still shows `collectCom` failure.
+`master` branch is passing the test, so perhaps the issue comes from our types?
+Trying to add small changes to the types to see if tests still pass here. Might be an issue with `INLINABLE` but this should break at compile time.
+
+Test still fails with only a change to the types, trying to just add a simple no-arg constructor => still fails
+
+Changing the order of ctors with a no-arg constructor pass the test, but not with `Closed Snapshot`.
+There seems to be interaction between the order of constructors and the order of the case branches in the validator ??
+
+Adding Close/Closed to state/transition at the end of datatypes make the test fail on `close`... which is weird
+
+Adding `traceIfFalse` statements to check what exactly is failing (not obvious from Plutus' emulator messages) -> not very conclusive either
+
+We should probably try with a more recent version of Plutus and check if we have same errors/better error reporting.
+Plutus SC is on our critical path anyway so no point in side-stepping it, but the Plutus team is drowning under pressure and deadlines. Looks like we are hitting a wall, next step is:
+
+1. upgrade dependencies and see if we can move forwared
+2. circle back with Plutus team for some help
+
+Moving to implementing benchmark
+
+Goal is to have a simple benchmark, running a number of nodes and hitting those nodes with transactions through their clients.
+Dimensions of the bench are: number of nodes, concurrency level, also structure of transaction.
+
+Discussing the respective merits of monotonic time, clock time, `Data.Time` or `System.time` packages...
+io-sim-classes uses a `DiffTime` to represent differences and also to represent monotonic time.
+monotonic time starts at undefined moment in the past (start of system) but is a `Word64` in Haskell => No need to care about all this right now
+
+Got JSON output of each transaction submission time and confirmation duration, in the form of a list
+Now refactoring tx submission to actually confirm all txs that are returned by the snapshot confirmed message
+
+Got benchmark compiling and outputting the confirmation time of a single transaction, extracting txs and txid from the JSON values we get from the server.
+Next step is to send more transactions from a single node, then send transactions in parallel, and finally sned them to several nodes.
+
 ## 2021-07-16
 
 #### Planning Session
