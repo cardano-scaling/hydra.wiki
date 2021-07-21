@@ -16,6 +16,54 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-07-20
+
+Managed to edit the API documentation file with some descriptions, now trying to generate human-readable documentation from it. I can transform the document to JSON using
+```
+$ yq . hydra-node/api.yaml
+```
+
+which is a thin wrapper over jq and takes the same kind of expressions. Added nix expressions to the shell.nix for jq and yq, I guess only the latter is necesseary as jq is a dependency of it. Trying to add a python3 package called [https://github.com/coveooss/json-schema-for-humans] but it does work in nix: The package is not part of nix database. Rodney and others has some pointers on how to add a python package to nix.
+  * To install non-standard python packages, follow instructions here: https://nixos.wiki/wiki/Python. This basically mean writing a nix derivation that install the package and invoking it in the shell...
+  * There's also [nix-mach](https://github.com/DavHau/mach-nix) which provides tooling to produce nix derivations from python requirements.
+
+Don't know why but I got a _déja vu_ feeling with those JSON Schemas, like I was back in the days of XML processing where XML was everything and everything was described in XML, with complex tools to parse, analyze, validate, merge/split/transform XML documents. It's not as worse with JSON but still feels quite similar. I guess the question is, as always, what's the best format for specifying interfaces and APIs: A pivot format from which to generate or verify code, or code from which to generate doc?
+* Having a quick look at the generic Schema generator for Swagger in Haskell: It does not extract fields comments from data types records which is annoying as this means we'll need to repeat the same information twice.
+
+#### Pairing Session
+
+Working on the ETE benchmark test, generating more transactions to input. We move the generator from test package to code package which introduce dependency to QC in hydra-node which is probably fine as we already depend on it in the Prelude => add more stuff from QC to the Prlude?
+
+We probably want to separate submitting of transactions from confirmation in 2 different threads in order to make sure we observe confirmation as soons as possible, while loading the server with more trnasactions.
+
+We are struggling to get a Set from a Vector of Value, until we realise the solution is simple: there is a `Foldable toList` method!
+
+After parallelizing submission and confirmation of txs, we get an error in the `waitForPeersConnected` function when runnning the test. We spend some time troubleshooting it:
+* This is weird as the error seems to be happening at the beginning of the test but we can see the nodes get transactions and messages so this means there is a thread that keeps running that timeout somewhere.
+* Something's fishy in the `waitForAll` function, adding traces to udnerstand what's going on
+* Adding more traces around the `timeout` call: Could it be triggered asynchronously somehow?
+* Node 1 is starting to wait for peers connected again at some point after the initial head is open
+* Adding more traces around various `waitXXX` functions
+* It looks as if it was calling `waitForNodesConnected` a second time after the first round, like there was some thread running in parallel doing that only for node1
+* Trying to reformat the code and use `concurrently` instead of `concurrently_` explicitly discarding the result
+* Turns out the `action` is actually run twice (or more): When we are disconnected, it throws an `IOException` and this is handled by `tryConnect` always as a connection failure, which triggers re-running the action. We should only catch exceptions thrown by `runClient` and not the other ones, but this is not possible as failure to connect and disconnection seems to be represented as the same exception type.
+* There is a race condition in using the `race_` function between detecting the process failed with exit code <> 0 and failing to connnect to it, which leads to non-deterministic test result
+
+We workaround the issue by ensuring we don't retry to onnect when the action has started running which is clunky and uses a `Bool` flag but works well
+
+Converting the `SimpleTx` generator to use `getSize` to be able to generate more transactions -> we see the process crashing and the error about `reqSn` not being properly implemented
+
+#### AB Solo Programming
+
+Switching to upgrading dependencies, making sure we can get the latest plutus stuff from SN's branch. Plutus tests are failing and unfortunately the error message is not very informative:
+````
+[WARNING] Slot 3: W1: Validation error: Phase2 3ffcc708303460d9cb6871495ae3391ad855745bcec9d5af02c662705eb29c74: ScriptFailure (Evaluatio
+nError [])
+```
+
+The `Init` transaction is failing so the `commit` is also failing too as it does not have the participation token to spend. Following luigi's advice in [issues](https://github.com/input-output-hk/plutus/issues/3584) we raised, all the tests in the upgrade dependencies branch are now passing. The issue was a mismatch in the type of the monetary policy validator: A new parameter was added in a [PR](https://github.com/input-output-hk/plutus/pull/3400) recently, like 1 month ago.
+
+
 ## 2021-07-19
 
 #### Ensemble Session
