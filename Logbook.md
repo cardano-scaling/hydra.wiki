@@ -19,6 +19,9 @@ Rules:
 ## 2021-07-22
 
 * Read about and look into the the [Raiden network](https://github.com/raiden-network/raiden)
+  - This [onboarding](https://raiden-network.readthedocs.io/en/stable/onboarding.html) document seems to be a good "introduction" to their tech (stack)
+  - The [spec](https://raiden-network-specification.readthedocs.io/en/latest/) is quite heavy-weight, but feels a bit "ad-hoc" or engineered rather than backed by research
+  - The [raiden services](https://raiden-network.readthedocs.io/en/stable/raiden_services.html) seem to be "adding value" by short/cheap path finding and offline-capability (like LN watchtowers?) in exchange of some `RDN` token fee (their ROI?)
 
 ## 2021-07-21
 
