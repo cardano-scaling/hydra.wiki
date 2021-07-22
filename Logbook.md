@@ -23,10 +23,64 @@ Rules:
   - The [spec](https://raiden-network-specification.readthedocs.io/en/latest/) is quite heavy-weight, but feels a bit "ad-hoc" or engineered rather than backed by research
   - The [raiden services](https://raiden-network.readthedocs.io/en/stable/raiden_services.html) seem to be "adding value" by short/cheap path finding and offline-capability (like LN watchtowers?) in exchange of some `RDN` token fee (their ROI?)
 
+#### Ensemble Programming
+
+Solving together the issue with snapshots not being emitted for transactions once we run out of transactions to submit
+Wrote failing behavioural test, solutions proposed:
+1. have a concurrent snapshot thread like in hydra-sim
+2. making sure we can have more than one snapshot in flight
+
+Trying 2. as having multiple threads is unappealing. Test is still failing after changes `seenSnapshot :: Maybe Snapshot` -> `seenSnapshots :: Map SnapshotNumber Snapshot`
+We need to debug what's going on as the failure message is unhelpful => dump IOSim traces whene something goes wrong in BehaviorSpec
+
+Taking a step back and thinking how we should solve the snapshot number problem.
+We need to add a snapshot number in the state, storing the `nextSnapshotNumber` and updating it in 2 places: When one emits a `ReqSn` and when one  receives it, the former happening only when node is a leader
+It's a monotonically increasing counter but it's redundant
+Other solution is to store a `Maybe Snapshot` in the index, instead of a snapshot, so that the leader can use the index without constructing the snapshot
+
+Test is failing because the snapshot 2 contains 2 confiremd txs instead of one  => we should probably update the `seenTxs` as soon as we emit a `ReqSn`?
+* If we remove the snapshotted txs from the seenTxs as soon as we _emit_ a ReqSn => it does not work
+
+Adding more edge cases for leader handling in snapshot emission, code seems more and more complicated
+* We could also simply not handle `ReqTx` when there is a snapshot in flight in the leader?
+
+Reverting back to where we had failing tests (And traces from IOSim logs), fiddling with merge/revert conflicts
+
+Trying a mixed approach, not having a separate thread but having a separate event for requesting a new snapshot. The idea is that as we enqueue an event for each transaction anyway, we don't lose anyone of them, the new snapshot will be created with whatever exists at the time of its processing, and if there is another snapshot in flight, we will wait/discard it.
+
+We managed to get "parallel" benchmark working by using a `NewSn` message that decorrelates the request for a new snapshot from the actual creation of snapshot.
+The `NewSn` message is enqueued and waited for if there's already a snapshot in flight, and discarded if there aren't any transactions to snapshot (`seenTxs`) is empty.
+This alleviates the need to have a separate thread runnning to trigger the snapshot, and it also works if we want a finer grained snapshot policy, like after N txs.
+
+Then fixing HeadLogicSpec unit tests which are now failing because the snapshot logic has changed. Push to `master` was a bit too hasty...
+
 ## 2021-07-21
 
 * Read and discussed recent Hydra research
 * Extended the visual roadmap in discussions with researchers and product manager
+
+#### AB Solo
+
+An interesting minor suggestion for improving code reviews, and commit messages: https://ncjamieson.com/conventional-comments/ If we insist on doing reviews that is...
+
+An interesting [scalability paper](https://www.researchgate.net/publication/292782219_On_Scaling_Decentralized_Blockchains_A_Position_Paper) co-authored by C.Decker, the guy behind eltoo.
+
+Writing a unit test exposing the problem we are seeing with our parallel benchmark, namely that we get a signature for a snapshot we have not seen yet:
+
+```
+  (OpenState headState@CoordinatedHeadState{seenSnapshot, seenTxs}, NetworkEvent (AckSn otherParty snapshotSignature sn)) ->
+    case seenSnapshot of
+      Nothing -> error "TODO: wait until reqSn is seen (and seenSnapshot created)"
+      Just (snapshot, sigs)
+```
+
+Reverting back to when we had parallel confirmations to try to load test the cluster leads to another failure -> Try providing a more helpful message when a `waitMatch` fails in ETE tests, as the current one is not very useful
+* Wait function was missing `HasCallStack` => no stack trace, wrong information from the failing tests
+* The wait timeouts and there aren't any message received, this is puzzling. I can the snapshot being confirmed in the node's log and the `ClientEffect` trace, so could it be an artefact of deserialisation?
+* It seems we never get more than one snapshot when submitting txs in parallel, which looks like an issue in the way we are doing the protocol
+* There aren't any `Wait` effect in the logs, so this means we never get into the situation where a tx or snapshot cannot be handled
+
+I think I understand what's going on: We only request a snapshot when processing a transaction and there's no snapshot currently being processed, but given we have a single queue, we end up submitting all txs, then doing one snapshot, but other transactions do not trigger a snapshot request because there is still a snapshot unconfirmed in flight. Then the snapshot ends up being confirmed, but there's no more any transaction to trigger `ReqSn`.
 
 ## 2021-07-20
 
