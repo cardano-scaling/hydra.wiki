@@ -16,6 +16,15 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-07-22
+
+* Read about and look into the the [Raiden network](https://github.com/raiden-network/raiden)
+
+## 2021-07-21
+
+* Read and discussed recent Hydra research
+* Extended the visual roadmap in discussions with researchers and product manager
+
 ## 2021-07-20
 
 Managed to edit the API documentation file with some descriptions, now trying to generate human-readable documentation from it. I can transform the document to JSON using
