@@ -122,7 +122,7 @@ Converting the `SimpleTx` generator to use `getSize` to be able to generate more
 #### AB Solo Programming
 
 Switching to upgrading dependencies, making sure we can get the latest plutus stuff from SN's branch. Plutus tests are failing and unfortunately the error message is not very informative:
-````
+```
 [WARNING] Slot 3: W1: Validation error: Phase2 3ffcc708303460d9cb6871495ae3391ad855745bcec9d5af02c662705eb29c74: ScriptFailure (Evaluatio
 nError [])
 ```
