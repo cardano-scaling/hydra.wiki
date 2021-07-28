@@ -35,6 +35,16 @@ Somewhat ad-hoc agenda on the Close-OCV again:
 * Refactored `HeadState` and `HeadStatus` back into a single data type to make invalid states unrepresentable: `ReadyState` won't ever have a valid list of `parties` as no `InitTx`, which announces the list of participants, was observed before that state 
 * Reviewed status quo of `ExternalPAB` and discussed various aspects of it (like paying PTs to pubkeys or some quirks of the PAB)
 
+#### SN Solo
+
+* As https://github.com/input-output-hk/plutus/issues/3546 was resolved, I set off to update `plutus` dependencies
+* This time a simple bump of `plutus` and `cardano-ledger-specs` was anough to satisfy `cabal`
+* Two additional changes required in the code though:
+  + `IsData` is now three type classes `ToData`, `FromData` and `UnsafeFromData`
+  + Boilerplate/gluecode for PAB is now using the `HasDefinitions` type class
+* The reproducer does now work!
+* We cannot update our code statemachine to use `Just threadToken` though as we do (currently) rely on forging our own tokens (including the PTs sharing the same currency symbol) and recent changes made `Plutus.Contract.Statemachine` forge thread token *automagically*.. which is not what we want :crying_cat_face: 
+
 ## 2021-07-27
 
 * Talked about Tail simulation results, what would be a representative experiment for "general applicability" of the tail protocol, as well as future extensions / adapations and how they would compare to something like Ligthning network on Hydra Heads. Which also seems to be a good avenue to payment use cases for Hydra Heads.
