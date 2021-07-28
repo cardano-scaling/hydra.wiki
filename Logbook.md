@@ -18,7 +18,22 @@ Rules:
 
 ## 2021-07-28
 
+#### Hydra Engineering meeting
+
+Somewhat ad-hoc agenda on the Close-OCV again:
+* MPT helps only for fan out txs .. but not when we on the Close / Contest
+* MPT would move the "space burden" into redeemers instead of datum, but still requires non-bound size for validating hanging transactions", right?
+* Applicability of Hanging transactions should be encodable by MPT insert / remove operations
+  + Sandro will check again
+  + We can/will walk through that with him
+* Coordinated protocol (= no hanging transactions) might not be affected by this
+  + Signed snapshots would suffice to validate in close/contest
+  + Only fanout needs to check presence of utxos in datum
+
+#### Pairing
+
 * Refactored `HeadState` and `HeadStatus` back into a single data type to make invalid states unrepresentable: `ReadyState` won't ever have a valid list of `parties` as no `InitTx`, which announces the list of participants, was observed before that state 
+* Reviewed status quo of `ExternalPAB` and discussed various aspects of it (like paying PTs to pubkeys or some quirks of the PAB)
 
 ## 2021-07-27
 
