@@ -16,6 +16,10 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-07-27
+
+* Talked about Tail simulation results, what would be a representative experiment for "general applicability" of the tail protocol, as well as future extensions / adapations and how they would compare to something like Ligthning network on Hydra Heads. Which also seems to be a good avenue to payment use cases for Hydra Heads.
+
 ## 2021-07-22
 
 * Read about and look into the the [Raiden network](https://github.com/raiden-network/raiden)
