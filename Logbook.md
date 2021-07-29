@@ -452,6 +452,22 @@ txId,confirmationTime
 
 ## 2021-07-07
 
+#### Engineering meeting notes
+
+Topic: Discuss Custodial Hydra Head or whatever we should rather aim for as our MVP
+* Provide some context and back story to Duncan
+* There is always "something custodial"
+* It's not like "this" or "that"
+* Custodial systems raise regulatory obligations to the operating parties
+  + Hydra Pay (Tail) is also in this situation, the server is also a custodian
+  + If you are processing other people's payments, you need to register (on many jurisdictions)
+ + Are we facing these issues with all of our variants?
+ + Lightning is not having this problem? It's on a smaller scale (really?)
+* Besides "custodial issue" the tail has some more risks
+  + It involves creation of a client as an additional component
+  + Research is still in very early stages, contracts seem complex
+  + Faces the same problem of "finding the right server" (vs. "finding the right head")
+
 #### Updating tail simulations
 * After having a `cardano-node` and `ogmios` server running on fully synched on the main chain, I could finally use a `npm run pipeline` in `hydra-sim/scripts/tail` to download blocks and construct a `events.csv`
 * I opted for `npm run pipeline 1000 1000 24320` to try to re-produce the 1000 node with 1000 slot compression dataset as it is also checked in to the repo, which has events of slot `24320`
