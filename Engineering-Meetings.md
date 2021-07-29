@@ -23,3 +23,7 @@ The meeting notes are stored in our logbook, here is an index:
 [2021-05-19 - Ouroboros Network Q&A](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-05-19)
 
 [2021-06-16 - MultiSignature & OCV](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-06-16)
+
+[2021-07-07 - MVP discussions](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-07-07)
+
+[2021-07-28 - MPTs vs. Close OCV](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-07-28)
