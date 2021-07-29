@@ -16,6 +16,20 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-07-29
+
+#### Pairing
+
+- Continued the work on the Hydra-Plutus-PAB integration to remove the hard-coded contestation period and have it part of the `init` transaction. Like a few other types (e.g. `HeadParameters`, `Party`) we have duplicating type-definitions for similar concepts between the Plutus on-chain code and the rest of the application. 
+
+- We discussed (and rejected) the idea of removing that duplication in favor of a single type definition at the root of the dependency tree; yet this is rather unsatisfactory because:
+  1. Although data-types have the same names and represent similar concept on-chain and in the application, they aren't necessarily an exact overlap. Thus, we would end up with types that 
+    are more complex than they need to, because they need to satisfy more downstream consumers.
+  2. More importantly, the Plutus machinery is more restrictive on what primitive types can be used. For example, there's no `Word` in Plutus, only `Integer`. No `DiffTime`, only `Integer`. These restrictions forces data types defined for Plutus to loose a lot in expressiveness and satefy compared to what we would normally do for a Haskell program. 
+  Thus, while some little duplications is unfortunate, it actually helps to get a nicer designs for the main, off-chain, parts of the application while providing a minimal API surface for the on-chain code. 
+
+- As a bridge between on-chain and off-chain types, we rely on JSON serialization (which fits nicely in the PAB design). Thus, PAB clients submits parameters as plain JSON, which gets deserialized into their on-chain compatible version using a more restricted set of primitives. Since this approach introduces some duplication in type-definitions, it now becomes utterly important to ensure it works as expected through tests for which property-based roundtrip tests are a good fit. Our first property actually even immediately caught what was a legitimate mistake of ours on its first execution. 
+
 ## 2021-07-28
 
 #### Hydra Engineering meeting
