@@ -18,6 +18,8 @@ Rules:
 
 ## 2021-07-29
 
+- We have been observing weird / blocking issues with Plutus: https://github.com/input-output-hk/plutus/issues/3648
+
 #### Pairing
 
 - Continued the work on the Hydra-Plutus-PAB integration to remove the hard-coded contestation period and have it part of the `init` transaction. Like a few other types (e.g. `HeadParameters`, `Party`) we have duplicating type-definitions for similar concepts between the Plutus on-chain code and the rest of the application. 
