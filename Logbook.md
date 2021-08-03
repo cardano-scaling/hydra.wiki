@@ -16,6 +16,28 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-08-03
+
+- Stumbled upon https://vitalik.ca/general/2021/06/18/verkle.html, which I haven't read beside the intro which has enough to keep me captivated:
+
+  > [Verkle Trees] serve the same function as Merkle trees. [...] The key property that Verkle trees provide, however, is that they are much more efficient in proof size.
+
+- Also discussed with Matthias Fitzi some possible improvements of the MPTs proofs:
+
+  - Each node could store their children hashes as Merkle Trees, this allow to reduce the overall proof size by a factor of 3.
+  - We may want to try shorter alphabet, to create slightly longer proofs but with less neighbors on each levels. 
+  - We've seen in previous simulations that even with short concurrency factors (~20), head networks would still perform reasonably well. So there's a right limit to find which lead to satisfactory performances.
+
+- I also had a go at inspecting the sizes' of our Hydra contracts. It's rather big. 11KB for the state-machine, 8KB for the close and initial. We may want to consider optimization to make scripts smaller.
+
+## 2021-08-02
+
+- Worked on an implementation of Merkle-Patricia Tree, including already a few of the necessary optimization w.r.t to the storage of the prefixes. 
+
+- Writing a few QuickCheck properties revealed that we may have a proof size problem. While it is true that the size of proofs is in `log(|U|)` (for `U` the Utxo set), each 
+  element in the proof may embed up to 15 hashes, so for reasonably large UTxO set, we end up with proofs carrying 35/40 hashes! Since a proof is needed **per** input and **per** 
+  output for each transaction, we may rapidly consume all the available space.
+
 ## 2021-07-29
 
 - We have been observing weird / blocking issues with Plutus: https://github.com/input-output-hk/plutus/issues/3648
