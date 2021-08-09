@@ -17,9 +17,26 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-08-09
+
+#### AB
+
+Back to work after 2 weeks vacations, catching up.
+
+Recreated yubikey after the first one got destroyed when I dropped the laptop on hte wrong side, need to reorder a new one as spare. Fortunaly, I had an encrypted volume containing the secret keys as backup so I was able to restore the keys on the new card relatively easily following Dr.Duh's guide https://github.com/drduh/YubiKey-Guide/#configure-smartcard.
+The only snag I had was that gpg keeps the state of the key in its store, so reimporting it does not change the flag saying the key is on the card. I had to `--delete-secret-keys` manually to remove the key completely from the storethen reimport it then move it to smartcard.
+
+Also recreating development VM. For some reason, the disks and FW rules still existed and were  not completely destroyed when I used `terraform destroy` so I had to remove them from the console directly. Also, need to `gcloud config configurations activate default` to use the correct account settings. It's annoying gcloud does not allow per-directory configurations... Took about 1h8m to recreate haskell dev VM from scratch.
+
+Reading layer2 market survey document coordinated by Ahmad. Seems like _isomorphic transactions_ are really a distinguishing of Hydra from all other proposals, which either are limited to special transactions, eg. payments, or rely on specialised contracts.
+
+Checking _Red bin_ to see if there's some useful employment of my time to do:
+* Working on cleaning up working directory for tests
+* Exposing a [test prelude](https://github.com/input-output-hk/hydra-poc/pull/53) in a new package.
+
 ## 2021-08-05
 
-**MB**
+**Mb**
 
 - Done some more testing and exploration with MPT, in particular, playing around with different alphabet's sizes.
 - Refined a bit the test suite with a more precise formula w.r.t to the computation of the 'average' proof size.
