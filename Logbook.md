@@ -16,8 +16,32 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-08-06
+
+**MB**
+
+- Continued the work on getting static addresses for init and commit contracts. This also included reworking a bit the existing contractSM so that it'd distribute the participation tokens
+  to static init contracts, which can be observed from the `watchInit` endpoint. Doing so, I've also refactored a bit the module structure to more clearly separate on-chain from off-chain code.
+
+## 2021-08-05 
+
+**MB**
+  
+- Done some more testing and exploration with MPT, in particular, playing around with different alphabet's sizes. 
+- Refined a bit the test suite with a more precise formula w.r.t to the computation of the 'average' proof size.
+- Read up on Verkle Trees and vector hashes
+- More discussions and meeting on the Adrestia's side. 
+
+## 2021-08-04
+
+**MB**
+  
+- Mostly busy with Slack conversations and document reviews on various topics, but mainly, Adrestia, Plutus-core and the use of datum-parameterized contracts vs compilation-parameterized contracts.
+
 ## 2021-08-03
 
+**MB**
+  
 - Stumbled upon https://vitalik.ca/general/2021/06/18/verkle.html, which I haven't read beside the intro which has enough to keep me captivated:
 
   > [Verkle Trees] serve the same function as Merkle trees. [...] The key property that Verkle trees provide, however, is that they are much more efficient in proof size.
@@ -32,6 +56,8 @@ Rules:
 
 ## 2021-08-02
 
+**MB**
+  
 - Worked on an implementation of Merkle-Patricia Tree, including already a few of the necessary optimization w.r.t to the storage of the prefixes. 
 
 - Writing a few QuickCheck properties revealed that we may have a proof size problem. While it is true that the size of proofs is in `log(|U|)` (for `U` the Utxo set), each 
