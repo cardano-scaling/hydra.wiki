@@ -23,6 +23,10 @@ Rules:
 - Continued the work on getting static addresses for init and commit contracts. This also included reworking a bit the existing contractSM so that it'd distribute the participation tokens
   to static init contracts, which can be observed from the `watchInit` endpoint. Doing so, I've also refactored a bit the module structure to more clearly separate on-chain from off-chain code.
 
+- Opened a PR on Plutus to add an extra `MustSatisfyAnyOf` primitive for the `TxConstraints`, necessary for expressing some of the conditions we have in our various Hydra contracts. (https://github.com/input-output-hk/plutus/pull/3706)
+
+- Investigated Plutus' contract size, and why they are so large. Opened an issue with some findings, and discussions with MPJ: https://github.com/input-output-hk/plutus/issues/3702
+
 ## 2021-08-05 
 
 **MB**
