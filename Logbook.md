@@ -11,10 +11,20 @@ Rules:
   - [Graveyard](./Graveyard) for archiving part of Miro board, or actually anything else
   - [Retrospectives](./Retrospectives) for retrospective meetings' minutes
 
+- [July 2021](#july-2021)
 - [June 2021](#june-2021)
 - [May 2021](#may-2021)
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
+
+## 2021-08-05
+
+**MB**
+
+- Done some more testing and exploration with MPT, in particular, playing around with different alphabet's sizes.
+- Refined a bit the test suite with a more precise formula w.r.t to the computation of the 'average' proof size.
+- Read up on Verkle Trees and vector hashes
+- More discussions and meeting on the Adrestia's side.
 
 ## 2021-08-06
 
@@ -27,25 +37,16 @@ Rules:
 
 - Investigated Plutus' contract size, and why they are so large. Opened an issue with some findings, and discussions with MPJ: https://github.com/input-output-hk/plutus/issues/3702
 
-## 2021-08-05 
-
-**MB**
-  
-- Done some more testing and exploration with MPT, in particular, playing around with different alphabet's sizes. 
-- Refined a bit the test suite with a more precise formula w.r.t to the computation of the 'average' proof size.
-- Read up on Verkle Trees and vector hashes
-- More discussions and meeting on the Adrestia's side. 
-
 ## 2021-08-04
 
 **MB**
-  
+
 - Mostly busy with Slack conversations and document reviews on various topics, but mainly, Adrestia, Plutus-core and the use of datum-parameterized contracts vs compilation-parameterized contracts.
 
 ## 2021-08-03
 
 **MB**
-  
+
 - Stumbled upon https://vitalik.ca/general/2021/06/18/verkle.html, which I haven't read beside the intro which has enough to keep me captivated:
 
   > [Verkle Trees] serve the same function as Merkle trees. [...] The key property that Verkle trees provide, however, is that they are much more efficient in proof size.
@@ -53,7 +54,7 @@ Rules:
 - Also discussed with Matthias Fitzi some possible improvements of the MPTs proofs:
 
   - Each node could store their children hashes as Merkle Trees, this allow to reduce the overall proof size by a factor of 3.
-  - We may want to try shorter alphabet, to create slightly longer proofs but with less neighbors on each levels. 
+  - We may want to try shorter alphabet, to create slightly longer proofs but with less neighbors on each levels.
   - We've seen in previous simulations that even with short concurrency factors (~20), head networks would still perform reasonably well. So there's a right limit to find which lead to satisfactory performances.
 
 - I also had a go at inspecting the sizes' of our Hydra contracts. It's rather big. 11KB for the state-machine, 8KB for the close and initial. We may want to consider optimization to make scripts smaller.
@@ -61,12 +62,14 @@ Rules:
 ## 2021-08-02
 
 **MB**
-  
-- Worked on an implementation of Merkle-Patricia Tree, including already a few of the necessary optimization w.r.t to the storage of the prefixes. 
 
-- Writing a few QuickCheck properties revealed that we may have a proof size problem. While it is true that the size of proofs is in `log(|U|)` (for `U` the Utxo set), each 
-  element in the proof may embed up to 15 hashes, so for reasonably large UTxO set, we end up with proofs carrying 35/40 hashes! Since a proof is needed **per** input and **per** 
+- Worked on an implementation of Merkle-Patricia Tree, including already a few of the necessary optimization w.r.t to the storage of the prefixes.
+
+- Writing a few QuickCheck properties revealed that we may have a proof size problem. While it is true that the size of proofs is in `log(|U|)` (for `U` the Utxo set), each
+  element in the proof may embed up to 15 hashes, so for reasonably large UTxO set, we end up with proofs carrying 35/40 hashes! Since a proof is needed **per** input and **per**
   output for each transaction, we may rapidly consume all the available space.
+
+# July 2021
 
 ## 2021-07-29
 
@@ -74,15 +77,15 @@ Rules:
 
 #### Pairing
 
-- Continued the work on the Hydra-Plutus-PAB integration to remove the hard-coded contestation period and have it part of the `init` transaction. Like a few other types (e.g. `HeadParameters`, `Party`) we have duplicating type-definitions for similar concepts between the Plutus on-chain code and the rest of the application. 
+- Continued the work on the Hydra-Plutus-PAB integration to remove the hard-coded contestation period and have it part of the `init` transaction. Like a few other types (e.g. `HeadParameters`, `Party`) we have duplicating type-definitions for similar concepts between the Plutus on-chain code and the rest of the application.
 
 - We discussed (and rejected) the idea of removing that duplication in favor of a single type definition at the root of the dependency tree; yet this is rather unsatisfactory because:
-  1. Although data-types have the same names and represent similar concept on-chain and in the application, they aren't necessarily an exact overlap. Thus, we would end up with types that 
+  1. Although data-types have the same names and represent similar concept on-chain and in the application, they aren't necessarily an exact overlap. Thus, we would end up with types that
     are more complex than they need to, because they need to satisfy more downstream consumers.
-  2. More importantly, the Plutus machinery is more restrictive on what primitive types can be used. For example, there's no `Word` in Plutus, only `Integer`. No `DiffTime`, only `Integer`. These restrictions forces data types defined for Plutus to loose a lot in expressiveness and satefy compared to what we would normally do for a Haskell program. 
-  Thus, while some little duplications is unfortunate, it actually helps to get a nicer designs for the main, off-chain, parts of the application while providing a minimal API surface for the on-chain code. 
+  2. More importantly, the Plutus machinery is more restrictive on what primitive types can be used. For example, there's no `Word` in Plutus, only `Integer`. No `DiffTime`, only `Integer`. These restrictions forces data types defined for Plutus to loose a lot in expressiveness and satefy compared to what we would normally do for a Haskell program.
+  Thus, while some little duplications is unfortunate, it actually helps to get a nicer designs for the main, off-chain, parts of the application while providing a minimal API surface for the on-chain code.
 
-- As a bridge between on-chain and off-chain types, we rely on JSON serialization (which fits nicely in the PAB design). Thus, PAB clients submits parameters as plain JSON, which gets deserialized into their on-chain compatible version using a more restricted set of primitives. Since this approach introduces some duplication in type-definitions, it now becomes utterly important to ensure it works as expected through tests for which property-based roundtrip tests are a good fit. Our first property actually even immediately caught what was a legitimate mistake of ours on its first execution. 
+- As a bridge between on-chain and off-chain types, we rely on JSON serialization (which fits nicely in the PAB design). Thus, PAB clients submits parameters as plain JSON, which gets deserialized into their on-chain compatible version using a more restricted set of primitives. Since this approach introduces some duplication in type-definitions, it now becomes utterly important to ensure it works as expected through tests for which property-based roundtrip tests are a good fit. Our first property actually even immediately caught what was a legitimate mistake of ours on its first execution.
 
 ## 2021-07-28
 
@@ -100,7 +103,7 @@ Somewhat ad-hoc agenda on the Close-OCV again:
 
 #### Pairing
 
-* Refactored `HeadState` and `HeadStatus` back into a single data type to make invalid states unrepresentable: `ReadyState` won't ever have a valid list of `parties` as no `InitTx`, which announces the list of participants, was observed before that state 
+* Refactored `HeadState` and `HeadStatus` back into a single data type to make invalid states unrepresentable: `ReadyState` won't ever have a valid list of `parties` as no `InitTx`, which announces the list of participants, was observed before that state
 * Reviewed status quo of `ExternalPAB` and discussed various aspects of it (like paying PTs to pubkeys or some quirks of the PAB)
 
 #### SN Solo
@@ -111,7 +114,7 @@ Somewhat ad-hoc agenda on the Close-OCV again:
   + `IsData` is now three type classes `ToData`, `FromData` and `UnsafeFromData`
   + Boilerplate/gluecode for PAB is now using the `HasDefinitions` type class
 * The reproducer does now work!
-* We cannot update our code statemachine to use `Just threadToken` though as we do (currently) rely on forging our own tokens (including the PTs sharing the same currency symbol) and recent changes made `Plutus.Contract.Statemachine` forge thread token *automagically*.. which is not what we want :crying_cat_face: 
+* We cannot update our code statemachine to use `Just threadToken` though as we do (currently) rely on forging our own tokens (including the PTs sharing the same currency symbol) and recent changes made `Plutus.Contract.Statemachine` forge thread token *automagically*.. which is not what we want :crying_cat_face:
 
 ## 2021-07-27
 
