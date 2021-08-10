@@ -21,6 +21,7 @@ Rules:
 
 * Updating `plutus` and dependencies to continue investigation of weird behavior of smart contracts on semantically equivalent changes
   + New version of `plutus` changes how `endpoint` work, this function now takes a continuation
+  + The default port and HTTP api paths have also changed
 
 ## 2021-08-09
 
