@@ -17,6 +17,11 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-08-10
+
+* Updating `plutus` and dependencies to continue investigation of weird behavior of smart contracts on semantically equivalent changes
+  + New version of `plutus` changes how `endpoint` work, this function now takes a continuation
+
 ## 2021-08-09
 
 #### AB
