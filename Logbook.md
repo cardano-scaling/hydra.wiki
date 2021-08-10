@@ -23,6 +23,7 @@ Rules:
   + New version of `plutus` changes how `endpoint` work, this function now takes a continuation
   + The default port and HTTP api paths have also changed
 * After having it compile again, the changes which made it pass before do fail the test now whereas what was passing before does fail now!?
+* Plutus team suspects it's ordering issues
 
 ## 2021-08-09
 
