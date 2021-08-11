@@ -297,7 +297,7 @@ All (pure) functions _must_ be _total_ so there's  no use for `error` or `panic`
 `ExceptT` is bad because:
 * It's inefficient
 * It makes code more complicated
-* It does add any form of safety as the undelrying `IO`s can still throw exceptions anyhow
+* It does add any form of safety as the underlying `IO`s can still throw exceptions anyhow
 
 Also, make sure `e` is a proper error type with relevant information, possibly even an `instance  Exception MyError`. And have `ToJSON` and `FromJSON` instances to be able to shove the error's information in a properly formatted log trace.
 
@@ -309,7 +309,7 @@ And quoting Edward Yang:
 
 * Exceptional situations may be reported using `MonadThrow m` and `Exception` instances
 * Add documentation about what *additional* exceptions may be thrown (and when) by a function.
-* Use `safe-exceptions` to avoid confusion of synchronous and asynchronous exceptions.
+* Specify the exception type on all usages of `catch` and think twice before you write `catch (_ :: SomeException)`
 * Use `bracket` or `ResourceT` for resource management in presence of exceptions.
 * Make sure you do use `throwIO` and not `throw` if you are in the `IO` monad, since the former guarantees ordering; the latter, not necessarily.
 
@@ -318,13 +318,13 @@ And quoting Edward Yang:
 
 ```hs
 -- BAD
-takeN :: Integer -> [a] -> [a]
+myHead :: [a] -> a
 
--- BAD
-takeN :: Integer -> [a] -> Maybe [a]
+-- LESS BAD
+myHead :: [a] -> Maybe a
 
 -- GOOD
-takeN :: Natural -> [a] -> [a]
+myHead :: NonEmpty a -> a
 
 -- GOOD
 complexAlgorithm :: Input -> Either ValidationError Output
@@ -335,15 +335,19 @@ complexAlgorithm :: MonadError ValidationError m => Input -> m Output
 -- BAD
 complexAlgorithm :: (MonadError ValidationError m, MonadIO m) => Input -> m Output
 
--- BAD
-myFunction :: FilePath -> ExceptT MyException IO Handle
+-- GOOD
+-- Accepted because the function itself is not necessarily in IO and the caller does decide
+complexAlgorithm :: MonadError ValidationError m => Input -> m Output
 
 -- BAD
-myFunction :: MonadIO m => FilePath -> ExceptT MyException m Handle
+myOpenHandle :: FilePath -> ExceptT MyException IO Handle
+
+-- BAD
+myOpenHandle :: MonadIO m => FilePath -> ExceptT MyException m Handle
 
 -- GOOD
 -- | Does throw 'MyException', when ... (and any other type of 'Exception' really)
-myFunction :: (MonadThrow m, MonadIO m) => String -> m Int
+myIoishCode :: (MonadThrow m, MonadIO m) => String -> m Int
 ```
 
 </details>
@@ -363,7 +367,10 @@ myFunction :: (MonadThrow m, MonadIO m) => String -> m Int
 When a type declaration includes more than one constraints, use _tuple_ notation instead of _double-arrow_ notation.
 
 Parenthesis are not needed when there is a single constraint.
-
+<details>
+<summary>Rationale</summary>
+* Easier to read the boundary between constraints and arguments
+</details>
 <details>
   <summary>Examples</summary>
 
@@ -423,7 +430,7 @@ Also provide tests for (de)serialisation using [hspec-aeson-golden](https://hack
 
 </details>
 
-## [PROPOSAL] Partial fields on sum types
+## Partial fields on sum types
 
 We **do allow** the use of record fields on sum types as they make the code
 clearer and allow more often the use of `Generic` instances for e.g. JSON
