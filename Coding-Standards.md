@@ -78,7 +78,7 @@ Use only a **single** blank line between the following top-level definitions:
 > * Excessive vertical space increases the amount of unnecessary scrolling required to read a module.
 
 <details>
-  <summary>See Examples</summary>
+  <summary>Examples</summary>
 
 ```hs
 -- BAD
@@ -137,7 +137,7 @@ newtype BlockHeader = BlockHeader
 > * Avoid redundancy and errors because of it
 
 <details>
-  <summary>See Examples</summary>
+  <summary>Examples</summary>
 
 ```hs
 -- GOOD
@@ -178,7 +178,7 @@ Do not pass `Bool` as arguments to functions if it can be avoided. Alternatives 
 > * Helps in documenting what's going on (we can still add documentation of course)
 
 <details>
-  <summary>See Examples</summary>
+  <summary>Examples</summary>
 
 ```hs
 -- WORST
@@ -232,7 +232,7 @@ For user-defined kinds, we want to use ticked constructors in type signatures.
 > * Clearly identifies that a data-type is being promoted as kind.
 
 <details>
-  <summary>See Examples</summary>
+  <summary>Examples</summary>
 
 ```hs
 data FireForget msg where
@@ -259,7 +259,7 @@ Use camel-case for all identifiers, whether functions or types, including acrony
 > * Not-quite-camel-case identifiers introduce irregularity in names which might hamper interoperability (eg. generating snake-case identifiers from camel-case)
 
 <details>
-  <summary>See Examples</summary>
+  <summary>Examples</summary>
 
 ```hs
 -- BAD
@@ -314,7 +314,7 @@ And quoting Edward Yang:
 * Make sure you do use `throwIO` and not `throw` if you are in the `IO` monad, since the former guarantees ordering; the latter, not necessarily.
 
 <details>
-  <summary>See Examples</summary>
+  <summary>Examples</summary>
 
 ```hs
 -- BAD
@@ -365,7 +365,7 @@ When a type declaration includes more than one constraints, use _tuple_ notation
 Parenthesis are not needed when there is a single constraint.
 
 <details>
-  <summary>See Examples</summary>
+  <summary>Examples</summary>
 
 ```hs
 -- BAD
@@ -415,7 +415,7 @@ For all data types which are part of an _interface_ to a node, provide generic i
 Also provide tests for (de)serialisation using [hspec-aeson-golden](https://hackage.haskell.org/package/hspec-golden-aeson) and [quickcheck-classes](https://hackage.haskell.org/package/quickcheck-classes)
 
 <details>
-  <summary>Rationale</summary>
+<summary>Rationale</summary>
 
   * `Eq` and `Show` are needed for test assertions and generally useful for pattern matching, guards, predicates...
   * Using any kind of automatic derivation (`Generic`, `stock`, `anyclass`...) prevents various kind of runtime errors like missing cases
@@ -423,12 +423,62 @@ Also provide tests for (de)serialisation using [hspec-aeson-golden](https://hack
 
 </details>
 
+## [PROPOSAL] Partial fields on sum types
+
+We **do allow** the use of record fields on sum types as they make the code
+clearer and allow more often the use of `Generic` instances for e.g. JSON
+serialization.
+
+Hence, we do not activate the
+[`-Wpartial-fields`](https://downloads.haskell.org/~ghc/latest/docs/html/users_guide/using-warnings.html#ghc-flag--Wunused-packages)
+warning for our packages.
+
+However, this requires some discipline in *using* these data types and we
+**never** use field accessors *as functions* and rather pattern match on the
+field names or use techniques like [record
+puns](https://downloads.haskell.org/~ghc/latest/docs/html/users_guide/exts/record_puns.html).
+Also the `DuplicateRecordFields` language pragma shall be used to allow re-use
+of field names.
+
+<details>
+<summary>Rationale</summary>
+
+* Field names can be self-documenting
+* `Generic` instances get better and are more often sufficient
+* We never have been bitten by the problem
+
+</details>
+
+<details>
+<summary>Examples</summary>
+
+```hs
+-- BAD
+data Effect tx
+  = ClientEffect (ServerOutput tx)
+  | NetworkEffect (Message tx)
+  | OnChainEffect (OnChainTx tx)
+  | Delay DiffTime (Event tx)
+  deriving stock (Generic)
+  deriving anyclass (ToJSON, FromJSON)
+
+-- GOOD
+data Effect tx
+  = ClientEffect {serverOutput :: ServerOutput tx}
+  | NetworkEffect {message :: Message tx}
+  | OnChainEffect {onChainTx :: OnChainTx tx}
+  | Delay {delay :: DiffTime, event :: Event tx}
+  deriving stock (Generic)
+  deriving anyclass (ToJSON, FromJSON)
+```
+</details>
+
 ## [PROPOSAL] Favor Lambda-case
 
 When pattern-matching on the _last argument_ of a function, use [Lambda-case](https://ghc.gitlab.haskell.org/ghc/doc/users_guide/exts/lambda_case.html) expressions instead of multiple equations.
 
 <details>
-  <summary>Rationale</summary>
+<summary>Rationale</summary>
 
 * Especially when the number of cases is important, eg. more than a handful, repeating a function's name and arguments obscures the intention of the code.
 * When not all arguments are used in all branches of the pattern, compiler requires to use _wildcards_ for unused names which decreases readability of the code.
@@ -436,7 +486,7 @@ When pattern-matching on the _last argument_ of a function, use [Lambda-case](ht
 </details>
 
 <details>
-<summary>See Examples</summary>
+<summary>Examples</summary>
 
 ```hs
 -- BAD
@@ -458,5 +508,4 @@ When pattern-matching on the _last argument_ of a function, use [Lambda-case](ht
       ...
     _ -> ..
 ```
-
 </details>
