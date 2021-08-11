@@ -434,7 +434,7 @@ Hence, we do not activate the
 warning for our packages.
 
 However, this requires some discipline in *using* these data types and we
-**never** use field accessors *as functions* and rather pattern match on the
+**NEVER use field accessors as functions** and rather pattern match on the
 field names or use techniques like [record
 puns](https://downloads.haskell.org/~ghc/latest/docs/html/users_guide/exts/record_puns.html).
 Also the `DuplicateRecordFields` language pragma shall be used to allow re-use
@@ -473,7 +473,7 @@ data Effect tx
 ```
 </details>
 
-## [PROPOSAL] Favor Lambda-case
+## Favor Lambda-case
 
 When pattern-matching on the _last argument_ of a function, use [Lambda-case](https://ghc.gitlab.haskell.org/ghc/doc/users_guide/exts/lambda_case.html) expressions instead of multiple equations.
 
