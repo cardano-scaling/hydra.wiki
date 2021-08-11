@@ -411,15 +411,12 @@ createEventQueue :: MonadSTM m => m (EventQueue m e)                            
 
 </details>
 
-## [PROPOSAL] Generic Instances
+## Standard Generic Instances
 
-For all data types which are part of an _interface_ to a node, provide generic instances of the following typeclasses:
+For all data types, provide generic instances of the following typeclasses:
 * `Eq`, `Show`from _stock_ deriving,
 * `Generic` for `data` types declaration,
-* `ToJSON`, `FromJSON`, `ToCBOR`, `FromCBOR`,
 * `Arbitrary` using [generic-random](https://hackage.haskell.org/package/generic-random) package.
-
-Also provide tests for (de)serialisation using [hspec-aeson-golden](https://hackage.haskell.org/package/hspec-golden-aeson) and [quickcheck-classes](https://hackage.haskell.org/package/quickcheck-classes)
 
 <details>
 <summary>Rationale</summary>
@@ -427,6 +424,21 @@ Also provide tests for (de)serialisation using [hspec-aeson-golden](https://hack
   * `Eq` and `Show` are needed for test assertions and generally useful for pattern matching, guards, predicates...
   * Using any kind of automatic derivation (`Generic`, `stock`, `anyclass`...) prevents various kind of runtime errors like missing cases
   * Having an `Arbitrary` instance for all base types does not prevent using specialised ones but makes it easy to use those for generating _arbitrary_ test data thus improving coverage of tests
+
+</details>
+
+## [PROPOSAL] Serialisation Format Instances
+
+For types which are serialised, whether in JSON, CBOR or other formats:
+  * Favor the use of `Generic`ally derived instances instead of manually written instances whenever possible.
+  * Provide tests for (de)serialisation using [hspec-aeson-golden](https://hackage.haskell.org/package/hspec-golden-aeson), [quickcheck-classes](https://hackage.haskell.org/package/quickcheck-classes) or other similar tools.
+
+<details>
+<summary>Rationale</summary>
+
+  * Serialisation code is usually a lot of boilerplate which can be avoided by using generic derivation
+  * Golden tests ensure changes in serialisation format are caught by tests
+  * Roundtrip property tests ensure consistency of serialisation and deserialisatsion format
 
 </details>
 
