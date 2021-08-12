@@ -19,8 +19,6 @@ Rules:
 
 ## 2021-08-11
 
-* SN discovered that `doom` emacs has a feature for yanking (and browsing) github at point using `SPC g y`
-
 #### Hydra Engineering Meeting
 
 * Discussing issue with ν_initial validator:
@@ -42,6 +40,8 @@ Rules:
 * Started to consolidate `master` with `contract-sm` and `origin/KtorZ/experiment-move-lift-params-to-datums` work streams on our plutus contracts
   + Individual modules for each of our three contracts (head statemachine, initial and commit validators)
   + Offchain / PAB glue code into the `Hydra.Contract.PAB` module
+
+* SN discovered that `doom` emacs has a feature for yanking (and browsing) github at point using `SPC g y`
 
 ## 2021-08-10
 
