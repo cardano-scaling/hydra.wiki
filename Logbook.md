@@ -21,6 +21,21 @@ Rules:
 
 * SN discovered that `doom` emacs has a feature for yanking (and browsing) github at point using `SPC g y`
 
+#### Hydra Engineering Meeting
+
+* Discussing issue with ν_initial validator:
+  + We initially thought the PTs would be paid to public key of participants, but actually this does not work because we need to be able to post an abort transaction which implies any participant must be able to consume the multiple UTxO from the Init transaction.
+  + We need to have the output containing the PTs to be actually paid to a script, which is the ν_initial script, and have the verification key be passed as datum so that the commit transactions are valid iff their signing key matches verification key.
+  + Tricky thing about this - in order to "discover a Hydra head" the address to which the PT is paid is ideally known in advance
+  + Having a "single" validator for all Hydra head instances should be fine (according to researchers)
+
+* We currently rely on the fact that the datum of the statemachine validator ν_SM is included in the `init` transaction
+  + Manuel: This is not always the case! Datums do not **need** to be included in the transaction producing [the outputs holding] them.
+
+* How are we going to get the committed UTXO to pass to the collectCom endpoint to build the transaction? Right now in the test, they are known in advance but that won't be the case in real code, because the poster only has access to the chain? Or maybe not and just pass around the UTxO off-chain.
+
+* We need to pass in the ν_initial datum the parameter to reconstruct the address of the ν_sm state machine validator.
+
 #### Ensemble session
 
 * Added and vetted new coding standards
