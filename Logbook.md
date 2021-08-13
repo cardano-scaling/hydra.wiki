@@ -34,9 +34,9 @@ Rules:
 
 * Few tools and documents mentioned that are quite useful when working with Cardano data:
   * [bech32](https://github.com/input-output-hk/bech32/): very simple yet powerful for converting strings to/from bech32)
-  * [cardano-addresses](https://github.com/input-output-hk/cardano-addresses): handy command-line for creating, hashing and inspecting addresses and scripts. It has a nice(r than cardano-cli) interface. 
-  * [cbor.me](http://cbor.me/): simple tool for inspecting hex-encoded CBOR content 
-  * [Mary CDDL](https://github.com/input-output-hk/cardano-ledger-specs/blob/master/shelley-ma/shelley-ma-test/cddl-files/shelley-ma.cddl) & [Alonzo CDDL](https://github.com/input-output-hk/cardano-ledger-specs/blob/master/alonzo/test/cddl-files/alonzo.cddl): CBOR specifications for Cardano binary types. 
+  * [cardano-addresses](https://github.com/input-output-hk/cardano-addresses): handy command-line for creating, hashing and inspecting addresses and scripts. It has a nice(r than cardano-cli) interface.
+  * [cbor.me](http://cbor.me/): simple tool for inspecting hex-encoded CBOR content
+  * [Mary CDDL](https://github.com/input-output-hk/cardano-ledger-specs/blob/master/shelley-ma/shelley-ma-test/cddl-files/shelley-ma.cddl) & [Alonzo CDDL](https://github.com/input-output-hk/cardano-ledger-specs/blob/master/alonzo/test/cddl-files/alonzo.cddl): CBOR specifications for Cardano binary types.
 
 #### SN Working on the TUI
 
@@ -57,6 +57,64 @@ Rules:
   + Testing, any interesting properties in handling events / drawing?
   + Command line parsing for picking `hydra-node` to connect to
   + Adding commands and conditional rendering on `HeadState` -> How to infer it and which command possible from `ServerOutput`?
+
+## 2021-08-13
+
+#### AB on Logging
+
+Seems like the JSON logger we are using is actually unreliable, some messages appear truncated in the output, like:
+```
+{"thread":"41","loc":null,"data":{"network":{"data":{"trace":[["event","receive"],["agency","ClientAgency TokIdle"],["send",{"contents":{"tran\sactions":[{"outputs":[1797,1798,1799,1800,1801,1802,1803,1804,1805,1806],"id":329,"inputs":[1785,1795]},{"outputs":[1807,1808,1809],"id":330,\"inputs":[1801,1802,1803,1804,1806]},{"outputs":[1810,1811,1812,1813,1814,1815],"id":331,"inputs":[1798,1805,1807,1808]},{"outputs":[1816,1817\,1818],"id":332,"inputs":[1796,1800,1810,1813,1815]},{"outputs":[1819,1820,1821],"id":333,"inputs":[1797,1799,1809,1811,1812,1814,1816,1818]},\{"outputs":[1822,1823,1824,1825],"id":334,"inputs":[1819,1820,1821]},{"outputs":[1826,1827,1828,1829],"id":335,"inputs":[1817,1823,1824,1825]}\,{"outputs":[1830],"id":336,"inputs":[1826,1828]},{"outputs":[1831,1832,1833,1834,1835,1836,1837],"id":337,"inputs":[1822,1830]},{"outputs":[1\838,1839,1840,1841],"id":338,"inputs":[1829]},{"outputs":[1842,1843,1844,1845,1846,1847,1848],"id":339,"inputs":[1827,1831,1832,1834,1835,1836\,1837,1840]},{"outputs":[1849,1850,1851,1852,1853],"id":340,"inputs":[1833,1841,1843,1844,1847,1848]},{"outputs":[1854,1855],"id":341,"inputs"\:[1838,1839,1842,1846,1849,1850,1851,1852,1853]},{"outputs":[1856,1857,1858,1859,1860],"id":342,"inputs":[1845,1854,1855]},{"outputs":[1861,18\62,1863,1864,1865,1866,1867,1868,1869],"id":343,"inputs":[1858,1860]},{"outputs":[1870,1871,1872,1873,1874,1875,1876,1877,1878,1879],"id":344,\"inputs":[1856,1857,1862,1865,1866,1868]},{"outputs":[1880,1881],"id":345,"inputs":[1859,1870,1871,1874,1875,1876,1878,1879]},{"outputs":[1882\,1883,1884,1885,1886,1887],"id":346,"inputs":[1861,1864,1877]},{"outputs":[1888,1889,1890,1891,1892,1893,1894,1895,1896],"id":347,"inputs":[18\63,1873,1880,1883,1884,1885,1887]},{"outputs":[1897,1898,1899,1900,1901,1902],"id":348,"inputs":[1869,1872,1882,1886,1888,1890,1891,1894]},{"o\utputs":[1903],"id":349,"inputs":[1867,1889,1892,1893,1898,1899,1900,1901,1902]},{"outputs":[1904,1905],"id":350,"inputs":[1881,1895,1896]},{"\outputs":[1906,1907,1908,1909,1910,1911,1912],"id":351,"inp]},{"outp
+
+```
+
+Simplifying logs using a simple queue where log messages are written to and read from in another thread which is responsible for dumping them in JSON to stdout, adding timestamp and various metadata. Ended up not using Katip as it still adds some cruft on top of what we really need, jsut wrote a simple thread-based logger that pumps from a queue and write to stdout.
+
+Added some simple test as I noticed this code is never tested directly.
+
+Logging format is simpler, extracting events become:
+```
+$ cat /run/user/1001/bench-f531fd03b79aa8ca/1 | jq -c 'select((.message.tag == "Node") and (.message.node.tag|test("ProcessingEvent"))) | .message.node.event'
+```
+
+Rerunning the benchmark I still have an incorrectly formatted log entry for the first node, which seems to be the one generating the error, but it's unclear from the error message.
+
+So the logs are truncated because of the error sent, which is ok but it's unclear why an entry in the middle of the file could be incorrect. Could be caused by the flushing of the logs I have added to `Logging` as we can still write more logs even when the inner action is interrupted by an exception that prevents proper evaluation of the JSON data?
+
+Dumped events from node 3 whose last action is a `ReqSn` and which seems to crash to as it's output is incomplete, trying to reproduce the failure using those logs. But I am still unable to reproduce the `error` thrown from `update` in HeadLogic, even though `feedEvents` now just discards `LogicError`s, probably because the logs are truncated when the exception is thrown.
+
+Trying to remove the `error` call and replace with a standard `LogicError` specialised for `InvalidSnapshot`. Still got a benchmark failure as some messages are not received.
+
+I probably should give up for now... Cannot reproduce the failure using the logs which is really annoying, will try again later.
+
+#### Ensemble Session
+
+Back to work on the External PAB
+
+What we are really interested in observing are the transactions that will be reflected to the Node as `ChainTx` values. Can we observe the "redeemer", or we don't need to, we just need to observe the inputs of the transactions (eg. the `AbortTx` Utxos come from the inputs)
+
+We don't need much information from the tx comming back from the chain, because by definition they have been validated so they are correct. This implies we need to split the `OnChainTx` in 2, one for sending txs and one for receiving them. By separating the `OnChainTx` in 2 types, we add more logic to the head code but remove logic from the PAB/Contracts which is good.
+
+For `OnCloseTx` we only need the snapshot number, and then we can verify the number against our latest confirmed snapshot:
+* If it's same => OK
+* If it's lower => post a contestTx
+* If it's greater => We have a problem
+
+Adapting `MockChain` to convert between on and posted transactions, so far it was only forwarding what it received.
+
+In the PAB we now want to convert whatever we observe from the current state to an `OnChainTx` which we'll send to the client. We cannot use the same types in the PAB and the client (Node) because that introduces coupling, and the PAB share types with onchain contarct and we don't want to tie our haskell code with plutus code.
+
+We are stuck on the `abort` test, the endpoint is called but server returns an error 500 saying it's not there, which might come from incorrect body (but not the case here) or more simply from the fact the `endpoint` promise is not called in the contract.
+
+`select` in plutus says that:
+```
+-- | @select@ returns the contract that makes progress first, discarding the
+--   other one
+```
+
+So if the first "progressing" contract is waiting on the chain for something, then you're stuck. We could use 2 different contracts activated, one for listening to transactions, another one for endpoints and interacting with the head, but plutus team is working on another solution: passing a `Promise` to the `waitForupdate` function that makes it possible to have endpoints active while waiting, leading to a `Timeout` in the waiter code.
+
+We part ways for the week setting our goal for next week: Integrate real ledger into the head. We'll leave the PAB and Plutus stuff aside for the moment and focus a couple weeks on the Hydra node itself, possibly adding some frontend (wallet for end users, TUI for admins).
 
 ## 2021-08-11
 
