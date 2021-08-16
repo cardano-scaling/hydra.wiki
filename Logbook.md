@@ -17,6 +17,27 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-08-16
+
+#### SN Working on the TUI
+
+* Creating a first draft for a terminal user interface using `brick` to "manage a hydra node"
+  + This will be a Hydra client, which connects to a (local) hydra-node
+  + Will focus on introspecting the hydra-node and the Head state, as well as opening and closing
+* Start with static Brick UI which only shows `version` of the TUI and can be quit
+* Attaching it to the `hydra-node` using a `Client` component (see ADRs) which opens a websocket connection to the `hydra-node`
+  + For now hard-coded host and port
+  + Deserialize `ServerOutput` and handle them as "application-specific events" using `customMain`
+  + For example `PeerConnected` updates a list of `connectedPeers` in the State and `draw` paints them
+* Making the `hydra-node` connection robust ist non-trivial though
+  + Connectivity should ideally be known to the UI
+  + Changing the State to `Disconnected | Connected {...}` to make "invalid states unrepresentable"
+  + Extend event type to be something like `ClientConnected | ClientDisconnected | Update ServerOutput`
+  + Retry connection upon `ConnectionException` of `websockets` is not enough, need to catch and retry also on `IOException` (initially)
+* Next steps:
+  + Testing, any interesting properties in handling events / drawing?
+  + Adding commands and conditional rendering on `HeadState` -> How to infer it and which command possible from `ServerOutput`?
+
 ## 2021-08-11
 
 #### Hydra Engineering Meeting
