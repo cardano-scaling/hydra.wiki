@@ -36,6 +36,7 @@ Rules:
   + Retry connection upon `ConnectionException` of `websockets` is not enough, need to catch and retry also on `IOException` (initially)
 * Next steps:
   + Testing, any interesting properties in handling events / drawing?
+  + Command line parsing for picking `hydra-node` to connect to
   + Adding commands and conditional rendering on `HeadState` -> How to infer it and which command possible from `ServerOutput`?
 
 ## 2021-08-11
