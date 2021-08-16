@@ -32,6 +32,12 @@ Rules:
   the `cardano-ledger-core` based API we had been using for constructing addresses, so we think about switching to using `cardano-api` for constructing / signing a transaction
   + Also, it seems to be the most "blessed" and somewhat high-level API for dealing with Cardano transactions
 
+* Few tools and documents mentioned that are quite useful when working with Cardano data:
+  * [bech32](https://github.com/input-output-hk/bech32/): very simple yet powerful for converting strings to/from bech32)
+  * [cardano-addresses](https://github.com/input-output-hk/cardano-addresses): handy command-line for creating, hashing and inspecting addresses and scripts. It has a nice(r than cardano-cli) interface. 
+  * [cbor.me](http://cbor.me/): simple tool for inspecting hex-encoded CBOR content 
+  * [Mary CDDL](https://github.com/input-output-hk/cardano-ledger-specs/blob/master/shelley-ma/shelley-ma-test/cddl-files/shelley-ma.cddl) & [Alonzo CDDL](https://github.com/input-output-hk/cardano-ledger-specs/blob/master/alonzo/test/cddl-files/alonzo.cddl): CBOR specifications for Cardano binary types. 
+
 #### SN Working on the TUI
 
 * Creating a first draft for a terminal user interface using `brick` to "manage a hydra node"
