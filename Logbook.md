@@ -19,6 +19,19 @@ Rules:
 
 ## 2021-08-16
 
+#### Ensemble session
+
+* Discussion on user interfaces and how or whether to split between a high-level
+  "wallet" and more lower-level management UI
+* Set off to "use the cardano ledger"
+  + Revisited codebase and see what's in `MaryTest`, what would be missing and where we likely need to change things
+* What's our goal? Start from the outside! We want to have our end-to-end test be using cardano transactions
+* We use our "own" json format, but do intend to support the "serialized cbor" format for accepting transactions later on
+  + Rationale being, that some `ServerOutput` is showing full transactions and clients likely are interested in comparing sent / seen transaction `outputs` etc.
+* We stopped at signing the transaction, which in particular is not provided by
+  the `cardano-ledger-core` based API we had been using for constructing addresses, so we think about switching to using `cardano-api` for constructing / signing a transaction
+  + Also, it seems to be the most "blessed" and somewhat high-level API for dealing with Cardano transactions
+
 #### SN Working on the TUI
 
 * Creating a first draft for a terminal user interface using `brick` to "manage a hydra node"
