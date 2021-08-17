@@ -29,9 +29,32 @@ Looking at how to build a transaction from the cardano-cli, what kind of data it
 
 For the moment, we use the `getTxBody` and `getTxWitnesses` to extract the data from the signed tx and just shove it as encoded strings into the JSON, but we want to have more details in the transactions.
 
-In the afternoon we managed to construct the full `TxBody` using `makeTransactionBody` and the various `TxBodyContent`s.
+We managed to build a complete transaction and print it in encoded form, now trying to format a transaction in JSON to send to the node. It's mildly annoying the cardano API does not provide default/empty values for a `TxBodyContent` so that we could just update the parts we are interested in, but it's nice it provides explicit types (note `Maybe x`) for all fields.
 
 Also, we created a minimal JSON serialization of a Cardano `Tx` by "viewing" the `TxBodyContent` and using (partially) available `ToJSON` instances for `TxIn` and `TxOut`.
+```
+{
+  "witnesses": [
+    "8200825820db995fe25169d141cab9bbba92baa01f9f2e1ece7df4cb2ac05190f37fcc1f9d58400599ccd0028389216631446cf0f9a4b095bbed03c25537595aa5a2e107e3704a55050c4ee5198a0aa9fc88007791ef9f3847cd96f3cb9a430d1c2d81c817480c"
+  ],
+  "body": {
+    "outputs": [
+      {
+        "address": "addr1vx35vu6aqmdw6uuc34gkpdymrpsd3lsuh6ffq6d9vja0s6spkenss",
+        "value": {
+          "lovelace": 14
+        }
+      }
+    ],
+    "inputs": [
+      "9fdc525c20bc00d9dfa9d14904b65e01910c0dfe3bb39865523c1e20eaeb0903#0"
+    ]
+  },
+  "id": "56b519a4ca907303c09b92e731ad487136cffaac3bb5bbc4af94ab4561de66cc"
+}
+```
+
+Now need to make the test pass!
 
 ## 2021-08-16
 
