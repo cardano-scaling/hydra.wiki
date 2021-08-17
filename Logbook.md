@@ -25,9 +25,13 @@ Working again on signing a transaction to submit to the head, relevant function 
 
 We start trying to salvage what we did for [MaryTest](https://github.com/input-output-hk/hydra-poc/blob/master/hydra-node/src/Hydra/Ledger/MaryTest.hs#L10) in order to build the `txBody` but give up after some efforts building the transaction: The ledger API used for `MaryTest` is too low level, we should really start from what we need in cardano-api, namely `signShelleyTransaction` and resolve issues from there.
 
-Looking at how to buidl a transaction from the cardano-cli, what kind of data it provides. -> it uses `TxBodyContent` passing the different bits of information. Seems like a good strategy is to use exclusively stuff from `Cardano.Api` module which exposes the full node API.
+Looking at how to build a transaction from the cardano-cli, what kind of data it provides. -> it uses `TxBodyContent` passing the different bits of information. Seems like a good strategy is to use exclusively stuff from `Cardano.Api` module which exposes the full node API.
 
 For the moment, we use the `getTxBody` and `getTxWitnesses` to extract the data from the signed tx and just shove it as encoded strings into the JSON, but we want to have more details in the transactions.
+
+In the afternoon we managed to construct the full `TxBody` using `makeTransactionBody` and the various `TxBodyContent`s.
+
+Also, we created a minimal JSON serialization of a Cardano `Tx` by "viewing" the `TxBodyContent` and using (partially) available `ToJSON` instances for `TxIn` and `TxOut`.
 
 ## 2021-08-16
 
