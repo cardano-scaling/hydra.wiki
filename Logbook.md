@@ -17,6 +17,16 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-08-18
+
+#### Engineering Meeting
+
+- Some little addition required in libsodium to make it possible to construct a multisig signature so that, on the verifier side no change would be needed and classic Ed25519 verification can be used.
+
+- While it works in practice at the moment, the theory behind the MuSig2 needs to be validated from a mathematical standpoint. 
+
+- Code is located at https://github.com/input-output-hk/musig2, not production ready but something we can iterate on. 
+
 ## 2021-08-17
 
 #### Pairing Session
