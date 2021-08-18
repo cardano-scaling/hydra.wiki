@@ -21,9 +21,25 @@ Rules:
 
 #### Engineering Meeting
 
+- Two solutions had been researched, but not audited yet
+  + One is implemented now by Inigo
+  + Both would be transparently supported by the node (when verifying)
+
 - Some little addition required in libsodium to make it possible to construct a multisig signature so that, on the verifier side no change would be needed and classic Ed25519 verification can be used.
 
+- Generating and not reusing nonces is a vital part (of engineering)
+
 - While it works in practice at the moment, the theory behind the MuSig2 needs to be validated from a mathematical standpoint. 
+
+- Next steps
+  + Have it theoretically defined -> will yield a formal definition
+  + Implementation / changes to libsodium are checked against that
+
+- Really the most complicated part is managing nonces
+  + To produce a partial signature the signing party needs to have the nonce for it from all other signers
+
+- Other projects at IOHK will be using a non-interactive multi-signature scheme which requires changes on the verifier
+  + They will require a hard-fork then?
 
 - Code is located at https://github.com/input-output-hk/musig2, not production ready but something we can iterate on. 
 
