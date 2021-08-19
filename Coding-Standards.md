@@ -528,3 +528,32 @@ When pattern-matching on the _last argument_ of a function, use [Lambda-case](ht
     _ -> ..
 ```
 </details>
+
+## [PROPOSAL] Use of imports
+
+When `import`ing symbols from other modules, **use explicit imports** except for:
+* `XXX.Prelude` modules which can be imported in full,
+* conflicting definitions which can then be resolved using _qualified imports_.
+
+<details>
+<summary>Rationale</summary>
+
+* Being explicit about where a symbol comes from removes cognitive overload about symbol resolution when working on a module
+* Using HLS, it's very simple to lookup and add imports whenever they are needed
+</details>
+
+<details>
+<summary>Examples</summary>
+
+```hs
+-- BAD
+import Data.Text
+
+
+-- GOOD
+import Hydra.Prelude
+import Test.Hydra.Prelude
+
+import Data.Text(pack, unpack)
+```
+</details>
