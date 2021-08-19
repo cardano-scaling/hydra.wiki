@@ -17,6 +17,15 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-08-19
+
+#### Ensemble session
+
+* AB had prepared To/FromJSON instances for most of our types, so we could start by wiring up the `Hydra.Ledger.Cardano`
+* When simply using `cardanoLedger` in `hydra-node`, the new `Tx` and associated `Utxo` types were used
+* We had still an error when deserializing a `Commit` client input and added the aeson error to the `APIInvalidInput` error trace
+* Finally we realized that it was not parsing because the address format we used in our e2e fixture is using `bech32`, while we were still de-/serializing a raw hex serialization for the address
+
 ## 2021-08-18
 
 #### Engineering Meeting
