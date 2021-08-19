@@ -19,8 +19,17 @@ Rules:
 
 ## 2021-08-19
 
-#### Ensemble session
+#### AB Solo
 
+Looking at writing a genertor for our `CardanoTx`. There is a `genTx` function provided in `ledger-specs` : https://github.com/input-output-hk/cardano-ledger-specs/blob/master/shelley/chain-and-ledger/shelley-spec-ledger-test/src/Test/Shelley/Spec/Ledger/Generator/Utxo.hs#L103 which produces valid transactions. Trying to salvage [work I have done before on model based tester](https://github.com/input-output-hk/hydra-poc/blob/ef7bb1219f8a3a791475b5e3ab4233dcbcef7779/hydra-model/test/Hydra/ModelSpec.hs#L47)
+
+#### Ensemble Session
+
+Follow-up on update/abort in PAB: We can't both wait for updates and expose endpoints because the update resumption always is done from the tip of the chain apparently, which means that by the time the abort is done, the update will miss the abort transaction. => activate 2 different contracts in 2 different threads
+
+We add more tickets to the backlog on Miro, filling in some gaps we perceive in what's need for the milestone. We also agree on making less tickets "ensemble-only" to allow team members to pick more stuff when working alone.
+
+We end the session closing the loop with the "real" cardano ledger in the Head:
 * AB had prepared To/FromJSON instances for most of our types, so we could start by wiring up the `Hydra.Ledger.Cardano`
 * When simply using `cardanoLedger` in `hydra-node`, the new `Tx` and associated `Utxo` types were used
 * We had still an error when deserializing a `Commit` client input and added the aeson error to the `APIInvalidInput` error trace
