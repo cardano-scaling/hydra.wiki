@@ -29,7 +29,7 @@ Rules:
 
 - Generating and not reusing nonces is a vital part (of engineering)
 
-- While it works in practice at the moment, the theory behind the MuSig2 needs to be validated from a mathematical standpoint. 
+- While it works in practice at the moment, the theory behind the MuSig2 needs to be validated from a mathematical standpoint.
 
 - Next steps
   + Have it theoretically defined -> will yield a formal definition
@@ -37,11 +37,72 @@ Rules:
 
 - Really the most complicated part is managing nonces
   + To produce a partial signature the signing party needs to have the nonce for it from all other signers
+  + Signers need to produce those nonces and need to keep a state of already produced nonces because reusing a nonce means disclosing private key. This implies keeping state on nodes for generated nonces
+  + Aggregation can be done by anyone, it does not handle any secret
+  + Aggregation of public keys and conversion from prime order group can be done once, at startup time
 
 - Other projects at IOHK will be using a non-interactive multi-signature scheme which requires changes on the verifier
   + They will require a hard-fork then?
 
-- Code is located at https://github.com/input-output-hk/musig2, not production ready but something we can iterate on. 
+- Code is located at https://github.com/input-output-hk/musig2, not production ready but something we can iterate on.
+
+Then discussion about non-custodial head deployment model with some delegation, something like lightning with watchtowers. Conclusion is that it seems feasible as long as  lawyers agree this is indeed a non-custodial solution.
+
+#### Ensemble Session
+
+There's no generally agreed upon JSON representation of a cardano transaction, which is somewhat annoying: In the cardano-api there are `ToJSON` instances but no `FromJSON`, and only for some parts of the API.
+
+Switch to representing the utxo as a map from `TxIn` to `TxOut` instead of an object with a ref field and an output field: This means will be encoding the `TxIn` as it's done in the cardano-api, namely as a string with transaction id plus index.
+
+We should write roundtrip serialisation tests for `TxId`, using the `Gen TxId` available in cardano-api perhaps?
+There are actually 2 interesting properties:
+* conformity with cardano-api
+* roundtrip ToJSON/FromJSON
+
+Quick reflection on the session: We lost track this morning of our TDD principles, did not run our ETE test once and got lost in the weeds of implementing serialisation code for the full transasction whereas we would only need the UTXO to make some progress (eg. be able to sned `commit` commands).
+
+Discussing demo:
+* what kind of audience are we targeting? devs/enthusiasts/SPOs.. -> interested in technical stuff
+* summit is also a wider audience so having something graphical to show?
+* the message is about _scaling_ to global use cases
+* is it the first time in Cardano we are "locking" fund?
+* commits are mandatory, and an integral part of the head's capabilities
+
+Do we really need a "lay people" demo? => Probably not, it might blur the message, letting people think this is all done and packages where it really is not => something to leave for marketing people to work on, to carve the right message
+
+No need to have the 3 of us working on finishing serialisation, AB is going to wrap up the `Cardano` head ledger so that we can have ToJSON/FromJSON instances working and tested, then we pick up the ensemble session working on the validation and integration of actual ledger.
+
+#### AB Solo Programming
+
+Managed to get a reduced out-of-order snapshot test case, after extracting an immutable prefix from the events stream so that keys and committed UTXOs are right. Trying to plug this reduced test case in the shrinker does not lead to more shrinks so it seems in a sense to be minimal.
+
+Struggling with getting the ToJSON/FromJSON instances right. Wrote a roundtrip test for UTxO and then the JSON instances would seem easy enough, but there's this `crypto` and `era` type parameters which are pretty annoying.
+* Solution is: Make `Crypto crypto` a constraint for all typeclasses and a parameter for types and this will make testing easier
+
+Got everything to compile and test to run, but roundtrip is failing. Going to troubleshoot.
+* Trying to reproduce test failure in the REPL, but it does not work as easily: Several instance of FromJSON are in scope as the `cabal repl` command loads all the files from the component
+* The issue is in the parsing of `TxIn` as key in maps
+  ```
+  Left "Error in $: parsing Natural failed, expected Number, but encountered String"
+  ```
+  As expected, working with encoded txIn is a PITA...
+
+
+Making progress, can now properly serialise UTXO and witnesses:
+```
+Hydra.Ledger.Cardano
+  Cardano Head Ledger
+    JSON encoding of (UTxO (ShelleyMAEra 'Mary TestCrypto))
+      allows to encode values with aeson and read them back
+        +++ OK, passed 100 tests.
+    JSON encoding of (UTxO (ShelleyMAEra 'Mary TestCrypto))
+      produces the same JSON as is found in golden/UTxO (ShelleyMAEra 'Mary TestCrypto).json
+    JSON encoding of (WitnessSetHKD Identity (ShelleyMAEra 'Mary TestCrypto))
+      allows to encode values with aeson and read them back
+        +++ OK, passed 100 tests.
+    JSON encoding of (WitnessSetHKD Identity (ShelleyMAEra 'Mary TestCrypto))
+      produces the same JSON as is found in golden/WitnessSetHKD Identity (ShelleyMAEra 'Mary TestCrypto).json
+```
 
 ## 2021-08-17
 
