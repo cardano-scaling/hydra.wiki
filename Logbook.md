@@ -22,7 +22,7 @@ Rules:
 Small note on the `APISpec` which tests our types against `api.yaml`:
 
 ```
-  test/Hydra/APISpec.hs:35:7: 
+  test/Hydra/APISpec.hs:35:7:
   1) Hydra.API, Validate JSON representations with API specification, ServerOutput
        Assertion failed (after 1 test and 7 shrinks):
          [PeerDisconnected {peer = VerKeyMockDSIGN 0}]
@@ -32,6 +32,54 @@ Small note on the `APISpec` which tests our types against `api.yaml`:
 Does not mean necessarily that the `PeerDisconnected` is implemented wrong, but in this case it was indeed the specification in `api.yaml` of `PeerConnected`!
 
 It's a bit confusing that no `PeerConnected` was in the failing list, althuogh this might come from the batch-wise invocation of `jsonschema` and shrinking?
+
+#### Pair programming
+
+Discussing strategies and options for roadmap of Hydra. Could it be interesting to frame this using [Real Options](https://en.wikipedia.org/wiki/Real_options_valuation)?
+
+Merging PR about bech32 addresses, seems like TH is a bit overkill but OTOH it's safer and less ugly than handling a `Left` impossible. Also, handling of various `addr` types is cumbersome and could be removed if we used cardano-api's functions -> put a red bin to refactor that later
+
+Got a failure in the mock0chain serialisation of UTxO: It's because the mock-chain is using `SimpleTx` and not `CardanoTx`. Could it be made more polymorphic and agnostic in the type of transactions it transports? => Not easily
+
+We don't report the error to the `InvalidInput` which is annoying -> moving the `InvalidClientInput` wrapper to the `HeadLogic` module to have it available there, we realise this representation is actually too complex and does not roundtrip properly in JSON. We fixed the encoding of invalid input as just `Text` and display it to the end user (in `ServerOutput`).
+* Looks like we did not do the right thing the first time, namely making sure we are reporting error to the user properly
+
+We now have a proper error message with ETE test: The transaction fails to be deserialised properly, and it points to the witnesses not being properly encoded.
+* Writing unit test with the faulty transaction as JSON
+* Comparing ETE encoding with what we have in the node, seems like the ETE is encoding the witness set as a CBOR list and not a list of CBOR?
+* We encode a list of `KeyWitness` on the client side, which seems ok, but the encoding of `KeyWitness` is weird, depending on the type of witness it encodes it as a 2-elements list with the first element being a discriminator: We should do something symmetric in the ToJSON/FromJSON in the Cardano ledger
+
+Serialisation of TX is working fine, and it now it fails on applying the transaction to the ledger: We'll reuse existing functions from `MaryTest`
+* Previous code for applying transactions directly used `Cardano.Tx` but we have wrapped it in our type
+Need to convert a `CardanoTx` to a `Cardano.Tx`
+* We hit the same problem AB had for tx generation about `TxBody`: The one available in the API is not the correct one -> Changing for the proper on in `ShelleyMA`
+
+We see the transaction is sent and injected into the ledger but it is _invalid_: We need to improve the reporting of errors about invalidity of transactions
+* Make `ValidationError` more verbose which showed us our addresses were incorrect, namely we sent `Mainnet` and receive `Testnet`
+  ```
+  {"transaction":{"witnesses":["8200825820db995fe25169d141cab9bbba92baa01f9f2e1ece7df4cb2ac05190f37fcc1f9d58400599ccd0028389216631446cf0f9a4b095bbed03c25537595aa5a2e107e3704a55050c4ee5198a0aa9fc88007791ef9f3847cd96f3cb9a430d1c2d81c817480c"],"body":{"outputs":[{"address":"addr1vx35vu6aqmdw6uuc34gkpdymrpsd3lsuh6ffq6d9vja0s6spkenss","value":{"lovelace":14}}],"inputs":["9fdc525c20bc00d9dfa9d14904b65e01910c0dfe3bb39865523c1e20eaeb0903#0"]},"id":"56b519a4ca907303c09b92e731ad487136cffaac3bb5bbc4af94ab4561de66cc"},"output":"transactionInvalid","validationError":{"reason":"ApplyTxError [UtxowFailure (UtxoFailure (WrongNetwork Testnet (fromList [Addr Mainnet (KeyHashObj (KeyHash \"a346735d06daed73988d5160b49b1860d8fe1cbe929069a564baf86a\")) StakeRefNull])))]"}}
+  ```
+
+Node now fails because of missing ToCBOR/FromCBOR instances for `CardanoTx` which prevents proper communication with other nodes.
+* We realise our `CardanoTx` type is problematic as the `TxId` sshould always stays in sync with the `TxBody` -> remove it from the data structure and recompute it every time
+* We got stuck in decoding the `Annotator TxBody` as there is no `FromCBOR TxBody` instance: The `FromCBOR` class provides a `Decoder` but the `runAnnotator` requires access to the underlying `ByteString` which is annoying and prevents us to use a `FromCBOR (Annotator a)` wihthin a `FromCBOR` instance needing a `FromCBOR a`.
+* Getting dragged into the weeds of how transactions get serialised inside a node....
+* Solution is to `decodeBytes` then use those bytes as input to the `decodeAnnotator` function. We write the `ToCBOR/FromCBOR` instances of `CardanoTx` using the underlying `FromCBOR(Annotator Tx )` instances and reconstruct the txId using the body
+
+Finally got a green ETE test! :tada:
+
+#### AB Solo Programming
+
+Implemented a basic `Arbitrary` instance for `CardanoTx` to have a proper roundtrip and golden test.
+I have made the instance use a `genCardanoTx` function that will come in handy once we want to generate sequences of valid transactions, for example in the benchmark or end-to-end tests.
+
+Now adding a ToCBOR/FromCBOR roundtrip test for completeness' sake.
+
+Got failures when trying to quickcheck application of transactions to the Cardano ledger as the generated transactions run on the `Testnet` and not the `Mainnet` which changes the addresses used. -> Settle on using `Testnet` everywhere
+
+Then another failure: The problem is that generated transactions are more complex than what we cope with in the ledger apparently.
+* BTW, it's really not obvious how to meaningfully shrink a transaction!
+* The transaction generated are actually _using_ the auxiliary data so when we simply drop those in the generator, we make the transaction possibly invalid -> Add the auxiliary data as a field to the `CardanoTx`so that we have all the information for a real transaction.
 
 ## 2021-08-19
 
