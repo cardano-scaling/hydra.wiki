@@ -557,3 +557,65 @@ import Test.Hydra.Prelude
 import Data.Text(pack, unpack)
 ```
 </details>
+
+## [PROPOSAL] Use hspec describe for context
+
+Use `hspec`'s `describe` and `it` to
+
+* narrow down the system under test
+* provide **additional** context,
+* state assumptions and expectations.
+
+Also, do not repeat yourself by restating the module name. `hspec` does
+introduce a context for the module name `-Spec` automatically.
+
+<details>
+<summary>Rationale</summary>
+* Easy to read test results
+* Easy to read test failures
+* Good source for matching test cases or groups thereof
+</details>
+
+<details>
+<summary>Examples</summary>
+
+```hs
+-- BAD test results
+Hydra.API.Server
+  API Server
+    sends sendOutput to all connected clients
+
+-- BAD test results
+Hydra.ModuleA
+  Paraphrasing the name of ModuleA
+    case 1
+    case 2
+
+-- BAD test failure
+1) Hydra.ModuleA, Paraphrasing the name of ModuleA , case 1
+       uncaught exception: ErrorCall
+       demo
+
+-- GOOD test results
+Hydra.Behavior
+  Single participant Head
+    accepts Init command
+    accepts Commit after successful Init
+    not accepts commits when the head is open
+    can close an open head
+    does finalize head after contestation period
+  Two participant Head
+    only opens the head after all nodes committed
+    can abort and re-open a head when one party has not committed
+    cannot abort head when commits have been collected
+    cannot commit twice
+    outputs committed utxo when client requests it
+    in an open head
+      sees the head closed by other nodes
+      
+-- GOOD test failure
+1) Hydra.Behavior, Two participant Head, in an open head, sees the head closed by other nodes
+       uncaught exception: ErrorCall
+       demo
+```
+</details>
