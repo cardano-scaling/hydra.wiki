@@ -17,6 +17,22 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-08-20
+
+Small note on the `APISpec` which tests our types against `api.yaml`:
+
+```
+  test/Hydra/APISpec.hs:35:7: 
+  1) Hydra.API, Validate JSON representations with API specification, ServerOutput
+       Assertion failed (after 1 test and 7 shrinks):
+         [PeerDisconnected {peer = VerKeyMockDSIGN 0}]
+         {'peer': 0, 'tag': 'PeerDisconnected'}: {'peer': 0, 'tag': 'PeerDisconnected'} is valid under each of {'required': ['tag', 'peer'], 'title': 'PeerDisconnected', 'properties': {'peer': {'$ref': '#/definitions/Peer'}, 'tag': {'enum': ['PeerDisconnected'], 'type': 'string'}}, 'type': 'object'}, {'required': ['tag', 'peer'], 'title': 'PeerConnected', 'properties': {'peer': {'$ref': '#/definitions/Peer'}, 'output': {'enum': ['PeerConnected'], 'type': 'string'}}, 'type': 'object'}
+```
+
+Does not mean necessarily that the `PeerDisconnected` is implemented wrong, but in this case it was indeed the specification in `api.yaml` of `PeerConnected`!
+
+It's a bit confusing that no `PeerConnected` was in the failing list, althuogh this might come from the batch-wise invocation of `jsonschema` and shrinking?
+
 ## 2021-08-19
 
 #### AB Solo
