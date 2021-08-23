@@ -571,9 +571,11 @@ introduce a context for the module name `-Spec` automatically.
 
 <details>
 <summary>Rationale</summary>
+
 * Easy to read test results
 * Easy to read test failures
 * Good source for matching test cases or groups thereof
+
 </details>
 
 <details>
@@ -612,7 +614,7 @@ Hydra.Behavior
     outputs committed utxo when client requests it
     in an open head
       sees the head closed by other nodes
-      
+
 -- GOOD test failure
 1) Hydra.Behavior, Two participant Head, in an open head, sees the head closed by other nodes
        uncaught exception: ErrorCall
