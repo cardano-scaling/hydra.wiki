@@ -185,7 +185,7 @@ Re-running the benchmark (replacing ledger type) still fails in the followers wi
 
 ## 2021-08-22
 
-##### Work on the hydra-tui
+#### Work on the hydra-tui
 
 * Added command line parameter to decide to which node to connect using `--connect`
   + Uses the `Host` type of `hyrda-node` module `Hydra.Network`
