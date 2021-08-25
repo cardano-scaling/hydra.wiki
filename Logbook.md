@@ -183,6 +183,27 @@ Ended up having a finer grained description of the `SeenSnapshot` than a `Maybe`
 
 Re-running the benchmark (replacing ledger type) still fails in the followers with an out-of-order `ReqSn` but it fails much later, like in snapshot number 39 which is some progress: We get `ReqSn` for 40 but we are still processing 39 in node 2. We don't have any `InvalidEvent` in the node 3 though.
 
+## 2021-08-22
+
+##### Work on the hydra-tui
+
+* Added command line parameter to decide to which node to connect using `--connect`
+  + Uses the `Host` type of `hyrda-node` module `Hydra.Network`
+  + Needed to add more details to `ClientJSONDecodeError` to realize that the
+    `hydra-node`s in docker containers were still previous API JSON instances
+  + Rebuilt the docker images and re-started nodes using `docker-compose build` and `docker-compose up -d` in `demo/`
+
+* Start adding commands to drive the Head lifecycle
+  + Rendering `[i]nit` and handling the `KeyEvent` is quite easy with `brick`
+  + Now the tricky part is implementing `Client{sendInput}` for a not necessarily connected websocket
+
+* Switching to `CardanoTx` and adding `[a]bort` was a breeze
+
+* I would like to test `handleEvent` as it gets quite complex, but I don't know how?
+
+* At some point I realized that the `hydra-node` containers all full cpu
+  utilization - are we busy looping?
+  + Yes, in the recently introduced logging rewrite when flushing the queue: https://github.com/input-output-hk/hydra-poc/pull/63
 
 ## 2021-08-20
 
