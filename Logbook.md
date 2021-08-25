@@ -17,6 +17,68 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-08-23
+
+#### AB Solo Programming
+
+Continued working on generating transactions and checking roundtrip/goldeb serialisation.
+
+Need to tweak the max transaction size parameter to find the right one:
+* Default maximum tx size is set to 2048 (bytes?): https://github.com/input-output-hk/cardano-ledger-specs/blob/nil/shelley/chain-and-ledger/executable-spec/src/Shelley/Spec/Ledger/PParams.hs#L320
+Settting it to 1MB for the moment
+
+Got a different error this time:
+
+```
+ApplyTxError [UtxowFailure (UtxoFailure (UpdateFailure (NonGenesisUpdatePPUP (fromList [KeyHas
+h \"099f27f2d9bc901017518ee78b9b12a52ce658142e255666e2ce0b9d\",KeyHash \"859e3a86e34626df256a84ee03d813819aa731e854b6e4034e7024e0\",KeyHash \"a
+01f063c96ada95334fcdc7beb3a8fb2d0ff4ee8d206be17fa1becae\",KeyHash \"a94e6fffab278ffef8092918bc3ae6ac47d3cf8d9f4b923ecbfd8236\",KeyHash \"f90e54
+1ed22c517263ab0885721c02f08a313b21de009efd3672afed\"]) (fromList []))))]"})
+```
+
+Trying to strip the generated transactions' body from updates stuff but turns out it's not as simple as this, of  course, simply stripping the body from the parts we are uninterested in leads to more errors:
+```
+[UtxowFailure (InvalidWitnessesUTXOW [VKey (VerKeyEd25519DSIGN (PublicKey \"J\\21
+9\\247.<\\203\\238\\216\\162\\EMhY{\\ESCk#\\214\\155\\170\\206J\\210\\FS\\206\\130\\209\\158s\\255\\&4\\255\\ETB\")),VKey (VerKeyEd25519DSIGN (
+PublicKey \"h\\239\\210sTVfp\\NAK2-\\130\\STX\\253a\\DC2\\209\\204n\\245\\188\\213\\138cG\\136\\186I\\r\\249\\173\\143\"))]),UtxowFailure (Miss
+ingTxBodyMetadataHash (AuxiliaryDataHash {unsafeAuxiliaryDataHash = SafeHash \"8493f75f77f6f02b5342998e180be02fa132c26fba140bdb51026d9f1a2f6bce
+\"}))]"})
+```
+
+As pointed out by Jared, we can tweak the generator by setting various parameters in the [Constants](https://github.com/input-output-hk/cardano-ledger-specs/blob/91e1c199c31ad3d93e4ac4715b3e7bb8526e97cd/shelley/chain-and-ledger/shelley-spec-ledger-test/src/Test/Shelley/Spec/Ledger/Generator/Constants.hs#L47-L48) argument
+
+#### Pairing Session
+
+Reviewing TUI code written by SN
+
+Trying to fix `NodeSpec` test by adding a `Wait` to replace `error` -> of course, unit test pass but benchmark still fails, note we have to revert to using `SimpleTx` in node and mock-chain
+* One problem is that we can emit 2 times the same snapshot
+
+Writing a `NodeSpec` test to expose the problem of not emitting 2 `ReqSn` for the same snapshot twice
+* We don't see any `ReqSn` after injecting a bunch of txs -> node is not the leader
+* Also we do not handle effects so we want to create the node with a list of events to prepoluate the queue and then process events until completion or  _quiescence_ eg. when the queue is empty
+
+Starting at ed8eeaba94efffca8596e2339e03b1852d3ce4aa `BehaviorSpec` tests hang:
+* We spent some time troubleshooting an issue which ended up being caused by the following code:
+
+  ```
+  runHydraNode ::
+    Tracer m (HydraNodeLog tx) ->
+    HydraNode tx m ->
+    m ()
+  runHydraNode tracer node =
+    forever . stepHydraNode
+  ```
+
+  It happens that `forever` has type `Applicative f => f a -> f b`, and `(a ->)` _is actually_ an `Applicative` so forever would endlesslly evaluate a thunk which reduce to a function which cannot be evaluated further, which locks the process.
+
+Ended up having a finer grained description of the `SeenSnapshot` than a `Maybe` to distinguish the situation from the point of view of the leader and the followers so that we don't make too many snapshots.
+
+> There is an interesting micro-pattern here that also is prominent in cardano API which is to not have [Maybe blindness](https://runtimeverification.com/blog/code-smell-boolean-blindness/): Use expressive and "domain relevant" ADTs to express the state.
+
+Re-running the benchmark (replacing ledger type) still fails in the followers with an out-of-order `ReqSn` but it fails much later, like in snapshot number 39 which is some progress: We get `ReqSn` for 40 but we are still processing 39 in node 2. We don't have any `InvalidEvent` in the node 3 though.
+
+
 ## 2021-08-20
 
 Small note on the `APISpec` which tests our types against `api.yaml`:
