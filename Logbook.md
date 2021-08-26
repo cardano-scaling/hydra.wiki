@@ -17,6 +17,25 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-08-26
+
+* ToJSON should not contain empty objects, e.g. assets in a value
+  + We did remove it for the `assets`, but there are others
+  + Maybe tackle this when also documenting the API format for txs
+
+* Is the benchmark really a load-test?
+  + Using `hspec` / `runSpec` would also handle and render `HUnitFailures` properly
+
+* Created a log capture template to easily capture entries like this
+```
+(setq org-capture-templates
+        '(("l" "Log" entry
+           (file+headline org-default-notes-file "Log")
+           "* %? %T\n%a"))
+           ;; other templates
+           )
+```
+
 ## 2021-08-24
 
 #### AB Solo Programming
