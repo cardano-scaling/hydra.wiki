@@ -27,7 +27,7 @@ Rules:
   + Using `hspec` / `runSpec` would also handle and render `HUnitFailures` properly
 
 * Created a log capture template to easily capture entries like this
-```
+```elisp
 (setq org-capture-templates
         '(("l" "Log" entry
            (file+headline org-default-notes-file "Log")
