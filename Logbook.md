@@ -36,6 +36,128 @@ Rules:
            )
 ```
 
+#### Pair Programming
+
+We start writing a "missing" unit test for broacast-to-self in NodeSpec but we realise this is not possible as it's not directly observable -> just remove the comment about the implementation details and rely on indirect observations
+
+We switch to complete serialisation of cardano transactions, working on adding minted values to the JSON format
+* Added `mint` but it seems transactions are not generated with minted value in  `genTx` for Mary => check what's going on to Alonzo
+
+Runing the benchmark we got errors in the validation of transactions. First error is about wrong script witness, then other errors about invalid key witnesses. Some transactions are valid, and we see 18 being processed as `TxSeen`, with 12 reported as `TxValid`
+
+Error reporting in the benchmark is painful:
+  *  we should stop as soon as we get a `TxInvalid` report
+  * We are missing some information when we get a validation error, namely the details of the transaction that failed and the UTxo set to which the transaction was applied -> add it to `TxInvalid` and then we can use it as regression tests when we get a failure
+
+Adding unit test harvesting output from the Benchmark (need some love to be more usable), got the following failures:
+```
+ApplyTxError [UtxowFailure (MissingScriptWitnessesUTXOW (fromList [])),
+ UtxowFailure (UtxoFailure (ValueNotConservedUTxO (Value 55938162 (fromList [])) (Value 107981334 (fromList [])))),
+ UtxowFailure (UtxoFailure (BadInputsUTxO (fromList [TxInCompact (TxId {_unTxId = SafeHash \"d2635419a791eef0ba694bbcb66de7c7e76a865a493e7d2cc46f5c6b1ecb7b8d\"}) 3])))]")
+```
+
+`MissingScriptWitnessesUTXOW` shows an empty difference between needed and provided
+
+Looking at how transactions are generated, we replace the property test on single transactions with one on a sequence of transactions -> The property fails, reusing the example to check why it fails
+
+Trying to shrink the examples we have -> works for txs but not for utxos because the shrinking is not done in relationship with the UTXO
+
+> How can we generate a valid sequence of transactions that then fails to validate against the very same UTXO set used fir generating the transactions. What is the shrinker for lists doing by default?
+
+**Answer**: The reason applying several transactions at once vs. applying one by one fails is that we throw away the delegation pool state between each application when we generate them, we only keep the  changed UXxO set. This is not the case in the `applyTxsTransition` which carries over both  the UTxO set and the DPState, so transactions can now fail.
+
+Not applying the transactions as a list but one by one works!
+* Seems there's something wrong with the way we are applying the transactions to the ledger?
+* => changing the interfcae of the `Ledger` to only apply _one_ transaction at a time
+* It's probable the failures we are seeing in the benchmark is caused by reordering of transactions?
+
+We see more `InvalidWitnessesUTXOW` failure, with a list of public keys
+* Issue probably comes from serialisastion of keys (and possibly script) witnesses, investigating from a failure, using the Haskell show instance to compare how it's serialised to JSON And back.
+
+Managed to have a WitVKey constructed as:
+```
+key :: CryptoFailable (WitVKey 'Witness StandardCrypto)
+key = do
+  pubkey <- publicKey @ByteString "\150\f[\192l\179\v\136%\182%\137 \STX\215\229up\228$V\157?F\151i\236\144\SI;e\142"
+  sig <- signature @ByteString "\160r\240\221\191\ACK\221*\193\178>\SUB\USL\252HAID0\DC1\NUL~\131\&0\DLEy\188\187\197u\236\&8\201\175aNK\150\141\224\190\EM\141\129\STX\155\231\226N'E\DLEZ\249\131,ao\156\156\CANA\t"
+  pure $ Cardano.WitVKey (VKey $ VerKeyEd25519DSIGN pubkey) (SignedDSIGN $ SigEd25519DSIGN sig)
+```
+
+Writing a ToJSON/FromJSON instance for WitVKwey, unpacking what we had in Witnesses before => The `WitVKey` is correctly encoded and decoded
+
+Trying to chase the source of the error we are seeing from a failing transaction, deserialising the JSON witnesses and checking if they match the input transaction's => they do
+
+However, this transaction contains minted values with a `ScriptHash` value as policy ID, could be the case that we get a missing script witness because we don't pass down the mints in the body?
+
+We are minting the value
+```
+mint = Value 0 (fromList [(PolicyID {policyID = ScriptHash "42c7a014a4cd5537f64e5ae8ec7349db3d8603e16765dc37f8fb6e67"},fromList [("
+yellow0",134392),("yellow5",368980)])])}
+```
+which matches a script hash provided as part of the witnesses. Could it be we get a witness error because there are too many witnesses? OR a script provided is not matched in the body of the transaction? => **yes**
+* The verification of script hashes checks that all script witnesses are used, and all required scripts are present
+* Added JSON instance for assets in `Value` so that we complete the TxBody, bar the PP updates
+
+Still having an error in the benchmark
+```
+ApplyTxError [UtxowFailure (UtxoFailure (ValueNotConservedUTxO (Value 309051813 (fromList [])) (Value 333277734 (fromList [])))),UtxowFailure (UtxoFailure (BadInputsUTxO (fromList [TxInCompact (TxId {_unTxId = SafeHash \"5e2921b6a85257bcdb0f2c5e9d96f0e5ed7cf199a646ce4d5d8961fa939bb126\"}) 2])))]")
+```
+
+It's perfectly possible for a submitted transaction to not be applicable at `NewTx` time, but in the `HeadLogic` we still submit it as a `ReqTx` _and_ report a `TxInvalid` to the client
+* In the original paper, transactions are required to apply to the confirmed UTxO set before being propagated
+* Changing the logic of `NewTx` to:
+  * Validate transaction against confirmed set (from latest snapshot
+  * Not send a `ReqTx` if the transaction does not apply
+    The behaviorSpec test now fails
+    ```
+           FailureException (HUnitFailure (Just (SrcLoc {srcLocPackage = "main", srcLocModule = "Hydra.BehaviorSpec", srcLocFile = "test/Hydra/BehaviorSpec.hs", srcLocStartLine = 248, srcLocStartCol = 15, srcLocEndLine = 248, srcLocEndCol = 31})) (Reason "Test timed out after 1s seconds"))
+    ```
+    which is to be expected
+
+Two things for tomorrow/next session:
+* Change in the HeadLogic and adapt the tests
+* Adapt the benchmark to use hspec to run it so that we get better error reporting. It's not really a benchmark anyway, it's more a load test.
+
+## 2021-08-25
+
+#### Pair Programming
+
+We should change the names of the `witnesses` fields:
+* `scripts` is fine
+* `addresses` -> `keys` (and break it down into a `vkey` and a `signature` part)
+
+We discussed the perceived awkwardness of the `NodeSpec` test as it is now:
+* We should test at the boundaries and stub the effects, no more, and use the same `createHydraNode` function for all tests
+* This means we should move the `BroadcastToSelf` wrapper _into_ the node and not configure it outside as it is an integral part of the behaviour of the node
+* Alternative would be to bake reinjection of `Event` from `Effect` into the `HeadLogic` protocol itself
+* Writing a test exposing `Wait` of some event: We injet out of order AckSn/ReqSn and expect to see our own AckSn
+But we see the AckSn with a weird signature... => Refactoring Node code to have a dedicated  createHydraNode function that does the wrapping
+* There is a problem in our  `createHJydraNode` function: `withHeartbeat` and `withBroadcastToSelf` require and produce `NetworkComponents` which contain both sending and receiving part of the network. Solution is to refactor `createHydraNode` to `withHydraNode` as a with pattern =>  Let's take a step back and not focus too much on this refactoring => keep the test pending for now and refactor later in solo mode
+
+We then turn our attention towards benchmark errors again:
+* Fixing the test output to be less verbose so that we get a better error reporting
+  Pondering if we should not write the messages into a file, but it makes things more complicatred, going for the simple thing of truncating the list of messages when displaying the error
+
+We were waiting for `snapshotConfirmed` and we changed the serialisation format to use `Generic` which emits `SnapshotConfirmed` with a _capital C_ :facepalm:
+
+Scaling bench again we have the timeout on waiting for confirmations again, but with more snapshots produced => Extracting the snapshot number from the confirmed ones and reporting it, instead of throwing an error and giving information, let's report progress from the benchmark
+* We should use our `Tracer` to show progress in the benchmark
+
+Investigating another failure, we see that node-3 gets a `ReqSn` that it drops because it is still processing another one. This case is actually incorrect, we should `Wait` if we get a `ReqSn` that _could_ be valid in the future:
+Writing a unit test in HeadLogic:
+* Send 2 ReqSn in a row, should wait the 2nd one
+* Receiving a ReqSn which is from the past should fail
+
+Added some tests to cover the case of snapshots "from the future", re-running the benchmarks works on AB's machine, yielding 50-70 snapshots whereas it fails on SN's machine which is faster
+
+Node 1 ends up not emitting snapshots, seems like it is not emitting a network effect to send `ReqSn` message
+Trying to drop the `null (seenTxs )` condition works => the condition should be at the level of the guard so that we don't "consume" The `DoSnapshot` event without either waiting or emitting a `ReqSn`
+* There is a property waiting to be written there, expressing snapshot strategy invariants in terms of variation of state/sequence of events.
+
+Benchmark now runs to completion without failing :tada:
+
+Discussing the snapshot strategy as it's getting somewhat cumbersome now
+
 ## 2021-08-24
 
 #### AB Solo Programming
