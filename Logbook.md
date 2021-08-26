@@ -25,6 +25,7 @@ Rules:
 
 * Is the benchmark really a load-test?
   + Using `hspec` / `runSpec` would also handle and render `HUnitFailures` properly
+  + This turns out to quite simple: `runSpec (it "some context" action) defaultConfig >>= evaluateSummary` (although this kills the process)
 
 * Created a log capture template to easily capture entries like this
 ```elisp
