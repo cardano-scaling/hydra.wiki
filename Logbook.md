@@ -17,6 +17,50 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-08-27
+
+#### Pair Programming
+
+Start documenting in more details the structure of the Cardano transactions as exposed by Hydra node API.
+* Got a bit puzzled by how to represent dynamic keys which are needed for assets' representation.
+
+Playing with better formatting of errors in the benchmark, using hspec => We can use `runSpec` to run the bench, making it a `Spec` simply using `it`
+
+Goals for today:
+* Validate `NewTx` against confirmed snapshot and not submit `ReqTx` if it fails
+* Let the client (benchmark) handle resubmission
+
+We simply drop the transaction if it cannot be submitted by the benchmark => if it happens early then a lot of transactions will be dropped later
+* We see the error message for the TxInvalid and the benchmark keeps running but we don't see any snapshot confirmed
+* Node 1 sents a `AckSn` for its signature but it does not get processsed, Seems like we don't process our own `ReqSn` ??
+* We need to improve our tooling for exploring the logs
+
+Trying to modify wait so that we don't throw away messages =>  we can simply consume messages and dump them
+* We still don't see snapshot confirmed messages
+* **Just happens we forgot to loop in the `TxInvalid` case :facepalm:**
+
+Benchmark succeeds but only 16 out of 526 transactions suceeded
+* When having an InvalidTx we simply resubmit it. Resubmitting transaction immediately hits hard on the node, so trying to increawse the delay between initial submission => much better, see a lot of snapshots
+
+We managed to run benchmark to completion with all the transactions by delaying submission time => now plotting and interpreting the results
+
+Week's progress:
+* We are getting closer to a real ledger, no real crypto but a real ledger
+* It's not about TPS but about latency => we need to plot distribution of latencies providing some kind of guarantees
+* We also want to test with more nodes, seeing how the cluster behaves with more participants
+  Load testing = saturate resources (CPU/Memory) and observe response time => need to be able to tune throughput to saturate the nodes
+* Need to trim down the logs:
+  * remove some network logs which are very verbose ? => _need to confirm if the network logs are actually a problem_
+  * do not log full event/effect, log the end events/effects using ids
+  * Logs are written in a tmpfs now, we should parameterize it to be able to store more of them. tmpfs is limited in size. Later on, use some cloud storage or log ingestion system
+
+There are infinitely many possibilities with the logs, what do we really need now?
+* Confirmation of simulation?
+* Is latency increasing when adding more nodes in an exponential/quadratic way?
+* Keep a transaction set around that we can use as reference, rather than generating one on the fly every time. We need 2 different tools, we can have 2-3 different scenarios to becnhmark
+* Extension to load testser: make the number of nodes dynamic, submit transactrions to multiple nodes instead of a single one
+* We also want to check CPU/RAM load of each node to ensure they are saturaed (also network bandwidth?)
+
 ## 2021-08-26
 
 * ToJSON should not contain empty objects, e.g. assets in a value
