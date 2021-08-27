@@ -40,7 +40,7 @@ Trying to modify wait so that we don't throw away messages =>  we can simply con
 * **Just happens we forgot to loop in the `TxInvalid` case :facepalm:**
 
 Benchmark succeeds but only 16 out of 526 transactions suceeded
-* When having an InvalidTx we simply resubmit it. Resubmitting transaction immediately hits hard on the node, so trying to increawse the delay between initial submission => much better, see a lot of snapshots
+* When having an InvalidTx we simply resubmit it. Resubmitting transaction immediately hits hard on the node, so trying to increase the delay between initial submission => much better, see a lot of snapshots
 
 We managed to run benchmark to completion with all the transactions by delaying submission time => now plotting and interpreting the results
 
@@ -60,6 +60,38 @@ There are infinitely many possibilities with the logs, what do we really need no
 * Keep a transaction set around that we can use as reference, rather than generating one on the fly every time. We need 2 different tools, we can have 2-3 different scenarios to becnhmark
 * Extension to load testser: make the number of nodes dynamic, submit transactrions to multiple nodes instead of a single one
 * We also want to check CPU/RAM load of each node to ensure they are saturaed (also network bandwidth?)
+
+#### Solo SN
+
+* Do some cleanup work and make tests green again
+* Debugging APISpec failures is somehow possible by temporarily adding more specs for sub-types and corresponding top-level properties to the schema, e.g. "utxo"
+```
+  specify "Utxo" $ \(specs, tmp) ->
+    property $ prop_validateToJSON @(Utxo CardanoTx) specs "utxo" (tmp </> "Utxo")
+```
+and
+```
+  utxo:
+    type: array
+    items:
+      $ref: "#/definitions/Utxo"
+    additionalItems: false
+```
+* I kept these :point_up: entries for `Utxo CardanoTx` and `CardanoTx` to differentiate test failures
+* Realized that a `HUnitFailure` is not properly formatted in `BehaviorSpec` -> red bin
+* Found the bug in `NewTx` for the failing `BehaviorSpec`:
+```
+case canApply ledger utxo tx of
+ Valid -> \[ClientEffect $ TxValid tx, NetworkEffect $ ReqTx party tx\]
+ Invalid err -> \[ClientEffect $ TxInvalid{utxo = utxo, transaction = tx, validationError = err}\]]]
+```
+
+ We had been validating against the confirmed ledger, but not reporting it being
+ invalid using the seenUTxo, so the expectation was wrong.
+
+ This now also requires the test to wait for a `SnapshotConfirmed` before re-submitting the `secondTx`.
+
+ And the benchmark should likely do the same.
 
 ## 2021-08-26
 
