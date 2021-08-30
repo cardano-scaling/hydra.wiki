@@ -17,6 +17,50 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-08-30
+
+#### AB Solo Programming
+
+##### Completing the Transaction description in the api.yaml
+
+...And then add some tests for it
+
+* Got failures in the APISpec tests, unsurprisingly. Seems like `AuxiliaryData` produces a `None` when not present which is unexpected?
+* Do `StrictMaybe` fields whose value is `SNothing` generates `None` instead of `null`?
+  Strict maybe's `ToJSON` instance is defined here: https://github.com/input-output-hk/cardano-base/blob/eb58eebc16ee898980c83bc325ab37a2c77b2414/strict-containers/src/Data/Maybe/Strict.hs#L91 and it's defined in terms of `Maybe`s instance which _must_ produce a `null` if `Nothing`: https://github.com/haskell/aeson/blob/master/src/Data/Aeson/Types/ToJSON.hs#L1244
+* Trying to generate a transaction and check manually the validity against api.json => Surprisingly, generated transaction is valid against schema. Trying to generate more but if I try to validate the generated tx from `encode` it works fine.
+* Trying to save the input file to see if there's a discrepancy. The list of `CardanoTx` in the temporary directory is empty, seems like its content is not correctly updated upon shrinks perhaps?
+* Saw https://github.com/Julian/jsonschema/issues/623: Json schema outputs the cryptic `None: None is not of type 'string'` when a `string` field has a `null` value, which is really not obvious from the output. Seems like a PR fixed it but unsure if we have it in our version
+* => Found the solution to allow `null` values for `auxiliaryData` and `auxiliaryDataHash`:
+  - For the hash, it's simply an enumeration of possible types:
+    ```
+    auxiliaryDataHash:
+      type: [ "string", "null"]
+      description: >-
+        Hex-encoding of the hash of auxiliary data section of the transactions.
+      examples:
+      - "9b258583229a324c3021d036e83f3c1e69ca4a586a91fad0bc9e4ce79f7411e0"
+    ```
+
+  - For the data, I had to resort to use `oneOf` keyword to either have a `Cbor` value or `null`:
+    ```
+    auxiliaryData:
+      description: >-
+        Hex-encoding of CBOR encoding of auxiliary data attached to this transaction. Can be null if
+        there's no auxiliary data
+      oneOf:
+      - type: "null"
+      - $ref: "#/definitions/Cbor"
+    ```
+
+  Got bitten by the fact jsonschema is implemented in Python and actually relies on a mapping between the JSON schema specification and the Python type system. The value `null` is mapped to the value and type (?) `None` in Python leading to some cryptic error messages. I am mildly convinced by the model-first approach especially if the tooling trips us. Also, tests are somewhat intricate as we need to pass through a layer of transformation from YAML to JSON, then call an external process to validate a schema.
+
+##### Added documentation for log entries.
+
+While working on adding a validation test of log entries against JSON schema, I am hitting a snag: Importing both the `Logging` module and the `Cardano` module leads to conflicting JSON instances on `UTxO`, which has a JSON instance defined in `Cardano.Api.Orphans`.
+
+Instead of custom types for string encoding, we should use media-types to represent various encoded pieces of data: https://json-schema.org/understanding-json-schema/reference/non_json_data.html
+
 ## 2021-08-27
 
 #### Pair Programming
