@@ -17,6 +17,21 @@ Rules:
 - [April 2021](#april-2021)
 - [March 2021](#march-2021)
 
+## 2021-08-31
+
+#### SN Solo work on TUI
+
+* Current goal: be able to iterate the full life-cycle of a Head
+  - but keep commands static and only later make the client aware which is possible when.
+* Committing some value in Hydra-TUI could act as some kind of "faucet", but I opted for simply committing `mempty`
+  - Maybe we could have a [brick dialog](https://hackage.haskell.org/package/brick-0.64/docs/Brick-Widgets-Dialog.html) to ask users how much ADA (or other assets) they would like to commit?
+* Adding command and server output handlers was really easy and quickly done. Although I refrained from rendering `Utxo` sets.
+* When head was closed, client does not really know when the contestation period ends and this felt very unresponsive
+  - The `ServerOutput` should provide a point in time when this is (roughly) ends
+  - The UI can then show a countdown or so
+  - So when the `HeadIsClosed` should hold a `contestationDeadline`, the `OnChainTx` handling in `Hydra.HeadLogic` needs to know the current time.. or is given the deadline as well.
+  - The latter seems to be easier as the chain client would also know best about "what time really means" on the respective blockchain
+
 ## 2021-08-30
 
 #### AB Solo Programming
