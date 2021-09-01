@@ -18,6 +18,68 @@ Rules:
 - [April 2021](./April-2021)
 - [March 2021](./March-2021)
 
+# September 2021
+
+#### Ensemble Session
+
+Discussing PRs in flight:
+* https://github.com/input-output-hk/hydra-poc/pull/69:
+  * Need to move `Enveloppe` type to Logging module as it's use in tests makes api doc and code inconsistent
+  * There's something fishy going on with the tests as they should not passs because we don't have the files in the data-files, plus there's a `namespace`  which should be used
+* Implement ADTArbitrary as orphan instances in tests to make sure we cover constructors in aeson's roundrtip testse
+* https://github.com/input-output-hk/hydra-poc/pull/70 => merging, using gnuplot is fine and simple enough
+  * SN made some changes to make the script more portable => use `/usr/bin/env` to find `bash` executable
+* https://github.com/input-output-hk/hydra-poc/pull/72
+  * Discussion about the use of `contestationDeadline` in the `OnCloseTx`
+  * Seems like we need the deadline anyway in various places, not only in the client
+  * We store the "on-chain" transactions in the mock chain because we want to calculate time at posting time and not at consumption time
+
+Trying to display the IP address of connected hosts in the TUI
+* The `Heartbeat` answers a `PArty` but we really need a `Host`. We can simply encode the `Host` in the `Data` constructor of the `Heartbeat`.
+* Got into troubles with the APISpec saying `Committed` is wrong -> we had a comment saying it should be a `Party` but it was really a `Peer`
+
+#### Engineering Meeting
+
+Demoing the TUI:
+* _Mock chain_ is confusing name as it's already used by Plutus -> _Stub chain_ or _Proxy chain_
+* Make it clear what the limits of the demo are, what's available or not (crypto primitives, main chain, contracts...)
+* Would be great to have PAB with (actual) mock-chain as its release is due mid-Sep but seems unrealistic
+
+Demoing the benchmark:
+* Does not work out-of-the-box as we made some breaking changes
+
+#### AB Solo Programming
+
+Puzzled by the behaviour of the `APISpec` and `LoggingSpec`, esp. how the `namespace`  is used to check some properties
+The `classify` function only works on a specific structure, namely one where we have the following tree from the root:
+```
+properties:
+  <namespace>:
+    type: array
+    items:
+      oneOf:
+      - title: <property>
+      ...
+```
+but the `utxo` and `txs` are defined as:
+```
+properties:
+  utxo:
+    type: array
+    items:
+      $ref: "#/definitions/Utxo"
+
+  txs:
+    type: array
+    items:
+      $ref: "#/definitions/Transaction"
+```
+and of course `logs` is not defined anywhere.
+
+The intent of the property is pretty clear, namely to check the completeness of the specification against generated values but it is very inflexible, tied to the precise structure of the `api.yaml` file and not suited for anything but having top-level properties with a specific sturcture
+
+Rewriting the property to accept some arbitrary selector which makes it possible to adapt to specific structure of schema and tested data type.
+
 # August 2021
 
 ## 2021-08-31
