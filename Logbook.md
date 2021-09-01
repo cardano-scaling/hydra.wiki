@@ -12,11 +12,11 @@ Rules:
   - [Retrospectives](./Retrospectives) for retrospective meetings' minutes
 
 - [August 2021](#august-2021)
-- [July 2021](./July-2021.md)
-- [June 2021](./June-2021.md)
-- [May 2021](./May-2021.md)
-- [April 2021](./April-2021.md)
-- [March 2021](./March-2021.md)
+- [July 2021](./July-2021)
+- [June 2021](./June-2021)
+- [May 2021](./May-2021)
+- [April 2021](./April-2021)
+- [March 2021](./March-2021)
 
 # August 2021
 
