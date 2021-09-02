@@ -20,6 +20,33 @@ Rules:
 
 # September 2021
 
+## 2021-09-02
+
+#### Ensemble Session
+
+Worked on 2 PRs still in flight: Log API documentation and schema testing, and round-robin leader "election" in the protocol.
+
+##### Log API Docs
+
+Design discussion about the `prop_specIsComplete` property is defined and how to use it:
+  * It currently takes a `SpecificationSelector` which is really a lens selecting some part of the provided schema
+  * This lens should point to a schema fragment which is an array of `object`s having a `title` field, which we use to compare to the list of constructors extracted from arbitrary data and find discrepancies
+  * Unfortunately, the lens or some other kind of expression is needed, and not only the name of the field we are interested in because of differences in structures in the schemas
+  * We should document this test and property a bit more as they are not really obvious, and also help users by letting the common parts out of the provided lens (the part extracting a list of `title`s from a `Value`)
+
+There was also a meta-discussion about whether or not it's ok for someone to add commits to someone else's PR to "fix" it. Seems like we agree this is all fine and good as long as the changes are motivated, but then one could ask: Why not simply add more commits on `master` directly, either pairing or ensembling, or discussing them at start of ensemble session?
+
+##### Round-robin Leader
+
+Worked together on the PR to "complete" it as we agreed the test written in the `HeadLogicSpec` was not satisfying as it is: It would better fit as a `NodeSpec` test which is better suited to express the expected output of a `Node` given a sequence of events, without having to care about the details of the state.
+
+Writing the NodeSpec test was not straightforward but led us to uncover an issue:
+  * If a node receives a ReqTx while a snapshot is being acknowledged, but before it's confirmed, and this node would be the next leader, then we should trigger a snapshot emission otherwise we run the risk of losing the transaction if no other tx is submitted => no snapshot is triggered until _another_ transaction appears.
+  * We added a unit test in `HeadLogic` to ensure a leader emits a `ReqSn` when its turn comes
+
+
+## 2021-09-01
+
 #### Ensemble Session
 
 Discussing PRs in flight:
