@@ -20,6 +20,30 @@ Rules:
 
 # September 2021
 
+## 2021-09-03
+
+#### Updating project dependencies (SN)
+
+Originally not planned to do this today, but I realized that our `master` cannot be built from scratch in a fresh working copy because we seem to be referring a now gone `cardano-ledger-specs` commit (we took that one from the plutus we tracked so far).
+
+So I set out to update the `source-repository-package` in `cabal.project` to match the most recent `plutus` `master`.
+
+Using a `nix-shell -A cabalOnly` this was quite rapid to set up and then later materialize into a "proper" haskell.nix shell.
+
+Three API changes seem to have happened:
+- [x] `utxoAt -> utxosAt` renamed and does return a `ChainIndexTxOut` now
+      instead of a `type UtxoMap = Map TxOutRef TxOutTx`. Was not much of a
+      problem to us, but I changed the code slightly to use more often `TxOut`
+      instead of the `Tx`-referencing `TxOutTx`.
+- [x] `ScriptLookups` is now taking `ChainIndexTxOut` for `slTxOutputs` which
+      can be created from `txOut` using `fromTxOut :: ChainIndexTxOut -> Maybe
+      TxOut` and `slOtherScripts` is now taking `ValidatorHash` instead of
+      addresses, this was also easy to change.
+- [ ] `nextTransactionsAt` seem to have been deleted! This is more of a problem
+      and was not yet solved. Was it replaced? None of the functions in
+      [Request.hs](https://github.com/input-output-hk/plutus/tree/36dcbb9140af0c9b5b741b6f7704497d901c9c65/plutus-contract/src/Plutus/Contract/Request.hs)
+      seem to be doing this.
+
 ## 2021-09-02
 
 #### Ensemble Session
