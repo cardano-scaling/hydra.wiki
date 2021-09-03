@@ -43,6 +43,8 @@ Three API changes seem to have happened:
       and was not yet solved. Was it replaced? None of the functions in
       [Request.hs](https://github.com/input-output-hk/plutus/tree/36dcbb9140af0c9b5b741b6f7704497d901c9c65/plutus-contract/src/Plutus/Contract/Request.hs)
       seem to be doing this.
+      
+Until the last API change has been fixed, these things can be found on this branch: https://github.com/input-output-hk/hydra-poc/tree/ch1bo/update-deps
 
 ## 2021-09-02
 
