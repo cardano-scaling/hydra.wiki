@@ -20,6 +20,60 @@ Rules:
 
 # September 2021
 
+## 2021-09-06
+
+#### AB Solo
+
+Recreating Dev VM, trying to see if I could get something faster to improve turnaround time for compilation, but seems like C2 machines are the fastest available CPU wise
+
+I have managed to get `autotest.sh` script work again, thus will see over the next weeks/month whether this has an impact on the cabal time.
+I expect it should because I should be able to run the tests using `autotest.sh` rather than cabal. Ideally I would need a small wrapper program to tally timings between compilation cycles _withing_ ghcid, which means I shuold probably look into ghcid's source code
+
+When compiling master, I am having problems with missing git reference from dependencies, which are addressed by SN's [PR](https://github.com/input-output-hk/hydra-poc/pull/77):
+```
+$ cabal build all & cabal test all
+[1] 5621
+fatal: reference is not a tree: 09433fe537a4ab57df19e70be309c48d832f6576
+fatal: reference is not a tree: 09433fe537a4ab57df19e70be309c48d832f6576
+```
+
+Working on merging this PR, then trying to fix compiler errors stemming from upgrade in dependencies.
+
+ContractTest is failing with
+```
+                          Contract instance stopped with error: ConstraintResolutionError (DatumNotFound ca54c8836c475a77c6914b4fd598080acadb0f0067778773484d2c12ae7dc756)
+        src/Plutus/Contract/Test.hs:241:
+        Init > Commit > CollectCom: CollectCom is not allowed when not all parties have committed
+```
+The `collectCom` test is expected to fail but it seems this error is not expected? Actually it fails in the  `commit` call.
+
+Rebasing update deps PR on master before pushing, contract tests are now pending but we should revisit Plutus anyway so :shrug:
+
+#### Ensemble Session
+
+Deciding to work on bench as MB has not touched it a lot and it's broken.
+Writing a function to submit transactions in parallel with confirmation
+* When we get a `TxInvalid` we want to wait for the next snapshot confirmed to resubmit the tarnsaction
+
+Turning the `Registry` into a record that contains a queue of txs to resubmit
+
+Slight problem for pairing: AB has not the missing reference from master anymore so cannot work on it, but MB has not built the update-deps branch so has no dependencies and the build is not finished yet so we don't have a cache available -> we don't rotate for the moment and wait for PR to finish building
+
+MB got troubles compiling after merge of update deps PR: Problems with `happy` dependency from plutus-core -> program could not be found ??!!
+  * There were 2 different installations of happy and alex, removing one of them fixed the issue
+
+We now put transactions in aqueue and then repush them when they are invalid, then we resubmit a transction only if the sanpshot number has changed
+* Our transaction submitter gets stuck reenqueueing transactions and never stops, which hogs the process at 100% CPU
+* Trying to simplify code by extracting a "decision function" running in STM that returns an `Outcome` which says what to do  with the function
+* Got a successful run with 5 snapshots and 10 txs so I suspect there is a race condition
+
+I think the snapshot process "loses" transactions:
+1. A tx received through a ReqTx should be snapshotted by node 2 which will be the leader, but there is still a snapshot in progress so no new snapshot is started
+2. The snapshot is emitted, but then no new tx can be submitted because of the "blocked tx" which is not confirmed -> All subsequent txs that depend on it will fail to submit
+3. As no new tx can be submitted, no new `ReqTx` is produced which prevents the production of a new snapshot
+
+This is exactly the problem for which we introduced `DoSnapshot` initially: We cannot link the production of a new snapshot to `ReqTx` because if we don't produce it immediately, and there is no more `ReqTx` to trigger the check, the transaction gets "lost" and never confirmed.
+
 ## 2021-09-03
 
 #### Updating project dependencies (SN)
@@ -43,8 +97,35 @@ Three API changes seem to have happened:
       and was not yet solved. Was it replaced? None of the functions in
       [Request.hs](https://github.com/input-output-hk/plutus/tree/36dcbb9140af0c9b5b741b6f7704497d901c9c65/plutus-contract/src/Plutus/Contract/Request.hs)
       seem to be doing this.
-      
+
 Until the last API change has been fixed, these things can be found on this branch: https://github.com/input-output-hk/hydra-poc/tree/ch1bo/update-deps
+
+#### AB Solo
+
+Having a look at [glean](https://glean.software/) from FB, a tool to explore code bases as advertised on the web site
+
+Looks like there are only _indexers_ (eg. parsers that generate predicates and facts from source code) for JS/Flow and Hack, the 2 "proprietary" languages owned by FB
+Shouldn't be too hard to make some for Haskell code based on HLS provided tooling?
+
+#### Ensemble Session
+
+Discussing in details the Hydra demo and improvements to TUI we want to make
+* Use UTxO and TX, do not try to abstract away the details of the ledger (eg. use values only)
+* Show the TxRef + the address the values are sent to by the UTxO
+  * Detail: How do you know which output is owned by whom? Can we derive the pubkey of owner from the address used?
+  * when using Ledger generation machinery, keys are set as part of `Constants`, we could use the same key for everyone
+* How do you create a transaction?
+  * Select from your unspent outputs
+  * Accumulate available values from selected outputs
+  * One dialog screen per step: Select inputs, create outputs, confirm
+
+Planning and aligning on work to do in the next couple of weeks:
+  * Flesh out the TUI
+  * Adding metrics to the benchmark and making it more useful (run with more nodes and different configurations)
+    Also gather scrape internal metrics from each nodes and output them as part of the benchmark's results
+
+Using the innovation/learning budget to see how to use Plutus w/o PAB =>  Run a spike to craft txs by hand and use compiled validators
+>>>>>>> Updated Logbook
 
 ## 2021-09-02
 
