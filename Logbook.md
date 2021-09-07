@@ -20,6 +20,28 @@ Rules:
 
 # September 2021
 
+## 2021-09-07
+
+#### AB Solo
+
+Trying to extract a test case from the failed benchmark run of yesterday
+
+Started writing a "log-filter" program whose purpose is to filter and trim down the logs, removing unessential details at this  stage in order to better understand the flow of transactions and messages
+It currently replaces full tx with txid and removes long map of UTXO from a few messages, still some work to do to have it usable and remove most of the noise of the logs
+Note that it also removes all log entries which are not from the NOde (eg. ouroboros network messages)
+I have used lens-aeson but unsure if I am really harvesting the full power of the library and lenses in general, but it seems to work fine so far
+
+#### 16:31
+
+Discussing issues about snapshots with MB
+* Our current approach seems to be flawed: Its the 3rd time we are having issues with snapshots while we are trying to produce them synchronously with other events
+* In the original formulation of the paper, the decision to create a new snapshot is _independent_ from processing of txs and snapshots, and has been translated in hydra-sim as a `SnapshotStrategy` that drives a snapshot thread which injects the `ReqSn`
+
+Plans for tomorrow:
+* Write a better tester for our protocol, possibly using some kind of events generator. One approach would be to consider individual transactions "validation journey" and then compose the needed events/messages to produce an arbitrary interleaving and test that
+* Another solution would be to just generate randomly possible messages coming from the network, eg. consider the network abstractly without taking into account the other nodes and just observe messages coming and act on them. Then we could generate sequence of messages from the point of view of the network to try to trigger unexpected behaviour and interleaving (if it's sound unclear it's because it is...)
+* emove the snapshotting logic from the `HeadLogic`'s function `update` and write a `Snapshotter` independently, with proper tests and specified behaviour, then plug it in the node
+
 ## 2021-09-06
 
 #### AB Solo
