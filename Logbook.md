@@ -20,6 +20,46 @@ Rules:
 
 # September 2021
 
+## 2021-09-08
+
+Goal for today:
+* Write the snapshot decider "by the book", eg. independently from the rest of the protocol and as described by the paper
+* Remove the current `ReqSn` production and wire the `newSn`
+
+Removing SnapshotStrategy which is really not used
+
+Tried to wire the new snapshot decision logic into the Node, simply enhancing the `effects` with a `ReqSn` when we decide we should snapshot:
+* Lot of tests are failing/hanging now -> Trying to debug the tests one by one as we have a lot of them around
+* Also removed `RequestedSnapshot` from the ADT
+* Removed all snapshot emission tests from `HeadLogicSpec` -> Those are now covered by `SnapshotStrategySpec`
+
+NodeSpec tests are failing with rather obvious reasons => We don't want to emit a `ReqSn` if `seenTxs` is empty while we `ShouldSnapshot`
+
+Problem now is that we emit a `ReqSn` upon every `ReqTx` so one NodeSpec test fails because we add more `ReqSn` than expected
+* `emitSnaapshot` now change the state so that we don't emit multiple snapshots while processing a batch of events
+* We also make `newSn` work on `CoordinatedState` directly instead of `HeadState` to remove some cases
+
+Got all tests to pass but benchmarks are still livelocking so something's still wrong in the snapshotting/confirmation logic:
+* AB going to finish log-filter program to be abel to analyse more easily logs
+* MB to troubleshoot issues with bench
+
+#### AB Solo
+
+Back working on log-filter process, got a an issue with transforming the list of `confirmedTransactions`, what I get is not a list of ids but a single ids so I assume my traversal is not working
+
+Interesting question is: How to test this log filter and ensure it stays in sync with the structure of the log entries?
+* MB suggests to generate random logs, and check compression achieved by `log-filter` against some expected threshold
+* Wrote unit tests to assert LogFilter properly transforms an Array of transactions into an Array of TxIds. Wasted 10 minutes troubleshooting the test which failed for the wrong reason because a keyword used was invalid => test is useful!
+
+Impact of log-filter, before:
+```
+-rw-rw-r-- 1 curry curry 184567326 Sep  8 10:12 /run/user/1001/bench-67fb0dac6531c6bf/1
+```
+after:
+```
+-rw-rw-r--  1 curry curry 5595672 Sep  8 13:40 filtered
+```
+
 ## 2021-09-07
 
 #### AB Solo
