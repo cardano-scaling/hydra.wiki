@@ -20,6 +20,72 @@ Rules:
 
 # September 2021
 
+## 2021-09-09
+
+#### Team Sync
+
+Benchmark TODOs:
+* [x] Run the benchmark over some period of time to get steady state behaviour => trim down the logs?
+* [x] Add validation time and throughput
+* [ ] Add metrics internal to nodes (event queue size, confirmation time)
+* [ ] Increase the number of nodes
+* [x] Spread the load on different clients
+* [x] We have the worst case => increase the parallelism of transactions generated
+
+TUI TODOs:
+* [x] commit from faucet
+* [ ] new transaction
+* [ ] UTXO set visualisation
+
+Note: We can easily DoS nodes spamming them with invalid transactions, as demonstrated by performance drop when submitting a lot of invalid transactions. We need some rate limiting and/or caching of validation to reduce the load on the nodes
+
+#### AB Solo
+
+Enhancing plot:
+* Looking at https://torbiak.com/post/histogram_gnuplot_vs_matplotlib/#gnuplot to plot throughput of txs in benchmark
+* Trying to plot a histogram of transactions throughput, this link is actually simpler and works: http://www.gnuplotting.org/calculating-histograms/
+* Managed to plot confirmation time and throughput on the same graph. Obviously confirmation time follows an inverse trend with throughput which follows from Little's Law
+
+Now adding more parallelism in the data set so that we can observe how the nodes behave with non conflicting transactions ste
+* First step is generating `n` non-conflicting transaction sequences that will be each handle by one client thread sending to one node
+* Got caught in a rabbit hole transforming the way we store and pass data to `EndToEnd` in order to introduce potential concurrency
+  Added a parameter to the benchmark and created a `Dataset` type to map a `Uxto` set and the sequence of transactions generated for it, so that we can have multiple sequences and distribute them among many clients
+* Implemented parallel submission and confirmation of transactions, with one thread per generated dataset and the threads distributed over the various clients available
+  The run deadlocks pretty quickly and `TxInvalid` messages show up which shouldn't be the case: It seems the first transaction submitted in the second thread is not the first transaction from dataset?
+  * Of course: There is a single submission queue for all the threads -> removing it from the registry and creating it in each thread should work better, Each pair of submitter/confirmer now has its own queue but I am still running into a deadlock with concurrency > 2
+* Trying to unblock the submitter when the transaction is invalid, so this works in the sense that the process does not deadlock but transactions stay invalid "forever"
+* I have got the explanation: All the UTXO sets generated have the same TxId as reference, so the transaction consumes the wrong txout and everything goes awry => Need to make sure the UTXO sets are completely different...
+  * Updated `genUtxo` function to use an arbitrary genesis TxId which hopefully should be fine?
+* When trying to increase concurrency level over 3, eg. one client per node, I am running into troubles of course because all clients for same node share a connection to the node which does not work! => Need to make sure each submitter has its own connnection, which might be slightly annoying given the way we structured HydraNode
+
+All nodes are now busy, each with its own dedicated client:
+```
+  28553 curry     20   0 1024.8g  95716  23184 S 101.0   0.6   0:56.91 hydra-node
+  28585 curry     20   0 1024.8g  85788  23120 S  98.7   0.5   0:55.95 hydra-node
+  28574 curry     20   0 1024.8g  92324  23104 S  95.0   0.6   0:57.10 hydra-node
+
+```
+
+
+Tip: Counting the number of transcations in a dataset:
+```
+cat bench-parallel-test-2/dataset.json | jq -c .[].transactionsSequence[].id | wc -l
+```
+
+Just realised it's not possible to run 2 benchmarks in parallel: I killed a long running one because I was oblivious to this :(
+Now adding validation time to the plot so that we can check how this evolves over time. I suspect validation time amounts for a significant fraction of the time spent processing a transaction as the size of UTXO set grows
+
+It's slightly annoying but due to the way the reader is coded for `DiffTime`  one has to add an `s` suffix to the numnber of secondes for timeout:
+```
+$ cabal bench local-cluster --benchmark-options '--scaling-factor 20 --concurrency 3 --output-directory bench-test --timeout 1000s'
+```
+
+Trying to run the benchmark with `nullTracer` just to make sure the output of the logs is not impacting the performance of the nodes significantly: I suspect JSON (de)serialisation might contribute significantly to bad performance of nodes
+
+Final plot of the day, with a null tracer:
+
+![](./2021-09-09-bench-results.png)
+
 ## 2021-09-08
 
 Goal for today:
