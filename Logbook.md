@@ -20,6 +20,174 @@ Rules:
 
 # September 2021
 
+## 2021-09-12
+
+#### AB - More analysis of benchmark run
+
+Extracting siez of UTXO set from [reduced log](https://github.com/input-output-hk/hydra-poc/blob/abailly-iohk/log-simplifier/local-cluster/exe/log-filter.hs):
+```
+$ cat log.1 | grep HeadIsFinalized | jq '.message.effect.serverOutput.utxo | keys' | wc -l
+```
+
+Extracting length of processed snapshots:
+```
+cat log.1 | grep ReqSn | grep NetworkEvent | grep ProcessedEvent | jq -r '[.timestamp, (.message.event.message.transactions| length)] | @csv' | tr -d \" > snapshot-length.csv
+```
+
+Extracting timings for `ReqSn` start and stop:
+```
+$ cat log.1 | grep ReqSn | grep NetworkEvent | grep 'ProcessingEvent' | jq -r '[.message.event.message.snapshotNumber, .timestamp] | @csv' | tr -d \" > snapshot-processing.csv
+$ cat log.1 | grep ReqSn | grep NetworkEvent | grep 'ProcessedEvent' | jq -r '[.message.event.message.snapshotNumber, .timestamp] | @csv' | tr -d \" > snapshot-processed.csv
+$ join -t ',' snapshot-processing.csv snapshot-processed.csv > snapshot-time.csv
+```
+
+##### Extracting times for `AckSn`.
+
+The idea is to compute the time span between the first processing event for an ack and the last processed:
+```
+$ for i in {1..6}; do cat log.1 | grep AckSn | grep NetworkEvent | grep ProcessingEvent | jq -r "select (.message.event.message.party == $i) | [.message.event.message.snapshotNumber, .timestamp] | @csv" | tr -d \" > processing-ack-$i.csv ; done
+$ for i in {1..6}; do cat log.1 | grep AckSn | grep NetworkEvent | grep ProcessedEvent | jq -r "select (.message.event.message.party == $i) | [.message.event.message.snapshotNumber, .timestamp] | @csv" | tr -d \" > processed-ack-$i.csv ; done
+join -t ',' processing-ack-1.csv processing-ack-2.csv | join -t ',' - processing-ack-3.csv
+```
+
+What I want is the `ack-sn.csv` file that looks like:
+
+```
+2021-09-10T16:33:28.664Z,118
+2021-09-10T16:33:28.912Z,194
+2021-09-10T16:33:29.141Z,136
+2021-09-10T16:33:29.347Z,108
+2021-09-10T16:33:29.598Z,149
+2021-09-10T16:33:29.816Z,59
+2021-09-10T16:33:30.066Z,145
+2021-09-10T16:33:30.424Z,349
+2021-09-10T16:33:30.629Z,186
+2021-09-10T16:33:30.867Z,130
+```
+
+To produce it from the logs was somewhat painful though:
+1. Aggregate timings for `AckSn` events processed for each node, grouped by `ProcessingEvent` and `ProcessedEvent`, in a JSON array,
+2. Load the array (in my case using  `nodejs`) and extract the _minimum_ of start time and the _maximum_ of stop time,
+3. Compute the different between the two and produce a file with x value being the end time, and y value being the total latency for Acking a snapshot.
+
+Joining all AckSn timings:
+
+```
+join -t ',' processed-ack-1.csv processed-ack-2.csv | join -t ',' - processed-ack-3.csv | join -t ',' - processed-ack-4.csv | join -t ',' - processed-ack-5.csv| join -t ',' - processed-ack-6.csv > processed-ack-all.csv
+join -t ',' processing-ack-1.csv processing-ack-2.csv | join -t ',' - processing-ack-3.csv | join -t ',' - processing-ack-4.csv | join -t ',' - processing-ack-5.csv| join -t ',' - processing-ack-6.csv > processing-ack-all.csv
+join -t ',' processing-ack-all.csv processed-ack-all.csv > ack-all.csv
+```
+
+Then I manually transformed this file back to JSON in Emacs :( before processing its content in node.
+Here is the JS script to produce a JSON that contains the above data:
+
+```.js
+const fs = require('fs');
+const ack = fs.readFileSync('ack-sn.json');
+const d = JSON.parse(ack);
+const ts = d.map(arr => [arr[0]].concat(arr.slice(1).map(d => new Date(d).getTime())));
+const minmax = ts.map(arr => [arr[0],Math.min(...arr.slice(1,6)), Math.max(...arr.slice(7))]);
+const sntime = minmax.map(arr => [new Date(arr[2]),arr[2] - arr[1]]);
+fs.writeFileSync('ack-sn.json',JSON.stringify(sntime));
+```
+
+Then producing a CSV for plotting with gnuplot amounts to:
+
+```
+cat ack-sn.json | jq -rc '.[] | @csv' | tr -d \" > ack-sn.csv
+```
+
+gnuplot is a bit quirky to work with if the data is not in the right format, doing computation and transformations on data is awkward, eg. like computing the moving average for receiving all `AckSn` in the following transcript:
+
+```
+set xdata time
+set format x "%H:%M:%S"
+set xtics out rotate
+set title 'Snapshot acknowledgement time (ms) - 1389 snapshots'
+samples(x) = $0 > 9 ? 10 : ($0+1)
+avg10(x) = (shift10(x), (back1+back2+back3+back4+back5+back6+back7+back8+back9+back10)/samples($0))
+shift10(x) = (back10 = back9, back9 = back8, back8 = back7, back7 = back6, back6 = back5, back5 = back4, back4 = back3, back3 = back2, back2 = back1, back1 = x)
+init(x) = (back1 = back2 = back3 = back4 = back5 = back6 = back7 = back8 = back9 = back10 = sum = 0)
+plot sum =init(0),\
+ 'ack-sn.csv' u (timecolumn(1,"%Y-%m-%dT%H:%M:%SZ")):($2)  w l t 'AckSn Processing time (ms)', \
+ 'ack-sn.csv' u (timecolumn(1,"%Y-%m-%dT%H:%M:%SZ")):(avg10($2)) w l t 'Moving average (10 points)', \
+ 'ack-sn.csv' u (timecolumn(1,"%Y-%m-%dT%H:%M:%SZ")):(sum = sum + $2, sum/($0+1)) w l t 'Cumulative mean'
+```
+
+Plotting moving average with gnuplot is clunky: http://skuld.bmsc.washington.edu/~merritt/gnuplot/canvas_demos/running_avg.html
+
+What I would like to do tomorrow is to map the UTXO set over time, checking if there's a correlation between the UTXO set and the time it takes to produce snapshots after a while. This does not seem to be the case as we can see the `ReqSn` processing time does not significantly change over time. Note this could also be tested experimentally by running a benchmark with a synthetic transaction sequence that does not increase the UTXO size, something like ping-pong style transactions which keep sending the same amount back and forth.
+
+## 2021-09-10
+
+Plan for today:
+* MB: Got simulation work to do for researchers, fixing "bug" in UTXO display and polishing TUI
+* AB: Add more concurrency and parallelism to benchmark (run n clients per node, run more than 3 nodes)
+
+#### AB Solo
+
+Going to work on having multiple clients per node first, so that we can see the effect of submitting parallel non conflicting transactions to same node
+* Also need to find a way to make the `contestationPeriod` dynamic becuase otherwise the test can fail as it timeouts waiting for finalisation
+* There is a single registry for confirmation time of all transactions on all sequences but this does really make sense and increases contention as each thread compete for the same piece of data -> split registry among all threads and combine them at end of run
+
+Adding the ability to increase concurrency above number of nodes, eg. have more than one client per node
+* Solution is rather simple: Just extract the `startConnect` function to the toplevel, it's the one responsible for opening the connection to the hydra node.
+
+Introduce `withCluster` function that "folds" `withHydraNode` over an arbitrary non-zero expected number of nodes
+* Got an error at startup so it seems there's some 3 hardcoded somewhere...
+* I can see the 4 hydra nodes starting up but the test fails on an expectation:
+  ```
+        waitFor... timeout!
+           nodeId:           4
+           expected:         {"parties":[1,2,3,4],"tag":"ReadyToCommit"}
+
+           seen messages:    {"parties":[4,1,2,3],"tag":"ReadyToCommit"}
+  ```
+* Turning the list of parties into a `Set` does the trick -> ordering is guaranteed as `Set` needs `Ord` instances and maintain deterministic ordering of nodes
+
+Running a benchmark with 6 clients, 4 nodes gives me:
+```
+Confirmed txs: 481
+Average confirmation time: 0.4695817474137214
+Confirmed below 1 sec: 100.0%
+```
+With 3 nodes:
+```
+Confirmed txs: 571
+Average confirmation time: 0.4129197640157618
+Confirmed below 1 sec: 100.0%
+```
+with 2 nodes:
+```
+Confirmed txs: 533
+Average confirmation time: 0.3144588079249531
+Confirmed below 1 sec: 100.0%
+```
+
+Spent some time fixing a mistake I pushed to master: Changed the type of parties committing from `[Party]` to `Set Party` and this had ripples I did not notice
+
+Trying to run a 10 nodes simulation => `waitFor` startup timeouts, need to increase it
+
+Trying with smaller number of nodes, say 6
+* Got a 6-nodes benchmark running, I guess startup timeout should be increased to something like 20 seconds per node
+* Benchmark still running after 1.5 hours, it's really hard to say how much has been done -> need better reporting than dumping transaction ideas and snapshots
+
+Trying to run a benchmark with more "reasonable" values: 10 concurrent clients, 6 nodes, scaling factor of 50, and added some progress report:
+```
+Client 5 (node 2): 17/249 (6.83)
+Client 1 (node 6): 13/1366 (0.95)
+Client 3 (node 4): 15/1112 (1.35)
+Client 4 (node 3): 14/642 (2.18)
+Client 2 (node 5): 14/901 (1.55)
+Client 6 (node 1): 17/1081 (1.57)
+Client 7 (node 6): 13/361 (3.60)
+Client 8 (node 5): 14/154 (9.09)
+Client 9 (node 4): 15/571 (2.63)
+Client 10 (node 3): 14/1452 (0.96)
+```
+
+Also set the number of transactions to be the same for all clients, otherwise we might get artifacts in the numbers we extract from the run if some clients stop sending transactions before others.
+
 ## 2021-09-09
 
 #### Team Sync
