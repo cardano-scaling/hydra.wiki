@@ -22,6 +22,60 @@ Rules:
 
 ## 2021-09-13
 
+#### AB - Benchmarks
+
+I would like to count the UTXO set size after each transaction, then correlate that with the transaction confirmation time (or ReqTx time?) to check if this shows any correlation with the latency increase.
+
+I now have a list of txId/utxo size pairs, now need to correlate that with the time the transaction was confirmed.
+Need to have a table of list of tx ids with confirmation time from the `SnapshotConfirmed` message
+
+Struggled a bit with jq syntax to extract timestamp for each transction in the `confirmedTransactions` field of a snapshot confirmed message but turns out it's pretty simple:
+```
+$ cat log.1 | grep ProcessedEffect | grep SnapshotConfirmed | jq -cr '{ts:.timestamp, txs: .message.effect.serverOutput.snapshot.confirmedTransactions[]}' | jq -cr '[.txs, .ts] | @csv'
+```
+
+The `confirmedTransactions` array is actually "flattened" and one record is generated per element.
+
+Trying to map UTXO over time, I messed up with the logic: I need to apply the list of transaction in the order of their confirmation to keep track of the growth of UTXO se over time ; instead I simply concatenated the list of transactions in the dataset which does not make sense. The confirmation time for each tx is good however, need to sort the file on this.
+
+Wrote a small haskell program to extract the information I need from the `dataset.json` file and the `confirmed-txs.json`, namely the size of UTXO per transaction confirmed ordered by time.
+* Then I can produce a time series for the size of UTXO set with:
+  ```
+  cat utxo-size.json | jq -cr '.[] | @csv' > utxo-size.csv
+  join -t ',' utxo-size.csv confirmed-txs.csv  | cut -d ',' -f 2- | tr -d \" | awk -F ',' '{ print $2, $1 }' | sort > utxo-time
+  ```
+
+Now trying to run a benchmark with a _different_ transaction set, namely one where the UTXO set does not grow over time.
+* Struggling to get the API rights to generate a sequence of transcations that cycle among aUTXO set.
+* In the `Cardano` module we use `Crypto.Ledger.Keys` but this is not in the `cardano-api` which has different types, ended up exposing a function to extract verification key from keypair as I need the former to generate UTXO, and the latter to generate addresses in transactions.
+* Trying to leverage what @KtorZ did for the TUI, generating keys, addresses and specific UTXO set, but working with the API to eg. select a random UTXO from a list of UTXOs is very annoying
+* Trying another approach: Start with a single UTXO, a single key pair, and then consume the UTXO producing the same UTXOs, sending to a new key pair. It seems to work but I still have errors when running the property test, seems like the values are not correctly conserved...
+* Turns out the error was I was trying to apply the transactions in the wrong order using `foldr` instead of `foldl'`
+* Now I get another error with some UTXO being too large, trying to trim that down to some manageable size.
+
+Finally managed to run a benchmark with a constant UTXO set size:
+```
+Writing results to: test-bench-constant/results.csv
+Confirmed txs: 18000
+Average confirmation time: 6.724038065066666e-2
+Confirmed below 1 sec: 100.0%
+```
+
+#### Catchup w/ Team
+
+What's missing for demo?
+* Sending native assets
+* Showing the 3 clients opened in the head
+* Explaining use of test faucet + use of addresses representing each party
+* 2 lists of things in the Head: Connected nodes + hydra keys in hydra heads
+  * use address instead of peer to send UTXO to? + alias
+* We send only a part of the UTXO
+  * Pb: There are 4 addresses instead of 3
+* Show list of head participants using Hydra public keys w/ colors
+* Showing the final UTXO set after closing
+* Identifying parties, passsing key pair to the exec for the head
+* Initial addressses for the head are generated from the port only (which are all the same which is weird...)
+
 #### SN - Working on TUI
 
 * Picked up on the "aliased Party" branch and implemented an optionally aliased `Party` type
