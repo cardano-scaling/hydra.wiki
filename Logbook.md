@@ -20,6 +20,41 @@ Rules:
 
 # September 2021
 
+## 2021-09-13
+
+#### SN - Working on TUI
+
+* Picked up on the "aliased Party" branch and implemented an optionally aliased `Party` type
+  + `Ord` instance problems + tests
+  + `Show` instance which prefixes `alias@` and uses hex encoding on the verification key
+  + `ToSON` dropping `alias` when `Nothing`
+
+* Have the node alias `me` and `otherParties` when loading keys from file
+  + Heuristic to only alias when files start with a letter
+  + Leaves `Party` in end-to-end tests unaliased (otherwise we would need to carry around the names in our instrumentation)
+
+* Show the list of `Party` using the new format in the TUI now
+
+* Noticed that the TUI was refactored into `data State = State { ..., clientState :: ClientState}` with `data ClientState = Connected | Disconnected`, which is exactly what I avoided initially -> need to discuss this
+
+* How to get the `me :: Party` on the client side?
+  + Thought about different ways to do this:
+    - Simply add a `me :: Party` to `ReadyToCommit {parties :: Set Party, me :: Party}` -> this provides us with enough info at the right point in time, which we can keep around while the head is open
+    - Add a new ServerOutput `NodeInfo { me :: Party }` .. maybe also including a `version :: Version` etc.
+      + This could be sent as some kind of "greeting" to each connected client as the first output in history
+      + A corresponding `GetNodeInfo` input which fetches this information
+  + Intially thought of option one being easiest, but changing `ReadyToCommit` to be node-specific is a PITA for tests
+  + Option 2 with the latched greeting was easy to achieve and has a taste of old-school protocols
+  + API server tests are obviously failing, could fix most.. but one was puzzling me and no time to fix now (sorry)
+
+* Finally, the client-side can now store the public key of the connected node and we can generate Utxos and addresses from that, instead of a port or other info
+  + This essentially means we would want to `Party -> CardanoKeyPair` and `Party -> Utxo`
+  + Moved the "fauceting" and "credential conversion" into `Hydra.Ledger.Cardano` as it requires now to deconstruct the `Party`'s `VerKeyMockDSIGN` to get our hands on a suitable seed for crafting cardano credentials -> `hydra-node` seemed to be a better place for this than the TUI
+
+* Handling the `Greeting` was trivial, but the fact that `me :: Mabye Party` is messing up quite a lot of the code
+
+* Some final more polishing / experiments in highlighting "us" and "own addresses"
+
 ## 2021-09-12
 
 #### AB - More analysis of benchmark run
