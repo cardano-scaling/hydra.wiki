@@ -20,6 +20,12 @@ Rules:
 
 # September 2021
 
+## 2021-09-14
+
+#### AB Solo
+
+* Finish reading [ACE Paper](./ACE)
+
 ## 2021-09-13
 
 #### AB - Benchmarks
