@@ -2,27 +2,27 @@ We have meekly meetings in which we discuss various engineering topics with Hydr
 
 The meeting notes are stored in our logbook, here is an index:
 
-[2021-03-10 - Kick-off](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#technical-kick-off-meeting)
+[2021-03-10 - Kick-off](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2021-H1#technical-kick-off-meeting)
 
-[2021-03-17 - Offchain communication](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-03-17)
+[2021-03-17 - Offchain communication](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2021-H1#2021-03-17)
 
-[2021-03-24 - Understanding on-chain tx flow](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-03-24)
+[2021-03-24 - Understanding on-chain tx flow](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2021-H1#2021-03-24)
 
-[2021-03-31 - Protocol flavors](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-03-31)
+[2021-03-31 - Protocol flavors](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2021-H1#2021-03-31)
 
-[2021-04-07 - Plutus integration](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-04-07)
+[2021-04-07 - Plutus integration](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2021-H1#2021-04-07)
 
-[2021-04-14 - Comitting UTXOs](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-04-14)
+[2021-04-14 - Comitting UTXOs](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2021-H1#2021-04-14)
 
-[2021-04-21 - Ledger integration](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-04-21)
+[2021-04-21 - Ledger integration](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2021-H1#2021-04-21)
 
-[2021-04-28 - Multi-signatures](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-04-28)
+[2021-04-28 - Multi-signatures](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2021-H1#2021-04-28)
 
-[2021-05-12 - Networking requirements](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-05-12)
+[2021-05-12 - Networking requirements](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2021-H1#2021-05-12)
 
-[2021-05-19 - Ouroboros Network Q&A](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-05-19)
+[2021-05-19 - Ouroboros Network Q&A](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2021-H1#2021-05-19)
 
-[2021-06-16 - MultiSignature & OCV](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-06-16)
+[2021-06-16 - MultiSignature & OCV](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2021-H1#2021-06-16)
 
 [2021-07-07 - MVP discussions](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-07-07)
 
