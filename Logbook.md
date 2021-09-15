@@ -20,6 +20,29 @@ Rules:
 
 # September 2021
 
+## 2021-09-15
+
+#### Engineering Meeting
+
+* Presentation of early benchmark results
+  - Evolution of plots and performance over time
+  - Effect of various dimension (number of nodes, generator type)
+  - We have 2 generators currently, a "standard" one which uses ledger's genTx producing "large" transacions and growing UTXO set, and a "constant" one that produces micro-payments like transcations (one input, one output) and keeps UTXO set constant
+* Discussion:
+  - Suggestion: Do a heap profile of each nodes, does not require recompilation with profiling enabled
+  - "Fractal benchmark":: SN can't reproduce behaviour of simple txs over ouroboros network, so perhaps an artifact of a single run ona specific machine?
+  - Could be good to run on bare metal to get some real benchmarking, but virtualised environments are somewhat consistent with probable deployment model
+  - We should take some time with Marcin to check we are not doing something stupid in the protocol layer
+  - Question: Why does the performance seems to degrade over time? => we don't know (yet), requires more investigation
+  - Extract some info from RTS from the nodes and use embedded Prometheus server to get data at regular interval
+* Discussion about PAB vs. direct interaction with the chain:
+  - Review with Marcin how to integrate with NodeClient protocol for the purpose of testing direct submission of txs to the chain
+  - Also have a look at how Plutus implements [Mock chain server](https://github.com/input-output-hk/plutus/blob/master/plutus-pab/src/Cardano/Protocol/Socket/Mock/Server.hs#L1)
+  - We want to get something running sooner, it's tactical decision for short-term unblock us
+  - PAB has taken a while to build because it's actaully complex, and deals with a lot of intrisic complexities of the chain (and node was also a moving target...)
+  - Once PAB is ready we will have an easier time because dev will be user-driven
+  - Even if we get it running now with the "direct" approach, it does not mean we won't be using the PAB (as-a-library) for production later
+
 ## 2021-09-14
 
 #### AB Solo

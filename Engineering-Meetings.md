@@ -31,3 +31,5 @@ The meeting notes are stored in our logbook, here is an index:
 [2021-08-11 - Validator parameterization](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-08-11)
 
 [2021-08-18 - MuSig2 & managed hydra heads](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-08-18)
+
+[2021-09-15 - Benchmarks, network & chain connection](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-09-15)
