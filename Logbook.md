@@ -24,6 +24,35 @@ Rules:
 
 # September 2021
 
+## 2021-09-16
+
+#### AB Solo
+
+Trying to enhance `log-filter` program to be able to fork a hydra-node program and filter the logs it produces directly from its stdout, rather than filtering logs on disk.
+Ran into some problems:
+* children are not properly reaped when parent dies apparently
+* passing arguments to the `log-filter` program is problematic when invoking hydra-node through `cabal run` because I need to pass `--` twice
+
+#### Ensemble Session
+
+Continue working on implementing a mock node in order to test `Direct` chain component that will build transactions from `PostTx` messages and send back `OnChainTx` messages from observed transactions in blocks.
+
+Implementing mock TxSubmission server using a `TQueue` to hold the transactions, shortcutting the block construction with 1 block = 1 tx
+* Find intersect: Client sneds some points which are supposed to be in the ledger, server will respond with the latest chain in the sent points
+* Server maintains a cursor for each client and send them updates on request, which could be backward/forward
+
+Design discussion about next steps for "mock node", or how to write server and client in order to test transactions are observed on both sides:
+* We need one peer per client per protocol
+* The client (production) and server-side (test) code should both be ouroboros applications
+* We can build a pair of `Channel`s to the client/server? => the Mux can use a `Channel`
+  * Or we need to bite the bullet and use a `Snocket`
+
+Next steps:
+* Complete network layer
+* Add smart constructors to create transactions for Hydra protocol
+* Which API to use? Cardano-api or ledger-api? => Which one is easier
+  * We used the cardano-api in the tests to decouple from the hydra-node library code, and went for using the JSON schema API instead
+
 ## 2021-09-15
 
 #### Engineering Meeting
