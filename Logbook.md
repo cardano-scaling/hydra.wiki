@@ -73,6 +73,34 @@ Next steps:
 * Add smart constructors to create transactions for Hydra protocol
 * Which API to use? Cardano-api or ledger-api? => Which one is easier
   * We used the cardano-api in the tests to decouple from the hydra-node library code, and went for using the JSON schema API instead
+  
+#### SN solo
+
+* Goal: smart constructors for protocl txs, e.g. `PostChainTx -> Tx AlonzoEra`
+* Start working on the "chain tx" constructors, created `Hydra.Chain.Direct.Tx` as separate module as it provides for a good "seam" for unit tests
+* Which Tx type to use? There are at least:
+  - `GenTx` (CardanoBlock StandardCrypto) from ouroboros-consensus?
+  - `ValidatedTx (AlonzoEra StandardCrypto)` from cardano-ledger-specs?
+  - `Tx AlonzoEra` from cardano-api?
+* Discussion with KtorZ on whether we'll have a `Tx` or a `TxBody` and "who signs transactions"?
+  - Conclusion: Signing / keeping keys at the client would be morally the right thing, but we want to do it the same as we expected the PAB to work, i.e. "the system" has the keys and does sign txs / spend
+  - The smart constructors though, should be producing `TxBody` and the `withDirectChain` would have access to some `SigningKey`
+* Started with using the `cardano-api` types as they were easy to handle in the e2e test
+* All of these functions will be something like .. `TxIn -> Either TxBodyError (TxBody AlonzoEra)`
+* For `initTx` we can use a single `TxIn` for paying fees & as the parameter of minting thread token & participation tokens 
+* Problem: No Arbitrary instance for cardano-api's `TxIn`
+* Shift to using `cardano-ledger-specs` as it has `Arbitrary TxIn` in one of their test package, BUT
+  - it's easier to shoot yourself in the foot with this API. i.e. nothing prevents you from creating a TX without inputs
+  - not sure if this is good!?
+* Was pointed at hedgehog `Gen TxIn` for `cardano-api` -> switch back
+* Down a rabbit hole how to run a `hedgehog` `Gen` in a `QuickCheck` `Gen`
+* Was pointed at `hedgehog-quickcheck`, where I missed the `hedgehog -> QuickCheck` direction by being blind
+* Back in the flow of creating tests against `initTx :: ... -> Either TxBodyError TxBody` -> success with a generated `TxIn`
+* Adding TxOut parameter to calculate and add a change output
+  - Fails if fees /= 0 because there might not be enough in the generated txOut
+  - create a `===>` implication to ensure enough lovelace
+  - hedgehog `Gen TxIn` seems not to be `scale`-able from QuickCheck
+* Seeing the complexity of `makeTransactionBodyAutoBalance` had me pivot to change `initTx` create `TxBodyContent` instead and have the balancing, change and fee calculation be done by this function 
 
 ## 2021-09-15
 
