@@ -27,3 +27,12 @@ The paper (and the framework) use Ethereum as the main example, but claim that i
 Introduce "virtual channels" which are created on top of socalled "ledger channels". The latter work quite similar like Lightning payment channels, uses signatures on version numbers and penalizing cheating parties using certificates.
 
 Intermediaries take the role of the ledger, when opening virtual channels, and do collateralize the two other parties' funds when opening virtual channels. OTOH these channels need to be of limited "validity" because intermediaries cannot be trusted and other mechanisms to make nobody loose money.
+
+## Questions
+
+- How are intermediaries incentivized?
+- How / did they solve networking (routing) and "knowing peers"?
+- How would the "generalized state channel networks" handle NFTs?
+  + how would they be collateralized (they are unique after all)?
+  + can they be committed, transferred and de-committed in such a construction?
+  + in general: how are NFTs represented in Ethereum
