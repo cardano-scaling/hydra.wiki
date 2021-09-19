@@ -45,6 +45,39 @@ We discussed the new approach for on-chain interaction as an alternative to the 
 
   2. 'adversarial' rollbacks, which are induced by an adversarial party trying to double-spend. For example, one head participant could commit to a head some funds he/she is also trying to double-spend at the other edge of the network. This would result in head participants thinking they're indeed inside a head, whereas in practice, nothing really happened. 
 
+#### SN Solo
+
+* Work stream on the "round-trip" of `InitTx` by posting and observing it again on chain - anologously as with the `ExternalPAB`
+
+* Start with storing/recovering the HeadParameters as Datum
+  - before diving into minting the thread token, participation tokens etc.
+
+* Managed to create and add a script output, BUT
+  - while I could check that there is an output with some datum hash (even checking the hash)
+  - cardano-api seems not to include the `Datum` when creating an output (in contrast to the plutus framework)
+  - So while the test would need to also `signShelleyTransaction` to see script witnesses in the transaction, the ones for "creating outputs" are not present
+  - This would make it impossible to deserialize the `HeadParameters` from an `initTx`
+  - ... back to `cardano-ledger-specs` for more control?
+
+* Switching to cardano-ledger-specs was not too hard
+  - Could construct the TxBody with the single input
+  - Now the question is how to assert that the datum is present?
+  - Return `Tx` without signatures and update that later or introduce an intermediate type just for this? e.g.
+    ```haskell
+    data TxDraft = TxDraft
+      { body :: TxBody (AlonzoEra StandardCrypto)
+      , -- | Datums used by scripts in the body.
+        dats :: TxDats (AlonzoEra StandardCrypto)
+      }
+    ```
+  - Opted for simply returning an unsigned (and unbalanced for that matter) `ValidatedTx`
+
+* Interesting observation: converting between HeadParameters and Initial / onchain representations is explicit now in the tests / not via JSON
+
+* `observeTx` could serve as the pendant of `constructTx`
+  - Using `Alternative Maybe` we could provide for a nice interface
+  - Is this efficient?
+
 ## 2021-09-16
 
 #### AB Solo
