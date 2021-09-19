@@ -11,7 +11,7 @@ References about the Perun Framework:
  Developer Documentation: https://labs.hyperledger.org/perun-doc/go-perun/index.html (including tutorial)
  CLI Demo: https://github.com/perun-network/perun-eth-demo 
 
-## Some notes on Virtual Payment Hubs over Cryptocurrencies paper
+## Some notes on Perun: Virtual Payment Hubs over Cryptocurrencies
 
 Overview:
 - payment channels using punishing chaeting parties
