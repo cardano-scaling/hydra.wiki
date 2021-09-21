@@ -24,6 +24,33 @@ Rules:
 
 # September 2021
 
+## 2021-09-20
+
+#### SN Solo
+
+* Idea: running the plutus validator in haskell against constructed transactions
+* Which serialization of plutus scripts?
+  - From TypedValidator we would use tvValidator / mkValidatorScript to get a `Validator`
+  - This is an instance of `Serialise` (from `serialise` package)
+  - However `Validator` is only a thin wrapper around `Script`, which has a `ToCBOR` where we can use `cardano-binary`'s `serialize`? -> opted for this one
+* Debating on how to run the validator now
+  - `evalScripts` takes the TxInfo already as `Data`, so maybe use `collectTwoPhaseScriptInputs` - this is from the ledger
+  - there are other (more low-level) ways from `plutus-ledger-api` package
+  - `evaluateTransactionExecutionUnits` is used by `cardano-api`, maybe also fine for us / our tests?
+  - the `constructValidated` function looks promising for a template to collect+eval scripts, although this function seems not to be used anywhere
+* Call into plutus `evaluateScriptCounting` directly as we want to evaluate a specific script on Tx
+* Realized that validating the init tx with the initial contract does not make sense!
+  - rather the commit tx or abort tx would be goverened and thus need to validate with the Initial script
+  - those txs would also include said script in order to spend the input, so using
+    the plutus functions is too low level and we should be able to use the
+    collect+eval scripts from ledger after all
+  - Refactor to use `evaluateTransactionExecutionUnits` from ledger
+* What is that `ScriptIntegrityHash` used for?
+* Converting from a plutus validatorHash/Address to the ledger's Addr is weird
+  - also could not find whether / where plutus is doing the same thing?
+  - BTW they also have exactly a mock chain sync client and server but this seems to be using their own `Tx` type (see `Plutus.V1.Ledger.Tx`)
+* It's not only weird, but it fails because plutus does not give us blake2b_224 hashes (likely sha256 instead)
+
 ## 2021-09-17
 
 #### Direct Chain Component
