@@ -24,6 +24,41 @@ Rules:
 
 # September 2021
 
+## 2021-09-21
+
+#### SN Solo
+
+* Plutus validators are also `Blake2b_224`, but why did the `fromJust` not work before? case solved it, hash conversion works now
+* Get a MissingScript error now
+```
+       Falsified (after 1 test):
+         TxInCompact (TxId {_unTxId = SafeHash "03170a2e7597b7b7e3d84c05391d139a62b157e78786d8c082f29dcf4c111314"}) 180
+         Utxo: UTxO (fromList [(TxInCompact (TxId {_unTxId = SafeHash "03170a2e7597b7b7e3d84c05391d139a62b157e78786d8c082f29dcf4c111314"}) 180,(Addr Testnet (ScriptHashObj (ScriptHash "1302a9a442fa86e8e836aa39d961ec3e71f500f21a633ae0cf2b60b1")) StakeRefNull,Value 0 (fromList []),SJust (SafeHash "faa51ea0059e04224cc13da34b53bba807fb2affd71ee401e85dfa3f769081fd")))])
+         Tx: ValidatedTx {body = TxBodyConstr TxBodyRaw {_inputs = fromList [TxInCompact (TxId {_unTxId = SafeHash "03170a2e7597b7b7e3d84c05391d139a62b157e78786d8c082f29dcf4c111314"}) 180], _collateral = fromList [], _outputs = StrictSeq {fromStrict = fromList []}, _certs = StrictSeq {fromStrict = fromList []}, _wdrls = Wdrl {unWdrl = fromList []}, _txfee = Coin 0, _vldt = ValidityInterval {invalidBefore = SNothing, invalidHereafter = SNothing}, _update = SNothing, _reqSignerHashes = fromList [], _mint = Value 0 (fromList []), _scriptIntegrityHash = SNothing, _adHash = SNothing, _txnetworkid = SNothing}, wits = TxWitnessRaw {_txwitsVKey = fromList [], _txwitsBoot = fromList [], _txscripts = fromList [(ScriptHash "a893ca7be59f00c935c382fd8f8e515adcc9850f1ec5dbafbe99face",PlutusScript ScriptHash "a893ca7be59f00c935c382fd8f8e515adcc9850f1ec5dbafbe99face")], _txdats = TxDatsRaw (fromList []), _txrdmrs = RedeemersRaw (fromList [(RdmrPtr Spend 0,(DataConstr Constr 0 [],ExUnits {exUnitsMem = 0, exUnitsSteps = 0}))])}, isValid = IsValid True, auxiliaryData = SNothing}
+         Evaluation results: fromList [(RdmrPtr Spend 0,Left (MissingScript (RdmrPtr Spend 0)))]
+```
+  - Reason: address script hash of utxo is different than the provided scripts
+
+* Apparently `hashScript` is different than `hashFromBytes` via `ValidatorHash`
+  - suspect: the double hashing in plutus' `scriptHash` is suspicious and maybe the ledger does not expect that?
+  - use the same technique in both places to see whether it's just the hashing or the serialized script -> will it run?
+
+#### Pairing session
+
+* SN explained the current situation of transaction creation to AB
+* Started off with the `MissingDatum` error when running the `initial` validator against an `abortTx`
+* Solved it by providing the `PubKeyHash` to `abortTx`, but this is really only a quick fix. The `abortTx` should actually spend all the outputs which contain PTs.
+* By providing the `PubKeyHash`, `abortTx` validates now against `initial`!
+* Bad news: We realize that we need some "onchain state" which is tracking utxo + which datums would be able to spend these
+  - e.g. for the abortTx we would need to have something like `[(TxIn, PTSpending)]` with
+    ```
+    data PTSpending
+    = FromInitial PubKeyHash
+    | FromCommit (UTxO Era)
+    ```
+    to keep track from where and how utxo's would need to be spent by this transaction
+  - doing things the "Direct" way is hard!
+
 ## 2021-09-20
 
 #### SN Solo
@@ -49,7 +84,7 @@ Rules:
 * Converting from a plutus validatorHash/Address to the ledger's Addr is weird
   - also could not find whether / where plutus is doing the same thing?
   - BTW they also have exactly a mock chain sync client and server but this seems to be using their own `Tx` type (see `Plutus.V1.Ledger.Tx`)
-* It's not only weird, but it fails because plutus does not give us blake2b_224 hashes (likely sha256 instead)
+* ~~It's not only weird, but it fails because plutus does not give us blake2b_224 hashes (likely sha256 instead)~~
 
 ## 2021-09-17
 
