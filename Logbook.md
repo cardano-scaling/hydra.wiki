@@ -61,6 +61,20 @@ Going back to basics, here are next steps to be able to do the init -> abort seq
 
 In parallel we need to write and check the validator scripts themselves as this is not really done in our tests because the mock ledger does not verify anything, of course.
 
+Got state change test is green but now the abort tx unit test validation fails with:
+```
+Evaluation results: fromList [(RdmrPtr Spend 0,Left (ValidationFailed (CekError An error has occurred:  User error:
+The provided Plutus code called 'error'.)))]
+```
+* Recompiling ledger-specs setting the flag for evaluation to `Verbose` in order to get better logs
+* It seems there's another problem in the Head validator's state machine as we don't pass any `ThreadToken`, or rather we pass one but do not use it to instantiate the SM hence it's more than probable the evaluator fails to find the SM -> MB adapted the interface in another PR
+* Trying to switch the validator to a simpler one, and check I can build the aborttx, possibly also checking I can sequence the transctions and observe the aborttx. With a simple (parameterized) validator, script evaluation succeeds just fine even though the test fails because the count of results is incorrect, but next execution fails
+* With a single script reference to the MockHead validator it passes, so I must be doing something wrong with thr `RdmrPtr` logic.
+
+There is an issue related to how it resovles its redeemers.
+* I was using directly `RdmrPtr` passing an incremented counter but of course this does not make sense because `inputs` is a `Set`.
+* One need to either sort the inputs by `(TxId, TxId)` order or use the `rdptr` function from the ledger API that does the right thing to associate the redeemer with the right input.
+
 ## 2021-09-22
 
 #### Engineering Meeting
