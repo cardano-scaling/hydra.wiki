@@ -24,6 +24,43 @@ Rules:
 
 # September 2021
 
+## 2021-09-23
+
+#### AB Solo
+
+Looking at document about Plutus extensions provided by MPJ, which is referring to Hydra in a few place.
+Proposals are:
+1. Add _reference inputs_ to transactions, eg. inputs which are not consumed by the transaction but whose datum/datum hash are available to scripts
+2. Use _inline datum_ instead of only datum hashes.
+3. Provide _script references_ which is a combination of the above 2 proposals, to remove the need to provide a script as witness in the consuming transaction _every time_ it is used.
+
+Found it difficult at first to understand what I had to do, and how to properly extend existing code to do what I want, eg. retrieve data from `Init` transaction so that it can be consumed by the `Abort` transaction. It's actually hard to shape one's thoughts along the lines of another person's thoughts, esp. when in "experimentation" mode and we take a lot of shortcuts, or drift away from the actual goal because it's too complicated to do in one step. In this situation, probably everyone would do a slightly diffrerent step and take a slightly diffrerent direction.
+
+This shed some lights on the importance of pairing/mobbing to share the context of the code we write when it's not already obvious. An alternative is to be very explicit about the goals, and the intermediate steps we are taking, and the assumptions we make about the environment, the shortcuts we take. They are here but disseminated across different functions and files which makes building a big picture hard.
+
+Trying to add logs to the direct chain component, seems however we don't have JSON instenaces for `ValidatedTx`? -> using only `Show` for now but should be fine
+
+How do I make a `TxIn` from a  `TxOut`? => hash the TxBody and add the index
+
+Got to the point where I have only one failing test, namely the one about init -> abort dance which now makes sense.
+* I need to properly observe the abort transaction from the chain and make sure it has the necessary inputs from the current head state.
+
+Actually there's currently no way to link init to abort because:
+* Init produces a single output which is the address of the main (SM) script with the parameters as datum
+* Abort consumes an output for the _validator_ Script with the pubkeyhash of the recipient
+* Abort should also consume the SM output and pass the parameters as datum which is what we need to verify first
+
+Going back to basics, here are next steps to be able to do the init -> abort sequence correctly:
+* Add the output for the SM to the Init tx
+* Make sure this output updates the on-chain state
+* Have the Abort transaction consumes this output
+* Add the thread token inferred from the seed txin
+* Add parties' verification keys to the head parameters
+* Mint the PTs (using Thread token) and create one output per party with the PTs and their verification keys
+* Consume those output in the abort tx
+
+In parallel we need to write and check the validator scripts themselves as this is not really done in our tests because the mock ledger does not verify anything, of course.
+
 ## 2021-09-22
 
 #### Engineering Meeting
