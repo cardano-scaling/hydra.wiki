@@ -132,6 +132,21 @@ Consequences for Hydra Head:
     ```
     to keep track from where and how utxo's would need to be spent by this transaction
   - doing things the "Direct" way is hard!
+  
+#### SN Solo
+
+* Give another shot on PAB, tests fail because of a missing nextTransactionsAt
+  - awaitUtxoProduced seems for a good replacement, providing us with outputs and txs
+  - along with that there is `txOutRefMapForAddr` for filtering certain TxOut
+  - can't seem to find/import `ChainIndexTx` though
+* `typeScriptTxOut` won't decode the datum because that `ChainIndexTxOut` is not necessarily containing the tx and thus it can't know the Datum (but just the hash)
+  - `txOutRefMapForAddr` gives directly TxOuts which do only contain datum hashes
+  - re-combine into a ChainIndexTxOut with ChainIndexTx or use `utxosTxOutTxFromTx` as `Plutus.Contract.StateMachine`
+* Changed to just merge all utxos seen in `watchInit` together and try to decode the right datum from any output
+  - It turns we do not need the address of the state machine validator anymore
+  - Maybe this is inefficient
+* The Head statemachine contract can't be observed for `Final` state as it does not produce a txOut
+  - re-defining `isFinal Final = False` works around this
 
 ## 2021-09-20
 
