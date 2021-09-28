@@ -24,6 +24,15 @@ Rules:
 
 # September 2021
 
+## 2021-09-28
+
+* Realization: Protocol validators need to ensure that the tx spending the contract output and creating the next datum, needs to make sure that "others" can now the datum used for the datum hash. For example: The close tx validator needs ensure that (at least the) snapshot number is included such that other participants can re-construct the datum using the number + stored snapshots in order to spend the output / contest.
+* Making the datum simple helps in keeping the script output "spendable". In the end, the datum is a secret and if we want it easy to be able to contest, just having the snapshot number as datum is maybe enough?
+* Walking through the on-chain validators, datums and redeemers again
+  - Fanout is quite complex, it might get expensive with many outputs
+  - Good thing: it is deterministic and costs would be known up-front and can be avoided before acknowledging them in the Head
+  - Optimizations to keep the utxos in the head small could be worthwhile
+
 ## 2021-09-23
 
 #### AB Solo
