@@ -20,6 +20,16 @@ Within the `nix-shell`, `cabal build` and `cabal test` should work as expected.
 You can also use `nix-build` to build the project and all its executables. You
 will find them in `result/bin/` after the build.
 
+### Releasing
+
+* During development
+  + Make sure `CHANGELOG.md` is kept up-to-date with high-level, technical, but user-focused list of changes
+  + Bump `UNRELEASED` version in `CHANGELOG.md` according to [semver](https://semver.org/)
+* To release
+  + Replace `UNRELEASED` with a date in [ISO8601](https://en.wikipedia.org/wiki/ISO_8601)
+  + Create an annotated git tag of the version: `git tag -a <version>`
+  + (ideally) Use the released changes as annotation
+
 ### Updating nix materialization
 
 We rely on haskell.nix's "materialization" to not needing to create cabal build
