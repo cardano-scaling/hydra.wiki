@@ -24,6 +24,22 @@ Rules:
 
 # September 2021
 
+## 2021-09-29
+
+#### Musig2 spike
+
+* Adding a shell.nix to get build tools like clang in scope
+* Libsodium: the `musig2_compat` branch is quite different to the one we use in the `hydra-node` -> make sure to rebase the necessary changes later
+* Got the `musig2test` working -> `nix-shell --run "make && ./musig2test"` on https://github.com/ch1bo/musig2/tree/ch1bo/build-via-nix
+* Plan: dump keys and signed message from `./musig2test`, load them in haskell and run them through Plutus' [verifySignature](https://github.com/input-output-hk/plutus/blob/36dcbb9140af0c9b5b741b6f7704497d901c9c65/plutus-core/plutus-core/src/Crypto.hs#L8) -> no FFI required for now
+* Writing keys and message was straight-forward
+  + quite nice to do C for a change!
+  + What is the format of the signed message / envelope?
+* The example uses libsodium's [combined mode](https://libsodium.gitbook.io/doc/public-key_cryptography/public-key_signatures#combined-mode)
+  + Separated signatures are more likely what we would be requiring when wrapping this into a library
+  + Split it by hand after the fact for now
+  + Signature length should be `64` bytes
+
 ## 2021-09-28
 
 #### Some notes from the workshop
