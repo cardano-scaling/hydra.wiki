@@ -27,7 +27,7 @@ will find them in `result/bin/` after the build.
   + Bump `UNRELEASED` version in `CHANGELOG.md` according to [semver](https://semver.org/)
 * To release
   + Replace `UNRELEASED` with a date in [ISO8601](https://en.wikipedia.org/wiki/ISO_8601)
-  + Create an annotated git tag of the version: `git tag -a <version>`
+  + Create a signed, annotated git tag of the version: `git tag -as <version>`
   + (ideally) Use the released changes as annotation
 
 ### Updating nix materialization
