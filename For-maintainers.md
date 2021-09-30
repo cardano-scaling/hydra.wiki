@@ -23,7 +23,7 @@ will find them in `result/bin/` after the build.
 ### Releasing
 
 * During development
-  + Make sure `CHANGELOG.md` is kept up-to-date with high-level, technical, but user-focused list of changes
+  + Make sure `CHANGELOG.md` is kept up-to-date with high-level, technical, but user-focused list of changes according to [keepachangelog](https://keepachangelog.com/en/1.0.0/)
   + Bump `UNRELEASED` version in `CHANGELOG.md` according to [semver](https://semver.org/)
 * To release
   + Replace `UNRELEASED` with a date in [ISO8601](https://en.wikipedia.org/wiki/ISO_8601)
