@@ -15,6 +15,7 @@ Rules:
   - [Graveyard](./Graveyard) for archiving part of Miro board, or actually anything else
   - [Retrospectives](./Retrospectives) for retrospective meetings' minutes
 
+- [September 2021](#september-2021)
 - [August 2021](#august-2021)
 - [July 2021](#july-2021)
 - [June 2021](./Logbook-2021-H1#june-2021)
@@ -64,6 +65,9 @@ Trying to use HLS in the cardano-wallet does not work out of the box, seems like
 
 
 # September 2021
+
+<details>
+  <summary>Daily entries</summary>
 
 ## 2021-09-29
 
@@ -965,7 +969,12 @@ The intent of the property is pretty clear, namely to check the completeness of 
 
 Rewriting the property to accept some arbitrary selector which makes it possible to adapt to specific structure of schema and tested data type.
 
+</details>
+
 # August 2021
+
+<details>
+  <summary>Daily entries</summary>
 
 ## 2021-08-31
 
@@ -1842,7 +1851,12 @@ Checking _Red bin_ to see if there's some useful employment of my time to do:
   element in the proof may embed up to 15 hashes, so for reasonably large UTxO set, we end up with proofs carrying 35/40 hashes! Since a proof is needed **per** input and **per**
   output for each transaction, we may rapidly consume all the available space.
 
+</details>
+
 # July 2021
+
+<details>
+  <summary>Daily entries</summary>
 
 ## 2021-07-29
 
@@ -2710,3 +2724,5 @@ There is an error in our code: We transition `Abort` to `ClosedState` which is w
 * Test fails because we had some uniqueness requirement on the txs in mocked chain in `BehaviorSpec` so sending `InitTx [1,2]` twice fails -> remove the uniqueness requirements
 
 Removing our property stating we should handle on-chain transactions in all states -> it's not true anymore. Then adding some unit tests in HeadLogicSpec to assert `CollectComtX` and `AbortTx` are exclusive of each other.
+
+</details>
