@@ -22,6 +22,42 @@ Rules:
 - [April 2021](./Logbook-2021-H1#april-2021)
 - [March 2021](./Logbook-2021-H1#march-2021)
 
+# October 2021
+
+## 2021-10-06
+
+#### 09:50 (hydra-poc)
+
+Published Milestone report urbi et orbi. Highlights are:
+1. good feedback from Summit and outcome of team Workshop in Berlin leading to refined understanding of short term goals and use case
+2. while we managed to have a working demo in time for the summit, we did not "close the loop" and were not able to run Hydra Head cluster over an actual Cardano Alonzo testnet,
+3. we are on track to provide a roadmap and implementation plan for S1 2022 by end of October 2021.
+
+I want to clean up the PR backlog before tackling the Direct transaction submission problem, going to fix log-filter tests and process wrapper to ensure we can merge that today.
+* Monitoring test is flacky on CI, although I changed the way we allocate ports => Fuse the 2 unit tests in one because it does not make much sense to have 2 separate tests for the same "behavior"
+
+Thinking it could be a "fun" side-project to implement Golomb-Rice set in Haskell: https://github.com/btcsuite/btcutil/blob/master/gcs/gcs.go
+
+## 2021-10-04
+
+Working on Wallet PR KtorZ/ADP-919/sign-transaction to add more integration tests
+
+https://cbor.me enables decoding a base64 encoded CBOR data
+
+* Got stuck with testing transaction signing with withdrawal(s), got an error with CBOR decoding of TX on the server side. Wrote a unit test at the deserialisation level for `sealedTxFromBytes` which led us to realising the roundtrip test was not covering much of the structured of the sealedTx.
+* Possible investigations: Cover more fields in the roundtrip, also try to get better error report at CBOR level
+* The problem was that we passed the _serialised_ `sealedTx` into the quasiquoter constructing the payload to the sign transaction endpoint, instead of the value itself. Seems like  there's a `instance ToJSON ByteString` in scope.
+* A `SealedTx` is just a wrapper around the raw bytes of a cardano transaction, not clear what the other fields are used for. It can be produced by parsing some bytes as it is just a cardano transaction in CBOR encoding. The question is: How is the bytestring encoded in user requests?
+  * In JSON, it is assumed to be a string containing the base64 encoding of the transaction, but the cardano-cli output base16 encoded raw transactions for signing.
+  * So we should accept both encodings for an `ApiT SealedTx` in order to minimize friction for end users.
+
+Not having haskell-language-server working is painful, tried to install HLS from nix and source  but does not work.
+
+Trying to use HLS in the cardano-wallet does not work out of the box, seems like one needs to do more work: using `scripts/gen-hie.sh`. Wallet has more than 100 modules in the core packages which leads to long compilation time esp. without immediate feedback from HLS, this is painful.
+
+> Not sure me helping the wallet for a couple of weeks is very useful and productive use of my and Matthias' time: I won't be able to learn much of the codebase in the given time frame so won't be autonomous and will need to ask lot of questions and get a lot of guidance, for a net ROI which is probably negative as I won't staty working on the wallet. I could pair and possibly contribute useful observations and a second pair of eyes but this would require pairing most of the time with different people so unsure if that's the gaol.
+
+
 # September 2021
 
 ## 2021-09-29
@@ -52,7 +88,7 @@ Rules:
   - Optimizations to keep the utxos in the head small could be worthwhile
 * Utxo set size and costs created by that need to be tractable and not hidden from users of hydra-node
   - Applications / operators should be able to take action and decide on such things
-  - There are hard limits though based on main-chain protocol parameters 
+  - There are hard limits though based on main-chain protocol parameters
 
 ## 2021-09-23
 
@@ -162,7 +198,7 @@ Consequences for Hydra Head:
     ```
     to keep track from where and how utxo's would need to be spent by this transaction
   - doing things the "Direct" way is hard!
-  
+
 #### SN Solo
 
 * Give another shot on PAB, tests fail because of a missing nextTransactionsAt
