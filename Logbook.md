@@ -26,8 +26,6 @@ Rules:
 
 ## 2021-10-06
 
-#### 09:50 (hydra-poc)
-
 Published Milestone report urbi et orbi. Highlights are:
 1. good feedback from Summit and outcome of team Workshop in Berlin leading to refined understanding of short term goals and use case
 2. while we managed to have a working demo in time for the summit, we did not "close the loop" and were not able to run Hydra Head cluster over an actual Cardano Alonzo testnet,
@@ -37,6 +35,13 @@ I want to clean up the PR backlog before tackling the Direct transaction submiss
 * Monitoring test is flacky on CI, although I changed the way we allocate ports => Fuse the 2 unit tests in one because it does not make much sense to have 2 separate tests for the same "behavior"
 
 Thinking it could be a "fun" side-project to implement Golomb-Rice set in Haskell: https://github.com/btcsuite/btcutil/blob/master/gcs/gcs.go
+
+Added a section in [demo/README.md](https://github.com/input-output-hk/hydra-poc/tree/master/demo) to start the demo without docker as requested by someone on the discord channel.
+
+#### 18:19 (hydra-poc)
+
+Also all PRs are merged and the only one left is the "direct chain interaction" https://github.com/input-output-hk/hydra-poc/pull/90 to have an Init -> Abort sequence working properly on-chain (or at least with transactions validated by the ledger)
+
 
 ## 2021-10-04
 
