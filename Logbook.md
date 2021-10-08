@@ -25,6 +25,57 @@ Rules:
 
 # October 2021
 
+## 2021-10-08
+
+Goal: Upgrade dependencies to more recent Plutus, Ledger and Cardano-node
+
+Try upgrading hydra-poc dependencies following https://github.com/CardanoSolutions/ogmios/blob/5048fb6cd9eb245b4062191220ad96e945d66258/server/cabal.project
+* Hitting an issue with `plutus-contract` package not building, checking what the dependencies are in Plutus at this commit
+* Dependencies in ogmios are actually too old for plutus. The revision pointed at dates back from 2 months ago:
+  ```
+  commit edc6d4672c41de4485444122ff843bc86ff421a0
+  Merge: 569f98402 63c6ca8ac
+  Author: Michael Peyton Jones <michael.peyton-jones@iohk.io>
+  Date:   Fri Aug 20 10:43:53 2021 +0100
+
+      Merge pull request #3430 from input-output-hk/hkm/windows-cross
+
+      windows cross compile
+  ```
+
+Starting from plutus' master which might be a better choice for us
+* Interestingly, plutus depends on a fork of cardano-ledger-specs:
+  ```
+  source-repository-package
+    type: git
+    location: https://github.com/raduom/cardano-ledger-specs
+    tag: ef6bb99782d61316da55470620c7da994cc352b2
+  ```
+  The pointed at commit (https://github.com/raduom/cardano-ledger-specs/commit/ef6bb99782d61316da55470620c7da994cc352b2) says:
+  ```
+  Make the code compile with a newer plutus version
+   raduom/plutus-exbudget-error
+  ```
+* Now trying to update cardano-ledger-specs following changes in directories structure
+  Looks like updating those dependencies will be a nice :rabbit: :hole:
+* Build fails because of missing liblzma dependency, added
+  ```
+      pkgs.lzma
+  ```
+  to the `shell.nix` file and now it's recompiling nix!
+
+* Reverting all my changes as it has become a mess. Starting over from the nix shell dependencies as it seems to be the root to be updated.
+  I am in the situation I definitely would like to avoid: I need to update dependencies and for this I need to modify nix stuff which means I need to understand what I am going and what to update where. But I don't really know what I am doing and SN is away and has been the one updating dependencies and maintaining the nix infrastructure in the past -> Bus factor = 1
+* When last updated dependencies SN used `nix-shell -A cabalOnly` to not use haskell.nix which seem to have helped him, will try this.
+
+Adding lzma dependency to the `shell.nix`, also upgrading GHC to 8.10.7, haskell.nix archive to a more recent one and nixpgs reference to 21.05
+* Needed to materialise nix plan and it's now compiling all base dependencies
+* Struggling with nix to get the update to 8.10.7 to pass, now I need to add some more libsodium configuration for some packages from https://github.com/input-output-hk/plutus/blob/master/nix/pkgs/haskell/haskell.nix#L256 => Just duplicated the `libsodium-vrf` declaration from `shell.nix`  to `default.nix` and it now seems to work
+
+Seems like upgrading Plutus won't be easy: MPJ failed to upgrade dependencies to cardano-ledger-specs in their repository, he had to create a separate branch to add some pending changes. It's probably safer to stay as we are now even with the issues we are having.
+
+List of archiectural katas: http://nealford.com/katas/list.html
+
 ## 2021-10-07
 
 Goal: Fix Direct on-chain component abort transaction validation failure
