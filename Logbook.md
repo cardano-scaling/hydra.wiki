@@ -25,6 +25,138 @@ Rules:
 
 # October 2021
 
+## 2021-10-07
+
+Goal: Fix Direct on-chain component abort transaction validation failure
+* Got failing test for init -> abort transaction logic, going to add traces to understand what's failing
+* Checking the scripts and datums hashes to make sure the transaction provide all of them
+* Modifying cardano-ledger-specs to add more verbose output when script validation fails. Trying to enter nix-shell in cardano-ledger-specs to be able to test my changes, took about 10 minutes to enter nix shell, now doing a `cabal build all` in the ledger specs directory to compile stuff
+  * Depending on external dependencies like the ledger increases turnaround time to insane levels: Now need to check it works in the original repo before changing the reference in the hydra-poc repo, because otherwise every commit will require a full recompilation which is ridiculously expenseive
+  * cardano-api depends on `ValidationFailed` error's structure so I need to also adapt the code there because I changed the error in alonzo => Rather than modifying the cardano-ledger-specs I am going to work at a lower level, namely testing the script directly with Plutus, as a unit test
+  * Just added `Verbose` logs with `Debug.Trace.trace` in ledger spec then update the dependency in hydra-poc
+* Abort Tx test fails with
+  ```
+  ["mustRunContract: script not found.","Pd"]
+  ```
+  which is exactly what MB was seeing the last time, which seems to imply the script cannot be found, either because the hash is invalid or some other reason. => looking at the source of the error
+
+Trying to write a test using https://github.com/input-output-hk/plutus/blob/master/plutus-ledger-api/src/Plutus/V1/Ledger/Api.hs#L262
+* This is hard because I need to build the `ScriptContext` which requires a full transaction which is difficult to build by hand. Could  build the transaction in the ledger and then use the functions to translate it to Plutus but thought I might as well check first what the logsa are saying
+
+Trying to uncomment the `mustRunContract` function which is the one resolving the contract references we need to validate the
+output is correctly spent: This function fails to resolve the script, when replaced with a `const True` function the test does not pass but the scripts execution succeeeds
+* display the `Dependencies` content and compare with what's in the transaction
+  Hashed dependencies show:
+  ```
+  [581cf0bce8043dc5f9c32ebad31652e239a8f15d1bf01f4d8d1b9740f73f,581c2e95c0a89c450a245d3324d16260797b54f2010e2ea494e5214323c9]
+  ```
+  but the scripts' hash in the transaction are :
+  ```
+  5d8dd23697de989275a58ef20edeacb320994f590cf0e10a0163cf3a
+  f0bce8043dc5f9c32ebad31652e239a8f15d1bf01f4d8d1b9740f73f
+  ```
+
+Trying to simplify dependencies hash computation to use the `validatorHash` provided in the SC code. AFAICT The validatorHash ultimately uses the same hash function, the one from `Cardano.Ledger.Era.hashScript`
+* Interestingly replacing the hash computation yielded the same hashes
+* So I still have the same error... Now investigating what the hashes look like on both sides and trying to find how the `Credential` in the `TxInInfo` we are filtering is constructed on the ledger side
+  ```
+  transCred :: Credential keyrole crypto -> P.Credential
+  transCred (KeyHashObj (KeyHash (UnsafeHash kh))) = P.PubKeyCredential (P.PubKeyHash (P.toBuiltin (fromShort kh)))
+  transCred (ScriptHashObj (ScriptHash (UnsafeHash kh))) = P.ScriptCredential (P.ValidatorHash (P.toBuiltin (fromShort kh)))
+  ```
+
+:champagne: I managed to have the abortTx validates its scripts. The issue was indeed in the way we construct the hashes. It was unclear to me why we are seeing different hashes between `Plutus.validatorHash` and `Ledger.hashScript` but I finally found the reason: We are using an "old" version of Plutus.
+
+<details>
+  <summary>Hash Computation</summary>
+Here is the code that computes a `ValidatorHash` given a script
+
+```
+validatorHash = ValidatorHash . scriptHash . getValidator
+
+scriptHash :: Script -> Builtins.BuiltinByteString
+scriptHash =
+    toBuiltin
+    . Cardano.Api.serialiseToRawBytes
+    . Cardano.Api.hashScript
+    . toCardanoApiScript
+
+toCardanoApiScript :: Script -> Script.Script Script.PlutusScriptV1
+toCardanoApiScript =
+    Script.PlutusScript Script.PlutusScriptV1
+    . Cardano.Api.PlutusScriptSerialised
+    . SBS.toShort
+    . BSL.toStrict
+    . serialise
+```
+
+Then the code for `Cardano.Api.Script.hashScript` :
+
+```
+hashScript :: Script lang -> ScriptHash
+hashScript (SimpleScript SimpleScriptV1 s) =
+...
+hashScript (PlutusScript PlutusScriptV1 (PlutusScriptSerialised script)) =
+    -- For Plutus V1, we convert to the Alonzo-era version specifically and
+    -- hash that. Later ledger eras have to be compatible anyway.
+    ScriptHash
+  . Ledger.hashScript @(ShelleyLedgerEra AlonzoEra)
+  $ Alonzo.PlutusScript script
+```
+
+Where `Cardano.Ledger.Era.hashScript` is a method of `ValidatorScript` typeclass with Era-dependent implementations,
+The generic implemetnation says:
+
+```
+-- UNLESS YOU UNDERSTAND THE SafeToHash class, AND THE ROLE OF THE scriptPrefixTag
+hashScript =
+  ScriptHash . Hash.castHash
+    . Hash.hashWith
+      (\x -> scriptPrefixTag @era x <> originalBytes x)
+```
+
+but the implementation for Alonzo says:
+
+```
+instance (CC.Crypto c) => Shelley.ValidateScript (AlonzoEra c) where
+  scriptPrefixTag script =
+    if isPlutusScript script
+      then "\x01"
+      else nativeMultiSigTag -- "\x00"
+```
+
+So it seems it hashes not only the script's serialised content but also a prefix tag of `0x01`!
+
+In the https://github.com/input-output-hk/cardano-node/blob/master/cardano-api/src/Cardano/Api/Eras.hs#L336 file we have:
+
+```
+  ShelleyLedgerEra AlonzoEra  = Ledger.StandardAlonzo
+```
+
+with the latter being defined in https://github.com/input-output-hk/ouroboros-network/blob/master/ouroboros-consensus-shelley/src/Ouroboros/Consensus/Shelley/Eras.hs#L89 as
+
+```
+type StandardAlonzo = AlonzoEra StandardCrypto
+```
+
+So all in all the computed hash values should be equal!
+
+It happens it all make sense: The hashes are actually consistent but in a more recent version of Plutus code than the one we are using!
+The version of plutus we use is at commit 36dcbb9140af0c9b5b741b6f7704497d901c9c65 which contains this code for hashing scripts:
+
+```
+scriptHash :: Serialise a => a -> Builtins.BuiltinByteString
+scriptHash =
+    toBuiltin
+    . Crypto.hashToBytes
+    . Crypto.hashWith @Crypto.Blake2b_224 id
+    . Crypto.hashToBytes
+    . Crypto.hashWith @Crypto.Blake2b_224 id
+    . BSL.toStrict
+    . serialise
+```
+</details>
+
 ## 2021-10-06
 
 Published Milestone report urbi et orbi. Highlights are:
