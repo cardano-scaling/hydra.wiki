@@ -25,6 +25,190 @@ Rules:
 
 # October 2021
 
+## 2021-10-11
+
+Today's goal:
+- [X] Spin-up an Alonzo (local) test network
+- [ ] (optional) Send transactions from our Direct chain component to this network
+
+The [scripts](https://github.com/input-output-hk/cardano-node/tree/master/scripts) directory in cardano-node repo contains [mkfiles.sh](https://github.com/input-output-hk/cardano-node/blob/master/scripts/byron-to-alonzo/mkfiles.sh) script that does the necessary magic to create an Alonzo network, either transitioning all the way from Byron to Alonzo, or hardforking immediately at epoch 0.
+
+Script needs to be run from top-level:
+```
+$ scripts/byron-to-alonzo/mkfiles.sh
+~/cardano-node/example ~/cardano-node
+scripts/byron-to-alonzo/mkfiles.sh: line 205: cardano-cli: command not found
+```
+and requires cardano-cli and cardano-node to be available in PATH
+
+I need a recent version of cardano-node obviously to start an alonzo network, latest version in master is 1.30.0, but the version we have in scope in hydra-poc is 1.27.0
+
+Activating nix inside cardano-node directory through `echo use nix > .envrc` and `direnv allow .envrc` -> perhaps we should upgrade our dependencies after all...
+
+Other option suggested by MB: https://github.com/input-output-hk/cardano-wallet/blob/master/lib/shelley/exe/local-cluster.hs
+* Wallet uses this version of cardano-node: https://github.com/input-output-hk/cardano-node/commits/0fb43f4e3da8b225f4f86557aed90a183981a64f
+* Cardano-node (master) depends on this plutus version:
+  ```
+  commit edc6d4672c41de4485444122ff843bc86ff421a0
+  Merge: 569f98402 63c6ca8ac
+  Author: Michael Peyton Jones <michael.peyton-jones@iohk.io>
+  Date:   Fri Aug 20 10:43:53 2021 +0100
+
+      Merge pull request #3430 from input-output-hk/hkm/windows-cross
+
+      windows cross compile
+  ```
+
+Running `scripts/byron-to-alozon/mkfiles.sh alonzo` "works": I can see 3 nodes up and running. Now need to understand how to post a transaction to them...
+
+In the cardano-node scripts there's an `initialFunds` field which sets some lovelaces to some address, but in the wallet there's none and it says there can't be as it needs to transaction to byron from shelley, but if we hard fork at epoch 0 immediately this should work?
+
+`cardano-cli` can talk to the node and get some information:
+```
+$ CARDANO_NODE_SOCKET_PATH=example/node-bft1/node.sock cardano-cli query tip --cardano-mode --testnet-magic 42
+{
+    "epoch": 5,
+    "hash": "48c4b8c546a0a9ffd0649a77b0926881e6e8869d83cb6da70f1d32ac9f936878",
+    "slot": 2700,
+    "block": 182,
+    "era": "Alonzo",
+    "syncProgress": "42.68"
+}
+```
+
+I can also get the UTXO set of the network:
+```
+$ CARDANO_NODE_SOCKET_PATH=example/node-bft1/node.sock cardano-cli query utxo --cardano-mode --whole-utxo --testnet-magic 42
+                           TxHash                                 TxIx        Amount
+--------------------------------------------------------------------------------------
+61fa39c2f3e110850c741da3a0f978bcee0fd9abfc7b0bce4df3ea047d61e824     0        5010000000 lovelace + TxOutDatumNone
+704e1dc2f4dfcc44c0ba90978a0d58371b5f7ee1d3c47b1cedb52e1b1cb37b18     0        5010000000 lovelace + TxOutDatumNone
+f2d04cab14eefbb0571e6a74b64b49453ac3312c20ce8fcda9d125c9020bd267     0        900000000000 lovelace + TxOutDatumNone
+```
+
+Leveraging SN's [previous experiments](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2021-H1#sn-exploring-transaction-creation-signing-and-submitting) to learn how to create a transaction to send some ADAs between addresses in the testnet
+* How do I get the details of a transaction using cardano-cli?
+* Going throuhg https://github.com/input-output-hk/cardano-node/blob/master/doc/stake-pool-operations/simple_transaction.md to create a transaction to send some ADAs from the genesis funding transaction to some other user's address but it fails as I am missing the right key
+* The key to use is `example/shelley/utxo-keys/utxo1.skey` which results in successfully submitting transactions. I can see the transaction is successfully submitted but it does not appear when querying the utxo set: Possibly because I set the validity interval too far in the future and I need to wait? The node is stale and does not make progress anymore => Restarting from scratch
+
+I was able to submit a transaction!
+```
+$ cardano-cli query utxo --whole-utxo --testnet-magic 42
+                           TxHash                                 TxIx        Amount
+--------------------------------------------------------------------------------------
+06a82e6521f8d88a9ffe082f66f9f2bb114c9145d3f13cbfb36a3facba8d4de9     0        5010000000 lovelace + TxOutDatumNone
+6cafe0b8352fa6bf5c7433bb668bf675c220d27adb42e1da28ab25741290176e     0        899999999599 lovelace + TxOutDatumNone
+c989e8557c10a2fee3de5d37bc3858e4a3f2629d07d897f39d8d9ddf631e0c0f     0        5010000000 lovelace + TxOutDatumNone
+```
+
+Now going to submit some plutus transactions and check how it goes... There are a bunch of examples in `scripts/plutus` that seem interesting
+* I was able to run successfully :
+  ```
+  $ scripts/plutus/example-txin-locking-plutus-script.sh guessinggame
+                             TxHash                                 TxIx        Amount
+  --------------------------------------------------------------------------------------
+  9fd2c741e9b582328269dcd1ee5282625be36215126ae2ce0edc24f48de82057     1        10000000 lovelace + TxOutDatumNone
+  ```
+
+  It does not work twice though, needed to do a minor change to retrieve the first Tx for given address -> updating script to select first transaction found
+
+Next step: Generating needed files for our own scripts and datums -> Reviving old executable from MB that outputs a script in serialised form, useful for manually testing SC on a network
+* Some interesting and useful documentation available [here](https://github.com/input-output-hk/cardano-node/blob/master/doc/reference/shelley-genesis.md) on genesis configuration for Shelley
+* Plutus provides ways to export data for consumption by cardano-cli: https://plutus.readthedocs.io/en/latest/plutus/howtos/exporting-a-script.html -> One needs to serialise with `TextEnvelope` apparently
+
+Looking at what the plutus script in cardano-node does:
+```
+plutusscriptaddr=$($CARDANO_CLI address build --payment-script-file "$plutusscriptinuse"  --testnet-magic "$TESTNET_MAGIC")
+```
+it constructs an address from the script file's content which indeed is an "enveloped" serialised script
+
+Wrote an `inspect-script` executable that output scripts, datums and redeemers for init and abort transaction given a currency and a token. These are written using cardano-node's custom `TextEnvelope` format which is "semi-readable", now going to try to submit head then abort transaction.
+
+Restarting network from scratch, creating 3 utxos for Alice to use in the head txs
+
+Estimating fees:
+```
+$ cardano-cli transaction calculate-min-fee --tx-body-file tx.draft --tx-in-count 1 --tx-out-count 4 --witness-count 1 --byron-witness-count 0 --testnet-magic 42 --genesis example/shelley/genesis.json
+```
+
+I want to send the change back to the genesis utxo, so I need its address: how do I get that?
+```
+$ cardano-cli -- shelley address build \
+    --payment-verification-key-file example/shelley/utxo-keys/utxo1.vkey \
+    --testnet-magic 42
+addr_test1vqcvgup2qg3uf525ln7xyj5ymenupyzq6shrwcq08nanm2s2708jd
+```
+
+then
+```
+$ cardano-cli transaction build-raw --tx-in 837b43e0ce1da9aabe9794a4c5f8e3da5fde73e5f24927a97862c776357790b3#0 --tx-out $(cat alice/payment.addr)+10000000  --tx-out $(cat alice/payment.addr)+10000000 --tx-out $(cat alice/payment.addr)+10000000 --tx-out addr_test1vqcvgup2qg3uf525ln7xyj5ymenupyzq6shrwcq08nanm2s2708jd+$((900000000000 - 10000000 - 10000000 - 10000000 - 601)) --invalid-hereafter 10000 --fee 601  --out-file tx.draf
+```
+signing and submission:
+```
+$ cardano-cli transaction sign --tx-body-file tx.draft --signing-key-file example/shelley/utxo-keys/utxo1.skey  --testnet-magic 42 --out-file tx.signed
+$ cardano-cli transaction submit --tx-file tx.signed --testnet-magic 42
+Transaction successfully submitted.
+```
+
+I now have 3 UTXOs to spend in the scripts.
+```
+$ cardano-cli query utxo --whole-utxo --testnet-magic 42
+                           TxHash                                 TxIx        Amount
+--------------------------------------------------------------------------------------
+8930182280603aab400a1856daf20c63a6376cae31f2be584f2493f13fba3b22     0        5010000000 lovelace + TxOutDatumNone
+b4f31ac83344988b1cd7bcf8bb150b9e3b4aca519b7f6bc89bc09d545b343f6f     0        10000000 lovelace + TxOutDatumNone
+b4f31ac83344988b1cd7bcf8bb150b9e3b4aca519b7f6bc89bc09d545b343f6f     1        10000000 lovelace + TxOutDatumNone
+b4f31ac83344988b1cd7bcf8bb150b9e3b4aca519b7f6bc89bc09d545b343f6f     2        10000000 lovelace + TxOutDatumNone
+b4f31ac83344988b1cd7bcf8bb150b9e3b4aca519b7f6bc89bc09d545b343f6f     3        899969999399 lovelace + TxOutDatumNone
+f517a7081008aa3e658a7f88ad0458bda733d22307a6401a1881cc12ff199890     0        5010000000 lovelace + TxOutDatumNone
+```
+
+Trying to generate script's address fails with
+```
+$ cat alice/headScript.plutus
+...
+"description":"headScript","type":"PlutusV1Script"}curry@haskell-dev-vm-1:~/cardano-node$ cardano-cli address build --payment-script-file alice/headScript.plutus --testnet-magic 42
+Command failed: address build  Error: alice/headScript.plutus: Error decoding script: TextEnvelope type error:  Expected one of: SimpleScriptV1, SimpleScriptV2, PlutusScriptV1 Actual: PlutusV1Script
+```
+The descriptor type has been changed in recent cardano-node versions, so I need update cardano-node dependencies to have the proper tag. ATM, trying to simply change the type in the plutus files direclty..
+
+```
+$ cardano-cli address build --payment-script-file alice/headScript.plutus --testnet-magic 42
+addr_test1wq2rv89vr2mtkfmcqqpzwz0f88sv86h05cw8mz74vcyd9gclj6lqt
+```
+
+:facepalm: Actually I need the datum hash to build the tx, not the datum of course.
+
+Creating draft tx for Head init tx without outputting any PTs
+```
+$ cardano-cli transaction build --alonzo-era --cardano-mode --testnet-magic 42 --change-address $(cat alice/payment.addr) --tx-in b4f31ac83344988b1cd7bcf8bb150b9e3b4aca519b7f6bc89bc09d545b343f6f#0 --tx-out $(cardano-cli address build --payment-script-file alice/headScript.plutus --testnet-magic 42)+1000 --tx-out-datum-hash a6196b078239886432cc8bb0f981cb9f7df54bcf2fb8951b01c6639104a10640 --out-file head.draft
+```
+
+I was finally able to submit the transaction succesfully:
+
+```
+$ cardano-cli query utxo --whole-utxo --testnet-magic 42
+                           TxHash                                 TxIx        Amount
+--------------------------------------------------------------------------------------
+6147dae7ecb37fc1ea0c34e32419c1cc5916244dfb94f1239622d65d0be0d23d     0        9998733 lovelace + TxOutDatumNone
+6147dae7ecb37fc1ea0c34e32419c1cc5916244dfb94f1239622d65d0be0d23d     1        1000 lovelace + TxOutDatumHash ScriptDataInAlonzoEra "a6196b078239886432cc8bb0f981cb9f7df54bcf2fb8951b01c6639104a10640"
+...
+```
+
+Now checking I can actually _consume_ the transaction! Unfortunately, serialisation formats definitely have changed for datums too:
+```
+$ cardano-cli transaction build --alonzo-era --cardano-mode --testnet-magic 42 --change-address $(cat alice/payment.addr) --tx-in 6147dae7ecb37fc1ea0c34e32419c1cc5916244dfb94f1239622d65d0be0d23d#1 --tx-in-collateral 6147dae7ecb37fc1ea0c34e32419c1cc5916244dfb94f1239622d65d0be0d23d#0 --tx-out $(cardano-cli address build --payment-script-file alice/headScript.plutus --testnet-magic 42)+1000 --tx-out-datum-hash 08090cf3024c750773519501c52bec72749c28d8732dcafc3690c2f77793f84e --tx-in-script-file alice/headScript.plutus --tx-in-datum-file alice/headDatum.plutus --tx-in-redeemer-file alice/headRedeemer.plutus --out-file abort.draft
+Command failed: transaction build  Error: Error reading metadata at: "alice/headDatum.plutus"
+JSON schema error within the script data: {"cborHex":"d8799fd8799f1b000000e8d4a51000ff80ff","description":"headDatum","type":"ScriptDatum"}
+JSON object does not match the schema.
+Expected a single field named "int", "bytes", "string", "list" or "map".
+Unexpected object field(s): {"cborHex":"d8799fd8799f1b000000e8d4a51000ff80ff","description":"headDatum","type":"ScriptDatum"}
+```
+
+:warning: Trying (again) to upgrade dependencies following what's in the plutus cabal.project
+* When upgrading dependencies I have run into more nix/cabal/hackage issues and was unable to upgrade cabal.project alone.
+* Now trying to build the project with updated plutus dependencies _not using_ nix: downloaded and installed ghcup with ghc version 8.10.7
+
 ## 2021-10-08
 
 Goal: Upgrade dependencies to more recent Plutus, Ledger and Cardano-node
