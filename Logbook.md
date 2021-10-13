@@ -70,11 +70,11 @@ Trying to update haskell.nix at fd4d10efe278ba9ef26229a031f2b26b09ed83ff and usi
 It appears the datum file which the cardano-cli requires must be the JSON representation of the `Data` and not the `TextEnvelope`. => making the changes in the `inspect-script` code...
 * Doing `Aeson.encode $ toData mydata` does not work, it generates some CBOR encoding and not JSON
 * Turns out one must not use `serialiseToTextEnvelope` for datums but `scriptDataToJson ScriptDataJsonDetailedSchema`. But `scriptDataToJson` operates on a `ScriptData` which is a mirror in cardano-api of Plutus' `Data` so first one must convert `toData` and then use `Cardano.Api.Shelley.scriptDataFromPlutus`
-                                                                                                             From Duncan on slack:
 
-                                                                                                             > if you're starting from a type from the underlying ledger rather than starting with the API types, then yes you can use the conversion functions to/from the underlying ledger types.
-                                                                                                             > The general principle of the API is that Cardano.Api exports everything at the level of the API types and Cardano.Api.Byron or Cardano.Api.Shelley exports and exposes all the underlying representations and conversion functions.
-                                                                                                             > So since you want to "lift the lid" and see all the representations (i.e. using fromPlutusData) then you want to import Cardano.Api.Shelley.
+From Duncan on slack:
+> if you're starting from a type from the underlying ledger rather than starting with the API types, then yes you can use the conversion functions to/from the underlying ledger types.
+> The general principle of the API is that Cardano.Api exports everything at the level of the API types and Cardano.Api.Byron or Cardano.Api.Shelley exports and exposes all the underlying representations and conversion functions.
+> So since you want to "lift the lid" and see all the representations (i.e. using fromPlutusData) then you want to import Cardano.Api.Shelley.
 
 The generated datums should be OK for now, rebuilding cardano-node in order to be able to start a local cluster and retry submitting my script transactions.
 * The generated `TextEnvelope` for scripts have an incorrect type but not sure why? -> Need to use a `Ledger.Scripts.toCardanoApiScript` on Plutus' scripts to "convert"
