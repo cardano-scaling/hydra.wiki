@@ -25,6 +25,155 @@ Rules:
 
 # October 2021
 
+## 2021-10-12
+
+#### Dependencies and Build
+
+Managed to have the project builds _outside nix-shell_ sidestepping some issue in the retrieval of blocks in `Wallet` module.
+All but 3 tests pass:
+- `TxSpec` test for aborttx fails, I suspect this is caused by the change to `validatorHash` now that the dependencies are updated
+- it cannot find cardano-node nor cardano-cli executable -> they should be provided in build-tools-depends as suggested by MPJ
+- prometheus monitoring fails, perhaps a side effect of the above
+
+What I did:
+
+1. Install [ghcup](https://www.haskell.org/ghcup/install/) and set versions to GHC 8.10.7
+   ```
+   $ curl --proto '=https' --tlsv1.2 -sSf https://get-ghcup.haskell.org | sh
+   $ ghcup set ghc 8.10.7
+   ```
+   I had some troubles with my path because I asked to _append_ the `~/.ghcup/bin` to `PATH` instead of prepend
+2. Install various system dependencies
+   ```
+   $ sudo apt install -y  build-essential curl libffi-dev libffi7 libgmp-dev libgmp10 libncurses-dev libncurses5 libtinfo5
+   $ sudo apt install -y  libz-dev liblzma-dev libzmq3-dev pkg-config libtool
+   ```
+   Do not confuse `lzma` with `liblzma-dev`, those are 2 existing package
+3. Install forked libsodium
+   ```
+   git clone https://github.com/input-output-hk/libsodium
+   cd libsodium/
+   git checkout 66f017f16633f2060db25e17c170c2afa0f2a8a1
+   ./autogen.sh
+   ./configure
+   make && sudo make install
+   ```
+4. Build and test everything:
+   ```
+   cabal build all && cabal test all
+   ```
+
+Trying to update haskell.nix at fd4d10efe278ba9ef26229a031f2b26b09ed83ff and using ghc8107 -> udpated materialisation first -> `nix-shell` works fine and I can build hydra :tada: locally on my VM.
+
+#### Submitting Plutus tx
+
+It appears the datum file which the cardano-cli requires must be the JSON representation of the `Data` and not the `TextEnvelope`. => making the changes in the `inspect-script` code...
+* Doing `Aeson.encode $ toData mydata` does not work, it generates some CBOR encoding and not JSON
+* Turns out one must not use `serialiseToTextEnvelope` for datums but `scriptDataToJson ScriptDataJsonDetailedSchema`. But `scriptDataToJson` operates on a `ScriptData` which is a mirror in cardano-api of Plutus' `Data` so first one must convert `toData` and then use `Cardano.Api.Shelley.scriptDataFromPlutus`
+                                                                                                             From Duncan on slack:
+
+                                                                                                             > if you're starting from a type from the underlying ledger rather than starting with the API types, then yes you can use the conversion functions to/from the underlying ledger types.
+                                                                                                             > The general principle of the API is that Cardano.Api exports everything at the level of the API types and Cardano.Api.Byron or Cardano.Api.Shelley exports and exposes all the underlying representations and conversion functions.
+                                                                                                             > So since you want to "lift the lid" and see all the representations (i.e. using fromPlutusData) then you want to import Cardano.Api.Shelley.
+
+The generated datums should be OK for now, rebuilding cardano-node in order to be able to start a local cluster and retry submitting my script transactions.
+* The generated `TextEnvelope` for scripts have an incorrect type but not sure why? -> Need to use a `Ledger.Scripts.toCardanoApiScript` on Plutus' scripts to "convert"
+
+Trying to fix the last remaining important issue following up dependencies upgrade, namely the `Point Block` conversion problem: We have a `Point (ShelleyBlock (AlonzoEra c))` and we want a `Point (CardanoBlock c)`.
+
+`castPoint` definition requires coercibility between 2 different `HeaderHash` type family instances:
+```
+castPoint :: Coercible (HeaderHash b) (HeaderHash b') => Point b -> Point b'
+```
+
+The concrete needed coercion looks like:
+```
+ ShelleyHash StandardCrypto
+             -> OneEraHash
+                  '[Ouroboros.Consensus.Byron.Ledger.Block.ByronBlock,
+                    ShelleyBlock (Cardano.Ledger.Shelley.ShelleyEra StandardCrypto),
+                    ShelleyBlock (Cardano.Ledger.Allegra.AllegraEra StandardCrypto),
+                    ShelleyBlock (Cardano.Ledger.Mary.MaryEra StandardCrypto),
+                    ShelleyBlock (Cardano.Ledger.Alonzo.AlonzoEra StandardCrypto)]
+```
+
+Following the chain of definitions and imports gives me:
+```
+newtype OneEraHash (xs :: [k]) = OneEraHash { getOneEraHash :: ShortByteString }
+```
+
+then
+```
+newtype ShelleyHash c = ShelleyHash {
+       unShelleyHash :: SL.HashHeader c
+     }
+...
+type instance HeaderHash (ShelleyBlock era) = ShelleyHash (EraCrypto era)
+```
+with `SL.HashHeader` being
+```
+newtype HashHeader crypto = HashHeader {unHashHeader :: Hash crypto (BHeader crypto)}
+```
+then
+```
+type Hash c = Hash.Hash (HASH c)
+```
+where module `Hash` is ultimately `Cardano.Crypto.Hash.Class` which _does not_ export the constructor for newtype `Hash`
+
+```
+module Cardano.Crypto.Hash.Class
+  ( HashAlgorithm (..)
+  , sizeHash
+  , ByteString
+  , Hash(UnsafeHash)
+...
+newtype Hash h a = UnsafeHashRep (PackedBytes (SizeHash h))
+...
+pattern UnsafeHash :: forall h a. HashAlgorithm h => ShortByteString -> Hash h a
+pattern UnsafeHash bytes <- UnsafeHashRep (unpackBytes -> bytes)
+  where
+  UnsafeHash bytes = UnsafeHashRep (packBytes bytes :: PackedBytes (SizeHash h))
+{-# COMPLETE UnsafeHash #-}
+```
+
+So if I cannot `coerce` I could just pattern match and get the underlying `ShortByteString` and rewrap it.
+
+```
+Right tip -> do
+  let blk = case tip of
+        GenesisPoint -> GenesisPoint
+        (BlockPoint slot h) -> BlockPoint slot (fromShelleyHash h)
+      fromShelleyHash (Ledger.unHashHeader . unShelleyHash -> UnsafeHash h) = coerce h
+      query = QueryIfCurrentAlonzo $ GetUTxOByAddress (Set.singleton address)
+  pure $ LSQ.SendMsgQuery (BlockQuery query) (clientStQueryingUtxo blk)
+```
+
+Now I need to fix the `TxSpec` test which fails, probably because serialisation has been fixed in Plutus
+* :white_check_mark: Replaced convoluted `Initial.Dependencies` hash computation with `validatorHash` and script validates
+
+Rebasing `ch1bo/aborttx` branch over master as it does not have some changes improving over flakiness of monitoring tests
+
+Back to submitting transactions, restarting a cluster and recreating a user:
+```
+mkdir alice
+cd alice
+cardano-cli address key-gen --verification-key-file payment.vkey --signing-key-file payment.skey
+cardano-cli address build --testnet-magic 42 --payment-verification-key-file payment.vkey > payment.addr
+cd ..
+cardano-cli query utxo --testnet-magic 42 --address $(cat alice/payment.addr)
+```
+
+I managed to build the aborttx transaction except the script validation failed before submission:
+```
+cardano-cli transaction build --alonzo-era --cardano-mode --testnet-magic 42 --change-address addr_test1vqpfgdh6ldx73nypc5hkur2wm2hpt0kx240qlxvykhy8efc74sfu5 --tx-in 6bd74fd0e48e6a35c4fd59ba474b671866f115bc67fc8d6d84259e45e229bf15#1 --tx-in-collateral 6bd74fd0e48e6a35c4fd59ba474b671866f115bc67fc8d6d84259e45e229bf15#0 --tx-out addr_test1wp3urt44rzvpsj2fu696su9ee573m6ne0ce4uydhcdnwhkshjamur+1000 --tx-out-datum-hash ff5f5c41a5884f08c6e2055d2c44d4b2548b5fc30b47efaa7d337219190886c5 --tx-in-script-file headScript.plutus --tx-in-datum-file headDatum.data --tx-in-redeemer-file headRedeemer.data --out-file abort.draft --protocol-params-file example/pparams.json
+Command failed: transaction build  Error: The following scripts have execution failures:
+the script for transaction input 0 (in the order of the TxIds) failed with:
+The Plutus script evaluation failed: An error has occurred:  User error:
+The provided Plutus code called 'erro
+```
+
+:facepalm: It's perfectly possible all this dance on dependencies upgrade was unneeded to submit transactions manually. I thought the formats had changed over the past few weeks but turns out I was using the wrong serialisation functions...
+
 ## 2021-10-11
 
 Today's goal:
