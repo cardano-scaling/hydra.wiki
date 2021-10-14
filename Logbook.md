@@ -25,6 +25,77 @@ Rules:
 
 # October 2021
 
+## 2021-10-14
+
+PR for [AbortTx](https://github.com/input-output-hk/hydra-poc/pull/90) is green :tada: :champagne:
+
+Plans for today:
+- merge PR to master
+- send head -> abort transaction sequence to a local testnet
+
+Now trying again to submit an aborttx to the testnet manually
+
+*Note*: We should make available soon a _Hydra Test Cluster_ "framework" or package that will make it easy for people to start a local cluster and interact with it programmatically, eg. expose our `HydraNode` from the local-cluster package to be used downstream and not only the docker-compose file. When working on the cardano-node cluster, I have found that having scripts is great but having our local-cluster is even greater as it should now be straightforward to wrap any test within this cluster and connect our hydra-nodes to it.
+Exposing this feature to other developers would be super-useful.
+
+Discussing with MB issues with running scripts on-chain:
+- configure local-cluster to start in Alonzo era with some funded UTXOs
+  - see https://github.com/input-output-hk/cardano-configurations to pull config
+- fix how we create transactions:
+  - correctly assign ex units => need to evaluate the Tx and update ex units in redeemers
+  - script integrity hash -> see  `hashScriptIntegrity` in LEdger
+  - add collateral input -> should be done in the tinyWallet reusing the one and only input we have in the wallet
+  - beware of redeemer pointers logic: balancing the tx adds a new input which can change the pointer logic
+  - see `Shelley/Transaction.hs` in cardano-wallet
+  - beware of error in execution units -> seems like one needs to take a large margin (like 2x)
+  - scirpt execution takes maximum 6 ADA
+- wire wallet in the Direct.Tx to cover fees
+  - should also assign redeemers?
+
+To debug scripts failure need a cardano-node rebuilt with tweaked cardano-ledger-specs to provide logging output when evaluating scripts
+* Wrote a simple script to submit transactions for a head until the abort tx.
+* Managed to get some debugging output:
+  ```
+  ["L1","Ld","S5","PT5"]
+  ```
+
+  * L1 -> `Output constraint` failed
+  * Ld is used for 2 things:
+    ```
+        MustSatisfyAnyOf xs ->
+            traceIfFalse "Ld" -- "MustSatisfyAnyOf"
+            $ any (checkTxConstraint ctx) xs
+
+    {-# INLINABLE checkScriptContext #-}
+    -- | Does the 'ScriptContext' satisfy the constraints?
+    checkScriptContext :: forall i o. ToData o => TxConstraints i o -> ScriptContext -> Bool
+    checkScriptContext TxConstraints{txConstraints, txOwnInputs, txOwnOutputs} ptx =
+        traceIfFalse "Ld" -- "checkScriptContext failed"
+        $ all (checkTxConstraint ptx) txConstraints
+        && all (checkOwnInputConstraint ptx) txOwnInputs
+        && all (checkOwnOutputConstraint ptx) txOwnOutputs
+    ```
+  * S5 -> `"State transition invalid - constraints not satisfied by ScriptContext` from the StateMachine library
+  * PT5 -> generic error when a check is false
+
+Getting an even more puzzling error when trying to submit txs with `MockHead` script:
+```
+cardano-cli transaction build --alonzo-era --cardano-mode --testnet-magic 42 --change-address $(cat alice/payment.addr) --tx-in 0e2c5cb64ca7012dd235bad5b00fc8bf86662172e8af600a35aa5d42e761e5c3#1 --tx-in-collateral 0e2c5cb64ca7012dd235bad5b00fc8bf86662172e8af600a35aa5d42e761e5c3#0 --tx-out $(cardano-cli address build --payment-script-file mockHeadScript.plutus --testnet-magic 42)+1000 --tx-out-datum-hash ff5f5c41a5884f08c6e2055d2c44d4b2548b5fc30b47efaa7d337219190886c5 --tx-in-script-file mockHeadScript.plutus --tx-in-datum-file headDatum.data --tx-in-redeemer-file headRedeemer.data --out-file abort.draft --protocol-params-file example/pparams.json
+Command failed: transaction build  Error: The transaction does not balance in its use of ada. The net balance of the transaction is negative: Lovelace (-21987700) lovelace. The usual solution is to provide more inputs, or inputs with more ada.
+```
+* This shows I don't provide enough input to pay for the scripts' execution according to the result of evaluating execution units -> providing more input makes the transaction valid and submitted successfully.
+
+`L1` failure code happens in  `checkOwnOutputConstraint` which checks the datum hash of the outputs of the transaction. It's as if it was missing the abort datum, but the hash is actually present in the transaction.
+* Trying to use the `--tx-out-datum-file` option which passes a hash extracted from datum file does not work either.
+* :tada: The trick is to use `--tx-out-datum-embed-file` which puts the data in the transaction!
+* This means transactions working with the state machine always _require_ to have the datums of its output included and not only the hashes, which increases the tx size requirements esp. in the case of Hydra where the state of the SM can potentially be large
+
+Configuring our `local-cluster` to start in alonzo and have initial funds
+* Extended `LocalClusterSpec` to check we can actually spend outputs from initial funds.
+Writing it all in Haskell would be a PITA so I will first try to do that using an embedded shell script.
+* Got an error when starting the cluster, so need to not delete the created directory if the tests fail.
+* `LocalClusterSpec` is failing with new configuration, but not sure if this is not just a timeout problem -> need to gather logs...
+
 ## 2021-10-12
 
 #### Dependencies and Build
