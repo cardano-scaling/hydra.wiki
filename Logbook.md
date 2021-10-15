@@ -25,6 +25,24 @@ Rules:
 
 # October 2021
 
+## 2021-10-15
+
+#### Changes in dependencies
+
+- Updated GHC to version 8.10.7
+- Updated haskell.nix to version fd4d10efe278ba9ef26229a031f2b26b09ed83ff
+- Removed nix dependency to `cardanoPkgs`
+  - It's probably what caused me a lot of trouble when I first tried to update haskell.nix a week ago
+  - `local-cluster` now uses `build-tools-depend` to pull `cardano-node` and `cardano-cli` in scope which guarantees we use the same version everywhere
+- Updated plutus version to 5ffcfa6c0451b3b937c4b69d2575cd55adebe88b
+  - Updated ledger and node packages to suit plutus' dependencies
+  - Note this implies we temporarily depend on a fork of cardano-ledger-specs: https://github.com/raduom/cardano-ledger-specs, which does not yet contain major changes to directory structure
+- Fixed minor changes in API following dependencies update
+- Updated cabal.project's `index-state` to 2021-08-14T00:00:00Z
+  - This needs to be older than haskell.nix's version but I am really unsure how they relate to each other
+  - Ideally, we should need to change only one of those to ensure pinned dependencies
+
+
 ## 2021-10-14
 
 PR for [AbortTx](https://github.com/input-output-hk/hydra-poc/pull/90) is green :tada: :champagne:
