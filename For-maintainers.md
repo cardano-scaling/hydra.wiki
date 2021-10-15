@@ -1,3 +1,7 @@
+### Building & Testing
+
+#### With nix
+
 We provide a `shell.nix` to set up a development environment. So a simple call
 to `nix-shell` should put everything in place for building, testing and
 general development.
@@ -13,12 +17,34 @@ Also, some of us use [direnv](https://direnv.net/) and
 [nix-direnv](https://github.com/nix-community/nix-direnv) to automatically
 import the nix-shell environment into our favorite shell or editor.
 
-### Building & Testing
-
 Within the `nix-shell`, `cabal build` and `cabal test` should work as expected.
 
 You can also use `nix-build` to build the project and all its executables. You
 will find them in `result/bin/` after the build.
+
+#### Without nix
+
+1. Install basic Haskell development environment, for example using [ghcup](https://www.haskell.org/ghcup/install/). Hydra requires GHC 8.10.7 and a recent cabal (> 3.0).
+2. Install various system dependencies
+   On Debian-like:
+   ```
+   $ sudo apt install -y  build-essential curl libffi-dev libffi7 libgmp-dev libgmp10 libncurses-dev libncurses5 libtinfo5
+   $ sudo apt install -y  libz-dev liblzma-dev libzmq3-dev pkg-config libtool
+   ```
+   Do not confuse `lzma` with `liblzma-dev`, those are 2 existing package
+3. Install [forked libsodium](https://github.com/input-output-hk/libsodium)
+   ```
+   git clone https://github.com/input-output-hk/libsodium
+   cd libsodium/
+   git checkout 66f017f16633f2060db25e17c170c2afa0f2a8a1
+   ./autogen.sh
+   ./configure
+   make && sudo make install
+   ```
+4. Build and test everything:
+   ```
+   cabal build all && cabal test all
+   ```
 
 ### Releasing
 
