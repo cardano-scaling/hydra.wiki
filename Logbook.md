@@ -42,6 +42,30 @@ Rules:
   - This needs to be older than haskell.nix's version but I am really unsure how they relate to each other
   - Ideally, we should need to change only one of those to ensure pinned dependencies
 
+#### Alonzo Local Cluster
+
+Goal for today:
+* [x] Have a working Alonzo cluster with funds in `local-cluster` package
+* [ ] Rename `local-cluster` -> `hydra-cluster` and rename modules
+
+I can see the cluster tries to start but there's no logs, need to store the logs as we do in the EndToEndSpec tests
+* Added capture of logs to the `CardanoNode` process wrapper but seems like no logs are output => need to add `backends` to the node's configuration -> Now have logs activated for all cardano-nodes, in JSON
+* Nodes are starting up and apparently succeeding in their connection, not sure why they are not producing logs? Our `waitForNewBlock` function is a bit crude => making it a bit smarter actively waiting for a new block to be produced
+
+Adding a test checking we can make a simple payment transaction using initial funds:
+* Test simply executes a script using `cardano-cli`, this sounded much easier than trying to replicate all commands within Haskell
+* Struggling to get script to run correctly, it cannot find the `cardano-cli` executable in its `PATH` even though I pass the testing process' environment to it => I was incorrect calling `[ -x cardano-cli]`
+* I can see the transaction submitted to the node-1's mempool but it seems to never end in a block?
+* The transaction appears to be rejected by the mempool:
+  ```
+  {"thread":"73","loc":null,"data":{"tx":{"txid":"txid: TxId {_unTxId = SafeHash \"00943cd84146550c7162ba5fc9d2bdef940afddfc4712e916060af5373acefdb\"}"},"mempoolSize":{"numTxs":1,"bytes":234},"kind":"TraceMempoolRejectedTx","err":{"produced":{"policies":{},"lovelace":900000000000},"kind":"ValueNotConservedUTxO","consumed":{"policies":{},"lovelace":0},"badInputs":["2fec440b7b461450420820a57f913d17525bc915da37d86e0423775110a05683#0"],"error":"This transaction consumed Value 0 (fromList []) but produced Value 900000000000 (fromList [])"}},"sev":"Info","env"
+  :"1.30.0:7ff91","msg":"","app":[],"host":"haskell-","pid":"696941","ns":["cardano.node.Mempool"],"at":"2021-10-15T08:10:56.70Z"}
+  ```
+
+It takes time for the UTXO to be committed, going for an active loop in the script to check the newly created UTXO presence:
+* One problem in the script: the `-e` option fails the entire script as soon as 1 sub-command fails, so `grep` failing meant the script exited immediately
+* Another problem: I was using some syntax not available in plain `/bin/sh` so it was running somewhat differntly inside the test and outside of it....
+* It actually takes a while to have the transaction correctly submitted => Reduced slot length to 100ms and it's definitely much faster :)
 
 ## 2021-10-14
 
