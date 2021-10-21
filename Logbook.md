@@ -25,6 +25,43 @@ Rules:
 
 # October 2021
 
+## 2021-10-21
+
+#### Pairing session
+
+* Problem is: coverFee does not know what's the input value to balance, inputs only is a txref
+  - short discussion about what to do now
+  - SN mentions this is a "self-made problem" as there is a split between the chain component and the tiny wallet, where the chain component would know the relevant utxo
+  - By keeping the separation we might end up with a good interface of "doing it externally" later
+* Start pairing by adding a UTXO to lookup inputs to `coverFee :: ValidatedTx Era -> STM m (Either ErrCoverFee (ValidatedTx Era))`
+* After adding `lookupUtxo` to `coverFee_` we introduce `knownUtxo` to get a set of known utxo from the Chain component's `OnChainHeadState` to provide to `coverFee`
+  - SN is not convinced by the OnChainHeadState in general
+  - But this provides for the right info at the right time without refactoring too much know
+    `knownUtxo :: OnChainHeadState -> Map (TxIn StandardCrypto) (TxOut Era)`
+* Consequently we also add `TxOut` values to the `OnChainHeadState`'s `Initial` constructor
+  - This required more work in `observeInitTx` to provide the `TxOut` and made it's implementation more complex
+  - But we also fixed the "bug" that it's thread output's might not always be the `firstInput`
+* When trying to fix `observeAbortTx` with the additional txout for the `threadOutput`...
+  - fixing it is smelly as it is not used at all in `observeAbortTx` and one would rather expect a single "Head identifier" or so
+  - Remove the unused types with intention to re-add what the `observeXXX` require further down the road to not "overgeneralize"
+  - Removing the `OnChainHeadState` made the signatures of `observeAbortTx` again a `-> Maybe (OnChainTx, OnChainHeadState)` and simplified implementation of `observeInitTx` again
+* WalletSpec now failing because we changed interface and semantics of `coverFee`
+* Need to also `resolveInput` in `walletUtxo` (besides `lookupUtxo`)
+* We now get an `ErrorCall` from the ledger for too big TxOut values
+  - scaling to `reasonablySized` generators helped
+* `coverFee` results in double the amount -> we counted the selected utxo twice
+  - include the selected utxo to cover fee to the inputs (use inputs' for resolvedInputs)
+* `MissingScriptUTXOW` remains an error
+  - we saw this in the past
+  - this time again, the ledger sees less needed than provided scripts -> confusing error
+  - in our case it was the abort tx not spending any 'initia' outputs (yet)
+* We get `FeeTooSmallUTxO` error now from the ledger
+  - after initial confusion of a too low fee or that `minFeeA` and `minFeeB` being 0 are possible problems
+  - we found out that this in fact that fee is just too low for script execution etc.
+  - our cluster had too high `executionPrices` -> use realistic (mainnet) values for genesis-alonzo.json
+* The integration test passes!
+  - We have a full roundtrip of posting and observing Init -> Abort, i.e. the short Head lifecycle (with many simplifications)!
+
 ## 2021-10-15
 
 #### Changes in dependencies
