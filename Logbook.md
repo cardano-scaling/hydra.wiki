@@ -100,6 +100,85 @@ Activated debugging output for scripts execution to try to see what's happening,
 * The integration test passes!
   - We have a full roundtrip of posting and observing Init -> Abort, i.e. the short Head lifecycle (with many simplifications)!
 
+## 2021-10-20
+
+#### Direct Chain
+
+Analysing transaction that fails validation to check our scripts execution logic and redeemers setting
+* Turns out the issue in the `coverFee_` test came from missing coins in the abortTx output: In the initTx output, we add a fixed 2000000 lovelace, but in the output of the abortTx we set the fee to 0
+* Now more tests are failing, probably because of changes in `coverFee`. Also the previous `abortTx` property fails because of the missing 2000000.
+
+Test checking abortTx transition was flaky because we were looking at the datums to identify the aborttx, but it could be the case that we decode the initial datum first -> Refactored code to look at the redeemers instead of the datums
+* Test is still failing because of the 0 execution units
+
+Writing test to check `coverFee_` updates and cover execution cost of scripts
+* Instead of calculating the exact execution cost for the redeemers, we take the maximum for a Tx and divide by the number of redeemers.
+* But it's not much more complicated to call the actual function for computing exunits... :thinking:
+
+We notice we are consuming the same UTXO in both transactions beacuse the Wallet does not remove the UTXO it consumes when it covers fees
+* `retry` in STM for the UTXO set to change when retrieving it
+
+The error we now get is weird, it seems to be a mix of several errors:
+* It's unbalanced
+* It's using a UTXO which has already been spent before (39786f186d94d8dd0b4fcf05d1458b18cd5fd8c6823364612f4a3c11b77e7cc7)
+* The `MissingScriptWitnessesUTXOW` error should be accompanied with a list of missing hashes
+* => We should improve error reporting in our Direct chain test ot understand better why it fails...
+
+## 2021-10-19
+
+#### AB Solo
+
+Continue working on replacing script with actual calls to cardano-api, part as educational work, part to build a proper `CardanoClient` we'll be able to use elsewhere when interacting with a node.
+* Struggling to extract the value from the output: Some functions are very recent and not available in our version of the API which is already 3 weeks old
+* Replaced more cardano-cli calls with custom function in `CardanoClient` module, could go with more but I would like to have the master build.
+
+Working on making master green, eg. have `DirectChainSpec` validates
+* Added query for `PParams` as it's needed fro computing `scriptIntegrityHash`
+* Compute `scriptIntegrityHash` in `coverFee_` -> InitTx passes correctly, now tackling `AbortTx` which is failing currently
+
+Adding a property test checking `coverFee_` does the right thing with execution units computation and setting redeemers pointers right should it add a UTXO
+* There's this annoying `PParams` lying around, going to add it to some fixture code so that we can use it in different modules.
+* Managed to get property for coverFee fails with the "right" error, eg. covering of transaction succeeds but validation fails because `rdptr` is not correctly set, going to write code to fix that :fingers_crossed:
+
+Adjusting the redeemer pointers, the idea is to compare the two sorted list of inputs and adjust those `RdmrPtr` for which the initial value is different from the final one, once we have added the input for balancing tx and paying fees.
+* It's not working, still got a script execution error for one of the redeemers but it seems the adjustment of redeemer pointers actually worked.
+
+## 2021-10-18
+
+#### AB Solo
+
+Writing a cardano-cli "wrapper" module, something that would provide useful functions for common operations in order to remove the need to run scripts from the command-line, running into a couple snags:
+- The generators exposed in the sub-library for cardano-api use Hedgehog instead of QuickCheck, so we need to [convert them](https://hackage.haskell.org/package/hedgehog-quickcheck-0.1.1/docs/Test-QuickCheck-Hedgehog.html) but this loses shrinking capability
+- Of course, the cardano-cli uses types from cardano-api, but our `Wallet` uses cardano-ledger-specs types
+  Going to write the module using cardano-api types
+
+While trying to replace address building from cardano-cli with Haskell code I got the following error:
+```
+  test/Test/LocalClusterSpec.hs:25:11:
+  2) Test.LocalCluster should produce blocks and provide funds
+       uncaught exception: ErrorCall
+       InputTextEnvelopeError (TextEnvelopeTypeError [TextEnvelopeType "PaymentVerificationKeyShelley_ed25519"] (TextEnvelopeType "GenesisUTxOVerificationKey_ed25519"))
+       CallStack (from HasCallStack):
+         error, called at src/Relude/Debug.hs:288:11 in relude-1.0.0.1-KWrPF7zdlFZ8gdnjuoSoUr:Relude.Debug
+         error, called at test/Test/LocalClusterSpec.hs:45:21 in main:Test.LocalClusterSpec
+         assertCanSpendInitialFunds, called at test/Test/LocalClusterSpec.hs:25:11 in main:Test.LocalClusterSpec
+```
+
+although the underlying representation is the same, it fails to deserialise properly because of the envelope tag, so need to make address more robust.
+There is the `castVerificationKey` function which could be used for that?
+
+In the genesis-shelley.json file we need a base16 encoding of the address but `cardano-cli` uses bech32
+```
+cardano-cli address build --testnet-magic 42 --payment-verification-key-file alice.sk | bech32
+```
+
+#### Direct Chain on Local Cluster
+
+Managed to have a Direct component connected to the local cluster, had to tweak some parameters in the `cardano-node.json` to have protocols activated.
+* We can see the transaction submitted but it fails, first with minimum output value, then with not being balanced -> need to wire wallet for balancing
+* `coverFee` in Wallet takes a TxBody and not a `ValidatedTx`, so we need to adapt it
+* Still missing computation of `scriptIntegrityHash` which sdhould be done as part of tx balancing, fee payment and signing because it requires the final set of inputs to be defined
+
 ## 2021-10-15
 
 #### Changes in dependencies
