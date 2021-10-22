@@ -25,6 +25,20 @@ Rules:
 
 # October 2021
 
+## 2021-10-22
+
+#### Possible FAQ material from #ask-hydra on Discord
+
+- When Hydra (on mainnet)?
+- What does opening a Hydra Head actually mean?
+- Can a Hydra Head be opened from a mobile phone?
+- How can a Hydra Head (auto-)scale horizontally?
+- What are the limitations for Hydra when fully implemented?
+- Where does the DApp go in Hydra?
+- How would Hydra work with AMM (automatic market makers?)?
+- Is Hydra a mixer?
+- How is Hydra different from (zk-)rollups?
+
 ## 2021-10-21
 
 #### Pairing session
