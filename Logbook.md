@@ -39,6 +39,30 @@ Rules:
 - Is Hydra a mixer?
 - How is Hydra different from (zk-)rollups?
 
+#### AB on Cardano-API
+
+Trying to execute init -> abort script sequence using `CardanoClient`, eg. only using cardano-api stuff
+Currently lost in the maze of type wrappers for scripts...
+
+Got a surprising error when trying to submit transaction:
+```
+       uncaught exception: CardanoClientException
+       BuildException "TxBodyError TxBodyMissingProtocolParams"
+```
+
+The Protocol parameters are required in the `TxBodyContent` to build the body in Alonzo era
+
+So the script got executed but it produces the infamous error:
+```
+       uncaught exception: CardanoClientException
+       BuildException "TxBodyScriptExecutionError [(ScriptWitnessIndexTxIn 0,ScriptErrorEvaluationFailed (CekError An error has occurred:  User error:\nThe provided Plutus code called 'error'.))]"
+```
+
+Activated debugging output for scripts execution to try to see what's happening, but there are no logged errors, so it's a more general problem with the way the transaction is built.
+* Trying to add collateral input does not fix the problem.
+* MB spots (at least) one problem with the transaction: The datum is not part of it so the `Head.validatorScript` will fail because the state machine requires both datums (input and output) to be present in the transaction.
+* As [observed by SN](#2021-09-17), there used to be now way in the cardano-api to include a `Datum` in a transaction, but this has changed "recently": One can now construct a `TxOut` passing either a `TxOutDatumHash` or a `TxOutDatum` which will then be included in the scripts' context
+
 ## 2021-10-21
 
 #### Pairing session
