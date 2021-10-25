@@ -25,6 +25,52 @@ Rules:
 
 # October 2021
 
+## 2021-10-25
+
+#### AB Solo
+
+Today's goals:
+* Finish reading Maladex's white-paper (they talk quite a lot about Hydra)
+* Timebox trying to upgrade dependencies to make it possible to construct `Abort` transaction with cardano-api
+* Draft new ADRs
+* Add PT minting, initial validator, and burning to init and abort txs
+
+Trying to find a suitable set of dependencies to be able to build Hydra OCV transactions with cardano-api.
+Found recent commits in cardano-node and cardano-ledger-specs that work fine but this leads to issues in plutus because of dependencies to stuff in networking
+Removing all dependencies to PAB and off-chain `Contract` from hydra-node to try to get to a smaller set of dependencies in Plutus
+
+Sadly, the on-chain part of the `StateMachine` code is in the new repository [plutus-app](https://github.com/input-output-hk/plutus-apps/tree/main/plutus-contract/src/Plutus/Contract/StateMachine) which depends on cardano-node at an older version, but it is from more than one month ago and does not contain the [changes we need](https://github.com/input-output-hk/cardano-node/blob/ed7fdbf65f40f8e194850b87dd8c631fe26154e6/cardano-api/src/Cardano/Api/TxBody.hs#L987), eg. allowing to store script as part of output's datum.
+
+After upgrading dependencies for cardano-node, cardano-ledger-specs and plutus, and removing stuff related to the PAB, the local cluster test using cardano-api built transactions for init and abort passes:
+
+```
+Test.LocalCluster
+  should produce blocks and provide funds
+
+Finished in 6.8452 seconds
+1 example, 0 failures
+Test suite integration: PASS
+```
+
+I had to vendorize the `StateMachine` related code from `plutus-apps` repository in order to make it work though.
+
+Master build [failed](https://github.com/input-output-hk/hydra-poc/actions/runs/1380660436) following merge, investigating why and fixing it:
+* Timeout for observing transaction submission on-chain might too low for slow CI, might want to increase it
+* Also, when tests fail, we cannot easily access the logs that were generated from the tests failure, we could upload the logs to some S3/google storage bucket when CI tests fail
+
+Drafting ADRs related to cardano-api and direct chain interaction
+
+Trying to write a test to introduce the need for _Participation Tokens_ minting in order to make it possible to _Commit_ funds to an opened Head and thus actually do useful stuff with an opened Head
+
+The purpose of the PTs is to
+  *  ensure only identified Head participants can commit
+  *  ensure only Head participants can _advance_ the Head, eg. post transactions for the OCV state machine
+The question is: How does one observe the rejection of a transaction submission, given this process is asynchronous?
+  *  Seems like the "right way" to do this would be to add a constructor in the `OnChainTx` data type representing failed submissions, so that the node is notified when a submission fails? When we post a transaction we actually need evaluate the validators in order to be able to balance it and assign execution units, so we _know_ whether or not the transaction is correct before submitting, even though a submitted transaction can still "fails", eg. being rolled back or rejected by the ledger because of double spending
+  *  There are quite a few `error` calls in `Direct` module anyways, that should be handled in one way or another
+
+Direct chain test is still failing apparently randomly, might come from issues in handling of rollbacks in the wallet:  https://github.com/input-output-hk/hydra-poc/runs/3998479889?check_suite_focus=true#step:7:2699
+
 ## 2021-10-22
 
 #### Possible FAQ material from #ask-hydra on Discord
