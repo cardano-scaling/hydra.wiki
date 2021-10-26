@@ -25,6 +25,35 @@ Rules:
 
 # October 2021
 
+## 2021-08-26
+
+#### Pairing Session
+
+* Discussion about how `postTx` would fail if a transaction is invalid (or could not be submitted)
+  - Synchronous failure via a return value or exception vs. asynchronous failure via the callback "back-channel"
+  - Easier to stick with the callback (`OnChainTx`) for now
+  - How to extend that type to accomodate a `PostTxFailed` -> wrap or additional data constructor?
+  - Decided for the latter
+  - Test assertion is then:
+  ```
+  failAfter 10 $ takeMVar calledBackBob `shouldReturn` PostTxFailed
+  ```
+* Bob thinks he is part of the party now
+  - Sees the InitTx even though he is not invited
+  - Two ways:
+    + Provide the hydra credential to the direct chain and check HeadParamters against it
+    + Require to be payed (via a script) a participation token, spendable by our Cardano credentials
+* Take small steps: We go with checking Hydra credentials being in parameters or not in off-chain
+* Formulating a property test in `TxSpec` to facilitate "not being able to observe init tx when not invited"
+  - required adding `Party` everywhere in `Chain.Direct`
+* Prop tests pass, local-cluster test errs because can't post `AbortTx` in closed state
+  - this catches the invalid scenario even in a synchronous manner
+  - in contrast to knowing whether a posted tx failed (tx submission thread is
+    asynchronously connected via a queue)
+* After wrestling a bit with the tx submission code, we get the DirectChainSpec test to pass!
+  - unfortunately, this is still not forcing us to do proper on-chain validation
+  - the stateful nature of the DirectChain component prohibits accidentially closing "other heads"
+
 ## 2021-10-25
 
 #### AB Solo
