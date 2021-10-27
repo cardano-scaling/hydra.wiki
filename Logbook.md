@@ -25,7 +25,41 @@ Rules:
 
 # October 2021
 
-## 2021-08-26
+## 2021-10-27
+
+#### Pairing session
+
+* Continue with creating a `MockCommit` script to focus on off-chain parts for now
+  - the `Commit` script is not wrong per se, but we would not know as no test is covering them right now
+  - also, any change driven by the off-chain logic (i.e. observing a commit tx) would force us updating the validator logic (not being checked etc.)
+* How to identify a commit tx?
+  - looking at the outputs? a single pay to v_commit?
+  - using the PT?
+* After introducing a onchain `Utxo` type, we realize that `convertUtxo :: OnChain.Utxo -> Utxo tx` is tricky
+  - after as short discussion we decided to go via a binary representation
+  - for now ToJSON / FromJSON, later CBOR or so
+  - this allows us to use the `Tx` type class to convert to and from the on-chain `Utxo`
+* Observing a commit tx works
+  - we were surprised by the small size and consistent size (~7kB)
+  - adding a scale (*100) had the transaction size property fail
+  - so it likely is because the `Gen (Utxo SimpleTx)` is staying in reasonable orders of magnitue and it's just Integers what we store
+* The local-cluster test of committing via DirectChain still fails
+  - with a non-saying `PostTxFailed`
+  - led us to changing a `Maybe` function chain back to use `error` for more better visibility
+  - obviously we should improve error handling!
+* The reason is that `initials = []`
+  - as a next step, creating outputs which pay to a `MockInitial` script could work
+
+#### SN Solo
+
+* After introducing a `MockInitial` script some unit tests fail
+- seems like abortTx + observeAbortTx do not yield a Just anymore
+- could it be that the mocked redeemer type `()` messes with `Head.Abort`?
+- can't seem to spot the bug in `observeAbortTx` and how it would lead to `Nothing`.. too long of a day as it seems
+* Found the reason: `observeAbortTx` does think it sees a `Just CollectCom` when encountering `DataConstr Constr 0 []` in the redeemers, although that was the plutus equivalent of `()` (the `MockInitial` redeemer type)
+- Next step: make `observeAbortTx` more robust
+  
+## 2021-10-26
 
 #### Pairing Session
 
@@ -2617,7 +2651,7 @@ We part ways for the week setting our goal for next week: Integrate real ledger 
   + Having a "single" validator for all Hydra head instances should be fine (according to researchers)
 
 * We currently rely on the fact that the datum of the statemachine validator ν_SM is included in the `init` transaction
-  + Manuel: This is not always the case! Datums do not **need** to be included in the transaction producing [the outputs holding] them.
+  + Manuel: This is not always the case! Datums do not **need* to be included in the transaction producing [the outputs holding] them.
 
 * How are we going to get the committed UTXO to pass to the collectCom endpoint to build the transaction? Right now in the test, they are known in advance but that won't be the case in real code, because the poster only has access to the chain? Or maybe not and just pass around the UTxO off-chain.
 
