@@ -47,6 +47,69 @@ Rules:
   credentials?
 * This is interesting case where we could have used the [Mikado method](https://www.manning.com/books/the-mikado-method) to safely and incrementally build a plan to make cardano credentials available in `Party`
 
+#### SN Solo
+
+* Start putting credentials into withDirectChain and see where this gets me
+* Suprisingly, the `Chain.Direct` integration test passes with [] as cardano keys -> this should matter
+* Also interesting: only the "can commit" e2e test fails!
+```
+  1) Test.DirectChain can commit
+       uncaught exception: ErrorCall
+       no ownInitial: []
+       CallStack (from HasCallStack):
+         error, called at src/Relude/Debug.hs:288:11 in relude-1.0.0.1-KWrPF7zdlFZ8gdnjuoSoUr:Relude.Debug
+         error, called at src/Hydra/Chain/Direct.hs:306:24 in hydra-node-0.1.0-inplace:Hydra.Chain.Direct
+```
+* Passing `[aliceCardanoVk]` makes the commit test progress further
+```
+  src/Hydra/Chain/Direct.hs:275:15:
+  1) Test.DirectChain can commit
+       uncaught exception: ErrorCall
+       failed to cover fee for transaction: ErrUnknownInput ...
+       CallStack (from HasCallStack):
+         error, called at src/Relude/Debug.hs:288:11 in relude-1.0.0.1-KWrPF7zdlFZ8gdnjuoSoUr:Relude.Debug
+         error, called at src/Hydra/Chain/Direct.hs:275:15 in hydra-node-0.1.0-inplace:Hydra.Chain.Direct
+```
+* Of course: initials are not in `knownUtxo`
+* Need to add TxOut to `initials` of `OnChainHeadState`
+  - this was a bit messy and the tuples are really crying for a refactor
+* "can commit" e2e test progresses, but times out
+  - log is not very conclusive
+  - try adding more cardano logs to debug there
+* For some reason I have not seen the `TraceMempoolRejectedTx` error before...
+```
+{"thread":"80","loc":null,"data":{"tx":{"txid":"txid: TxId {_unTxId = SafeHash \"7cda5fb5d5828c4cf1081f406cb1cc3d0241e2b8aa824b3682edfc4ea64c8138\"}"},"mempoolSize":{"numTxs":0,"bytes":0},"kind":"TraceMempoolRejectedTx","err":{"received":["fb5a425ee6b4da
+       │ 39fd9074006af88d7675e24acad19f252c0e133f379d1246c4"],"required":["2502ff9c9c341dd1384724ae35eab0b19e394c90226892fcc8e7cc86342d324e"],"kind":"MissingRequiredDatums","scripts":{"12c4f8ff8070f0d659bdb2ecf844190ddb1134ef821764bd2b4649b2":{"spending":"cf4be62
+       │ b474fe3047bc8630f462c0e130cb7064872a4e417da70ba321faf34e2#1"}},"errors":[{"kind":"CollectError","scriptpurpose":{"spending":"cf4be62b474fe3047bc8630f462c0e130cb7064872a4e417da70ba321faf34e2#1"},"error":"NoRedeemer"}]}},"sev":"Info","env":"1.30.0:a7085","
+       │ msg":"","app":[],"host":"eiger","pid":"1980729","ns":["cardano.node.Mempool"],"at":"2021-10-28T16:47:44.00Z"}
+```
+* "Handling" the reject result in `txSubmissionClient` has the test fail right away and no need to dig into log files! :tada:
+  - For example
+```
+  src/Hydra/Chain/Direct.hs:289:38: 
+  1) Test.DirectChain can commit
+       uncaught exception: ErrorCall
+       failed to submit tx: HardForkApplyTxErrFromEra S (S (S (S (Z (WrapApplyTxErr {unwrapApplyTxErr = ApplyTxError [UtxowFailure (MissingRequiredDatums (fromList [SafeHash "2502ff9c9c341dd1384724ae35eab0b19e394c90226892fcc8e7cc86342d324e"]) (fromList [SafeHash "fb5a425ee6b4da39fd9074006af88d7675e24acad19f252c0e133f379d1246c4"]))]})))))
+       CallStack (from HasCallStack):
+         error, called at src/Relude/Debug.hs:288:11 in relude-1.0.0.1-KWrPF7zdlFZ8gdnjuoSoUr:Relude.Debug
+         error, called at src/Hydra/Chain/Direct.hs:289:38 in hydra-node-0.1.0-inplace:Hydra.Chain.Direct
+```
+* Reason: `commitTx` is not including an initial redeemer
+  - our unit tests would ideally balance, sign and validate txs against a ledger to catch this earlier
+* After adding datum/redeemer the tx submission does not fail anymore, but test times out
+  - enabling tracers in cardano-node to debug this
+* There are funny things in the logs like `FetchDeclineChainNotPlausible`
+```
+...declined","declined":"FetchDeclineChainNotPlausible","peer":{"remote":{"addr":"127.0.0.1","port":"25898"},"local":{"addr":"127.0.0.1","port":"41739"}}},{"length":"1","kind":"FetchDecision
+```
+* Reading our own logs would help though.. seems we see the tx, but not the corresponding `OnChainTx`
+```
+FromDirectChain "alice" (ReceiveTxs {onChainTxs = [], receivedTxs = [ValidatedTx {...
+```
+* Duh.. `observeCommitTx` was not even called from Direct chain / `runOnChainTxs`
+  - What kind of test would cover / improve this?
+* Commit e2e test passes!
+
 ## 2021-10-27
 
 #### Pairing session
