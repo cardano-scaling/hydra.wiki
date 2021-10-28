@@ -25,6 +25,27 @@ Rules:
 
 # October 2021
 
+## 2021-10-28
+
+#### Pairing session
+
+* Made abortTx unit property tests pass by improving observeAbortTx, which requires to pass a Utxo to `observeAbortTx` now
+* When adding initials outputs to `initTx`, we need to store the `PubKeyHash` of the participants Cardano credential!
+  - This is not yet kept around
+  - We need to add the Cardano credentials of all the participants to `initTx` construction
+* Discussing on `DirectChainSpec` where the cardano credentials for participants should go now
+* First try: Adding them to the `HeadParameters` analogously to `parties = [alice, bob, carol]`
+  - We know this is brittle and morally we would change `Party` to relate `Hydra` and `Cardano` (public) credentials to each other
+* Second try: Add it to `InitTx` for now as its used in less places
+* Realize adding it to `InitTx` is already involved
+  - the lowest hanging fruit may be to pass it to the `withDirectChain` and thus make it "non-configurable"
+  - would not work as we want to open subsets of participants?
+* Third try: Start from bottom-up instead and work on `initTx` + `observeInitTx` for now
+  - not worry yet about where the keys come from
+* Seeing the "not observed if not invited" test raises the question whether we
+  should determine being part of the Head using the Hydra credentials or Cardano
+  credentials?
+
 ## 2021-10-27
 
 #### Pairing session
@@ -2740,7 +2761,7 @@ Checking _Red bin_ to see if there's some useful employment of my time to do:
 - Worked on an implementation of Merkle-Patricia Tree, including already a few of the necessary optimization w.r.t to the storage of the prefixes.
 
 - Writing a few QuickCheck properties revealed that we may have a proof size problem. While it is true that the size of proofs is in `log(|U|)` (for `U` the Utxo set), each
-  element in the proof may embed up to 15 hashes, so for reasonably large UTxO set, we end up with proofs carrying 35/40 hashes! Since a proof is needed **per** input and **per**
+  element in the proof may embed up to 15 hashes, so for reasonably large UTxO set, we end up with proofs carrying 35/40 hashes! Since a proof is needed **per* input and **per**
   output for each transaction, we may rapidly consume all the available space.
 
 </details>
