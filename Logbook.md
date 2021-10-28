@@ -45,6 +45,7 @@ Rules:
 * Seeing the "not observed if not invited" test raises the question whether we
   should determine being part of the Head using the Hydra credentials or Cardano
   credentials?
+* This is interesting case where we could have used the [Mikado method](https://www.manning.com/books/the-mikado-method) to safely and incrementally build a plan to make cardano credentials available in `Party`
 
 ## 2021-10-27
 
@@ -79,7 +80,7 @@ Rules:
 - can't seem to spot the bug in `observeAbortTx` and how it would lead to `Nothing`.. too long of a day as it seems
 * Found the reason: `observeAbortTx` does think it sees a `Just CollectCom` when encountering `DataConstr Constr 0 []` in the redeemers, although that was the plutus equivalent of `()` (the `MockInitial` redeemer type)
 - Next step: make `observeAbortTx` more robust
-  
+
 ## 2021-10-26
 
 #### Pairing Session
