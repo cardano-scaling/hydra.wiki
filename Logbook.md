@@ -1012,6 +1012,25 @@ scriptHash =
 
 ## 2021-10-06
 
+#### Engineering Meeting
+
+* Discussing so-called “star-shaped head network” protocol draft:
+  - There's one server which is part of a Head, or even is running a Head alone
+  - There are many clients connected to the server
+  - Client <-> Server are connected through 2-parties isomorphic channels, eg. "mini-Heads" that should be simpler than full multiparty head but with the same properties: Isomorphic, safe, requiring being online to ensure progress.
+  - Transactions can flow from one client to the others through the pairwise channels mediated by the Head which acts effectively as a bridge
+  - This channel construction is similar to Perun/lightning channels and can easily be leveraged to give Virtual channels network,
+  - On-line requirement is needed to ensure safety without collateral from the server like in T2P2: When offline, channel with the server is stale so client needs at least to be periodically online. This could be good fit for light/mobile clients provided there's a way to have a safe access to the chain's state (Watchtowers?)
+  - This implies some form of multi-protocol support inside a single node is needed (relaying, different protocols between different parties)
+
+* Discussing a potential collaboration with Perun researchers/engineers for an alternative way to inter-connect Hydra Heads (using virtual perun channels?)
+
+* Some more discussion about NFTs on Hydra Heads:
+  - analogy with "Scotty, beam me up" -> do you transport the matter or destruct/reconstruct it somewhere else?
+  - NFTs in Head -> MintingPolicy allowing to remint the NFT on-chain in the fanout
+
+#### Other
+
 Published Milestone report urbi et orbi. Highlights are:
 1. good feedback from Summit and outcome of team Workshop in Berlin leading to refined understanding of short term goals and use case
 2. while we managed to have a working demo in time for the summit, we did not "close the loop" and were not able to run Hydra Head cluster over an actual Cardano Alonzo testnet,
