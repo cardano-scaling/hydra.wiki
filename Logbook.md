@@ -296,6 +296,14 @@ Activated debugging output for scripts execution to try to see what's happening,
 
 ## 2021-10-20
 
+#### Engineering Meeting
+
+* Another round of discussions over deposit-based Head allowing more participants off-chain than on-chain, e.g. variation on the idea of distinguishing between running a Hydra Head node and using a Hydra Head to make transactions.
+
+* There is some research in that direction, along the lines of the tail protocol but removing the requirement for large amount of collateral deposit from intermediaries
+
+* We discussed a related approach proposed by Matthias based on deposits and inspired by Lightning and drew it up on our [Miro board](https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457366586237077&cot=14)
+
 #### Direct Chain
 
 Analysing transaction that fails validation to check our scripts execution logic and redeemers setting
