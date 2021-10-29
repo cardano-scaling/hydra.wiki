@@ -35,3 +35,7 @@ The meeting notes are stored in our logbook, here is an index:
 [2021-09-15 - Benchmarks, network & chain connection](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-09-15)
 
 [2021-09-22 - Chain rollbacks](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-09-22)
+
+[2021-10-06 - Star-shaped Head network protocol draft](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-10-06)
+
+[2021-10-20 - Deposit-based (custodial) protocol draft](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-10-20)
