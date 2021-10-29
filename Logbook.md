@@ -25,6 +25,32 @@ Rules:
 
 # October 2021
 
+## 2021-10-29
+
+#### SN Solo
+
+* Copy & extend e2e test to also cover posting & observing `CollectComTx`
+* This should be fairly easy, as we know the total utxo from the `PostChainTx` value
+  - OCV (not covered now) would "only" need to check all committed, i.e. all PTs present
+  - How far to go right now? `collectCom` could just ignore all the committed utxo?
+  - Is probably the smalles step, but there would be no real value in the head (or the ledger would not allow it)
+* When drafting `collectCom` I realize that we do not need `HeadParameters`, but rather `Data Era`
+  - it is enough to just keep the Datum around uninterpreted in the `OnChainHeadState`
+* When fixing `TxSpec` usage of construct functions (because changed signatures), I realize that "cover fee" test was more arbitrary than necessary
+  - It was "side-loading" initial inputs, instead of feeding the `initTx` outputs into `abortTx`
+* The more complex tests in `TxSpec` cry for some refactoring now
+  - Some DSL or operators to easily construct outputs, datums and "forward" them from one to the next tx would help
+* Continuing with implementing `collectComTx` via the canonical transaction size prop test
+  - also about 7kB transaction size for most `arbitrary :: Utxo SimpleTx`
+* Next: roundtrip-test with a newly created `observeCollectComTx`
+  - As the `OnCollectComTx` is actually holding no data, this should be quite trivial
+* `observeCollectComTx` is just the same as `observeAbortTx` and can be obviously DRYed
+  - deliberately holding back on it though
+  - it's possible that something comes up which makes it not as straight-forward
+* Unit tests pass now. Quick confusion about why it passes even though datum hash of provided output is `SNothing`
+* To make the e2e "open Head" test pass, I only needed to plug `observeCollectComTx` into the `<|>` sequence of `runOnChainTxs` .. that was easy!
+  - also, `runOnChainTxs` feels a bit off in `Chain.Direct.Tx` -> moving it to `Chain.Direct`
+
 ## 2021-10-28
 
 #### Pairing session
