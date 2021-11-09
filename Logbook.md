@@ -26,6 +26,23 @@ Rules:
 
 # November 2021
 
+## 2021-11-09
+
+#### Ensemble Session
+
+Goal: Complete the OCV logic with `Fanout`
+
+We have troubles with rollbacks in the chain: We observe some rollbacks even though there should not be any because we are on BFT nodes => Trying to run the network with a single BFT node makes the flakiness disappear
+* BFT nodes should not do rollbacks but we have rollbacks, henceforth it's probably not BFT nodes we are running.
+
+While writing `observeFanoutTx` we are stuck with an issue: The test fails but there's no obvious reason why it's failing, seems like the redeemer (`Fanout`) cannot be decoded correctly.
+* Turns out it was a copy-paste issue :facepalm:
+
+Ended up having the full test with mock fanout transaction (eg. one without actual committing txs) passing:
+- We have a single node to avoid rollbacks
+- The transition SM is still very simple, we probably want to ditch it altogether as we are handling the state threading by hand
+- Refactored `CardanoCluster` and `CardanoNode` to make it  easy to run a single node cluster, also removing copying of keys which is unneeded in the cluster. We can just load the keys from where they are stored in the source tree
+
 ## 2021-11-01
 
 #### SN Solo
@@ -132,7 +149,7 @@ Rules:
 * "Handling" the reject result in `txSubmissionClient` has the test fail right away and no need to dig into log files! :tada:
   - For example
 ```
-  src/Hydra/Chain/Direct.hs:289:38: 
+  src/Hydra/Chain/Direct.hs:289:38:
   1) Test.DirectChain can commit
        uncaught exception: ErrorCall
        failed to submit tx: HardForkApplyTxErrFromEra S (S (S (S (Z (WrapApplyTxErr {unwrapApplyTxErr = ApplyTxError [UtxowFailure (MissingRequiredDatums (fromList [SafeHash "2502ff9c9c341dd1384724ae35eab0b19e394c90226892fcc8e7cc86342d324e"]) (fromList [SafeHash "fb5a425ee6b4da39fd9074006af88d7675e24acad19f252c0e133f379d1246c4"]))]})))))
