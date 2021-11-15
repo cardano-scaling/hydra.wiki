@@ -27,6 +27,45 @@ Rules:
 
 # November 2021
 
+## 2021-11-15
+
+#### Ensemble Programming
+
+Goal: Use DirectChain in `EndToEndSpec` test
+
+Added signing and verification keys for Cardano tx
+* We can see the `initTx` being submitted and added to the MempPool but not having it be part of a block
+* Adding JSON instances to `DirectChainLog` in order to have better traces (we currently pass a `nullTracer` because we don't have those instances). Note that we don't write full instances because `ValidatedTx` is pretty complex so just use its `show` instance
+
+We need to increase timeout for observing init and commit transactions
+* We see 1 node can commit but the other nodes are crashing with `no ownInitial` which says they cannot extract their own pkh from the initials Utxo => :facepalm: We forgot to add our own pkh to the list of initials!
+* We fail to observe `headIsOpen` because of timeout again
+
+Block length on our cluster is 2 seconds but we produce one block out of 3 because of our config which has 3 validators => we need 6 seconds we produce a block
+* It depends on the `slotLength` and `activeSlotCoeff`:  100ms * 20 = 2s
+* The "rule" is that $3k / f > epochLength$
+
+Changed active slot coeff to 1.0 but to no avail, we still miss some commits and don't see the head being opened
+* Carol has no fund so she can't do anything...
+
+We got a green ETE test with DirectChain :tada:
+* Tests are a bit slow though, even when we increase slot coefficient
+
+We have a problem with benchmark: they run a cluster with arbitrary number of nodes, so we need to generate `n` addresses and keys for each node. Plan is:
+
+  1. read genesis file as JSON (raw JSON, we don't care to use cardano-api)
+  2. generate right number of key pairs
+  3. need to store the files in the temporary directory where we run the cluster
+  4. convert to CBOR encoded address using `buildAddress` from CardanoClient
+  5. inject into `initialFunds` field in `genesis-shelley.json`
+
+After switching to use `withDirectChain` in `Bench.EndToEnd` we have issues with overlapping instances on `Utxo CardanoTx` type which is an alias to the ledger's type
+* Cardano.Api provides `ToJSON` instances which we should probably use, but we know cardano-api is prone to breaking changes. Also it has no `FromJSON` from some of the types which is annoying as we rely on those in various tests
+* Got stuck down a rabbit hole with lot of tests failing => revert and use custom function to bypass overlapping instances + comment out some tests relying on `Arbitrary` instances for `DirectChainLog`
+
+Ending the day with only `DirectChainSpec` tests failing, unclear why.
+
+
 ## 2021-11-09
 
 #### Ensemble Session
