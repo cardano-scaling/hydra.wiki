@@ -27,6 +27,42 @@ Rules:
 
 # November 2021
 
+## 2021-11-16
+
+#### SN fixing Demo instructions
+
+* Add instructions on how to start a local, single cardano-node devnet.
+* Generating a topology file feels annoying, but providing all peers as arguments (as we do) might scale less?
+  `echo '{"Producers": \[{"addr": "127.0.0.1", "port": 3001, "valency": 1}\]}' > topology.json`
+* Got a `HandShakeError` with `VersionMismatch`
+  - was led astray on updating to a newer `cardano-node` dependency in our code
+  - however, our code was already newer than the docker image so supporting the latest + one before was the solution
+* `hydra-node` can connect after fixing protocol version, `initTx` is created and submitted, but not observed
+  - Also when re-trying / re-submitting the node crashes with
+  ```
+  hydra-node: cannot find a seed input to pass to Init transaction
+  CallStack (from HasCallStack):
+    error, called at src/Relude/Debug.hs:288:11 in relude-1.0.0.1-KWrPF7zdlFZ8gdnjuoSoUr:Relude.Debug
+    error, called at src/Hydra/Chain/Direct.hs:359:13 in hydra-node-0.1.0-inplace:Hydra.Chain.Direct
+  ```
+  - After restarting the hydra-node and re-trying [i]nit this is the error
+  ```
+  hydra-node: failed to submit tx: HardForkApplyTxErrFromEra S (S (S (S (Z (WrapApplyTxErr {unwrapApplyTxErr = ApplyTxError [UtxowFailure (WrappedShelleyEraFailure (UtxoFailure (ValueNotConservedUTxO (Value 0 (fromList [])) (Value 900000000000 (fromList []))))),UtxowFailure (WrappedShelleyEraFailure (UtxoFailure (BadInputsUTxO (fromList [TxIn (TxId {_unTxId = SafeHash "39786f186d94d8dd0b4fcf05d1458b18cd5fd8c6823364612f4a3c11b77e7cc7"}) 0]))))]})))))
+  CallStack (from HasCallStack):
+    error, called at src/Relude/Debug.hs:288:11 in relude-1.0.0.1-KWrPF7zdlFZ8gdnjuoSoUr:Relude.Debug
+    error, called at src/Hydra/Chain/Direct.hs:328:34 in hydra-node-0.1.0-inplace:Hydra.Chain.Direct
+  ```
+* When adding all the block signing keys the node spams a weird log message (error?)
+```
+{"thread":"31","loc":null,"data":{"val":{"kind":"TraceNoLedgerView","slot":16370873857},"credentials":"Cardano"},"sev":"Error","env":"1.30.1:0fb43","msg":"","app":[],"host":"eiger","pid":"1","ns":["cardano.node.Forge"],"at":"2021-11-16T18:29:45.70Z"}
+{"thread":"31","loc":null,"data":{"kind":"TraceStartLeadershipCheck","chainDensity":0,"slot":16370873858,"delegMapSize":0,"utxoSize":6,"credentials":"Cardano"},"sev":"Info","env":"1.30.1:0fb43","msg":"","app":[],"host":"eiger","pid":"1","ns":["cardano.node.LeadershipCheck"],"at":"2021-11-16T18:29:45.80Z"}
+```
+* Re-using a db + cardano-node run command from e2e test works (hydra-node shows initializing!)
+* Manually invoking cardano-node keeps producing errors (and no blocks), this time:
+```
+{"thread":"32","loc":null,"data":{"val":{"kind":"TraceNodeNotLeader","slot":3462},"credentials":"Cardano"},"sev":"Info","env":"1.30.1:0fb43","msg":"","app":[],"host":"eiger","pid":"1","ns":["cardano.node.Forge"],"at":"2021-11-16T18:43:29.20Z"}
+```
+
 ## 2021-11-15
 
 #### Ensemble Programming
