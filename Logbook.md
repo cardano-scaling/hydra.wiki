@@ -27,6 +27,36 @@ Rules:
 
 # November 2021
 
+## 2021-11-17
+
+#### SN fixing docker setup
+
+* To have the `cardano-node` docker (entrypoint) not remove key arguments and
+  indeed produce blocks it requires the environment variable
+  `CARDANO_BLOCK_PRODUCER=true`
+  - https://github.com/input-output-hk/cardano-node/blob/master/nix/docker/context/bin/entrypoint seems to be the entrypoint in use
+* When getting `NoLedgerView` errors, updating genesis `systemStart` (byron + shelley) to be "within some time" helps
+* Investigating why the returned tx is not captured by `observeInitTx`
+  - We should really log why something is not an initTx etc. -> Either Reason OnChainTx
+* Found the reason:
+  + `observeInitTx` thought party is not `elem` of the converted parties
+  + `convertParty` creates un-aliased `Party` from the chain data
+* Possible solutions:
+  + `alias` of `Party` is not taken into account for `Eq` of `Party`
+  + strip `alias` from `party` before checking `elem party parties`
+  + Do not incorporate alias into party but wrap it with data AliasedParty = AliasedParty Text Party
+* Receive a `CommandFailed` when trying to commit
+* Ran into the problem that the hydra-tui was showing "Initializing" == `InitialState`, but in fact we were only in "ReadyState"
+  -> this is because we violated "make impossible states unrepresentable" when managing the state in Hydra TUI! :(
+* Make HeadLogic "alias"-proof by adding an aliased party in `HeadLogicSpec`
+* Lots of repetition between `README.md` and `demo/README.md`, especially after introducing `prepare-devnet.sh` -> only explain in demo/?
+* Chain works, but seems like hydra-nodes are not connecing to each other (using direct `cabal` invocation of demo setup)
+* Nodes seem to be connected in the `docker-compose` setting
+  - No tx submission in an open head though with repeating ReqTx:
+```json
+  {"message":{"node":{"by":{"alias":"alice","vkey":"000000000000002a"},"event":{"message":{"transaction":{"witnesses":{"scripts":{},"keys":["820082582060cdff1c5cd672fb7d8df7f60121fabd4416b2381df70d5c65cb1559af81599858406d08cd35336088575712d8f7fb5fc96a9e29fa6c89305a920aa41e2162a98b0daeb82a7696d14cd9ff6b308eebf71620f354a6820467d87ca5ff8ca383f10705"]},"body":{"outputs":[{"address":"addr_test1vre6wmj9zmh0fjfavedh6q9lq32lunnlseda4xk7t0cg47sal9qft","value":{"lovelace":1893670963}}],"mint":{"lovelace":0},"auxiliaryDataHash":null,"withdrawals":[],"certificates":[],"fees":0,"inputs":["ae85d245a3d00bfde01f59f3c4fe0b4bfae1cb37e9cf91929eadcea4985711de#93"],"validity":{"notBefore":null,"notAfter":null}},"id":"7071e48915eb9c3de986cef336544c24af8a01eedbf4721ddbef6fce0b591ad3","auxiliaryData":null},"party":{"alias":"alice","vkey":"000000000000002a"},"tag":"ReqTx"},"tag":"NetworkEvent"},"tag":"ProcessedEvent"},"tag":"Node"},"timestamp":"2021-11-17T18:21:07.164988302Z","namespace":"HydraNode-1","threadId":33}
+```
+
 ## 2021-11-16
 
 #### SN fixing Demo instructions
