@@ -63,6 +63,29 @@ Rules:
 {"thread":"32","loc":null,"data":{"val":{"kind":"TraceNodeNotLeader","slot":3462},"credentials":"Cardano"},"sev":"Info","env":"1.30.1:0fb43","msg":"","app":[],"host":"eiger","pid":"1","ns":["cardano.node.Forge"],"at":"2021-11-16T18:43:29.20Z"}
 ```
 
+#### AB Solo Programming
+
+Goal: remove a `pendingWith` statement in a test
+* Master does not compile, so reverting to last green point which is 21 days in the past
+  We should really take care of not breaking master in the future as this prevents rapid intervention and branching when need be (nbot that I am a bigfan of branchinbg anyhow)
+
+Trying to reactivate ServerSpec test, seems like there's a race condition.
+* I don't understand how the code works anymore so it's unclear to me why it's failing, this has to do with more messages coming than expected :thinking: ?
+  Here is a trace I see
+  ```
+  received "{\"me\":{\"vkey\":\"0000000000000001\"},\"tag\":\"Greetings\"}"
+  resp: Greetings {me = 0000000000000001}
+  received "{\"me\":{\"vkey\":\"0000000000000001\"},\"tag\":\"Greetings\"}"
+  resp: Greetings {me = 0000000000000001}
+  sending ReadyToCommit {parties = fromList []}
+  ```
+* Trying to augment timeout does not work
+
+Adding `showLogsOnFailure` to have the server's traces displayed
+* Of course, the client stops after receiving one message so it nevers waits for everyhing after the greetings....
+* That was easy :)
+
+
 ## 2021-11-15
 
 #### Ensemble Programming
