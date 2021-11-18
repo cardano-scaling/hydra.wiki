@@ -57,6 +57,85 @@ Rules:
   {"message":{"node":{"by":{"alias":"alice","vkey":"000000000000002a"},"event":{"message":{"transaction":{"witnesses":{"scripts":{},"keys":["820082582060cdff1c5cd672fb7d8df7f60121fabd4416b2381df70d5c65cb1559af81599858406d08cd35336088575712d8f7fb5fc96a9e29fa6c89305a920aa41e2162a98b0daeb82a7696d14cd9ff6b308eebf71620f354a6820467d87ca5ff8ca383f10705"]},"body":{"outputs":[{"address":"addr_test1vre6wmj9zmh0fjfavedh6q9lq32lunnlseda4xk7t0cg47sal9qft","value":{"lovelace":1893670963}}],"mint":{"lovelace":0},"auxiliaryDataHash":null,"withdrawals":[],"certificates":[],"fees":0,"inputs":["ae85d245a3d00bfde01f59f3c4fe0b4bfae1cb37e9cf91929eadcea4985711de#93"],"validity":{"notBefore":null,"notAfter":null}},"id":"7071e48915eb9c3de986cef336544c24af8a01eedbf4721ddbef6fce0b591ad3","auxiliaryData":null},"party":{"alias":"alice","vkey":"000000000000002a"},"tag":"ReqTx"},"tag":"NetworkEvent"},"tag":"ProcessedEvent"},"tag":"Node"},"timestamp":"2021-11-17T18:21:07.164988302Z","namespace":"HydraNode-1","threadId":33}
 ```
 
+#### Ensemble Programming
+
+Just realised we have this section in shell.nix
+```
+  tools = [
+    pkgs.pkgconfig
+    pkgs.haskellPackages.ghcid
+    pkgs.haskellPackages.hspec-discover
+    pkgs.haskellPackages.graphmod
+    pkgs.haskellPackages.cabal-plan
+    pkgs.haskellPackages.cabal-fmt
+    # Handy to interact with the hydra-node via websockets
+    pkgs.ws
+    # For validating JSON instances against a pre-defined schema
+    pkgs.python3Packages.jsonschema
+    pkgs.yq
+    # For plotting results of local-cluster benchmarks
+    pkgs.gnuplot
+  ];
+```
+
+but actually it's not used and the tools listed are not available on the command-line!
+Seems like they are used in the shell based on `haskell.nix` but not in the cabal only shell
+
+Problems on master:
+- Flacky test on DirectChain
+- Test checking conformance of logs with schema does not seem to catch undocumented ctors
+
+Adding an item in the backlog for rollbacks which we should handle sooner rather than later
+
+Looks like the flakiness of `DirectChainSpec` comes from the use of `withCluster` which strats 3 nodes and produces rollbacks
+* We need to add `waitForSocket` everywhere which is clumsy => refactor to move into `withBFTNode`
+
+Last step before merge to master = make benchmark runnable again
+* We need to generate all key pairs for all nodes in the cluster and then write relevant files for each node
+* We need the (Cardano) keys to modify the entries in `initialFunds`  -> move them before we start BFTNode
+* Passing the list of verification keys to `makeNodeConfig` so that we do the change to `genesis-shelley.json` inside the `withBFT` function => add empty list when not needed
+  Using lenses to update the `initialFunds` field, we can use `addField` function from `CArdanoNode`
+  We need to encode the `VerificationKey PaymentKey` we have into Hex-encoded thingy
+
+We can run the benchmarks and got results :tada:
+* Seems like re-running benchmarks does not work correctly now
+
+#### How to deal with rollbacks?
+
+- resubmit transaction when it gets rollbacked? if it is valid
+- indicate to the user probability of a rollback -> %age of stability = paranoia level
+- making it a function of value committed? overridable with own settings
+- we could replay the sequence of events? => genuine rollbacks (non-adversarial)
+- if L1 can rollback so can L2
+- once enough time has passed no rollback can happen => only need to keep stream of events until $k$ slots has passed
+- the off-chain can start from where it was, the latest snapshot if the Head can be reopened with same UTXO set
+- if contestation period is shorter than rollback period this could be a security issue
+  we could not submit the exact same close because the validator would check the contestation period extends from the start of the close
+- txs in the mempool would be replayed automatically in case of rollbacks => we'll observe them in the ChainSync
+- user might want to introspect the on-chain state?
+- PAB does not do anything about rollbacks -> pushing it to users
+- what to expose to users?
+  stability level, probability that there will be a rolllbak (99.99% is a few dozen blocks)
+- provide a `HeadRollbacked` output to users
+- practically, most rollbacks have been pretty small (< k/4)
+  https://plutus-apps.readthedocs.io/en/latest/plutus/howtos/handling-blockchain-events.html
+  https://plutus-apps.readthedocs.io/en/latest/plutus/explanations/rollback.html
+
+Some documentation on _Settlement error_
+```
+SettlementError(b, eps, g) = g * exp(-0.69 - b * [0.249 * eps^{2.5} + 0.221 * eps^{3.5}])
+
+Parameters:
+b: the number of blocks on top of the transaction in question;
+eps = 1 - 2*[adversarial stake], where the adversarial stake is a real between 0 and ½;
+g: the grinding power of the adversary. A single-CPU grinding would correspond to g=10^5;  a conservative default choice could be g=10^8 corresponding to a 1000-CPU grinding.
+
+The resulting SettlementError(b, eps, g) is an estimate of the probability that a valid transaction appearing b blocks deep can be later invalidated. Here exp(X) refers to e^X where e is the base of the natural logarithm.
+
+Note: given the crude estimate on grinding coming from the factor g, for small values of b the formula will produce outputs greater than 1 (until the exponential term becomes small enough to counter the effect of g). This simply means that for such small values of b this method does not provide any guarantees.
+>>>>>>> Updated Logbook
+```
+
 ## 2021-11-16
 
 #### SN fixing Demo instructions
