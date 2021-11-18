@@ -27,6 +27,11 @@ Rules:
 
 # November 2021
 
+## 2021-11-18
+
+* Seems like `haskell.nix` puts an exe into the shell env when it's mentioned as a `build-tool-depends` in one of the local packages' `.cabal`
+* When showing the demo, ensure the `devnet` is wiped and `cardano-node` is restarted, otherwise the `hydra-node` (it's wallet) could not find a "seed input" and crashes (for now at least)
+
 ## 2021-11-17
 
 #### SN fixing docker setup
