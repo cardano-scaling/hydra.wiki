@@ -37,6 +37,68 @@ Rules:
   + We are using `cardano-api` via `CardanoClient` to construct, sign and submit this transaction
   + In order to pass the resulting `UTxO` to `CommitTx (Utxo CardanoTx)` we would either need to convert `cardano-api` `UTxO` to the `cardano-ledger` `UTxO`  type, or utilize the refactored `Hydra.Ledger.Cardano` which uses `cardano-api` types
 
+## 2021-11-19
+
+#### Ensemble Programming
+
+Looking at PR to review, SN's PR fails to build on CI with the following error:
+```
+hydra-node: failed to submit tx: HardForkApplyTxErrFromEra S (S (S (S (Z (WrapApplyTxErr {unwrapApplyTxErr = ApplyTxError [UtxowFailure (WrappedShelleyEraFailure (UtxoFailure (MaxTxSizeUTxO 17634 16384)))]})))))
+CallStack (from HasCallStack):
+  error, called at src/Relude/Debug.hs:288:11 in relude-1.0.0.1-7lFjKp98vwwCeaGqBf05Yi:Relude.Debug
+  error, called at src/Hydra/Chain/Direct.hs:329:34 in hydra-node-0.1.0-inplace:Hydra.Chain.Direct
+```
+Seems like we are already hitting some limits of the chain, in this case the size of Tx apparently (greater than 16K)
+* Bumping tx size to 50K and block size to 100K allows running the benchmark
+* committed Utxo is about ±100 Utxo in total which makes the datum quite large
+
+Something we could do to reduce the size of the datum on chain would be to make the commit and collectCom transactions pass a datum made from a hash of the MT of the committed Utxos.
+* The committed Utxos would then be sent as a first message off-chain, signed by each party and verified thanks to the MT root hash:
+* each party send `Committed` message containing its Utxo
+* each party reconstruct the Utxo MT and verify its root hash
+* But is it really needed? We can reap the Utxo directly from the commmitted transactions, no need to pass it around
+* Plus, how is it verified on-chain? The `ν_commit` validator needs to verify, in the case of an abort, that the UTXO posted by the `AbortTx` are indeed the ones present in the datum of each of the aborted commits: This could be achieved by computing the MT root of the UTXOs committed by the abort transactions, as the validator has access to them but of course this could be computationally relatively expensive.
+
+Another failure running the benchmark:
+```
+hydra-node: failed to submit tx: HardForkApplyTxErrFromEra S (S (S (S (Z (WrapApplyTxErr {unwrapApplyTxErr = ApplyTxError [UtxowFailure (WrappedShelleyEraFailure (UtxoFailure (FeeTooSmallUTxO (Coin 3365841) (Coin 3298000))))]})))))
+```
+
+Two problems:
+* We can't just pack arbitrary many Utxo because this would blow up the tx size -> limit a single Utxo per participant
+* We can only ever commit concrete `CardanoTx` not abstract ones on the direct chain -> removing parameterisation on concrete transactions handling in Direct chain
+* We can do things 2 steps:
+  - first degenerify the `tx` when using `DirectChain`
+  - second limit commits to a single Utxo
+
+Where to check we do not commit more than on TX?
+- We could do it in the `CommitTx` but this would require introducing some more type for representing a single TxOut -> large change
+- We do it at the `DirectChain` level throwing an exception if something goes wrong
+- We check the size of committed Utxo in the `fromPostChainTx` function -> we could do it in the `commitTx` function instead?
+
+Still 2 tests failing:
+- 1 test about the size of the commitTx -> should be fixed once we change the interface to the `commitTx` function
+- End to end test
+
+Interestingly our current code does not allow commiting _no UTxO_ which explains why the ETE tests is failing: node 2 and 3 do not commit anything.
+But the error reported says: `MoreThanOneUtxoCommitteed` which is certainly misleading.
+* Added a test to `DirectChainSpec` asserting we can commit an empty UTxO set, but this feels a bit too high-level for this kind of test. Perhaps there could be a more granular test module for the `postChainTx` function? There seems to be a separate responsibility here, which is the handling of the on-chain state
+* But the `commitTx` function accepts one and only one UTxO, so we cannot commit an empty UTxO set
+  Going down the easy route: pass `Maybe Utxo` to the `commitTx` function
+
+#### Weekly Review
+
+What we achieved?
+* Swapped Hydra node to use real cardano node on a devnet, removing Mock chain
+* Working on making master "green" again following big changes
+* Demo works again with cardano node
+
+What we plan to do?
+* Properly commit and fanout Utxo from/to the real chain
+* Design and implement handling of rollbacks
+* Start implementing proper OCV in Plutus (again)
+* Follow-up meetings with potential Hydra early adopters
+
 ## 2021-11-18
 
 * Seems like `haskell.nix` puts an exe into the shell env when it's mentioned as a `build-tool-depends` in one of the local packages' `.cabal`
