@@ -27,6 +27,16 @@ Rules:
 
 # November 2021
 
+## 2021-11-22
+
+* Discussed usage of `cardano-api` in `Hydra.Ledger.Cardano`, MB is implementing it; that the Alonzo types are more complete / simpler to handle, but most of Alonzo features are not supported yet by our integration -> need to strip down generators in tests
+* "Fixed" benchmarks to only commit a single UTXO (current limitation)
+* Continued "committing real UTXO" in pairing session
+  + Expect `postTx` of committing arbitrary UTXO to fail when really spending the selectd UTXO in `commitTx`
+  + To make it succeed though, we need to generate a payment tx such that the `Hydra.Direct.Wallet` "sees" the resulting UTXOs, knows about them and can spend them
+  + We are using `cardano-api` via `CardanoClient` to construct, sign and submit this transaction
+  + In order to pass the resulting `UTxO` to `CommitTx (Utxo CardanoTx)` we would either need to convert `cardano-api` `UTxO` to the `cardano-ledger` `UTxO`  type, or utilize the refactored `Hydra.Ledger.Cardano` which uses `cardano-api` types
+
 ## 2021-11-18
 
 * Seems like `haskell.nix` puts an exe into the shell env when it's mentioned as a `build-tool-depends` in one of the local packages' `.cabal`
