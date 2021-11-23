@@ -37,6 +37,43 @@ Rules:
   + We are using `cardano-api` via `CardanoClient` to construct, sign and submit this transaction
   + In order to pass the resulting `UTxO` to `CommitTx (Utxo CardanoTx)` we would either need to convert `cardano-api` `UTxO` to the `cardano-ledger` `UTxO`  type, or utilize the refactored `Hydra.Ledger.Cardano` which uses `cardano-api` types
 
+
+#### Getting a cardano-node dev environment
+
+* The `shell.nix` by default does also build local cluster scripts which cannot be disabled with an argument.
+* Also, this workbench is a bit confusing and it didn't seem to be giving me something I need. 
+* The `cabal` in scope is actually wrapped and uses a different `cabal.project` and using the standard one is not working well with `exactDeps = true`
+* In summary, here is a diff I used to get into a `nix-shell` which can `cabal test cardano-api`:
+
+```
+diff --git a/shell.nix b/shell.nix
+index b44ff6d99..c20294d26 100644
+--- a/shell.nix
++++ b/shell.nix
+@@ -89 +89 @@ let
+-      cabalWrapped
++      pkgs.cabal-install
+@@ -104,5 +103,0 @@ let
+-    ## Workbench's main script is called directly in dev mode.
+-    ++ lib.optionals (!workbenchDevMode)
+-    [
+-      cluster.workbench.workbench
+-    ]
+@@ -112,9 +106,0 @@ let
+-    ]
+-    ## Local cluster not available on Darwin,
+-    ## because psmisc fails to build on Big Sur.
+-    ++ lib.optionals (!stdenv.isDarwin)
+-    [
+-      pkgs.psmisc
+-      cluster.start
+-      cluster.stop
+-      cluster.restart
+@@ -125 +111 @@ let
+-    exactDeps = true;
++    exactDeps = false;
+```
+
 ## 2021-11-19
 
 #### Ensemble Programming
