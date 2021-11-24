@@ -27,6 +27,68 @@ Rules:
 
 # November 2021
 
+## 2021-11-23
+
+#### AB Solo Programming
+
+Still trying to properly commit actual UTXOs.
+
+Managed to get `TxOut` transformed between an Alonzo one and a Mary one, without requiring full transformation of the internal ledger
+* Tests are failing still but with a different error, namely that we commit more than UTxO which is odd... Actually not: We wait for all payments at some address and use the retrieved UTxO there to commit, but we should only commit one of them.
+
+got another interesting error:
+```
+ErrNotEnoughFunds {missingDelta = Coin 2298000}
+```
+
+At least, I can see that the inputs are correctly set, with the committed UTxO as input and also in the datum:
+```
+failed to cover fee for transaction: ErrNotEnoughFunds {missingDelta = Coin 2298000},
+  ValidatedTx {body = TxBodyConstr TxBodyRaw {
+    _inputs = fromList [TxIn (TxId {_unTxId = SafeHash "bc1eae5aa8e72d3f9e5c0cd725b49dc47954570b6087eb16b5cc3f4ce6daf4ea"}) 1
+                       ,TxIn (TxId {_unTxId = SafeHash "e50062182d5d401d13249a7f7e7e1ac73deec0170421e10bc7d9b346c284ebdd"}) 1],
+    _collateral = fromList [],
+    _outputs = StrictSeq {fromStrict = fromList [(Addr Testnet (ScriptHashObj (ScriptHash "6679d3c92844becb16c55161b60111336e1ba2f3d14bbb52b051c4db")) StakeRefNull,Value 2000000 (fromList []),SJust (SafeHash "549485dcc8131ab64122a9163080943f55b83ae368bc55bec73e583f192f3080"))]},
+    _certs = StrictSeq {fromStrict = fromList []},
+    _wdrls = Wdrl {unWdrl = fromList []},
+    _txfee = Coin 0,
+    _vldt = ValidityInterval {invalidBefore = SNothing, invalidHereafter = SNothing},
+    _update = SNothing,
+    _reqSignerHashes = fromList [],
+    _mint = Value 0 (fromList []),
+    _scriptIntegrityHash = SNothing,
+    _adHash = SNothing,
+    _txnetworkid = SNothing},
+  wits = TxWitnessRaw {_txwitsVKey = fromList [],
+                       _txwitsBoot = fromList [],
+                       _txscripts = fromList [(ScriptHash "12c4f8ff8070f0d659bdb2ecf844190ddb1134ef821764bd2b4649b2",PlutusScript PlutusV1 ScriptHash "12c4f8ff8070f0d659bdb2ecf844190ddb1134ef821764bd2b4649b2")],
+                       _txdats = TxDatsRaw (fromList [
+                          (SafeHash "2502ff9c9c341dd1384724ae35eab0b19e394c90226892fcc8e7cc86342d324e",DataConstr B "\248\166\140\209\142Y\166\172\232H\NAKZ\SO\150z\246OM\NUL\207\138\206\232\173\201Zk\r"),
+                          (SafeHash "549485dcc8131ab64122a9163080943f55b83ae368bc55bec73e583f192f3080",DataConstr Constr 0 [I 10,B "{\"e50062182d5d401d13249a7f7e7e1ac73deec0170421e10bc7d9b346c284ebdd#1\":{\"address\":\"addr_test1vru2drx33ev6dt8gfq245r5k0tmy7ngqe79va69de9dxkrg09c7d3\",\"value\":{\"lovelace\":1000000}}}"])]),
+                        _txrdmrs = RedeemersRaw (fromList [(RdmrPtr Spend 0,(DataConstr Constr 0 [],WrapExUnits {unWrapExUnits = ExUnits' {exUnitsMem' = 0, exUnitsSteps' = 0}}))])}, isValid = IsValid True, auxiliaryData = SNothing},
+using utxo: fromList [(TxIn (TxId {_unTxId = SafeHash "bc1eae5aa8e72d3f9e5c0cd725b49dc47954570b6087eb16b5cc3f4ce6daf4ea"}) 0,(Addr Testnet (ScriptHashObj (ScriptHash "07204aff6885e57d799ee359f7e401d64ff3b54e0de7c4edc3f163d9")) StakeRefNull,Value 2000000 (fromList []),SJust (SafeHash "f4b9d64e4725efc05d7d078bb19e952b288c8403f5a585a8a6ffe589a9851614"))),
+                      (TxIn (TxId {_unTxId = SafeHash "bc1eae5aa8e72d3f9e5c0cd725b49dc47954570b6087eb16b5cc3f4ce6daf4ea"}) 1,(Addr Testnet (ScriptHashObj (ScriptHash "12c4f8ff8070f0d659bdb2ecf844190ddb1134ef821764bd2b4649b2")) StakeRefNull,Value 2000000 (fromList []),SJust (SafeHash "2502ff9c9c341dd1384724ae35eab0b19e394c90226892fcc8e7cc86342d324e")))]
+```
+
+Finally fixed the commit test:
+* The UTXO set maintained by the Wallet is right: When we find a block, we traverse the transaction list (topological ordering?), remove the txins we know from the map and add the txouts we found corresponding to our address of interest.
+* The problem was in the way we select the UTXO to use in `coverFee`: We take the maximum of the UTXO from our internal state but this maximum is just an ordering of txids and chances are we get a smaller UTXO. Just filtering the map to select UTXO with a value higher than some threshold makes the test pass.
+* The only remaining test that fails is the `EndToEndSpec` test as we still try to commit an arbitrary UTXO.
+
+#### Ensemble Programming
+
+Fixing TUI and the use of addresses, comparing by `Show` instance which is not great but needed because we keep them as keys in  `Map`. Now implementing `mkSimpleTx` which is the function from TUI that creates actual transaection to be committed on chain
+
+Completed implementation of `mkSimpleTx`, it now returns an `Either` with an error, because `makeTransactionBody` does: It checks well-formedness of the transaction.
+
+Got a failure with invalid witnesses and an encoding problems for UTxOs, getting an `invalid UTF-8 encoding` error
+* Problem comes from `AssetName`. `AssetName` are encoded as Latin-1 in the cardano-api, why?
+* `ToJSON`/`FromJSON` instances in our version of cardano-api are wrong, they do not roundtrip properly. We want to upgrade our cardano-node dependency as it's been fixed recently
+
+Fixed the dependencies and the few impacts from changes in API
+* Still have a few failures related to the UTXO generator
+* One test that's failing is the one about size of commits: What is this test about?. Perhaps we only need to ensure a single UTXO would fit atm?
+
 ## 2021-11-22
 
 * Discussed usage of `cardano-api` in `Hydra.Ledger.Cardano`, MB is implementing it; that the Alonzo types are more complete / simpler to handle, but most of Alonzo features are not supported yet by our integration -> need to strip down generators in tests
