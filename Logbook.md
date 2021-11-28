@@ -27,6 +27,69 @@ Rules:
 
 # November 2021
 
+## 2021-11-26
+
+#### Ensemble Session
+
+How to deal with benchmarks?
+* We need to commit UTXO initially
+* We need to pass the keys for the initial UTxO to ensure the commits end up having the same ids between every run
+
+Adding `singingKey` to `Dataset` type -> need to implement `To/FromJSON` also removing `Eq` instance
+* Adding a roundtrip JSON test for `Dataset`
+* We cannot use plain `genDataset`, got some errors trying to generate arbitrary transactions:
+  ```
+    src/Test/Aeson/Internal/RoundtripSpecs.hs:59:5:
+    1) Test.Generator, JSON encoding of Dataset, allows to encode values with aeson and read them back
+         uncaught exception: ErrorCall
+         findPayKeyPairAddr: expects only Base or Ptr addresses
+         CallStack (from HasCallStack):
+           error, called at src/Test/Cardano/Ledger/Shelley/Generator/Core.hs:434:7 in cardano-ledger-shelley-test-0.1.0.0-827a00c3eaf868a9c6ed74e429f91efce6a3bea6c8e377f0e0d8dab608426e8b:Test.Cardano.Ledger.Shelley.Generator.Core
+         (after 2 tests)
+           Exception thrown while showing test case:
+             findPayKeyPairAddr: expects only Base or Ptr addresses
+             CallStack (from HasCallStack):
+               error, called at src/Test/Cardano/Ledger/Shelley/Generator/Core.hs:434:7 in cardano-ledger-shelley-test-0.1.0.0-827a00c3eaf868a9c6ed74e429f91efce6a3bea6c8e377f0e0d8dab608426e8b:Test.Cardano.Ledger.Shelley.Generator.Core
+  ```
+
+Removed arbitrary dataset, now making sure we can commit generated UTXO
+* In the `generatePayment` we extract the UTXO for the initial funds, there is a function apparently for that in the cardano-api we could use to get deterministically the initial `txIn` from which we can construct the payment transactions and hence its initial UTXO
+* Adding a `genesisTxPaying` function to compute the transaction and output from `initialFunds` for a given key
+* Realising we don't need the initial Utxo but actually an initial payment tx => we still need to store signing key to prime the node
+
+Wart: Would make sense to have the `networkId` in the `CardanoNode`, right now we expose a `defaultNetworkId` which is hard-coded
+
+Implementing `castHash` to convert from a payment key to genesis utxo key
+* We don't have access to constructors so we need to serialise then deserialise to convert the values
+
+`GeneratorSpec` tests are now failing because we use _all_ UTXO from the initial funding transaction to compute the amount to send, we should only select the "commit UTXO" and pass this around -> writing a (partial) function to select the minimal UTXO.
+  * This will work fine for the genesis transaction because all UTXO have the same TxId and different index, and the "commit" UTXO is the first one by construction.
+
+Benchmark compiles but fails with a strange error about "peers not connected"
+* There was a discrepancy in the value of initial funds leading to an error when committing on-chain -> unified into a hardcoded constant in `CardanoCluster`
+* We now only have a problem with paying the fees for the initial funding tx, so we need to use `buildRaw` and `calculateMinFee` to properly build the tx
+* We also have a logical problem with the way we generate and run datasets:
+  * The `concurrency` parameter defines how many datasets we generate
+  * We use the number of datasets generated to define the number of nodes to run
+
+Now struggling to retrieve the `ProtocolParameters` needed to calculate feees.
+* We want to extract them from the genesis-shelley.json file, but apparently there's a discrepancy in the formats: The API has a`ProtocolParameters` format which is different from each Era's format
+* There is a JSON instance for genesisShelley, we can use that to read it from file and then convert to API's `ProtocolParameters`
+
+Benchmark fail on submitting commit tx with an `ValueNotConserved` error: Seems like the UTXO we consume is not correct, probably unknown by the `Wallet` -> This is the one we construct from the `initialFunds` which is supposed to work thanks to a ledger function to produce a TxIN from initial funds
+
+Managed to generate dataset with initial funding transaction but ran into a snag: The "leader" of the bench run does the `InitTx` which means it consumes its initial funding and produces a new transaction out of it, hence the initial funding transaction in the dataset does not exist anymore.
+* If we move the commit seeding before sending the init, we get another error: Commit transactions have more than one UTXO committed.
+* We forgot to filter the utxo returned by the initial funding transaction
+
+It now fails in the `finalizeTx`: The wallet raises an exception saying it cannot find the input to spend or cover the fees.
+
+#### MB Solo Programming
+
+Fixed run of the benchmarks:
+  * We attached the client to the datasets in the wrong order thus the keys and UTXO were not the right ones
+  * Always select the maximum value UTXO from the wallet for change
+
 ## 2021-11-25
 
 #### Ensemble Programming
@@ -87,7 +150,7 @@ Feels like the "right path" be:
   - [ ] transactions can be sent at random to some other party? but this might deplete the clients' funds and led to a client not being able to post txs anymore
   - [ ] fix the payment graph so that amounts stay constant and all parties can always keep generating txs
 
-## 2021-11-23
+## 2021-11-24
 
 #### AB Solo Programming
 
