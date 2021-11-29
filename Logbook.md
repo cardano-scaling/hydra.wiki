@@ -27,6 +27,62 @@ Rules:
 
 # November 2021
 
+## 2021-11-29
+
+#### Pairing Session
+
+Today's goal: Fanout real UTXO
+* We need to add the UTXO to the output of the fanout TX
+* The fanout tx is currently incorrect as it outputs a UTXO for the state machine which should not be the case
+  * To detect the fanout tx, we can look at the inputs and check one of them uses the head script passing `FanOut` as redeemer
+
+Adding an assert to the `DirectChainSpec` to observe there is a payment made to Alice after observing the `FanOutTx`
+* We fail to submit tx with a strange error about `OutpuTooSmall`
+* Looks like we were tripped by SN's comment about closing with an arbitrary UTXO!
+  The problem is that we cannot make this test pass keeping it as it is ,there are still some kind of verifications done to ensure consistency of txs
+
+Going to add more verification in `EndToEndSpec`
+* We want the same kind of assertion to be done in ETE test, eg. to check we correctly fan out the right UTXO for alice and bob
+* Refactoring check from `DirectChainSpec` into a `waitForUtxo` function
+  Had to extract `\case` function to named and typed function in where clause to make compiler happy
+
+We cannot use the `utxo` in ETE directly as it's a mixed type TxIn/JSON -> converting to and From JSON to get a correct `Utxo`
+* The ETE test fails because the output we want to fanout is too small! It's `14` which is fine off-chain as our params are very lenient, but not quite so in Alonzo.
+* We commit just 1 ADA in the head which is enough to fanout
+
+#### Discussion on rollbacks
+
+Thinking about rollbacks and laying out a plan:
+* If we can resubmit a rollbacked tx, we do it
+  * How do we detect a transaction has been rolled back?
+    * We need to record the block at which a transaction of interest is observed (from Chain Sync)
+    * When we get a rollback message, we can check which transactions are past the rolled back index
+    * Then we can resubmit them in order
+  * How do we know it can be resubmitted?
+    * we always resubmit
+  * If  _resubmit_ fails on a supposedly rolledback tx
+    * Alert user
+    * Act on failing tx in head state:
+      * Init => Head vanished => discard state
+      * Commit => User can try to recommit, the same or other utxo?? (we know which commit(s) has been rolledback)
+      * CollectCom => one commit probably disappeared?
+  * Who does the resubmit?
+    * the one who initially submitted it
+    * if the rollback is adversarial ??
+* Could we kill `OnChainHeadState` and only do queries?
+  * we have 2 competing states => risk of desync is high
+  * we should stop observing the chain in the DirectChain
+* Each party's chain component should insulate the Head state from rollbacks and try to resubmit
+* If someone does not resubmit, there's no point in another party trying to resubmit
+* The onchain head state maintains a stream of events topost/to observe
+  * When a rollback happens, past events are rehandled in a "rollback mode" which means they do not propagate to the Head State
+  * New observation from the chain still entail notification to the head state
+  * Head state must trust the chain component and any event coming from it resets the head state
+* All nodes need to follow the rollback protocol so there cannot be any "interleaved" event
+  * in this case we need to abort/close, but that can also be tricky
+
+We need to design the Close sequence for rollbacks
+
 ## 2021-11-26
 
 #### Ensemble Session
