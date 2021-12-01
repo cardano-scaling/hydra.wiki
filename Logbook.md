@@ -27,6 +27,30 @@ Rules:
 
 # November 2021
 
+## 2021-11-30
+
+#### SN Solo on refactoring Direct chain
+
+* Start refactoring of using cardano-api in `Hydra.Chain.Direct{.Tx, .Wallet}`
+* Start from the "inside out" by creating `Api.Tx` and converting it to `Ledger.ValidatedTx` on demand to ensure we can create the transaction drafts / pass them to the Wallet as we do right now.
+* When creating a `plutusScript` pendant to the existing one to get a `cardano-api` script (to get a script address) -> where is the `ToCBOR Plutus.Script` instance coming from?
+* Turns out.. there is only a `Serialise` instance (from `serialise` package) and other parts (`plutus-ledger` package `Ledger.Scripts` module) to define an orphan ToCBOR instance which does use `encode` from `serialise` package
+* `observeInitTx` logic could be directly translated via access to `Ledger.TxBody`, but can be made much simpler using the `TxBodyContent`
+* Rewriting `observeInitTx` was a bit more work than expected, but works.
+* If we use `cardano-api` types we might be able to drop the `Data` from `OnChainHeadState` triples as the `Api.TxOut` can carry the Datum to spend an output (in CtxTx) .. or maybe not as it's optional in the Api.TxOut type.
+* Next Step: ensure `finalizeTx` can work with only a `TxBody` and produce a fully balanced & signed `ValidatedTx`
+  - idealy using `makeTransactionBodyAutoBalance` eventually is an alternative to `coverFee_`
+* Looking at the signature of `makeTransactionBodyAutoBalance`.. should `initTx` be producing a `TxBodyContent BuildTx Era` instead? and only the `Hydra.Direct.Wallet` make it a `BalancedTxBody` and then sign it?
+i.e.
+```
+initTx :: .. -> TxBodyContent BuildTx Era
+
+-- rename to 'balance'?
+coverFee :: .. -> TxBodyContent BuildTx Era -> TxBody Era
+
+sign :: .. -> TxBody Era -> Tx Era
+```
+
 ## 2021-11-29
 
 #### Pairing Session
@@ -52,7 +76,7 @@ We cannot use the `utxo` in ETE directly as it's a mixed type TxIn/JSON -> conve
 
 We have a failure on the `/Hydra.Chain.Direct.Tx/fanoutTx/transaction size below limit for small number of UTXO/` test: With too many UTXOs the transction becomes way too large, esp. as those UTXOs are pretty much arbitrary and can themselves be very large.
 * Trimming it down to filter UTXO > 10 items does not help much
-* **Disabling the property** for now
+* **Disabling the property* for now
 
 #### Discussion on rollbacks
 
