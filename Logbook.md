@@ -114,7 +114,7 @@ Adding `singingKey` to `Dataset` type -> need to implement `To/FromJSON` also re
 
 Removed arbitrary dataset, now making sure we can commit generated UTXO
 * In the `generatePayment` we extract the UTXO for the initial funds, there is a function apparently for that in the cardano-api we could use to get deterministically the initial `txIn` from which we can construct the payment transactions and hence its initial UTXO
-* Adding a `genesisTxPaying` function to compute the transaction and output from `initialFunds` for a given key
+* Adding a `mkGenesisTx` function to compute the transaction and output from `initialFunds` for a given key
 * Realising we don't need the initial Utxo but actually an initial payment tx => we still need to store signing key to prime the node
 
 Wart: Would make sense to have the `networkId` in the `CardanoNode`, right now we expose a `defaultNetworkId` which is hard-coded
