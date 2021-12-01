@@ -25,6 +25,57 @@ Rules:
 - [April 2021](./Logbook-2021-H1#april-2021)
 - [March 2021](./Logbook-2021-H1#march-2021)
 
+# December 2021
+
+## 2021-12-01
+
+We have several issues popping up following our changes in the commitis/collectCom/fanout logic:
+- ETE test is failing intermittently to submit the fanout tx because of unsifficient funds and also missing UTXO
+- Some properties are also failing on generating init/commit?
+
+Checking the serialisation (Plutus) for `ContestationPeriod`
+
+Trying to track where the `PT1` error comes from. It only appears in the `.pir` code but not in the PLC, however the PIR for head is not generated.
+* Other option is to dump the splice with TH.
+* This is a dead end, what happens is that the script execution fails because of a mismatch in redeemers, because we are missing an input
+
+Seems like we had a collision in the generators for `TxIn` which we import from  `Test.Cardano.Ledger.Shelley.Serialisation.EraIndepGenerators`
+The hash generators used is based on an `Int`:
+
+```
+genHash :: forall a h. HashAlgorithm h => Gen (Hash.Hash h a)
+genHash = mkDummyHash <$> arbitrary
+
+mkDummyHash :: forall h a. HashAlgorithm h => Int -> Hash.Hash h a
+mkDummyHash = coerce . hashWithSerialiser @h toCBOR
+
+...
+
+instance CC.Crypto crypto => Arbitrary (TxId crypto) where
+  arbitrary = TxId <$> arbitrary
+
+instance CC.Crypto crypto => Arbitrary (TxIn crypto) where
+  arbitrary =
+    TxIn
+      <$> (TxId <$> arbitrary)
+      <*> arbitrary
+```
+
+`Int` has a much smaller domain than a 32-bytes BS obviously and we fell into a case where 2 TxIn were generated that lead to the inputs being "merged".
+
+How to evolve our code to handle that problem? What this means is that we must ensure the head input is unique and does not conflict with the initials input
+* Function is currently not total, it fails if this requirement is not met
+* We could return an `Either` or create a "smaller" input type with a smart constructor, but the latter is pretty much the same as the first.
+* Trying to filter the initials to remove the head input if it's there
+  => does not work, because it then fails to validate the scripts because of discrepancies between utxo, tx and redeemers
+* If/when we mvoe to using cardano-api, we know the `makeTransactionXX` functions can fail so we probably need to fail too.
+
+End up returning `Either ` which ripples all over the codebase
+* We have 59 calls to `error` in our codebase, which is not great
+
+We are observing collision in the list of initials now:
+* Passing a `Map TxIn Data` as `initialInputs`  to `abortTx` function makes it more explicit we don't want collisions there
+
 # November 2021
 
 ## 2021-12-01
