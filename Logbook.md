@@ -27,6 +27,173 @@ Rules:
 
 # December 2021
 
+## 2021-12-03
+
+#### Pair Programming
+
+Trying to make the ETE fail by having _both_ Alice and Bob committing UTXO. This should fail according to my theory that we are consuming the wrong UTXO in the collectCom tx
+
+ETE test now fails for the same reason than Benchmark fails:
+```
+  CannotSpendInput
+    { input = ("9546383daca50c0c643abca09331c5e58cfef49fa899eb8d15bfb2347ba1b001", 1)
+    , walletUtxo =
+        fromList
+          [ (TxIn "8d383a29a211578298143ab26b3b2e1c4406abe5d7a905c49b234fdccf2627c8" (TxIx 1), TxOut (AddressInEra (ShelleyAddressInEra ShelleyBasedEraAlonzo) (ShelleyAddress Testnet (KeyHashObj (KeyHash "3aaa2e3de913b0f5aa7e7f076e122d737db5329df1aa905192284fea")) StakeRefNull)) (TxOutValue MultiAssetInAlonzoEra (valueFromList [(AdaAssetId, 899996702000)])) TxOutDatumNone)
+          ]
+    , headUtxo =
+        fromList
+          [ (TxIn "bd71f91ba872c4d79f45163dae877c1644a22527df47e1c49c25657acd10603c" (TxIx 0), TxOut (AddressInEra (ShelleyAddressInEra ShelleyBasedEraAlonzo) (ShelleyAddress Testnet (ScriptHashObj (ScriptHash "07204aff6885e57d799ee359f7e401d64ff3b54e0de7c4edc3f163d9")) StakeRefNull)) (TxOutValue MultiAssetInAlonzoEra (valueFromList [(AdaAssetId, 2000000)])) (TxOutDatumHash ScriptDataInAlonzoEra "c2f7589a052854c8877e74b7ec3de892981766ef819fc03bc8c893daf66dd72e"))
+          , (TxIn "bd71f91ba872c4d79f45163dae877c1644a22527df47e1c49c25657acd10603c" (TxIx 1), TxOut (AddressInEra (ShelleyAddressInEra ShelleyBasedEraAlonzo) (ShelleyAddress Testnet (ScriptHashObj (ScriptHash "12c4f8ff8070f0d659bdb2ecf844190ddb1134ef821764bd2b4649b2")) StakeRefNull)) (TxOutValue MultiAssetInAlonzoEra (valueFromList [(AdaAssetId, 2000000)])) (TxOutDatumHash ScriptDataInAlonzoEra "2502ff9c9c341dd1384724ae35eab0b19e394c90226892fcc8e7cc86342d324e"))
+          , (TxIn "bd71f91ba872c4d79f45163dae877c1644a22527df47e1c49c25657acd10603c" (TxIx 2), TxOut (AddressInEra (ShelleyAddressInEra ShelleyBasedEraAlonzo) (ShelleyAddress Testnet (ScriptHashObj (ScriptHash "12c4f8ff8070f0d659bdb2ecf844190ddb1134ef821764bd2b4649b2")) StakeRefNull)) (TxOutValue MultiAssetInAlonzoEra (valueFromList [(AdaAssetId, 2000000)])) (TxOutDatumHash ScriptDataInAlonzoEra "3b5e4228faf69ddf21fb84990b54d806c2b1234a250e0f4c54cc953257ff57ac"))
+          , (TxIn "bd71f91ba872c4d79f45163dae877c1644a22527df47e1c49c25657acd10603c" (TxIx 3), TxOut (AddressInEra (ShelleyAddressInEra ShelleyBasedEraAlonzo) (ShelleyAddress Testnet (ScriptHashObj (ScriptHash "12c4f8ff8070f0d659bdb2ecf844190ddb1134ef821764bd2b4649b2")) StakeRefNull)) (TxOutValue MultiAssetInAlonzoEra (valueFromList [(AdaAssetId, 2000000)])) (TxOutDatumHash ScriptDataInAlonzoEra "59b19510ad6d701df3df01804374a9a5126b265b779804d739e78721ebd3872c"))
+          ]
+    }
+```
+
+This error is returned by the `Wallet` when it tries to `resolveInput`s. Adding more info about all the inputs of the transaction
+* I don't see a way to have a proper `CollectComTx` than collecting the outputs of the commit transactions and keeping them around in the Direct chain state, or the head state, to pass later on when submitting collect com tx.
+Now trying to retrieve the commits from observing the UTXO, we need to return the `ν_commit` UTXO from the observed commit txs.
+* Trying to fix the value produced in the commit output
+
+Once again lost in the maze of types between ledger and API...
+
+Why don't we simply pass a `Utxo` to the `commitTx` function and instead pass a `Maybe (x,y)` tuple?
+* This tuple is what is selected by the user, which should be a proper `Utxo` containing a single input.
+
+Observation test now pass but test for transaction size fails
+
+The problem in the TX size comes from the generated `Value` which is huge. This is also what we observe in the CI and this comes from our use of arbitrary Txs from the Ledger. We have something in the `WalletSpec` already for trimming down the values to something more palatable, perhaps using `ReasonablySized` ?
+
+Struggled quite a bit but test checking we observe collectCom properly is failing because we do not use the commit outputs.
+
+Note:
+I really think the `observeXXX` functions should work with `OnChainHeadState` as:
+1. What is relevant for observation depends on the state
+2. The state can be modified by the observed TX, like the initials being produced/consumed by various transactions
+
+Managed to have the CollectCom transaction consumes the commits UTXO and not the committed ones, now checking what happens in ETE test
+* ETE and DirectChainSpec tests still failing
+
+I think I know what happens: The `Wallet` tries to resolve an input corresponding to the commit UTXO but it does not have it in its UTXO set because it's a UTXO paid to a script address and not to the Wallet's owner address so we don't track it.
+* But what happens for Head script UTXO?
+* We pass more UTXO to resolve when we call `coverFee`
+
+=> Trying to add the accumulated `commits` in `OnChainHeadState` to the cover fee function
+
+We are now observing a
+```
+WrappedShelleyEraFailure
+  ( MissingScriptWitnessesUTXOW
+      ( fromList
+          [ ScriptHash "6679d3c92844becb16c55161b60111336e1ba2f3d14bbb52b051c4db"
+          ]
+      )
+  )
+```
+which probably means we don't put the script for consuming the commit outputs into the collect com tx. Also putting the redeemers.
+
+Transaction now fails because of scripts execution:
+```
+HardForkApplyTxErrFromEra S (S (S (S (Z (WrapApplyTxErr {unwrapApplyTxErr = ApplyTxError [
+   UtxowFailure (
+     MissingRequiredDatums (fromList [SafeHash "549485dcc8131ab64122a9163080943f55b83ae368bc55bec73e583f192f3080"]) (fromList [SafeHash "8392f0c940435c06888f9bdb8c74a95dc69f156367d6a089cf008ae05caae01e",SafeHash "f4b9d64e4725efc05d7d078bb19e952b288c8403f5a585a8a6ffe589a9851614"])),UtxowFailure (WrappedShelleyEraFailure (UtxoFailure (UtxosFailure (ValidationTagMismatch (IsValid True)
+  (FailedUnexpectedly [
+    PlutusFailure "
+The 3 arg plutus script (PlutusScript PlutusV1 ScriptHash \"07204aff6885e57d799ee359f7e401d64ff3b54e0de7c4edc3f163d9\") fails.
+CekError An error has occurred:  User error:
+The provided Plutus code called 'error'.
+The data is: Constr 0 [Constr 0 [I 100000000000000],List [I 10]]
+The redeemer is: Constr 0 []
+The context is:
+Purpose: Spending (TxOutRef {txOutRefId = bc1eae5aa8e72d3f9e5c0cd725b49dc47954570b6087eb16b5cc3f4ce6daf4ea, txOutRefIdx = 0})
+TxInfo:
+  TxId: 91b8eae01ad75d635d8e925925195da468bc700c9a20286d2efdfd7957b3d3a8
+  Inputs: [ a24d818e7fc823c61416a095f98b139fc8c520b9ee5365791245f8d9ec7efc6b!0 -> - Value (Map [(,Map [(\"\",3000000)])]) addressed to
+                                              ScriptCredential: 6679d3c92844becb16c55161b60111336e1ba2f3d14bbb52b051c4db (no staking credential)
+          ,a24d818e7fc823c61416a095f98b139fc8c520b9ee5365791245f8d9ec7efc6b!1 -> - Value (Map [(,Map [(\"\",899989536279)])]) addressed to
+                                                       PubKeyCredential: f8a68cd18e59a6ace848155a0e967af64f4d00cf8acee8adc95a6b0d (no staking credential)
+       , bc1eae5aa8e72d3f9e5c0cd725b49dc47954570b6087eb16b5cc3f4ce6daf4ea!0 -> - Value (Map [(,Map [(\"\",2000000)])]) addressed to
+                                                           ScriptCredential: 07204aff6885e57d799ee359f7e401d64ff3b54e0de7c4edc3f163d9 (no staking credential)]
+  Outputs: [ - Value (Map [(,Map [(\"\",5000000)])]) addressed to
+               ScriptCredential: 07204aff6885e57d799ee359f7e401d64ff3b54e0de7c4edc3f163d9 (no staking credential)
+           , - Value (Map [(,Map [(\"\",899986238279)])]) addressed to
+               PubKeyCredential: f8a68cd18e59a6ace848155a0e967af64f4d00cf8acee8adc95a6b0d (no staking credential) ]
+  Fee: Value (Map [(,Map [(\"\",3298000)])])
+  Value minted: Value (Map [])
+  DCerts: []
+  Wdrl:[]
+  Valid range: (-\8734 , +\8734)
+  Signatories: []
+  Datums: [ ( 8392f0c940435c06888f9bdb8c74a95dc69f156367d6a089cf008ae05caae01e
+
+```
+
+Seems like it's missing the datum witnesses for the commit outputs.
+* => Adding commit datums
+
+So I don't have the missing datum error anymore, only a script failure
+* The datum types are odd in the error, need to dump the transaction to see what's going on
+
+It seems it's the head script which is failing:
+```
+The data is: Constr 0 [Constr 0 [I 10000000000000],List [I 10,I 20,I 30]]\nThe redeemer is: Constr 0 []
+```
+
+It's clear the datums are there:
+
+```
+HardForkApplyTxErrFromEra S (S (S (S (Z (WrapApplyTxErr {unwrapApplyTxErr = ApplyTxError [UtxowFailure (WrappedShelleyEraFailure (UtxoFailure (UtxosFailure (ValidationTagMismatch (IsValid True) (FailedUnexpectedly [PlutusFailure "
+The 3 arg plutus script (PlutusScript PlutusV1 ScriptHash \"07204aff6885e57d799ee359f7e401d64ff3b54e0de7c4edc3f163d9\") fails.
+CekError An error has occurred:  User error:
+The provided Plutus code called 'error'.
+The data is: Constr 0 [Constr 0 [I 10000000000000],List [I 10,I 20,I 30]]
+The redeemer is: Constr 0 []
+The context is:
+Purpose: Spending (TxOutRef {txOutRefId = bd71f91ba872c4d79f45163dae877c1644a22527df47e1c49c25657acd10603c, txOutRefIdx = 0})
+TxInfo:
+  TxId: 35b789b90d675222ca720ec0edb167d3c80d8ea2505327e5a8a6154de39c8ef7
+  Inputs: [ 0baa47ee668c4a9daf984ca29d2ada80224ea74ecae114f2b49c923252bd612f!0 -> - Value (Map [(,Map [(\"\",4000000)])]) addressed to
+                                                                                    ScriptCredential: 6679d3c92844becb16c55161b60111336e1ba2f3d14bbb52b051c4db (no staking credential)
+          , 0baa47ee668c4a9daf984ca29d2ada80224ea74ecae114f2b49c923252bd612f!1 -> - Value (Map [(,Map [(\"\",899984536279)])]) addressed to
+                                                                                    PubKeyCredential: f8a68cd18e59a6ace848155a0e967af64f4d00cf8acee8adc95a6b0d (no staking credential)
+          , 8d383a29a211578298143ab26b3b2e1c4406abe5d7a905c49b234fdccf2627c8!0 -> - Value (Map [(,Map [(\"\",2000000)])])addressed to
+                                                                                    ScriptCredential: 6679d3c92844becb16c55161b60111336e1ba2f3d14bbb52b051c4db (no staking credential)
+          , 97469573293f61bf761da1adc77c1ad207e4c65249ee78f18c336db0a137a7a8!0 -> - Value (Map [(,Map [(\"\",4000000)])]) addressed to
+                                                                                    ScriptCredential: 6679d3c92844becb16c55161b60111336e1ba2f3d14bbb52b051c4db (no staking credential)
+          , bd71f91ba872c4d79f45163dae877c1644a22527df47e1c49c25657acd10603c!0 -> - Value (Map [(,Map [(\"\",2000000)])]) addressed to
+                                                                                    ScriptCredential: 07204aff6885e57d799ee359f7e401d64ff3b54e0de7c4edc3f163d9 (no staking credential) ]
+  Outputs: [ - Value (Map [(,Map [(\"\",12000000)])]) addressed to
+               ScriptCredential: 07204aff6885e57d799ee359f7e401d64ff3b54e0de7c4edc3f163d9 (no staking credential)
+           , - Value (Map [(,Map [(\"\",899981238279)])]) addressed to
+    PubKeyCredential: f8a68cd18e59a6ace848155a0e967af64f4d00cf8acee8adc95a6b0d (no staking credential) ]
+  Fee: Value (Map [(,Map [(\"\",3298000)])])
+  Value minted: Value (Map [])
+  DCerts: []
+  Wdrl: []
+  Valid range: (-\8734 , +\8734)
+  Signatories: []
+  Datums: [ ( 8392f0c940435c06888f9bdb8c74a95dc69f156367d6a089cf008ae05caae01e
+          , <> )
+          , ( 9352b132cb8dcedbc4d1115321a357d32b538aa1ba57c4c958ee6ebae8f5d50c
+          , <10,
+          \"{\\\"9546383daca50c0c643abca09331c5e58cfef49fa899eb8d15bfb2347ba1b001#1\\\":{\\\"address\\\":\\\"addr_test1vru2drx33ev6dt8gfq245r5k0tmy7ngqe79va69de9dxkrg09c7d3\\\",\\\"value\\\":{\\\"lovelace\\\":2000000}}}\"> )
+          , ( af586b80c5243d28f4c1e9d1984236d2934fecb6d3d0a3b7e50ba94f446c150f
+          , <30, \"{}\">)
+          , ( c2f7589a052854c8877e74b7ec3de892981766ef819fc03bc8c893daf66dd72e
+          , <<10000000000000>, [10, 20, 30]> )
+          , ( f5bcf944acb09ae13fcdec6517ad3ee23c03de7c6ac779dd4304ebfd38faeb44
+          , <20,
+          \"{\\\"ac6e8d41c8e11d7883b1a5f5b025494cde06c7cecd67d10d06d7627374cf81af#1\\\":{\\\"address\\\":\\\"addr_test1vqg9ywrpx6e50uam03nlu0ewunh3yrscxmjayurmkp52lfskgkq5k\\\",\\\"value\\\":{\\\"lovelace\\\":2000000}}}\"> ) ]
+"
+```
+
+It's definitely the head script (with hash `07204aff6885e57d799ee359f7e401d64ff3b54e0de7c4edc3f163d9`) that's failing as it's the only output beside change to the Tx.
+  * Amount is correct, it equals the sum of inputs + 2 ADAs
+  * I can see the 2 committed UTXO from Alice and bob.
+  * Trying to have the mockhead script always succeed does not help
+
+
 ## 2021-12-02
 
 Trying to avoid my LSP displaying "ghost imports" which are a PITA to navigate the file. Also removing the annoying popups.
@@ -39,6 +206,7 @@ Trying to avoid my LSP displaying "ghost imports" which are a PITA to navigate t
   ```
   per https://emacs-lsp.github.io/lsp-mode/page/settings/lens/
 
+#### Pair Programming
 
 Got the following error when running benchmark:
 ```
