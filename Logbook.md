@@ -27,6 +27,132 @@ Rules:
 
 # December 2021
 
+## 2021-12-02
+
+Trying to avoid my LSP displaying "ghost imports" which are a PITA to navigate the file. Also removing the annoying popups.
+* It's `lsp-lens-mode` which is enabled by default in lsp-mode.
+  Adding
+  ```
+  (use-package lsp-mode
+     :custom
+     (lsp-lens-enable nil))
+  ```
+  per https://emacs-lsp.github.io/lsp-mode/page/settings/lens/
+
+
+Got the following error when running benchmark:
+```
+hydra-node: failed to submit tx: HardForkApplyTxErrFromEra S (S (S (S (Z (WrapApplyTxErr {unwrapApplyTxErr = ApplyTxError [UtxowFailure (WrappedShelleyEraFailure (UtxoFailure (ValueNotConservedUTxO (Value 2000000 (fromList [])) (Value 1493272799 (fromList []))))),UtxowFailure (WrappedShelleyEraFailure (UtxoFailure
+(BadInputsUTxO (fromList [TxInCompact (TxId {_unTxId = SafeHash "26ecb3a06c1e32f63742f1f7836c42dc86184fd71e32988d0b4099382cf009d1"}) 0])))),UtxowFailure (WrappedShelleyEraFailure (UtxoFailure NoCollateralInputs)),UtxowFailure (WrappedShelleyEraFailure (UtxoFailure (InsufficientCollateral (Coin 0) (Coin 4947000))))]
+})))))
+
+```
+
+Another (different) error:
+```
+hydra-node: failed to cover fee for transaction: ErrNotEnoughFunds {missingDelta = Coin 3589920368}, ValidatedTx {body = TxBodyConstr TxBodyRaw {_inputs = fromList [TxInCompact (TxId {_unTxId = SafeHash "852d11d73776b64a9416bbef7811cca03485a01691abc37751dcb866b1353a29"}) 0], _collateral = fromList [], _outputs = St
+rictSeq {fromStrict = fromList [(Addr Testnet (ScriptHashObj (ScriptHash "07204aff6885e57d799ee359f7e401d64ff3b54e0de7c4edc3f163d9")) StakeRefNull,Value 2000000 (fromList []),SJust (SafeHash "67d8ed01e13f33438ea9059ac9be2e159f943cffe054283485e0300271e3e9f9")),(Addr Testnet (KeyHashObj (KeyHash "16601980e4ae7eb11e87
+180d154cc44a9b24105a6ee7c592ca66329c")) StakeRefNull,Value 3604780403 (fromList []),SNothing),(Addr Testnet (KeyHashObj (KeyHash "542a8a32c2a56fc6081e784a2a0527803015922309eee9ff051f629e")) StakeRefNull,Value 2541227916 (fromList []),SNothing),(Addr Testnet (KeyHashObj (KeyHash "529b55087caf60a7251c68b38f480de1f3ad
+d14561322447f25fcf20")) StakeRefNull,Value 1042096452 (fromList []),SNothing)]}, _certs = StrictSeq {fromStrict = fromList []}, _wdrls = Wdrl {unWdrl = fromList []}, _txfee = Coin 0, _vldt = ValidityInterval {invalidBefore = SNothing, invalidHereafter = SNothing}, _update = SNothing, _reqSignerHashes = fromList [],
+ _mint = Value 0 (fromList []), _scriptIntegrityHash = SNothing, _adHash = SNothing, _txnetworkid = SNothing}, wits = TxWitnessRaw {_txwitsVKey = fromList [], _txwitsBoot = fromList [], _txscripts = fromList [(ScriptHash "07204aff6885e57d799ee359f7e401d64ff3b54e0de7c4edc3f163d9",PlutusScript PlutusV1 ScriptHash "07
+204aff6885e57d799ee359f7e401d64ff3b54e0de7c4edc3f163d9")], _txdats = TxDatsRaw (fromList [(SafeHash "67d8ed01e13f33438ea9059ac9be2e159f943cffe054283485e0300271e3e9f9",DataConstr Constr 3 []),(SafeHash "ff5f5c41a5884f08c6e2055d2c44d4b2548b5fc30b47efaa7d337219190886c5",DataConstr Constr 2 [])]), _txrdmrs = RedeemersR
+aw (fromList [(RdmrPtr Spend 0,(DataConstr Constr 3 [],WrapExUnits {unWrapExUnits = ExUnits' {exUnitsMem' = 0, exUnitsSteps' = 0}}))])}, isValid = IsValid True, auxiliaryData = SNothing}, using head utxo: fromList [(TxInCompact (TxId {_unTxId = SafeHash "852d11d73776b64a9416bbef7811cca03485a01691abc37751dcb866b1353
+a29"}) 0,(Addr Testnet (ScriptHashObj (ScriptHash "07204aff6885e57d799ee359f7e401d64ff3b54e0de7c4edc3f163d9")) StakeRefNull,Value 2000000 (fromList []),SJust (SafeHash "ff5f5c41a5884f08c6e2055d2c44d4b2548b5fc30b47efaa7d337219190886c5")))], and wallet utxo: fromList [(TxIn "852d11d73776b64a9416bbef7811cca03485a01691
+abc37751dcb866b1353a29" (TxIx 1),TxOut (AddressInEra (ShelleyAddressInEra ShelleyBasedEraAlonzo) (ShelleyAddress Testnet (KeyHashObj (KeyHash "30b49f3a89bb12e567cc21f749bbad9276e214eee6ffa63257bbcf30")) StakeRefNull)) (TxOutValue MultiAssetInAlonzoEra (valueFromList [(AdaAssetId,5378452288)])) TxOutDatumNone),(TxIn
+ "8a927269eb6e203d189c5be935efc8c239721a58e1176ffab515bcc3ba69040d" (TxIx 1),TxOut (AddressInEra (ShelleyAddressInEra ShelleyBasedEraAlonzo) (ShelleyAddress Testnet (KeyHashObj (KeyHash "30b49f3a89bb12e567cc21f749bbad9276e214eee6ffa63257bbcf30")) StakeRefNull)) (TxOutValue MultiAssetInAlonzoEra (valueFromList [(Ada
+AssetId,3601482403)])) TxOutDatumNone)]
+```
+
+Seems like all nodes try to post the fanout which explains the invalid UTXO we observer -> leader only should try to fanout
+* Our `BehaviorSpec` test is passing which is wrong
+  We need to observe the transactions posted on chain to ensure a single node posts it
+  Refactoring `ConnectToChain` type to have a `history` function exposed to observe it
+* Our unit test is still passing :(
+  We confirm there's only on `FanOutTx` posted, by the party which decided to `Close`.
+  Trying to change the closer in ETE test shows ETE test passes consistently even when we change the closing party, so there's probably something fishy in the transactions we generate in the benchmarks
+
+
+```
+tx =
+  HardForkApplyTxErrFromEra
+    S
+    ( S
+        ( S
+            ( S
+                ( Z
+                    ( WrapApplyTxErr
+                        { unwrapApplyTxErr =
+                            ApplyTxError
+                              [ UtxowFailure (WrappedShelleyEraFailure (UtxoFailure (ValueNotConservedUTxO (Value 2000000 (fromList [])) (Value 520403697 (fromList [])))))
+                              , UtxowFailure (WrappedShelleyEraFailure (UtxoFailure (BadInputsUTxO (fromList [TxInCompact (TxId{_unTxId = SafeHash "5866ca5080edbe814c1a5d05d505b137c8648e4f885bc35b951dfaf82c1a969b"}) 0]))))
+                              , UtxowFailure (WrappedShelleyEraFailure (UtxoFailure NoCollateralInputs))
+                              , UtxowFailure (WrappedShelleyEraFailure (UtxoFailure (InsufficientCollateral (Coin 0) (Coin 4947000))))
+                              ]
+                        }
+                    )
+                )
+            )
+        )
+    )
+
+```
+
+Seems like the wallet cannot find the input to pay/provide collateral
+There's probably a race condition in the wallet whereby we keep a tx input that's been used until we observe it from an onchain block
+* We should remove the inputs as soon as we post the transaction to theyt become unavailable
+
+Trying to add a property to `WalletSpec` checking that: Our properties for covering fees are not relevant as they end up with 100% `False` cases, eg. the generated tx/outputs don't have enough ADA to pass the function
+* Trying to change the generators to produce TxOut with emough value and messing up with api/ledger discrepancies
+* Struggling to generate the right combination of UTXOs for the wallet and an arbitrary transactions to cover fees. Our calculation depends on PParams' maximum fees which are too high as we currently compute fees as an upper bound using `maxTxExUnits`
+* Provide trimmed down pparams to ensure most of the transactions successfully cover fees
+
+We observe the close fails to submit because it does not have enough funds, which makes sense given the `collectCom` tx does not properly propagates the total funds committed.
+* Fixing the value in the CollectCom's output
+* Benchmarks now failing consistently because of `CannotSpendInput` error, which is probably caused by some node trying to post a CollectCom transaction concurrently with another node?
+
+#### AB Solo
+
+Looking at the errors reported by the benchmarks, feeling they could be clearer. Having the logs dumped to stdout as Haskell `Show` instances makes them somewhat less readable and parseable.
+Also thinking of a way to prove this is caused by concurrent attempts at posting the collectcom tx: There aren't any hints at this in the logs
+* Trying to replace the body of transactions in the `DirectChain` log with their ids
+* Turns out we also have a problem in `commitTx`:
+  ```
+  commitTx party utxo (initialIn, pkh) =
+    mkUnsignedTx body datums redeemers scripts
+   where
+    body =
+      TxBody
+        { inputs =
+            Set.singleton initialIn
+              <> maybe mempty (Set.singleton . toShelleyTxIn . fst) utxo
+        , collateral = mempty
+        , outputs =
+            StrictSeq.fromList
+              [ TxOut
+                  (scriptAddr commitScript)
+                  (inject $ Coin 2000000) -- TODO: Value of utxo + whatever is in initialIn
+                  (SJust $ hashData @Era commitDatum)
+              ]
+  ```
+  There too the values are incorrectly computed. This does not really explain why the benchmarks fail with `CannotSpendInput` though?
+
+It seems we are consuming the wrong UTXO in the collectCom, eg. we are consuming the committed UTXOs instead of the result of the commit tx
+
+In the `observeCommitTx` we return the committed UTXO:
+```
+observeCommitTx :: ValidatedTx Era -> Maybe (OnChainTx CardanoTx)
+observeCommitTx tx@ValidatedTx{wits} = do
+  txOut <- snd <$> findScriptOutput (utxoFromTx tx) commitScript
+  dat <- lookupDatum wits txOut
+  (party, utxo) <- fromData $ getPlutusData dat
+  OnCommitTx (convertParty party) <$> convertUtxo utxo
+ where
+  commitScript = plutusScript MockCommit.validatorScript
+
+  convertUtxo = Aeson.decodeStrict' . OnChain.toByteString
+```
+and the collectCom has no way to know the actual UTXO from the CommitTX itself.
+
 ## 2021-12-01
 
 We have several issues popping up following our changes in the commitis/collectCom/fanout logic:
@@ -76,7 +202,7 @@ End up returning `Either ` which ripples all over the codebase
 We are observing collision in the list of initials now:
 * Passing a `Map TxIn Data` as `initialInputs`  to `abortTx` function makes it more explicit we don't want collisions there
 
-# November 2021
+# December 2021
 
 ## 2021-12-01
 
