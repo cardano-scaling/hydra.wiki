@@ -27,6 +27,18 @@ Rules:
 
 # December 2021
 
+## 2021-12-06
+
+#### Pair programming
+
+* Start pairing with realization that the `MockHead` is already checking things:
+  - it asserts the "newValue" is the same as "oldValue", i.e. nothing is added
+  - but of course we are adding the collected value from the commits
+  - So we start by passing off-chain knowledge to the Head (SM) validator via the redeemer (SM Input)
+  - NOTE: This might not be a good idea and instead we should look at the script context / all commit (PT) inputs
+* We improve error printing on tx submission failures of `Chain.Direct`
+* Now the close fails because it does not preserve value and we pass in a `TxOut` of the head utxo
+
 ## 2021-12-03
 
 #### Pair Programming
