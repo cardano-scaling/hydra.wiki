@@ -39,6 +39,34 @@ Rules:
 * We improve error printing on tx submission failures of `Chain.Direct`
 * Now the close fails because it does not preserve value and we pass in a `TxOut` of the head utxo
 
+Goal: Have ETE and Benchmarks pass
+
+There errors we are seeing from tests execution are painful, so we want to improve their formatting:
+* Formatting the submission error is bit annoying  as it requires peeling several layers of stacked errors
+  The plutus error is already formatted so would be nice to print it directly rather than `show`ing it
+* Is there not already a way to PPrint ledger/node errors?
+
+The error in the CollectCom comes from the SM:
+* It checks the value stored in the SM UTXO is preserved between transitions, and this is not the case currently, hence the errors reported on script execution
+* We collect the total value in the `CollectCom` redeemer and use that to update the destination state's value
+
+SM validator now fails on the close tx, for the same reason, eg. missing values
+
+Then `fanoutTx` also fails, for the same reason, but now we must ensure the `Final` state is really final so that the SM logic checks the destination state value is 0 and there's no additional output for the SM/
+
+Commit is failing in the benchmarks run with not enough fees => Trying to fix the wallet logic to remove the input txin from selection logic, but this does not work
+
+Unit tests are failing:
+* Struggling with the ledger/api discrepancies to fix unit tests
+* We are missing the datum to pass to the `collectComTx` function so we add them, but now this breaks some tests which require the UTXO, but not the datum and we are stuck in a maze of mapping and transforming back and forth between ledger and api
+
+We are having an error in DirectSpec which fials to post the init tx: It seems we are retrying when posting the initTx but catching _all errors_ which is sledgehammerish => Adding a proper exception instead
+* InitTx submission blocks because we changed the way inputs are selected in the `finalizeTx` and in the wallet we `retry` when there's no `availableUtxo`, removing the `retry` reveals the error
+
+Idea:
+* We need to have a distinguished address or utxo we carry around to pay for the fees. Could we use a datum for that?
+* Other option: Simply call cardano-cli to do the balancing of a tx
+
 ## 2021-12-03
 
 #### Pair Programming
