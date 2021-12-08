@@ -27,6 +27,98 @@ Rules:
 
 # December 2021
 
+## 2021-12-07
+
+#### AB Solo Programming
+
+Goal: Fix all tests implementing fee coverage using "marked" UTXO
+
+Still stuck in fixing `DirectSpec` test, probably because there's a race condition while we are waiting for the payment utxo to appear
+* Inject marker UTXO
+* Throwing an exception when we cannot cover fee
+* `DirectSpec` test is passing but `WalletSpec` properties never cover `Right` side:
+  ```
+    coverFee
+      balances transaction with fees
+        +++ OK, passed 100 tests (100% Left).
+      transaction's inputs are removed from wallet
+        +++ OK, passed 100 tests (100% ErrNoPaymentUtxoFound).
+  ```
+
+Struggling to write a correct seed payment transaction generator for use in Integration and ETE tests
+* There is a mismatch between the config we generate as part of the CardanoNode setup and the existing initial funds: In one case we use 900000 ADA and in the other case 900 ADA. As they use the same address, when the `mkGenesisTx` function runs it retrieves one or the other.
+* I would like to start with empty `initialFunds` and then fill them up as we need when we start the cluster
+
+Paying InitTx succeeds but posting all subsequent transactions in `DirectChainSpec` fails, probably because they are not waiting for payment to appear
+* Retrying blindly without timeout does not work, of course, so need to add a timeout to all retries
+* Problem now is that `generatePaymentToCommit` is probably consuming the `markerDatum` without recreating it so it disappears
+
+Forgot to retry some `postTx` calls, the ones that are supposed to fail
+* I can confirm the "marked" UTXO is consumed by the `generatePaymentToCommit`.
+
+ETE tests still failing because we don't have a seed transaction posted so there's no payment utxo available => seeding UTXO
+* It's possible there is a race condition between the time the node sees the commits and the time the wallet takes into account the payment utxo to cover the collectcom tx?
+  It's bob who is tryign to post the collectcomtx and is failing to cover its fees
+  I can see this in Bob's log:
+
+  ```
+  {
+    "message": {
+      "directChain": {
+        "contents": {
+          "after": {
+            "d0e48424eed4e798aac21e0caae434aa3fbb2fafa4dd62f40f568c6a7c895bdb#0": {
+              "address": "601052386136b347f3bb7c67fe3f2ee4ef120e1836e5d2707bb068afa6",
+              "datahash": null,
+              "value": {
+                "policies": {
+                },
+                "lovelace": 97834279
+              }
+            },
+            "876818297ef126d372d05572ddeb3a4dd971d72eb6062a119987bc20ab6212c5#1": {
+              "address": "601052386136b347f3bb7c67fe3f2ee4ef120e1836e5d2707bb068afa6",
+              "datahash": "a654fb60d21c1fed48db2c320aa6df9737ec0204c0ba53b9b94a09fb40e757f3",
+              "value": {
+                "policies": {
+                },
+                "lovelace": 899896530691
+              }
+            }
+          },
+          "before": {
+            "d0e48424eed4e798aac21e0caae434aa3fbb2fafa4dd62f40f568c6a7c895bdb#0": {
+              "address": "601052386136b347f3bb7c67fe3f2ee4ef120e1836e5d2707bb068afa6",
+              "datahash": null,
+              "value": {
+                "policies": {
+                },
+                "lovelace": 97834279
+              }
+            }
+          },
+          "tag": "ApplyBlock"
+        },
+        "tag": "Wallet"
+      },
+      "tag": "DirectChain"
+    },
+    "timestamp": "2021-12-07T12:14:49.531989295Z",
+    "threadId": 20,
+    "namespace": "HydraNode-2"
+  }
+  ```
+
+  which happens "after" it tries to post collectcom, it's perfectly possible it's missing the payment txout
+* Should the node try again to post it if it fails, or should this be handled in the `postTx` definition in the `Direct` module? => It's reasonable to expect various race conditions and the need to retry posting given some conditinos are not yet met but could be met in the future.
+
+#### Pair Programming
+
+Added a timeout around `finalizeTx` in `Direct` and reinstated `retry` in the wallet so that we can wait for payment utxo to appear.
+* This is actually a case where the client could be interested in the error reported and do something about it, eg. send money to the Node's "wallet" to pay for Head SM
+
+`LocalClusterSpec` fails because there's no `initialFunds` as I removed it from the `genesis-shelley.json` file => We want to put them back, and overwrite them in tests.
+
 ## 2021-12-06
 
 #### Pair programming
