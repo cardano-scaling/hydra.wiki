@@ -27,6 +27,30 @@ Rules:
 
 # December 2021
 
+## 2021-12-08
+
+#### SN Solo work on TUI tests
+
+* Starting to get the demo running: it's IMPORTANT to have the devnet re-created as the nodes do not sync back in time.
+* Host-mounting the node.socket allows for some convenient cardano-cli querying
+* hydra-node crashes when the TUI selects a randomly generated utxo to commit with "CannotSpendInput" -> expected
+* By exposing the `IO Vty` initializer, we can hook into the `Vty` interface and re-direct the `Output` into a normal file
+* A generic BrickTest handle / with pattern emerges
+* Realized that the `update` function does write continuously into the file and it contains "multiple" screens
+  - try to seek backward on each update
+  - this messes with the terminal
+* Theory why splitting individual frames is not possible: only changes are drawn to the Fd?
+* There is a Mock output in vty: https://hackage.haskell.org/package/vty-5.33/docs/Graphics-Vty-Output-Mock.html
+* Maybe outputPicture can be used instead? If used with a "fresh" displayContext, this shows the picture for real instead of forwarding it to the Fd
+* Using a custom Output I can hook into 'outputByteBuffer' and redirect that? This seems to also allow providing an 'assumedStateRef' which could be cleared outside to force a "full re-render"?
+* By writing into an IORef, which is cleared before each call to outputPicture we can keep a single frame!
+* If we use the real display context, it draws correctly using `writeMoveCursor` but this output is harder to reason about programmatically
+* Maybe I could drop the escape codes for expectations and keep them for displaying?
+* Adding the shouldRender function was easy now
+  - `threadDelay`s are necessary right now -> ugly .. double buffering where the `getPicture` uses a (`T`)`MVar` to block on the next frame could help
+  - it outputs the frame which does not have the expected bytes -> nice!
+* Also, I do get a BlockedIndefinitely exception on failing tests.. should be okay
+
 ## 2021-12-07
 
 #### AB Solo Programming
