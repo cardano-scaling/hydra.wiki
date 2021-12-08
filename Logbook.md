@@ -51,6 +51,23 @@ Rules:
   - it outputs the frame which does not have the expected bytes -> nice!
 * Also, I do get a BlockedIndefinitely exception on failing tests.. should be okay
 
+#### Pairing session
+
+* We want to add hydra & cardano node to the TUI tests using `withBFTNode` and `withHydraNode`
+  - rewriting the tests was fine
+  - but fails now as the `withBFTNode` from `local-cluster` can't find the hard-coded fixtures in `config/..`
+* We see two options now:
+  - generate everything similar to `cardano-testnet` is doing it
+  - embed our hard-coded local-cluster files when compiling the `local-cluster` library -> we go for this as it's more in-line what we have right now
+* Writing config JSON files which had been copied before from memory
+* Cardano keys are a bit more involved. We had been pointing the `withBFTNode`
+  to the actual file paths instead of copying them to a temporary directory, so
+  we tackle this and need to change quite some signatures of `keysFor` or
+  `signingKeyPathFor`
+* After rebasing the TUI test work, we also need to distribute `initialFunds`
+  and make a "seed payment" using `mkSeedPayment` -> Success, all tests but the
+  expected failure pass!
+
 ## 2021-12-07
 
 #### AB Solo Programming
