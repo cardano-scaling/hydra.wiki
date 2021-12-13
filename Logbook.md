@@ -27,6 +27,135 @@ Rules:
 
 # December 2021
 
+## 2021-12-13
+
+#### Pair Programming
+
+**Goal**: Make the demo work.
+
+We have a flawed logic in the observation of commits: We remove the inputs from `initials` that _have not_ been observed in the commit which obviously leads to the inability to commit after having observed another commit tx.
+* To Test the `observeCommit` tx and modify the Onchain state, we need to generate a list of initials `(TxIn, PKH)`. But we also need to populate the list of `initials :: [(TxIn, TxOut, Data)]`
+* The reason why we have both `TxOut` and `Data` is that we are using ledger specs where `TxOut` only contains datum hash.
+
+Going to fix the TUI's commits. The problem is that we cannot build transactions when the head is open as the UTXO committed are now using full cardano tx hence we need to identify them according to our own addresses. We also need matching signing key to be able to sign the tx
+
+While refactoring TUI we are bitten by the problem that `Party` only contains the multisig key and not the cardano key, which makes it impossiblre to use it to identify addresses to use in the TUI
+* **Workaround** is to infer the list of addresses to sent money to in the TUI from the list of existing UTXO
+
+Some little bugs reamining in the TUI:
+* List of UTXO displays duplicate addresses which messes up with navigation
+* When user has no UTXO to send, she can still go to the recipient list but this crashes afterwards => Won't fix for now
+
+We were able to complete the journey through the TUI, observing the fanout transaction in the cardano-node  :tada: :
+```
+df44aeb02bb740c86b3745b604bf3eccbb77f13d3493532df8fda38eea95de3a     0        2000000 lovelace + TxOutDatumHash ScriptDataInAlonzoEra "67d8ed01e13f33438ea9059ac9be2e159f943cffe054283485e0300271e3e9f9"
+df44aeb02bb740c86b3745b604bf3eccbb77f13d3493532df8fda38eea95de3a     1        100000000 lovelace + TxOutDatumNone
+df44aeb02bb740c86b3745b604bf3eccbb77f13d3493532df8fda38eea95de3a     2        100000000 lovelace + TxOutDatumNone
+df44aeb02bb740c86b3745b604bf3eccbb77f13d3493532df8fda38eea95de3a     3        10000000 lovelace + TxOutDatumNone
+df44aeb02bb740c86b3745b604bf3eccbb77f13d3493532df8fda38eea95de3a     4        90000000 lovelace + TxOutDatumNone
+```
+
+Also, we were able to open another Head after having closed the first one, and have one party not committing anything which is fine :champagne: .
+* A problem with our current scheme is that a party whic commits nothing or whcih has consumed all its UTXO won't be listed in the recipients list.
+
+## 2021-12-10
+
+#### Pair Programming
+
+```
+[1 of 7] Compiling CardanoClusterFixture ( src/CardanoClusterFixture.hs, dist/build/CardanoClusterFixture.o, dist/build/CardanoClusterFixture.dyn_o )
+
+src/CardanoClusterFixture.hs:14:15: error:
+    • Exception when trying to run compile-time code:
+        /tmp/nix-build-local-cluster-lib-local-cluster-0.1.0.drv-0/hydra-poc-root-local-cluster-lib-local-cluster-root/local-cluster/config: getDirectoryContents:openDirStream: does not exist (No such file or directory)
+      Code: makeRelativeToProject "config" >>= embedDir
+    • In the untyped splice:
+        $(makeRelativeToProject "config" >>= embedDir)
+   |
+14 | configFiles = $(makeRelativeToProject "config" >>= embedDir)
+```
+
+Seems like file-embed does not work correctly inside nix build :sad:
+* Using cabal API to package and extract extra data files across packages works just fine, no need to use `file-embed` module: https://cabal.readthedocs.io/en/3.4/cabal-package.html#accessing-data-files-from-package-code
+
+Still failing to build inside nix:
+```
+Setup: filepath wildcard 'config/*.json' refers to the directory 'config',
+which does not exist or is not a directory.
+```
+* => We probably want to list all files explicitly
+* We need to regenerate materialisation when change data file (or any content) of a local package
+
+Docker compose build and run is working fine now, needed to:
+* Update permissions when running `prepare-devnet.sh` so that files have 0400 perms
+* rebuild hydra-tui properly
+
+Cool thing is that running hydra-tui works fine from the docker-compose using just
+```
+docker-compose --profile tui run hydra-tui-alice
+```
+
+Injecting UTXO(s) into demo cardano-node so that TUI user can post transaction and commit
+
+Trying to simplifying key juggling code between crypto keys and cardano-api keys
+* I am hitting a small snag with the `hashKey` function which is used by the `Tx` module to pack in the initial datume, trying to find a hashing function that works with API types
+
+Got a first working version of an exe injecting seed payment for one address, but got a submission error when trying to run it, might be an issue with version of nodes
+* Rebuilding docker containers...
+* Program can inject a single UTXO + seed payment to be used in the network:
+  ```
+  $ cabal run seed-network -- --cardano-node-socket demo/devnet/ipc/node.socket --cardano-signing-key demo/devnet/credentials/alice.sk
+  Querying node for Protocol Parameters at demo/devnet/ipc/node.socket
+  Posting seed payment transaction at demo/devnet/ipc/node.socket, amount: Lovelace 100000000, key: demo/devnet/credentials/alice.sk
+  UTXO for address ShelleyAddress Testnet (KeyHashObj (KeyHash "f8a68cd18e59a6ace848155a0e967af64f4d00cf8acee8adc95a6b0d")) StakeRefNull
+  {
+      "223de11cbda4126bae963c1d653e7c4711554011bcd807ec3eea8bf958199fa7#0": {
+          "address": "addr_test1vru2drx33ev6dt8gfq245r5k0tmy7ngqe79va69de9dxkrg09c7d3",
+          "value": {
+              "lovelace": 100000000
+          }
+      },
+      "223de11cbda4126bae963c1d653e7c4711554011bcd807ec3eea8bf958199fa7#1": {
+          "address": "addr_test1vru2drx33ev6dt8gfq245r5k0tmy7ngqe79va69de9dxkrg09c7d3",
+          "datumhash": "a654fb60d21c1fed48db2c320aa6df9737ec0204c0ba53b9b94a09fb40e757f3",
+          "value": {
+              "lovelace": 899899828691
+          }
+      }
+  }
+  ```
+
+## 2021-12-09
+
+#### AB Solo Programming
+
+Fixed generators for WalletSpec so that we have 100% Right coverage. Trying to get code coverage information to understand what we are testing really
+
+Somewhat correct invocation for code coverage with hpc, generating HTML files but failing to generate an index:
+```
+hpc markup \
+ '--destdir=/home/curry/hydra-poc/dist-newstyle/build/x86_64-linux/ghc-8.10.7/hydra-node-0.1.0.0/t/hydra-node/hpc/vanilla/html/hydra-node' \
+ --hpcdir=/home/curry/hydra-poc/dist-newstyle/build/x86_64-linux/ghc-8.10.7/hydra-node-0.1.0.0/t/hydra-node/hpc/vanilla/mix/hydra-node  \
+ --hpcdir=/home/curry/hydra-poc/dist-newstyle/build/x86_64-linux/ghc-8.10.7/hydra-node-0.1.0/hpc/vanilla/mix/hydra-node-0.1.0/ \
+ --hpcdir=/home/curry/hydra-poc/dist-newstyle/build/x86_64-linux/ghc-8.10.7/hydra-node-0.1.0.0/hpc/vanilla/mix/hydra-node-0.1.0.0 \
+ --srcdir hydra-node \
+ ./dist-newstyle/build/x86_64-linux/ghc-8.10.7/hydra-node-0.1.0/t/tests/hpc/vanilla/tix/tests/tests.tix
+```
+
+#### Ensemble Session
+
+Discussing how to retrieve the UTXO from the cardano node, whether or not to put it in existing `Client` in TUI.
+* It makes sense to separate responsibilities between component talking to Hydra and one talking to the node, even though in the end, from the perspective of the TUI, it's a single entry point
+
+Got stuck once more in issues with various types of UTXO being available:
+* `queryUtxo` returns a cardano-api `UTxO`
+* we need a Hydra' `Utxo`
+
+We need to filter the UTXO used for payment with the `markedDatum`
+* We manage to see the Head open in the TUI, with the right commits available
+
+Troubleshooting the issue on CI with `TUISpec`, namely that End-to-end tests fail, looks related to the fact the fd used to write is not a vty: https://stackoverflow.com/questions/1605195/inappropriate-ioctl-for-device
+
 ## 2021-12-08
 
 #### SN Solo work on TUI tests
