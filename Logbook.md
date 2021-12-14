@@ -672,8 +672,6 @@ End up returning `Either ` which ripples all over the codebase
 We are observing collision in the list of initials now:
 * Passing a `Map TxIn Data` as `initialInputs`  to `abortTx` function makes it more explicit we don't want collisions there
 
-# December 2021
-
 ## 2021-12-01
 
 #### Hydra Engineering meeting on rollbacks
@@ -700,6 +698,8 @@ We are observing collision in the list of initials now:
   - Contestation rollbacks!
   - What happens with contestation period / validity?
   - Need to adapt the timeout to the new situation / new slots?
+
+# November 2021
 
 ## 2021-11-30
 
