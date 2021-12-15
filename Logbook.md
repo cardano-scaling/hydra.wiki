@@ -27,6 +27,39 @@ Rules:
 
 # December 2021
 
+## 2021-12-15
+
+#### Ensemble Session
+
+Discussing what to do next, and which contracts to implement. Seems like Close is the best candidate because it's one we have barely touched so far.
+
+What about the `contestationPeriod`? Discussing the passing of time in the HEad logic, should probably be reported by underlying `ChainComponent` as ticks, instaed of putting the contestation computation logic in the on-chain component.
+2 different things:
+  * Has enough time passed?
+  * Is the fanout posting the right UTXO?
+
+Discussing testing strategy for contracts:
+  * Mutation approach: Generate valid transaction, then mutates them to render them invalid and make sure the validator fails
+  * Constraints-based approach: Starts with an empty transaction then add more "constraints" representing how we expect the transaction to be
+    * requires to start with a `Const False` validator to make sure we have a failing test
+  * We need some higher level of testing involving sequence of transactions/validators to express properties: for example,
+    * It should always be possible to abort if the head is not open
+  * We also want to have rock-solid contracts so we need to test all kind of non-happy paths
+
+We decide to give the "mutation" approach on `Close` validator a go. The idea is the following:
+* We start from an `arbitrary` supposedly valid Tx (and relevant UTXO) of the required type, in this case `genCloseTx`
+* We start from a `Const True` validator, eg. one that validates any transaction
+* We indeed verify this transaction passes stage 2 validation
+  * We don't care about stage 1 as it's supposed to be validated before that, which kind of implies we need to generate structurally valid transactions
+* We then generate various _relevant_ mutations to this valid transaction that are supposed to make it invalid
+  * We started with a simple one, namely replacing the redeemer with `Abort`
+  * Various possibilities include:
+    * Modifying the value of an input or an output,
+    * modifying the datum of an input (note that we modify the hash in the provided UTXO because if the hash is not compatible the transaction is srtucturally invalid)
+    * Removing some output or some input
+* By adding more and more mutations, the goal is to "triangulate" the validators, to make them more and more precise and verify more and more conditions
+* While constructing the mutations, we let emerge some kind of DSL to construct transactions that we use in `Tx` module to simplify it
+
 ## 2021-12-14
 
 #### Research Meeting
@@ -35,18 +68,44 @@ Rules:
 
 - Raised the question of MPT again with researchers based on mostly one observation / concern: Hydra's specification for MPTs is different from Ethereum's, and requires the prefix for each node to be part of the node's hash. Implementation-wise, this introduces a quite important complexity since it requires hashes to be constructed one-by-one, as an onion layer, for each digit of the prefix -- without what it is not feasible to add / remove element with only a proof and a root hash. This means that in the case of Cardano output references, an MPT path is at minima 32 hashes! We are afraid that this would make the computational budget go over the roof.
 
-  Thus two legitimate questions: 
+  Thus two legitimate questions:
 
     1. Why include the prefix / path as part of the hash? What would be the security consequences / hypotheses for omitting the prefix / path from the hash structure?
     2. Do we actually need to add / remove elements from an MPT at all in a coordinated Head context?
 
-  Researchers are investigating (1) and comparing with Ethereum's implementation, looking at the trade-offs in both solutions. For (2), the answer is almost in the question. Adding and removing elements to and from an MPT is required by the OCV code for the _close_ transition in the presence of dangling transactions (basically, the OCV is re-applying those transactions on top of the signed snapshot and checks that the resulting UTXO matches with the MPT's root). In a coordinated context, there's none. Which means that MPT are only truly needed for fanout splitting. 
+  Researchers are investigating (1) and comparing with Ethereum's implementation, looking at the trade-offs in both solutions. For (2), the answer is almost in the question. Adding and removing elements to and from an MPT is required by the OCV code for the _close_ transition in the presence of dangling transactions (basically, the OCV is re-applying those transactions on top of the signed snapshot and checks that the resulting UTXO matches with the MPT's root). In a coordinated context, there's none. Which means that MPT are only truly needed for fanout splitting.
 
-- As a consequence of (2) above, we may also wonder why an MPT is even needed _at all_. Since the output references are meaningless on the layer 1, all that is really necessary during fanout is to check that _resulting UTxO_ (i.e. addresses, value and datums) do indeed correspond to what's been agreed by the participants. As such, a "simple" Merkle Tree (perhaps enhanced with the accumulated size to facilitate splitting) would be sufficient in order to create and verify the split transactions. 
+- As a consequence of (2) above, we may also wonder why an MPT is even needed _at all_. Since the output references are meaningless on the layer 1, all that is really necessary during fanout is to check that _resulting UTxO_ (i.e. addresses, value and datums) do indeed correspond to what's been agreed by the participants. As such, a "simple" Merkle Tree (perhaps enhanced with the accumulated size to facilitate splitting) would be sufficient in order to create and verify the split transactions.
 
 ##### Adding / Removing Head participants
 
-- We discussed the possibility of adding and removing participants to and from an already established head. This would allow a head to on-board new participants, for either a short period of time, or until the end. While there's no apparent issue or concern with this (it was discussed during the writing of the paper, but omitted to avoid bloating the paper), there hasn't been any explicit use-case made for it. One possible idea would be to on-board new validating participants and make the head a bit more of an "open" network (so long as participants agree to onboard someone...). 
+- We discussed the possibility of adding and removing participants to and from an already established head. This would allow a head to on-board new participants, for either a short period of time, or until the end. While there's no apparent issue or concern with this (it was discussed during the writing of the paper, but omitted to avoid bloating the paper), there hasn't been any explicit use-case made for it. One possible idea would be to on-board new validating participants and make the head a bit more of an "open" network (so long as participants agree to onboard someone...).
+
+#### AB Solo Programming
+
+Trying to remove the annoying messages that are printed when the thread controlling the TUI exits because it's blocked on a STM operation.
+* Seems like it's thrown in the [MonadSTM](https://github.com/input-output-hk/ouroboros-network/blob/master/io-classes/src/Control/Monad/Class/MonadSTM.hs#L322) but the exception type is not exported which means there's no way to catch it.
+* I presume this is intentional, in order to remove the temptation users could have to tamper with those exceptions but in our case this is pretty annoying. Perhaps I could wrap it in a `silently` call but then how about interaction with stdin/stdout?
+* It's possible to add a custom event that would be handled in the main event loop as an `AppEvent` that will invoke `halt` function to stop the TUI.
+  However, it's not clear how to inject that custom event into the channel that distributes them as it's currently private, so there would be a need for some kind of control side channel that would stop the TUI inner loop but this is too significant a change to be delt with right now.
+
+In CI Build https://github.com/input-output-hk/hydra-poc/runs/4516685770?check_suite_focus=true there is something odd: it reports failed tests but those are nowhere to see.
+
+The fact hydra-tui is not built along with hydra-node in the docker-compose is annnoying, also there aren't any build instructions so it's not possible to build them in compose.
+* Seems like demo instructions assume user pulls images and does not build them locally, going to add instructions on how to build them locally.
+
+There is a need for another level of ETE test, one that would check the docker images are properly working. We could test through the TUI, using existing infrastructure but running the nodes as containers and the TUI in-process with several instances interacting with a cluster.
+
+Trying to simplify `TxSpec` tests and see if I can extract common features to reuse in testing contracts.
+* My idea about contracts would be to provide a way to build transactions and UTXO then apply the tx against given UTXO using underlying `ledger-specs` infra as provided by `Hydra.Ledger.Cardano`.
+* To test contracts we could do something similar to the constraints eDSL in Plutus: Start from a blank transaction then generate a new transaction applying a sequence of arbitrary constraints to generate a tx that would or would not pass the validator. Then trying to validate the transaction. Problem is the oracle: How do we know the property holds?
+  Perhaps what we could do is to have the generator express what a valid init/commit/... transaction is?
+  Like:
+
+  ```
+  prop "check valid commit" $ \ (ACommitTx tx utxo) ->
+    isRight $ runIdentity $ evaluateTransactionExecutionUnits pparams tx utxo epochInfo systemStart costmodels
+  ```
 
 ## 2021-12-13
 
@@ -61,7 +120,7 @@ We have a flawed logic in the observation of commits: We remove the inputs from 
 Going to fix the TUI's commits. The problem is that we cannot build transactions when the head is open as the UTXO committed are now using full cardano tx hence we need to identify them according to our own addresses. We also need matching signing key to be able to sign the tx
 
 While refactoring TUI we are bitten by the problem that `Party` only contains the multisig key and not the cardano key, which makes it impossiblre to use it to identify addresses to use in the TUI
-* **Workaround** is to infer the list of addresses to sent money to in the TUI from the list of existing UTXO
+* **Workaround** is to infer the list of addresses to sent money to in the TUI from the list of existing UTXpO
 
 Some little bugs reamining in the TUI:
 * List of UTXO displays duplicate addresses which messes up with navigation
