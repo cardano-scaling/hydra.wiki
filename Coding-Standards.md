@@ -624,67 +624,97 @@ Hydra.Behavior
 
 ## [PROPOSAL] Function structure
 
-We try to avoid deeply nested function bodies via `let` or `where` bindings.
+Readability is of utmost importance and there is balance to be found between
+using the lexical scope and complexity of nesting. So these are not strict
+rules, but more guidelines we try to follow:
 
-Of course there is a balance between lexical scope and complexity of the `let`
-or `where` clauses, but whenever we would reach for nesting of them, we make a
-case for factoring out the inner function onto the module top-level.
+* Prefer `where` over `let` when possible
+* No `where` in `where`
+* No `let` in `let`
+* Don't mix `where` and `let` in a function
 
-To not clutter our module scope in Haddock, we will use pruning to filter
-non-document, specialized functions.
+Note, that the `let` hear refers to the `let .. in` syntax, not the `let` in a
+`do` block.
 
 <details>
 <summary>Rationale</summary>
-
-* Nested `where` clauses are hard to read and modify
+* Top-down approach via `where` is more favoring the reader
+* Nested `where` and `let` clauses are hard to read and modify
 * Scoping symbols does make sense though
-* Pruning non-documented function will make a case for adding haddocks to re-usable helpers
+* Mixing `where` and `let` makes it harder to follow as a reader
 </details>
 
 <details>
 <summary>Examples</summary>
 
 ```hs
--- BAD
+-- BAD: nested where
 -- | Documented top-level function.
-initTx :: ...
-initTx HeadParameters{contestationPeriod, parties} txIn =
- Api.emptyTxBody
-   & Api.addVkInputs [Api.fromLedgerTxIn txIn]
-   & Api.addOutputs [headOut]
+foo :: ...
+foo arg1 arg2 =
+  computeResult bar arg1
  where
-  headOut =
-    Api.TxOut headAddress headValue headDatum
+  bar = someConstructor part1 part2 
    where
-    headScript = (Api.fromPlutusScript $ MockHead.validatorScript policyId)
-    headAddress = Api.mkScriptAddress networkId headScript
-    headValue = Api.lovelaceToTxOutValue $ Api.Lovelace 2_000_000
-    headDatum =
-      Api.mkTxOutDatum $
-        MockHead.Initial
-          (contestationPeriodFromDiffTime contestationPeriod)
-          (map (partyFromVerKey . vkey) parties)
+    part1 = anotherConstructor 123
+    part2 = baz arg2 "something much more complex"
 
--- GOOD
--- | Haddock documented top-level function.
-initTx :: ...
-initTx HeadParameters{contestationPeriod, parties} txIn =
- Api.emptyTxBody
-   & Api.addVkInputs [Api.fromLedgerTxIn txIn]
-   & Api.addOutputs [initTxHeadOut]
+-- BAD: nested let
+-- | Documented top-level function.
+foo :: ...
+foo arg1 arg2 =
+  let bar =
+      let part1 = anotherConstructor 123
+          part2 = baz arg2 "something much more complex"
+       in someConstructor part1 part2 
+   in computeResult bar arg1
 
--- Excluding the haddock here, makes this less visible as it's very specific to 'initTx'.
-initTxHeadOut :: ...
-initTxHeadOut HeadParameters{contestationPeriod, parties} =
-  Api.TxOut headAddress headValue headDatum
+-- BAD: mixing where and let
+-- | Documented top-level function.
+foo :: ...
+foo arg1 arg2 =
+  computeResult bar arg1
  where
-  headScript = (Api.fromPlutusScript $ MockHead.validatorScript policyId)
-  headAddress = Api.mkScriptAddress networkId headScript
-  headValue = Api.lovelaceToTxOutValue $ Api.Lovelace 2_000_000
-  headDatum = 
-    Api.mkTxOutDatum $
-      MockHead.Initial
-        (contestationPeriodFromDiffTime contestationPeriod)
-        (map (partyFromVerKey . vkey) parties)
+  bar =
+    let part1 = anotherConstructor 123
+        part2 = baz arg2 "something much more complex"
+     in someConstructor part1 part2 
+
+-- BAD: bottom-up with let (acceptable when more readable though)
+-- | Documented top-level function.
+foo :: ...
+foo arg1 arg2 =
+  let part1 = anotherConstructor 123
+      part2 = baz arg2 "something much more complex"
+      bar = someConstructor part1 part2 
+   in computeResult bar arg1
+
+-- GOOD: top-down with where
+-- | Documented top-level function.
+foo :: ...
+foo arg1 arg2 =
+  computeResult bar arg1
+ where
+  bar = someConstructor part1 part2 
+
+  part1 = anotherConstructor 123
+
+  part2 = baz arg2 "something much more complex"
+
+-- GOOD: factored out functions
+-- | Documented top-level function.
+foo :: ...
+foo arg1 arg2 =
+  computeResult bar arg1
+ where
+  bar = someConstructor part1 (part2 arg2)
+
+-- No haddock, but still documented
+part1 :: ...
+part1 = anotherConstructor 123
+
+-- No haddock, but still documented
+part2 :: ...
+part2 arg2 = baz arg2 "something much more complex"
 ```
 </details>
