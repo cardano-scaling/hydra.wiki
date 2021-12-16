@@ -621,3 +621,70 @@ Hydra.Behavior
        demo
 ```
 </details>
+
+## [PROPOSAL] Function structure
+
+We try to avoid deeply nested function bodies via `let` or `where` bindings.
+
+Of course there is a balance between lexical scope and complexity of the `let`
+or `where` clauses, but whenever we would reach for nesting of them, we make a
+case for factoring out the inner function onto the module top-level.
+
+To not clutter our module scope in Haddock, we will use pruning to filter
+non-document, specialized functions.
+
+<details>
+<summary>Rationale</summary>
+
+* Nested `where` clauses are hard to read and modify
+* Scoping symbols does make sense though
+* Pruning non-documented function will make a case for adding haddocks to re-usable helpers
+</details>
+
+<details>
+<summary>Examples</summary>
+
+```hs
+-- BAD
+-- | Documented top-level function.
+initTx :: ...
+initTx HeadParameters{contestationPeriod, parties} txIn =
+ Api.emptyTxBody
+   & Api.addVkInputs [Api.fromLedgerTxIn txIn]
+   & Api.addOutputs [headOut]
+ where
+  headOut =
+    Api.TxOut headAddress headValue headDatum
+   where
+    headScript = (Api.fromPlutusScript $ MockHead.validatorScript policyId)
+    headAddress = Api.mkScriptAddress networkId headScript
+    headValue = Api.lovelaceToTxOutValue $ Api.Lovelace 2_000_000
+    headDatum
+      Api.mkTxOutDatum $
+        MockHead.Initial
+          (contestationPeriodFromDiffTime contestationPeriod)
+          (map (partyFromVerKey . vkey) parties)
+
+-- GOOD
+-- | Haddock documented top-level function.
+initTx :: ...
+initTx HeadParameters{contestationPeriod, parties} txIn =
+ Api.emptyTxBody
+   & Api.addVkInputs [Api.fromLedgerTxIn txIn]
+   & Api.addOutputs [headOut]
+
+-- Excluding the haddock here, makes this less visible as it's very specific to 'initTx'.
+initTxHeadOut :: ...
+initTxHeadOut HeadParameters{contestationPeriod, parties} =
+  Api.TxOut headAddress headValue headDatum
+ where
+  headScript = (Api.fromPlutusScript $ MockHead.validatorScript policyId)
+  headAddress = Api.mkScriptAddress networkId headScript
+  headValue = Api.lovelaceToTxOutValue $ Api.Lovelace 2_000_000
+  headDatum
+    Api.mkTxOutDatum $
+      MockHead.Initial
+        (contestationPeriodFromDiffTime contestationPeriod)
+        (map (partyFromVerKey . vkey) parties)
+```
+</details>
