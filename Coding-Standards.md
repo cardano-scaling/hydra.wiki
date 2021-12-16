@@ -659,7 +659,7 @@ initTx HeadParameters{contestationPeriod, parties} txIn =
     headScript = (Api.fromPlutusScript $ MockHead.validatorScript policyId)
     headAddress = Api.mkScriptAddress networkId headScript
     headValue = Api.lovelaceToTxOutValue $ Api.Lovelace 2_000_000
-    headDatum
+    headDatum =
       Api.mkTxOutDatum $
         MockHead.Initial
           (contestationPeriodFromDiffTime contestationPeriod)
@@ -671,7 +671,7 @@ initTx :: ...
 initTx HeadParameters{contestationPeriod, parties} txIn =
  Api.emptyTxBody
    & Api.addVkInputs [Api.fromLedgerTxIn txIn]
-   & Api.addOutputs [headOut]
+   & Api.addOutputs [initTxHeadOut]
 
 -- Excluding the haddock here, makes this less visible as it's very specific to 'initTx'.
 initTxHeadOut :: ...
@@ -681,7 +681,7 @@ initTxHeadOut HeadParameters{contestationPeriod, parties} =
   headScript = (Api.fromPlutusScript $ MockHead.validatorScript policyId)
   headAddress = Api.mkScriptAddress networkId headScript
   headValue = Api.lovelaceToTxOutValue $ Api.Lovelace 2_000_000
-  headDatum
+  headDatum = 
     Api.mkTxOutDatum $
       MockHead.Initial
         (contestationPeriodFromDiffTime contestationPeriod)
