@@ -27,6 +27,55 @@ Rules:
 
 # December 2021
 
+## 2021-12-16
+
+#### Ensemble Session
+
+Trying to generalise mutations, to produce more redeemers then introducing different and more significant ones.
+
+I am "surprised" by the fact one cannot automatically derive instances for Plutus datatypes:
+```
+src/Hydra/Contract/MockHead.hs:42:13: error: [-Wmissing-methods, -Werror=missing-methods]
+    • No explicit implementation for
+        ‘==’
+    • In the instance declaration for ‘Eq Input’
+   |
+42 |   deriving (Eq, Generic, Show)
+```
+* Also, the `Eq` instance does not even seem to be visible to test code. This is probably an arfifact from the Plutus plugin compiler and transformation?
+
+
+```
+
+test/Hydra/Chain/Direct/ContractSpec.hs:166:15: error:
+    • No instance for (Arbitrary Plutus.V1.Ledger.Value.Value)
+        arising from a use of ‘genericArbitrary’
+      There are instances for similar types:
+        instance cardano-ledger-shelley-test-0.1.0.0:Test.Cardano.Ledger.Shelley.ConcreteCryptoTypes.Mock
+                   c =>
+                 Arbitrary (Cardano.Ledger.Mary.Value.Value c)
+          -- Defined in ‘Test.Cardano.Ledger.ShelleyMA.Serialisation.Generators’
+    • In the expression: genericArbitrary
+      In an equation for ‘arbitrary’: arbitrary = genericArbitrary
+      In the instance declaration for ‘Arbitrary MockHead.Input’
+    |
+166 |   arbitrary = genericArbitrary
+```
+Perhaps they are available in some module we do not import?
+* Looks there are some in the [PAB](https://github.com/input-output-hk/plutus/blob/nil/plutus-pab/src/Plutus/PAB/Arbitrary.hs#L167) code. As we don't depend on `plutus-app` anymore, we'll need to rewrite them or vendor this file. like we did for SM code.
+* Created a `Plutus.Orphans` module vendoring stuff from PAB.
+
+I have a test failure with the generator when the redeemer is a `Close` with a _different_ snapshot number, which is an expected error I would say?
+*Anyhow, the close redeemer should not be only a snapshot number but a whole signed snapshot so this paves the way to do the needed changes.
+
+Trying to remove non-documented symbols from haddock document generation, seems like this is only available as a module-level `prune` attribute, which sucks...
+
+Some discussion aournd "mutation testing" approach:
+* There is nothing there forcing us into implementing correctly the _output datum_, so that a `close` tx could just as well produce an invalid output datum which won't be consumable by the fanout tx
+* However we already have tests in place for the whole "happy path" so if a close does produce some invalid datum, this will be caught by the fanout, or later when we check the produced UTXO
+* By thoroughly testing each validator, we ensure each link of the chain is correct but we need test(s) to ensure the whole chain is correct
+* Validators are always checked and implemented as purely local functions so it makes sense to test them locally
+
 ## 2021-12-15
 
 #### Ensemble Session
