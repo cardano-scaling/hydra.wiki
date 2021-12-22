@@ -27,6 +27,84 @@ Rules:
 
 # December 2021
 
+## 2021-12-22
+
+#### AB Solo Programming
+
+Plans for today:
+- [x] Spike implementation of matching mock crypto so that we can verify sigantures in MockHead
+- [ ] PR about reporting failures to submit transaction to end-user, catching exceptions and sending messages
+
+Signature property check fails immediately => algorithm for computing encoding is basically wrong...
+
+I have Inverted quotient and remainder in my transformation from integer to bytes on-chain :facepalm:
+
+The error we get with a failed property is not very helpful as iut does not show anything about datums or redeemers, need to enhance output to show those?
+* Adding redeemers display and datums to the `describeCardanoTx` function
+
+Still have failure: There's probably a difference in the representation of snapshot (number) on and off chain that explains the failing signatures verification
+* In the `SignableRepresentation` of `Snapshot` we used `show` but in constructing the datum in `closeTx` we use `serialise'`
+
+Still having failure: There is a one character difference between what `show` displays for off-chain `Signed` data and what it displays from `Datums`:
+
+```
+MultiSigned {multiSignature = [UnsafeSigned "K\245\DC2/4ET\197\NUL\NUL\NUL\NUL\NUL\NUL\NUL\SOH",UnsafeSigned "K\245\DC2/4ET\197\NUL\NUL\NUL\NUL\NUL\NUL\NUL\STX",UnsafeSigned "K\245\DC2/4ET\197\NUL\NUL\NUL\NUL\NUL\NUL\NUL\ETX"]}
+```
+vs
+```
+DataConstr Constr 1 [B "\SOH",List [B "PK\245\DC2/4ET\197\NUL\NUL\NUL\NUL\NUL\NUL\NUL\SOH",B "PK\245\DC2/4ET\197\NUL\NUL\NUL\NUL\NUL\NUL\NUL\STX",B "PK\245\DC2/4ET\197\NUL\NUL\NUL\NUL\NUL\NUL\NUL\ETX"]]
+```
+
+That must come from the `ToCBOR` instance which certainly adds some prefix when we invoke `serialize'`: [CBOR](https://www.rfc-editor.org/rfc/rfc8949.html#name-major-types) encoding of bytestrings prepend one or more bytes identifying the type and length of the bytes.
+* Using CBOR encoding to pass bytes on- and off-chain is problematic because we don't have CBOR parsing capabilities on-chain so we must ensure whatever bytes manipulation we do works on compatible representations.
+
+Trying to use directly the bytes from the underlying signature => Unit tests pass
+
+Got some tests still failing with new `closeTx` validator:
+- DirectChainSpec is failing but this is expected as we don't pass any signature in the Snapshot we post :)
+- TxSpec is also failing to observe closeTx
+- ETESpec and TUISpec
+
+Fixing first DirectChainSpec was easy enough, just needed to sign the snapshot.
+* There's a minor snag in that we pass the `Party` to `withDirectChain` which means we need to draw the signing key from somewhere else. Perhaps it would make sense to pass the `SigningKey` to `withDirectChain`?
+
+The problem with observing `closeTx` now is that we expect to decode an integer as `SnapshotNumber` but of course we get a bytestring!
+https://github.com/input-output-hk/hydra-poc/blob/ensemble/more-contract-testing/hydra-node/src/Hydra/Chain/Direct/Tx.hs#L592
+* Spent an hour troubleshooting the `TxSpec` test which was not passing because we passed a `SNothing` datum. The output of the test failure is particularly cryptic and does not provide much clues on what's going on.
+
+I now only have the ETE test failing on validating the signatures, not sure why however :thinking: The cool thing is that we have a preoper failure being reported in the test.
+
+Having a look at the node's logs: The `CloseTx` transaction is properly posted on-chain by node 1 AFAICT, but the message is actually misleading: What happens is that the transaction gets constructed properly but the submission fails and crashes the node => Adding some more detailed log messages
+
+Seems like not all parties have signed the snapshot, here is the plutus reported error:
+```
+The data is: Constr 1 [List [I 10,I 20,I 30]]
+The redeemer is: Constr 1 [B "\SOH",List [B "K\245\DC2/4ET\197\NUL\NUL\NUL\NUL\NUL\NUL\NUL\n",B "K\245\DC2/4ET\197\NUL\NUL\NUL\NUL\NUL\NUL\NUL\RS"]]
+```
+We have 3 parties but only 2 signatures which is fishy!
+The error might comes from the HeadLogic: The confirmed snapshot contains only part of the signatures we received! How come we did not catch this bug earlier :open_mouth:?
+* Checking the ETE test passes with the "correct" signatures set then will write a proper test for that.
+  After the change we get the proper number of signatures:
+  ```
+  The data is: Constr 1 [List [I 10,I 20,I 30]]
+  The redeemer is: Constr 1 [B "\SOH",List [B "K\245\DC2/4ET\197\NUL\NUL\NUL\NUL\NUL\NUL\NUL\DC4",B "K\245\DC2/4ET\197\NUL\NUL\NUL\NUL\NUL\NUL\NUL\n",B "K\245\DC2/4ET\197\NUL\NUL\NUL\NUL\NUL\NUL\NUL\RS"]]
+  ```
+  but still have a failure to validate signatures.
+
+This comes from the fact the signatures are not in the same order than the parties which is an important assumption made in the mock head code.
+* Possible solutions: Pass a _map_ of parties to signatures, check the signatures differently (eg. shuffling lists), or make sure the 2 lists are in the same order
+
+Adding the signatures to the `SnapshotConfirmed` message so that we can observe it and have a proper unit test
+
+Decided to not implement complex ordering logic checking within `MockHead` but rather to order the multisignatures in the HeadLogic, where is produced, to match `parties` ordering.
+* Ideally I would have liked to do that in the `aggregate` function but this one works on already signed `ByteString`s so the `PArty` information is buried.
+* Also noticed that the `APISpec` tests did not fail in spite of me adding a field to a `ServerOutput`s constructor: I would expect the JSON specification validation code to have caught this but it did not.
+
+`TUISpec` test cannot pass in the current implementation of validators because it does not produce any snapshot, hence the `Close` transaction fails to pass validation.
+This is explicitly handled in the paper, e.g when snapshot number is 0 hence we should deal with it in our `ContractSpec` tests.
+
+Made all tests green but for one TUISpec test which I put in pending because we don't have the ability to make it pass right now: The TUI full lifecycle test does not produce any snapshot hence we close with snapshot 0 and no signatures and the `MockHead` validator does not cover this.
+
 ## 2021-12-16
 
 #### Ensemble Session
