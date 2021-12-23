@@ -53,7 +53,7 @@ Rules:
 
 #### Pairing session (MB)
 
-- We continued working on the close tx validator, starting with a first observation: there was a discrepancy between the on-chain and off-chain representations of a snapshot number (bytestring vs natural). Since any positive number is actually a potentially valid snapshot number, we created a mutation to generate negative number as snapshot numbers. As a consequence and to cope with the now failing test, we changed the on-chain representation to an `Integer` (there's no `Natural` available in Plutus!) and we wrote a basic CBOR encoder for unsigned integers (to match the off-chain signable representation). 
+- We continued working on the close tx validator, starting with a first observation: there was a discrepancy between the on-chain and off-chain representations of a snapshot number (bytestring vs natural). Since any positive number is actually a potentially valid snapshot number, we created a mutation to generate negative number as snapshot numbers. As a consequence and to cope with the now failing test, we changed the on-chain representation to an `Integer` (there's no `Natural` available in Plutus!) and we wrote a basic CBOR encoder for unsigned integers (to match the off-chain signable representation).
 
 - From there, we discussed whether this approach could indeed be used in the long-run. Writing a CBOR encoder for unsigned integer is quite trivial and does not require much code. While this is mostly sufficient for the close tx (which only requires to serialize the snapshot number), it isn't for the fanout. In its simplest form (i.e. no split, full UTXO fits in the transaction), it is necessary for the validator to _verify_ that the output UTXO does indeed match whatever UTXO's hash was specified during the close and stored in the state-machine datum. This could potentially be addressed by [#147](https://github.com/input-output-hk/hydra-poc/pull/147). However, when we consider the _realistic form_ of the fanout which will likely require splitting UTXO into sub-utxo, we will need to:
 
@@ -82,6 +82,50 @@ Rules:
 * Goal for the week:
   - complete the mock implementation using an on-chain encoder for the snapshot number (it's only an integer)
   - implement the ADR13 method for `close` on a branch to check feasibility
+
+## 2021-12-23
+
+#### AB Solo Programming
+
+Plan for today:
+- [x] merge pending PRs
+- [x] error handling in Head Logic
+- [ ] architecture writeup
+- [x] Mithril
+
+Rebased https://github.com/input-output-hk/hydra-poc/pull/144 on master after [merging branch expanding MockHead contracts](https://github.com/input-output-hk/hydra-poc/pull/137)
+
+Writing `NodeSpec` test to check we properly notify clients when an exception is raised in the `Chain` component.
+* Added a new `PostTxOnChainFailed` message to the server output
+* Introduce combinators to capture server output and mock exceptions in the `Chain` component
+* Not sure this is the right thing to do however, seems like we are somewhat tightly coupling node and implementation of other components?
+
+Also, perhaps "let-it-crash" strategy would be better for the Hydra node?
+
+Need to adapt YAML specifications to add new message and move shared `PostChainTx` and `InvalidTxError` to `common.yaml`.
+* Got an "interesting" error in the Log API tests:
+  ```
+    1) Hydra.Logging HydraLog
+         Assertion failed (after 1 test and 9 shrinks):
+           [Envelope {namespace = "", timestamp = 1864-05-09 09:18:20.203694887175 UTC, threadId = 0, message = DirectChain {directChain = PostingTxFailed {toPost = AbortTx {utxo = fromList []}, reason = CannotSpendInput {input = "", walletUtxo = fromList [], headUtxo = fromList []}}}}]
+           Traceback (most recent call last):
+             File "/nix/store/ypidjcrcsxpnrqm4ivxf8pg475m0axqd-python3.8-jsonschema-3.2.0/lib/python3.8/site-packages/jsonschema/validators.py", line 811, in resolve_fragment
+               document = document[part]
+           KeyError: 'PostChainTx'
+
+           During handling of the above exception, another exception occurred:
+
+           Traceback (most recent call last):
+             File "/nix/store/ypidjcrcsxpnrqm4ivxf8pg475m0axqd-python3.8-jsonschema-3.2.0/bin/.jsonschema-wrapped", line 9, in <module>
+               sys.exit(main())
+             File "/nix/store/ypidjcrcsxpnrqm4ivxf8pg475m0axqd-python3.8-jsonschema-3.2.0/lib/python3.8/site-packages/jsonschema/cli.py", line 76, in main
+               sys.exit(run(arguments=parse_args(args=args)))
+             File "/nix/store/ypidjcrcsxpnrqm4ivxf8pg475m0axqd-python3.8-jsonschema-3.2.0/lib/python3.8/site-packages/jsonschema/cli.py", line 87, in run
+               for error in validator.iter_errors(instance):
+  ```
+
+Errors are now properly reported to clients and the TUI. There are still errors which make the node crash, esp. the ones related to failure to validate the tx and validators.
+* These should be also reported as `InvalidTxError` but this is left for next year
 
 ## 2021-12-22
 
