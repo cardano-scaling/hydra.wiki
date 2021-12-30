@@ -27,6 +27,19 @@ Rules:
 
 # December 2021
 
+## 2021-12-29
+
+#### Pairing session
+* Discussed the ADR13 candidate:
+  - There was an "optional datum" field in Alonzo before, not in the final spec though.
+  - If we can get the ledger team to drop https://github.com/input-output-hk/cardano-ledger/blob/70cfbf9be79533a6d1b2ff446567f5b78bf945aa/eras/alonzo/impl/src/Cardano/Ledger/Alonzo/Rules/Utxow.hs#L290-L301, this approach would be less hacky.
+  - We should write down the alternative: Adding a serialization (+ hashing) builtin to plutus.
+* Reviewed open PRs and what had been merged to master
+  - realized that the mock implementation is actually wrong: nothing checks whether the included hash (which is verified) is indeed corresponding to some specific snapshot number / pre-image, i.e. we could change the "content" + the signature to another valid value
+* Goal for the week:
+  - complete the mock implementation using an on-chain encoder for the snapshot number (it's only an integer)
+  - implement the ADR13 method for `close` on a branch to check feasibility
+
 ## 2021-12-22
 
 #### AB Solo Programming
