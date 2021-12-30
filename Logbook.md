@@ -29,7 +29,7 @@ Rules:
 
 ## 2021-12-30
 
-#### Pairing session
+#### Pairing session (SN)
 * Add a mutator to `closeTx` which changes the snapshot number without changing the signature -> tests fail sometimes.
 * We added labels to locate which mutation failed -> red bin: do this properly, it feels hacked and in a way we should have a sum type enumerating close-specific mutations
 * Correctly discard the healthy case when mutating the snapshot number -> tests pass always.
@@ -43,6 +43,24 @@ Rules:
   - The fact that negative Integers error, made our tests pass as ill-formed values `(< 0)` were not valid, despite correct signatures
 * Discussion on what we *eventually will need* on-chain with the *realization* that ultimately we only will ever need to serialize/hash Integers and Hashes for `closeTx`, but `TxOut` for `fanoutTx`
 
+#### Pairing session (MB)
+
+- We continued working on the close tx validator, starting with a first observation: there was a discrepancy between the on-chain and off-chain representations of a snapshot number (bytestring vs natural). Since any positive number is actually a potentially valid snapshot number, we created a mutation to generate negative number as snapshot numbers. As a consequence and to cope with the now failing test, we changed the on-chain representation to an `Integer` (there's no `Natural` available in Plutus!) and we wrote a basic CBOR encoder for unsigned integers (to match the off-chain signable representation). 
+
+- From there, we discussed whether this approach could indeed be used in the long-run. Writing a CBOR encoder for unsigned integer is quite trivial and does not require much code. While this is mostly sufficient for the close tx (which only requires to serialize the snapshot number), it isn't for the fanout. In its simplest form (i.e. no split, full UTXO fits in the transaction), it is necessary for the validator to _verify_ that the output UTXO does indeed match whatever UTXO's hash was specified during the close and stored in the state-machine datum. This could potentially be addressed by [#147](https://github.com/input-output-hk/hydra-poc/pull/147). However, when we consider the _realistic form_ of the fanout which will likely require splitting UTXO into sub-utxo, we will need to:
+
+  - (a) Split the UTXO into structured subsets;
+  - (b) Prove inclusion of a subset into the bigger set.
+
+  In the paper, this is achieved via Merkle-Patricia-Trees, but as discussed previously, in the coordinated form it can also be achieved with much simpler Merkle-Trees. This still means that we will need, eventually, to construct a hierarchical structure of hashes; where signable representations are Merkle nodes where leaves are transaction output. Unfortunately, we can't really use the trick described in [#147](https://github.com/input-output-hk/hydra-poc/pull/147) in this case because it would require one extra datum PER TXOUT. Thus, without added builtins in Plutus, we are left with no choice than finding some on-chain signable representation of TxOut. Could this be CBOR in the same way we approached the signable representation of snapshot numbers? Maybe. We would need to write a CBOR for:
+
+  - non-negative integers (CBOR type-00)
+  - negative integers (CBOR type-01)
+  - bytestrings (CBOR type-02)
+  - (finite) lists (CBOR type-04)
+  - (finite) dictionnaries (CBOR type-05)
+
+  Note that, this can be quite straightforward (e.g. https://github.com/elm-toulouse/cbor/blob/master/src/Cbor/Encode.elm) so it may not be a bad idea. Possibly as an independent "Plutus library". We should also probably start a discussion with the ledger and Plutus team with regards to including CBOR-serialization of builtins types as builtin.
 
 ## 2021-12-29
 
