@@ -27,6 +27,23 @@ Rules:
 
 # December 2021
 
+## 2021-12-30
+
+#### Pairing session
+* Add a mutator to `closeTx` which changes the snapshot number without changing the signature -> tests fail sometimes.
+* We added labels to locate which mutation failed -> red bin: do this properly, it feels hacked and in a way we should have a sum type enumerating close-specific mutations
+* Correctly discard the healthy case when mutating the snapshot number -> tests pass always.
+* Add a third close mutator to improve the implementation: changing both, the signature and snapshot number to a valid but unexpected value
+  - First we did this using the `closeRedeemer` smart constructor, thus always getting well-formed snapshot numbers
+  - Later we deliberately not used `closeRedeemer` to test using the "on-chain type", that is (still) a Bytestring
+  - For example, mutating this to something not resembling a serialized integer (but still a valid signature)
+* Then we changed the snapshot number back to a `Integer`, as we will be wanting to check `> 0` later
+* When `snapshotNumber` is an `Integer`, we need to serialize and hash on-chain to verify a signature
+  - We implemented a basic Integer-to-CBOR-encoder or rather Natural-to-CBOR as it will error on negative numbers
+  - The fact that negative Integers error, made our tests pass as ill-formed values `(< 0)` were not valid, despite correct signatures
+* Discussion on what we *eventually will need* on-chain with the *realization* that ultimately we only will ever need to serialize/hash Integers and Hashes for `closeTx`, but `TxOut` for `fanoutTx`
+
+
 ## 2021-12-29
 
 #### Pairing session
