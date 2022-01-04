@@ -29,9 +29,145 @@ Rules:
 
 ## 2022-01-04
 
+#### Ensemble
+
+Continuing work on implementing fanout on-chain validator. We start with hashing the addresses only, both on-chain and off-chain.
+Going down at the level of unit testing serialisation functions. We generate a cardano-api `Utxo` which we need to translate to a Plutus `[TxOut]` as provided by the `ScriptContext`.
+This is rather straightforward using `txOutInfo` function that does the conversion.
+
+We hit an issue because we generate all kind of `TxOut`, including `ByronAddress`es which are not handled in Plutus.
+* We need to generate UTXO without Byron addresses to make the property pass
+* We raised the issue with Plutus and Ledger teams as this could be a problem for maintaining the isomorphism property between L2 and L1: If a Byron address is ever used and accepted as a valid part of a Snapshot in the Head, we would not be able to close the head as we would not be able to match the off-chain and on-chain snapshots.
+* Either we make sure we filter snapshots in the head that contain byron addresses, eg. they should not be admitted and signed because an attacker could use this as a way to prevent closing the head, or Plutus handles Byron addresses.
+
+We finally make the validator pass on a fanout tx by limiting the size of generated UTXO
+
 * After our ensemble session, we worked on several individual spikes to "get a feeling" for O(n) complexity and whether we will face practical issues / require one or the other Plutus builtins.
   - https://github.com/input-output-hk/hydra-poc/pull/154
   - https://github.com/input-output-hk/hydra-poc/pull/155
+
+#### AB Solo Programming
+
+Plans for the afternoon:
+* Add a correct datum to close state so that ETE tests pass
+* Compute various execution costs for different sizes of UTXO
+
+Trying to implement properly the close Tx so that the `Closed` on-chain state contains proper hash of the UTXO of the snapshot, which can then be verifed against in the fanout tx validation phase.
+* ETE test is passing but not TUISpec, the main difference being the latter does not produce any fanout
+* Made TUISpec test pass by using the `closedUtxoHash` instead of the `openUtxoHash` in the `Closed` state. This is not correct: We want to use the `openUtxoHash` because that's what's provided by the `CollectCom` transition but this is easier to change for now,
+
+Writing a test that dumps the redeemer's cost and tx size for various sizes of UTXO set.
+
+First with arbitrary values. The maximum number of UTXO before the execution budget is exhausted is around 60. Of course, the maximum tx size is way too large so it would be rejected before even the scripts got executed.
+
+| # UTXO | Tx Size | Ex Mem Cost | Ex CPU Cost |
+| ----   | --      | ---         | --          |
+| 1      | 9439    | 1035219     | 403801953   |
+| 2      | 9800    | 1234463     | 487947101   |
+| 3      | 11588   | 1915878     | 782263197   |
+| 4      | 12157   | 2118261     | 867485655   |
+| 5      | 10612   | 1748127     | 703618093   |
+| 6      | 13754   | 2818237     | 1167997644  |
+| 7      | 13146   | 2728106     | 1126549032  |
+| 8      | 13850   | 3045455     | 1261597306  |
+| 9      | 14626   | 3409767     | 1418384014  |
+| 10     | 15240   | 3716835     | 1549109335  |
+| 20     | 23205   | 7260457     | 3069160382  |
+| 30     | 28236   | 9707261     | 4108389519  |
+| 40     | 45365   | 16407143    | 7004547692  |
+| 50     | 49018   | 18267795    | 7794194748  |
+| 60     | 50137   | 19585833    | 8337837953  |
+
+
+With Ada-only UTXO values, limit grows to 240 UTXO and the maximum Tx Size stays around reasonable limits.
+
+| # UTXO | Tx Size | Mem Cost | CPU Cost   |
+| --     | --      | --       | --         |
+| 1      | 8821    | 804423   | 303059298  |
+| 2      | 8858    | 899003   | 341714624  |
+| 3      | 8895    | 993586   | 380400988  |
+| 4      | 8932    | 1088173  | 419060661  |
+| 5      | 8969    | 1182763  | 457751372  |
+| 6      | 9006    | 1277357  | 496415392  |
+| 7      | 9043    | 1371954  | 535110450  |
+| 8      | 9080    | 1466555  | 573778817  |
+| 9      | 9117    | 1561159  | 612478222  |
+| 10     | 9154    | 1655767  | 651150936  |
+| 20     | 9524    | 2602037  | 1038141941 |
+| 30     | 9896    | 3548657  | 1425350296 |
+| 40     | 10266   | 4495627  | 1812776001 |
+| 50     | 10636   | 5442947  | 2200419056 |
+| 60     | 11006   | 6390617  | 2588279461 |
+| 70     | 11376   | 7338637  | 2976357216 |
+| 80     | 11744   | 8287007  | 3364652321 |
+| 90     | 12114   | 9235727  | 3753164776 |
+| 100    | 12482   | 10184797 | 4141894581 |
+| 100    | 12484   | 10184797 | 4141894581 |
+| 120    | 13226   | 12083987 | 4920006241 |
+| 140    | 13966   | 13984577 | 5698987301 |
+| 160    | 14706   | 15886567 | 6478837761 |
+| 180    | 15446   | 17789957 | 7259557621 |
+| 200    | 16147   | 19599474 | 8002061202 |
+| 220    | 16926   | 21600937 | 8823605541 |
+| 240    | 17666   | 23508527 | 9606933601 |
+
+What's kind of surprising to me is the execution cost difference between the two types of UTXO: In our current contract, we only hash and verify the _address_ part of each TxOut so the size of the value should be irrelevant as it's not used to compute nor verify anything.
+
+If we replace the UTXO hash verification contract by a simpler one which does not verify anything, we do not get much different numbers.
+
+For ADA-only values:
+
+| 1   | 8557  | 743306   | 281270203  |
+| 2   | 8594  | 811374   | 311203108  |
+| 3   | 8631  | 879442   | 341136013  |
+| 4   | 8668  | 947510   | 371068918  |
+| 5   | 8705  | 1015578  | 401001823  |
+| 6   | 8742  | 1083646  | 430934728  |
+| 7   | 8779  | 1151714  | 460867633  |
+| 8   | 8816  | 1219782  | 490800538  |
+| 9   | 8851  | 1287850  | 520733443  |
+| 10  | 8890  | 1355918  | 550666348  |
+| 20  | 9260  | 2036598  | 849995398  |
+| 30  | 9632  | 2717278  | 1149324448 |
+| 40  | 10002 | 3397958  | 1448653498 |
+| 50  | 10372 | 4078638  | 1747982548 |
+| 60  | 10742 | 4759318  | 2047311598 |
+| 70  | 11108 | 5439998  | 2346640648 |
+| 80  | 11482 | 6120678  | 2645969698 |
+| 90  | 11848 | 6801358  | 2945298748 |
+| 100 | 12222 | 7482038  | 3244627798 |
+| 100 | 12222 | 7482038  | 3244627798 |
+| 120 | 12962 | 8843398  | 3843285898 |
+| 140 | 13702 | 10204758 | 4441943998 |
+| 160 | 14442 | 11566118 | 5040602098 |
+| 180 | 15143 | 12859410 | 5609327293 |
+| 200 | 15885 | 14220770 | 6207985393 |
+| 220 | 16551 | 15445994 | 6746777683 |
+| 240 | 17398 | 17011558 | 7435234498 |
+| 260 | 18141 | 18372918 | 8033892598 |
+| 280 | 18846 | 19666210 | 8602617793 |
+| 300 | 19584 | 21027570 | 9201275893 |
+
+For arbitrary values:
+
+| 1  | 9863  | 1180298  | 471919539  |
+| 2  | 10075 | 1328430  | 536506292  |
+| 3  | 11438 | 1826334  | 753834196  |
+| 4  | 11532 | 1884114  | 779439801  |
+| 5  | 12909 | 2438374  | 1021693990 |
+| 6  | 11902 | 2104338  | 876140833  |
+| 7  | 16607 | 3783062  | 1607982538 |
+| 8  | 14829 | 3241938  | 1371414289 |
+| 9  | 14463 | 3203994  | 1357001231 |
+| 10 | 15809 | 3701006  | 1573220724 |
+| 20 | 26334 | 7806954  | 3366309503 |
+| 30 | 34277 | 10995982 | 4758573588 |
+| 40 | 39714 | 13528402 | 5864881393 |
+| 50 | 40322 | 14094586 | 6112141051 |
+| 60 | 55886 | 20080006 | 8724117522 |
+| 70 | 58821 | 21320678 | 9268275778 |
+
+the limit is slightly higher but not significantly so, hence it seems that whether or not the outputs are used in the validators, the execution cost grows linearly with the size of the outputs.
 
 # December 2021
 
