@@ -25,6 +25,14 @@ Rules:
 - [April 2021](./Logbook-2021-H1#april-2021)
 - [March 2021](./Logbook-2021-H1#march-2021)
 
+# January 2021
+
+## 2022-01-04
+
+* After our ensemble session, we worked on several individual spikes to "get a feeling" for O(n) complexity and whether we will face practical issues / require one or the other Plutus builtins.
+  - https://github.com/input-output-hk/hydra-poc/pull/154
+  - https://github.com/input-output-hk/hydra-poc/pull/155
+
 # December 2021
 
 ## 2021-12-30
