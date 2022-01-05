@@ -27,6 +27,51 @@ Rules:
 
 # January 2021
 
+## 2022-01-05
+
+#### Hydra Engineering Meeting
+
+Agenda:
+* Discuss the "discovery" that Byron addresses are not supported by Plutus script validators
+  - What are the consequences of this?
+  - Is there anything we need or what the hydra-node needs to do as a result?
+
+Notes:
+* Quick Plutus Q: Why does it cost (much) more to run validators on larger UTXO (eg. UTXO with more than ADAs) than on plain ADA ones given we only ever look at the address, which is constant?
+  - because static evaluation of Plutus likely
+  - accessing / decoding the script context (from a general, unstructured representation) is accounted to the script already
+  - looking at address vs. address + value should NOT make a difference
+
+* Need to prevent byron addresses in two places:
+  - When committing to a Head
+  - When submitting transactions to a Head
+
+* Not supporting byron makes Head less isomorphic
+ - Also requires Hydra to do additional checks
+ - Different to not supporting certificates for example, where we can just leave out some ledger rules  (BTW: we need to align on that API with ledger team!)
+ - In a way it's cardano ledger rules + hydra filters on top
+ - We need to document what is different "In-Head" than on Alonzo, Babbage, etc.
+
+* In general: plutus validators cannot make the assumption that the validated transaction are balanced!
+ - This would be natural assumption and we need to inform people 
+ - Deposits already make it unbalanced (what does that mean?)
+ - This is sad
+
+* General sentiment: we want to get rid of byron addresses, but likely can't just do it.
+  - For Hydra: we don't want to introduce a HF dependency because of this and would (need to) check byron addresses at the two places (see above)
+
+* Adding Byron Address support to Plutus? Is this what we want in V2?
+  - Byron addresses contain a lot of crap
+  - This is likely not what we want. Deprecating means not encouraging producing new byron addresses
+  - A phase 1 validation failure when byron addresses would be helpful for the future -> less surprises in PlutusV2
+
+* Soft deprecation of Byron Addresses idea: add amore and more expensive fee when byron addresses are used.
+
+* We also discussed that we might want additional witnesses to leverage the ledger hash checking
+  - Would need to go into babbage
+  - We will check whether we really need it
+  - We could propose it here: https://github.com/input-output-hk/cardano-ledger/issues/2479
+
 ## 2022-01-04
 
 #### Ensemble

@@ -41,3 +41,5 @@ The meeting notes are stored in our logbook, here is an index:
 [2021-10-20 - Deposit-based (custodial) protocol draft](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-10-20)
 
 [2021-12-01 - Rollbacks](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-12-01)
+
+[2022-01-05 - Byron addresses](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-01-05)
