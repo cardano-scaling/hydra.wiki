@@ -219,3 +219,7 @@ For arbitrary values:
 
 the limit is slightly higher but not significantly so, hence it seems that whether or not the outputs are used in the validators, the execution cost grows linearly with the size of the outputs.
 
+
+# Old entries
+
+[See Logbook-2021-H2](./Logbook-2021-H2)
