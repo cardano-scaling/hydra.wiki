@@ -1,3 +1,5 @@
+[Latest entries](./Logbook)
+
 # December 2021
 
 ## 2021-12-30

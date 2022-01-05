@@ -1,6 +1,4 @@
-# Newer entries
-
-[See Logbook-2021-H2](./Logbook-2021-H2)
+[Newer entries](./Logbook-2021-H2)
 
 # June 2021
 
