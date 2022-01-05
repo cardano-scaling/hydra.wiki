@@ -1072,6 +1072,33 @@ and the collectCom has no way to know the actual UTXO from the CommitTX itself.
 
 ## 2021-12-01
 
+#### Hydra Engineering meeting on rollbacks
+
+* Quick intro why Rollbacks happen and which parts of the architecture are related to this
+* Arnaud presents the strategy:
+  - Each node just re-applies the events to recover the HeadState as it was
+  - When re-applying, the events are not reported back to the HeadLogic (really? why not?)
+  - But what happens when there is e.g. an Abort when re-applying / synchronizing with the chain.
+  - Any unexpected "replay" is deemed an adversarial action and we would be closing / aborting the head anyways -> anything happened in the Head so far would be lost.
+  - We aim to expose "stability" to our users so they can decide whether they rely on the open Head.
+* Discussion starts
+  - PAB does this replaying as well and we are in danger of "re-inventing the wheel".
+  - Seeing an inconsistent transaction might not necessarily  be an adversarial move though. Forking chains could result in this even with all honest parties.
+  - What is the actual problem here?
+* Running example: The txs establishing a Head are rolled back and cannot be re-applied -> the Head was never open.
+  - Is it only when opening the Head? But also when closing/contesting the Head?
+  - Simple re-submission might not be enough, it could also require the application to re-balance or even re-construct the transaction. (Three levels of reaction)
+  - "Whatever it takes" to re-establish the HeadState.
+* "Confidence" in Head should be visible to the users and they can decide on it
+  - Is this an individual decision or should it be known apriori? i.e. a parameter
+  - Users should decide
+* Other situations where rollbacks are bad:
+  - Contestation rollbacks!
+  - What happens with contestation period / validity?
+  - Need to adapt the timeout to the new situation / new slots?
+
+#### Ensemble
+
 We have several issues popping up following our changes in the commitis/collectCom/fanout logic:
 - ETE test is failing intermittently to submit the fanout tx because of unsifficient funds and also missing UTXO
 - Some properties are also failing on generating init/commit?
@@ -1118,33 +1145,6 @@ End up returning `Either ` which ripples all over the codebase
 
 We are observing collision in the list of initials now:
 * Passing a `Map TxIn Data` as `initialInputs`  to `abortTx` function makes it more explicit we don't want collisions there
-
-## 2021-12-01
-
-#### Hydra Engineering meeting on rollbacks
-
-* Quick intro why Rollbacks happen and which parts of the architecture are related to this
-* Arnaud presents the strategy:
-  - Each node just re-applies the events to recover the HeadState as it was
-  - When re-applying, the events are not reported back to the HeadLogic (really? why not?)
-  - But what happens when there is e.g. an Abort when re-applying / synchronizing with the chain.
-  - Any unexpected "replay" is deemed an adversarial action and we would be closing / aborting the head anyways -> anything happened in the Head so far would be lost.
-  - We aim to expose "stability" to our users so they can decide whether they rely on the open Head.
-* Discussion starts
-  - PAB does this replaying as well and we are in danger of "re-inventing the wheel".
-  - Seeing an inconsistent transaction might not necessarily  be an adversarial move though. Forking chains could result in this even with all honest parties.
-  - What is the actual problem here?
-* Running example: The txs establishing a Head are rolled back and cannot be re-applied -> the Head was never open.
-  - Is it only when opening the Head? But also when closing/contesting the Head?
-  - Simple re-submission might not be enough, it could also require the application to re-balance or even re-construct the transaction. (Three levels of reaction)
-  - "Whatever it takes" to re-establish the HeadState.
-* "Confidence" in Head should be visible to the users and they can decide on it
-  - Is this an individual decision or should it be known apriori? i.e. a parameter
-  - Users should decide
-* Other situations where rollbacks are bad:
-  - Contestation rollbacks!
-  - What happens with contestation period / validity?
-  - Need to adapt the timeout to the new situation / new slots?
 
 # November 2021
 
