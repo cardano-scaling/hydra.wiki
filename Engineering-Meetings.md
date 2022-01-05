@@ -24,22 +24,22 @@ The meeting notes are stored in our logbook, here is an index:
 
 [2021-06-16 - MultiSignature & OCV](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2021-H1#2021-06-16)
 
-[2021-07-07 - MVP discussions](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-07-07)
+[2021-07-07 - MVP discussions](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2021-H2#2021-07-07)
 
-[2021-07-28 - MPTs vs. Close OCV](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-07-28)
+[2021-07-28 - MPTs vs. Close OCV](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2021-H2#2021-07-28)
 
-[2021-08-11 - Validator parameterization](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-08-11)
+[2021-08-11 - Validator parameterization](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2021-H2#2021-08-11)
 
-[2021-08-18 - MuSig2 & managed hydra heads](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-08-18)
+[2021-08-18 - MuSig2 & managed hydra heads](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2021-H2#2021-08-18)
 
-[2021-09-15 - Benchmarks, network & chain connection](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-09-15)
+[2021-09-15 - Benchmarks, network & chain connection](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2021-H2#2021-09-15)
 
-[2021-09-22 - Chain rollbacks](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-09-22)
+[2021-09-22 - Chain rollbacks](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2021-H2#2021-09-22)
 
-[2021-10-06 - Star-shaped Head network protocol draft](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-10-06)
+[2021-10-06 - Star-shaped Head network protocol draft](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2021-H2#2021-10-06)
 
-[2021-10-20 - Deposit-based (custodial) protocol draft](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-10-20)
+[2021-10-20 - Deposit-based (custodial) protocol draft](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2021-H2#2021-10-20)
 
-[2021-12-01 - Rollbacks](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2021-12-01)
+[2021-12-01 - Rollbacks](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2021-H2#2021-12-01)
 
 [2022-01-05 - Byron addresses](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-01-05)
