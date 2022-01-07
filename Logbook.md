@@ -37,9 +37,9 @@ MB has completed on-chain serialisation to CBOR to include BS and Maps so we sho
 * Trying to use CBOR on-chain encoding fails for values because the representation in Plutus is not the same. We need to separate showing ada values from other values
 
 Goals for today:
-* Merge PR for CBOR encoding
-* Merge branch for MT
-* Consolidate ex units cost measurements into a single executable
+* [x] Merge PR for CBOR encoding
+* [x] Merge branch for MT
+* [x] Consolidate ex units cost measurements into a single executable
 
 
 Seems like the cost of encoding `toData` for a `()` is greater than the cost for an integrer, which kind of makes sense as the latter is defined as a data structure. Could be interesting to optimise this case by adding a dedicated `U` constructor for the builtin types?
@@ -141,7 +141,43 @@ We're still having the error on validating the healthy transaction
 * => We were incorrectly `reversing` the list of outputs in the constructiong of the `fanoutTx`.
   `foldr` with `(:)` actually preserves the order (and laziness) of a list
 
+## 2022-01-06
+
+#### AB Solo
+
+Trying to complete handling of values in TxOut for computing fanout's hash
+* Instead of comparing hashes, running tests comparing serialisation results in order to understand where it's wrong
+* Encoding the values such that they have the same on and off-chain representation requires matching CBOR encoding, which requires MB's work to be completed to handle various kind of structures. For now, going to fake it off-chain
+
+#### Pair Programming
+
+Plan for today:
+* [x] Implement Merkle-tree on-chain
+
+Start implementing a MT in Plutus, using properties
+* We can use `deriving Haskell.Eq` and `Haskell.Show` in a Plutus module as we don't have typeclasses inside Plutus
+
+To build a MT from a list we create an `insert` function to inject the bytestring (element of the MT) in the right place in the tree.
+* got a successful test with a partial implementation: We don't insert more than 2 nodes which is annoying, but we don't care when `toList`ing the tree :)
+* We don't care having unbalanced MT right now, we want to have a correct construction first and then later balance the tree to make it more efficient
+
+Completed implementation of (unbalanced) MT with membership proof.
+* Before balancing the tree, it would be interesting to have some baseline metrics of the cost of checking membership on-chain, in a validator.
+* Moving the `evaluateScriptExecutionUnits` function to test prelude so that we can reuse it from various packages.
+
+Got a baseline execution cost for unbalanced MT membership check. We want to assess the size of the tx to verify membership.
+* What's the number of tx needed to fan out UTXO from a head?
+* Could measure the cost of building a MT on chain in order
+
+#### AB Solo
+
+Working on balancing the MT:
+* Writing property expressing that tree is balanced: All proofs' length should be lower than the log base 2 of the tree size + 1
+* Messed up ordering of argument sin `logBase`: First argument is the base, second argument is the number we are looking log of
+
 ## 2022-01-05
+
+Studying the QC library for stateful testing that's been written by John Hughes for Plutus stuff: https://github.com/input-output-hk/plutus-apps/tree/main/quickcheck-dynamic
 
 #### Hydra Engineering Meeting
 
