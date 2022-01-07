@@ -28,6 +28,119 @@ Rules:
 
 # January 2021
 
+#### 2022-01-07
+
+#### Pairing Session
+
+MB has completed on-chain serialisation to CBOR to include BS and Maps so we should be able to properly hash the value of a TxOut to get same results than off-chain serialisation.
+* Adding depedency to plutus-cbor to hydra-plutus so that we can use the CBOR encoding module
+* Trying to use CBOR on-chain encoding fails for values because the representation in Plutus is not the same. We need to separate showing ada values from other values
+
+Goals for today:
+* Merge PR for CBOR encoding
+* Merge branch for MT
+* Consolidate ex units cost measurements into a single executable
+
+
+Seems like the cost of encoding `toData` for a `()` is greater than the cost for an integrer, which kind of makes sense as the latter is defined as a data structure. Could be interesting to optimise this case by adding a dedicated `U` constructor for the builtin types?
+
+Would be also interesting to measure the cost of building a (small) MT on-chain?
+
+| #elems | Mem cost  | Cpu Cost    |
+| --     | --        | --          |
+| 1      | 3.93162   | 1.70042556  |
+| 2      | 6.78662   | 2.72467238  |
+| 3      | 13.01544  | 4.93184607  |
+| 4      | 19.67442  | 7.28079774  |
+| 5      | 32.65688  | 11.85561155 |
+| 6      | 46.0695   | 16.57220334 |
+| 7      | 59.91228  | 21.43057311 |
+| 8      | 74.18522  | 26.43072086 |
+| 9      | 100.67496 | 35.74081491 |
+| 10     | 127.59486 | 45.19268694 |
+
+Changing the way the tree is balanced:
+* We divide the length by 2 instead of trying to find the smallest power of 2
+* This reduces the execution cost by a factor of 2 or 3!
+
+Also, we provide a comparative cost in the `contract-cost` execution, as a percentage of the maximum execution unit for both mem and cpu
+
+What we want is the cost of a full fanout tx, which includes:
+* Cost of size of ScriptContext (depends on number of outputs) + Redeemer (contains inclusion proof for each UTXO) + Datum (root hash of latest snapshot)
+* Cost of MT inclusion verification when we'll use MT
+  * cost of serialising each UTXO
+  * cost of verifying proof for each given UTXO
+
+This cost should be computed for varying UTXO size and varying TxOut value size
+  * we have 2 dimensions: num of UTXO + size of each UTXO (avg. number of assets | ada-only UTxo)
+
+To compute cost of a Fanout Tx we need to ensure we can actually validate the tx on-chain which means we must properly serialise a UTXO and compute its hash: => Reusing txOut encoding from CBOR tests to write a proper CBOR encoding of Values
+
+We need to take into account proper encoding of addresses from  https://github.com/cardano-foundation/CIPs/blob/master/CIP-0019/CIP-0019-cardano-addresses.abnf. Our encoding is still wrong:
+* We need to take care of stake address as they are generated
+* The CBOR encoding from ledger uses variable length encoding of lists
+
+Got dragged into the weeds of fixing the encoding of txOut on-chain.
+* There are a lot of details to get right as the representations differ and the encoding is not straightforward.
+* We decided to filter out some legacy things in the generator, most notably byron addresses whiuch are not handled on-chain and stake pointers which are an obscure feature with annoyingly complicated encoding.
+
+MB fixed the value serialisation representation, now still having an error on addresses which have a random network id.
+* We transform addresses to make sure they are all on `TestNet`
+* Adding more cases to handle stake addresses
+* We need to take care of variable lenght lists _and_ maps because that's what the ledger uses to encode `Value`
+
+We still have an error:
+
+Ledger encoding:
+```
+9F                                      # array(*)
+   82                                   # array(2)
+      58 39                             # bytes(57)
+         2076E607DB2A31C9A2C32761D2431A186A550CC321F79CD8D6A82B29B8E0A714319812C3F773BA04EC5D6B3FFCD5AAD85006805B047B082541 # " v\xE6\a\xDB*1\xC9\xA2\xC3'a\xD2C\x1A\x18jU\f\xC3!\xF7\x9C\xD8\xD6\xA8+)\xB8\xE0\xA7\x141\x98\x12\xC3\xF7s\xBA\x04\xEC]k?\xFC\xD5\xAA\xD8P\x06\x80[\x04{\b%A"
+      82                                # array(2)
+         00                             # unsigned(0)
+         A1                             # map(1)
+            58 1C                       # bytes(28)
+               3542ACB3A64D80C29302260D62C3B87A742AD14ABF855EBC6733081E # "5B\xAC\xB3\xA6M\x80\xC2\x93\x02&\rb\xC3\xB8zt*\xD1J\xBF\x85^\xBCg3\b\x1E"
+            A1                          # map(1)
+               42                       # bytes(2)
+                  9CA4                  # "\x9C\xA4"
+               0A                       # unsigned(10)
+   FF                                   # primitive(*)
+
+```
+
+Plutus encoding:
+```
+9F                                      # array(*)
+   82                                   # array(2)
+      58 39                             # bytes(57)
+         2076E607DB2A31C9A2C32761D2431A186A550CC321F79CD8D6A82B29B8E0A714319812C3F773BA04EC5D6B3FFCD5AAD85006805B047B082541 # " v\xE6\a\xDB*1\xC9\xA2\xC3'a\xD2C\x1A\x18jU\f\xC3!\xF7\x9C\xD8\xD6\xA8+)\xB8\xE0\xA7\x141\x98\x12\xC3\xF7s\xBA\x04\xEC]k?\xFC\xD5\xAA\xD8P\x06\x80[\x04{\b%A"
+      82                                # array(2)
+         00                             # unsigned(0)
+         BF                             # map(*)
+            58 1C                       # bytes(28)
+               3542ACB3A64D80C29302260D62C3B87A742AD14ABF855EBC6733081E # "5B\xAC\xB3\xA6M\x80\xC2\x93\x02&\rb\xC3\xB8zt*\xD1J\xBF\x85^\xBCg3\b\x1E"
+            BF                          # map(*)
+               42                       # bytes(2)
+                  9CA4                  # "\x9C\xA4"
+               0A                       # unsigned(10)
+               FF                       # primitive(*)
+            FF                          # primitive(*)
+   FF                                   # primitive(*)
+```
+
+We got bitten by the fact the ledger encodes values conditionally:
+* If length < 23, then it uses a fixed length map
+* Otherwise, it uses a variable length map!
+This saves about 1 byte...
+
+We're still having the error on validating the healthy transaction
+* Looks probable the tx outs are not encoded in the same order off and on-chain
+* Dumping the TX itself shows the outputs are in the order they are on-chain, but the CBOR encoding off-chain does not show the same order
+* => We were incorrectly `reversing` the list of outputs in the constructiong of the `fanoutTx`.
+  `foldr` with `(:)` actually preserves the order (and laziness) of a list
+
 ## 2022-01-05
 
 #### Hydra Engineering Meeting
@@ -54,7 +167,7 @@ Notes:
  - We need to document what is different "In-Head" than on Alonzo, Babbage, etc.
 
 * In general: plutus validators cannot make the assumption that the validated transaction are balanced!
- - This would be natural assumption and we need to inform people 
+ - This would be natural assumption and we need to inform people
  - Deposits already make it unbalanced (what does that mean?)
  - This is sad
 
@@ -123,7 +236,6 @@ First with arbitrary values. The maximum number of UTXO before the execution bud
 | 40     | 45365   | 16407143    | 7004547692  |
 | 50     | 49018   | 18267795    | 7794194748  |
 | 60     | 50137   | 19585833    | 8337837953  |
-
 
 With Ada-only UTXO values, limit grows to 240 UTXO and the maximum Tx Size stays around reasonable limits.
 
