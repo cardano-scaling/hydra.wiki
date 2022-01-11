@@ -80,6 +80,99 @@ Raw data for both membership and MT building:
 | 480    | 5.64172      | 2.70940988   | 0           | 0           |
 | 500    | 5.64942      | 2.71389113   | 0           | 0           |
 
+#### Cost of encoding
+
+I was wondering why the memory cost was so high on our contracts and in particular, on the encoding side... So I went to check a few things to get a better understanding. I still don't quite understand how things work behind the scene, but I discovered a few interesting things along the way...
+
+I started with simply measuring the memory cost of encoding some values. And gradually making it it more complex to see the difference. Starting with a bytestring and integer as a baseline.
+About ~3M units. Then, I defined a newtype as:
+
+```hs
+data MyValue = MyValue Integer
+```
+
+Encoding this (as an unwrapped integer) is still about 3M units (about 40.000 units more than a mere integer actually, fair enough). Then, I turned this into a data with two arguments:
+
+```hs
+data MyValue = MyValue ByteString Integer
+```
+
+And interestingly, it takes around 4.5M memory units to encode. Not 6M; probably because part of the 3M units to encode an integer or a bytestring, some of it is "boilerplate" that is common to both.
+Then, I changed the type to:
+
+```hs
+data MyValue = MyValue ByteString [Integer]
+```
+
+BUT, I only generated values with a single integer, always. The cost jumped to 9M units. So I thought: there's something wrong with the list. I'd expect an overhead, but not THAT much overhead. The list encoder is fairly straightforward and look like:
+
+```hs
+encodeList encodeElem es =  
+encodeListLen (length es) <> foldMap encodeElem es
+```
+
+I tried to remove the encoding of the length itself, and the cost reduced drastically. Hmmm... The length of the list is calculated from a "builtin" which I'd have thought is _the fastest implementation of a length function we could get_. Nope. Out of curiosity, I wrote two other implementation for length, using purely recursive functions, one tail-recursive and another one which would likely explode in Haskell but does fine in Plutus.
+
+```hs
+--builtin length
+length
+
+-- hand-written 
+length2 [] = 0
+length2 (_ : q) = 1 + length2 q
+
+-- hand-written tail rec
+length3 acc [] = acc
+length3 acc (_ : q) = length3 (acc + 1) q
+```
+
+The results? About 25% less memory usage than the builtin `length` (for lists of 100 elements)... In doubt, I also compared the CPU units -- thinking that we may be trading memory cost for execution cost (which given our situation would still be fine) but nope... CPU cost is also smaller!
+
+| Method  | Mem       | Δ Mem  | CPU           | Δ CPU  |
+| ---     | ---       | ---    | ---           | ---    |
+| length  | 9_002_207 | -      | 3_255_382_379 | -      |
+| length2 | 6_535_228 | -27.5% | 2_508_121_652 | -23.0% |
+| length3 | 6_697_171 | -25.6% | 2_561_791_297 | -21.3% |
+
+From here, I went to re-write the `encodeList`, `encodeListIndef`, `encodeMap` and `encodeMapIndef` functions to use this approach. The explicit ones are more suited to the tail-rec approach, whereas the indef one are fine with the "naive" plain recursion. So, something like:
+
+```hs
+  encodeList encodeElem es =            encodeList encodeElem =
+  encodeListLen (length es)             step 0 mempty
+    <> foldMap encodeElem es             where
+                                        step n bs = \case
+                                          [] -> encodeListLen n <> bs
+                                          (e : q) -> step (n+1) (bs <> encodeElem e) q
+
+
+encodeListIndef encodeElem es =       encodeListIndef encodeElem es =
+  encodeBeginList                       encodeBeginList <> step es
+    <> foldMap encodeElem es              where
+    <> encodeBreak                      step = \case                                         
+                                          [] -> encodeBreak                                  
+                                          (e : q) -> encodeElem e <> step q                  
+```
+
+And, I compared the two implementation to encode TxOuts...
+
+with builtin foldMap and builtin length:
+
+| Number of assets | Memory  | CPU       |
+| ---              | ---     | ---       |
+| 1                | 171103  | 62451845  |
+| 10               | 1106651 | 395660752 |
+| 20               | 2162843 | 775249101 |
+
+with hand-written recursive functions:
+
+| Number of assets | Memory  | Δ Memory | CPU       | Δ CPU |
+| ---              | ---     | ---      | ---       | ---   |
+| 1                | 90191   | -48%     | 34674416  | -45%  |
+| 10               | 588969  | -47%     | 244557904 | -39%  |
+| 20               | 1104421 | -49%     | 456085834 | -42%  |
+
+So.... moral of the story.... do not use built-ins :grimacing: ?
+
 ## 2022-01-07
 
 #### Pairing Session
