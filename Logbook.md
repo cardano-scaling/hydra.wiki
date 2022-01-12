@@ -26,9 +26,62 @@ Rules:
 - [April 2021](./Logbook-2021-H1#april-2021)
 - [March 2021](./Logbook-2021-H1#march-2021)
 
-# January 2021
+# January 2022
 
-## 2021-01-11
+## 2022-01-12
+
+#### Hydra Engineering Meeting
+
+- Agenda: Ask-Michael-Peyton-Jones-Anything (about plutus)
+
+* Use "address = scriptHashAddress $ Scripts.validatorHash typedValidator" on chain?
+    ```
+    Error: Unsupported feature: Type constructor: GHC.Prim.ByteArray#
+    Context: Compiling definition of: Hydra.Contract.Commit.typedValidator
+    Context: Compiling definition of: Hydra.Contract.Commit.address2
+    Context: Compiling definition of: Hydra.Contract.Commit.address1
+    Context: Compiling definition of: Hydra.Contract.Commit.address
+    Context: Compiling definition of: Hydra.Contract.Head.hydraTransition
+    ```
+    - we want to use it to have the address of another validator
+    - theoretically we could use compile the address to a literal bytestring, but there are none (right now)
+    - we use =liftCode= and there is no other way (right now)
+    - make a github issue of this -> especially the address case is likely common
+* `foldMap` and `length` implementations are slower than hand-rolled?
+https://input-output-rnd.slack.com/archives/G01PKL5P6PJ/p1641914632019800
+    - this is not surprising
+    - plutus tx are focusing on correctness, not performance
+    - upstream contributions possible (and had been accepted already?)
+* Why memory limits are so low?
+    - maybe miscalibrated and they are maybe not honest
+    - the transaction memory budget "feels" very low
+    - time / cpu should be fine
+    - memory calibration was way harder to measure
+* Why are there two budgets if they are correlated?
+    - mostly because of builtins
+    - some of them may be using lot of memory and not much cpu
+    - in order to represent this there are two budgets
+* What's the plan with (memory) limits?
+    - maybe by june the situation is better
+    - protocol updates with higher memory limits over the next months etc.
+    - currently not looking at changing the cost model
+    - pipelining will also help with aligning validation and thus makes room for higher budgets
+* We need to calculate the hash of things, for which we have no serialized representation. What are the options?
+    1. on-chain CBOR encoder
+    - is what we do now
+    - it's expensive because of two things:
+        - integer division: shift `Integer` is realistic (HF event, but not PlutusV2 necessary)
+        - appending bytestrings: Bytestring builders on chain is not realistic
+    2. some builtin to encode any plutus =Data= to =BuiltinByteString=
+    - hard to cost (maybe only deserialize is hard?)
+    - is appealing (instead of bytestring manipulation)
+    - this going to be CBOR
+    3. use extra datums and have the ledger check that it
+    - double size of transaction
+    - not tried yet
+    https://input-output.atlassian.net/browse/SCP-2417
+
+## 2022-01-11
 
 #### Cost of On-Chain MT
 
