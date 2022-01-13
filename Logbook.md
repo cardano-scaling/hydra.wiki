@@ -28,6 +28,118 @@ Rules:
 
 # January 2022
 
+## 2022-01-13
+
+#### Pair programming
+
+Goal:
+* [x] Pretty print errors when script evaluation fails
+* [ ] More contracts
+
+Managed to display relevant information from redeemers report:
+
+```
+  ( TxInCompact (TxId{_unTxId = SafeHash "c190ad992ae264008253235c98e3ccdcd78d5d95f74f317f9c8af0482cb04b0b"}) 527
+  ,
+    (
+      ( Addr Testnet (ScriptHashObj (ScriptHash "576874cda4be3ca7c778405b10f527ff635cc2ebd5620bea56ba6c5e")) StakeRefNull
+      , Value
+          2000028
+          ( fromList
+              [ (PolicyID{policyID = ScriptHash "0d94e174732ef9aae73f395ab44507bfa983d65023c11a951f0c32e4"}, fromList [("\242\185\250\&5\201\DC3\156", 27)])
+              , (PolicyID{policyID = ScriptHash "1920e782f048e9ef52acd89c4341a89c3908c6e046ad87c474fffb48"}, fromList [("`\238\DLE>nVr", 58)])
+              , (PolicyID{policyID = ScriptHash "b16b56f5ec064be6ac3cab6035efae86b366cc3dc4a0d571603d70e5"}, fromList [("\211\252", 12)])
+              , (PolicyID{policyID = ScriptHash "b5ae663aaea8e500157bdf4baafd6f5ba0ce5759f7cd4101fc132f54"}, fromList [("\241P\252", 18)])
+              , (PolicyID{policyID = ScriptHash "bd039f956f4b302f3ab6fc7c4bac3350a540f44af81a8492194dd2c2"}, fromList [("\161", 8)])
+              , (PolicyID{policyID = ScriptHash "e0a714319812c3f773ba04ec5d6b3ffcd5aad85006805b047b082541"}, fromList [("\243Qy", 2)])
+              ]
+          )
+      , SJust (SafeHash "cbc7a61e1b1a3bf8997d1c0287e266c755e8eff7ffb340ca29d713edd748f7a4")
+      )
+    , DataConstr Constr 1 []
+    , Right (WrapExUnits{unWrapExUnits = ExUnits'{exUnitsMem' = 2210222, exUnitsSteps' = 983688824}})
+    )
+  )
+```
+
+Want something more like:
+
+```
+  c190ad992ae264008253235c98e3ccdcd78d5d95f74f317f9c8af0482cb04b0b#527:
+    datum: DataConstr Constr 0 [I 18446744073709551595, B "{\"fb3d635c7cb573d1b9e9bff4a64ab4f25190d29b6fd8db94c605a218a23fa9ad#104\":{\"address\":\"addr1xy659t9n5e\xcps5nqgnq6ckrhpa8g2k3f2lc2h4uvuess8h383rgrv0hy399s7snvpq3mqha5ast98r564rmdd4zyezqh52rky\",\"value\":{\"1920e782f048e9ef52acd89c4341a89c3908c6e046ad87c474fffb48\":{\"60ee103e6e5672\":58},\"b5ae663aaea8e500157bdf4baafd6f5ba0ce5759f7cd4101fc132f54\":{\"f\150fc\":18},\"e0a714319812c3f773ba04ec5d6b3ffcd5aad85006805b047b082541\":{\"f35179\":2},\"b16b56f5ec064be6ac3cab6035efae86b366cc3dc4a0d571603d70e5\":{\"d3fc\":12},\"lovelace\":28,\"bd039f956f4b302f3ab6fc7c4bac3350a540f44af81a8492194dd2c2\":{\"a1\":8},\\"0d94e174732ef9aae73f395ab44507bfa983d65023c11a951f0c32e4\":{\"f2b9fa35c9139c\":27}}}}"]
+    redeemer: DataConstr Constr 1 []
+    cost: (2210222, 983688824)
+```
+
+... in the case of a success, and the detailed failure otherwise.
+
+`CollectComTx` validator is failing with overspent budget
+* Note that our `Fixture` has wrong values for mem and cpu budget: Memory limit is larger than the actual budget on chain by a factor of 1000!
+* Remember that bytestring appending is quadratic in cost
+* Display of overspent error is somewhat misleading, but we have a situation where the memory is exhausted before CPU
+
+Possible hints: We can work on the serialisation of the commit's txout:
+1. first removing the txin in what's get serialised in the commit
+2. see if CBOR encoding could help to reduce BS size
+
+Removing the `TxIn` from the datum of the commit tx is fine, but we need it down the stream  to recreate the state of the ledger:
+* We can use any TxIn for that purpose so we try to reuse the one corresponding to the commit tx's `ν_commit` output
+
+Tests for commitTx do not pass now that we change the output's Utxo
+* In the test we can just compare the txOuts and ignore the txIns
+* Friendly reminder that `toList` on `Map` retrieves a list of elements
+
+**Note**: Removing the `Txin` from the commit datum does not change anything in the cost of the commit script execution
+
+Checking if having an untyped validator (eg. one using raw `Data` arguments) would not be less expensive becaue it wouldn't have to pay for the cost of building `ScriptContext`
+* Cost of bare commit, eg. one which takes raw `BuiltinData` as arguments and does not need to pay the cost of building the `ScriptContext` is 1000 times less than the typed one
+* Cost of deserialising `ScriptContext` is heavy, isn't it somewhat artificial cost that should be shared across all scripts?
+
+For the moment we want to limit the number of UTXO committed to anything that passes the validators.
+* It turns out to be surprisingly painful to generate just some number of UTXO and turn them into proper commit outputs...
+* Also we want to liaise with Plutus teams and report our findings about the cost of building context. Perhaps it would make sense to accrue it onlye once per tx?
+
+Fixing commit tests and output construction which is currently quite clunky
+
+CollectCom with 8 commits fail, exhausting execution budget
+* It also fails with 4 parties...
+* `collectCom` Head validator breaks with 2 commits, trying to change its implementation to not use `filter` and `foldMap`
+
+Tweag is also working on tool for generating TLA+ model from SM smart contracts: https://github.com/tweag/pirouette
+  * Problem is no SM-based Plutus contract has been deployed yet
+
+Failure reports are much better:
+```
+         Redeemer report: 03170a2e7597b7b7e3d84c05391d139a62b157e78786d8c082f29dcf4c111314#89:
+                addr: 70cbe60b
+                datum: DataConstr Constr 0 [Constr 0 [I 0],List [I 0,I 0,I 0]]
+                redeemer: (DataConstr Constr 0 [B "\144%@\243\151\128'\146\168\177\134\ENQ\145\249\208B!\182\234\NAK\190\&9Z\232j\150\NULs7)\SUB\165"],WrapExUnits {unWrapExUnits = ExUnits' {exUnitsMem' = 0, exUnitsSteps' = 0}})
+                result: ValidationFailedV1 (CekError An error has occurred:  User error:
+         The budget was overspent. Final negative state: ({ cpu: 6788529847
+         | mem: -7320
+         })) []
+
+         03170a2e7597b7b7e3d84c05391d139a62b157e78786d8c082f29dcf4c111314#387:
+                addr: 70576874
+                datum: DataConstr Constr 0 [I 0,B "{\"03170a2e7597b7b7e3d84c05391d139a62b157e78786d8c082f29dcf4c111314#661\":{\"address\":\"addr_test1vzusm27rxmvqc3l62np9fwmkfwc8u0k7fuehc34fu0nl5ls5zguv3\",\"value\":{\"3542acb3a64d80c29302260d62c3b87a742ad14abf855ebc6733081e\":{\"99dff19514\":4},\"4b279a388de46bb4d33c4df64da357640be900b04625a43651b7b059\":{\"\":52},\"65fc709a5e019b8aba76f6977c1c8770e4b36fa76f434efc588747b7\":{\"99ee3bb52091\":22},\"lovelace\":50,\"0d94e174732ef9aae73f395ab44507bfa983d65023c11a951f0c32e4\":{\"c925df\":40}}}}"]
+                redeemer: (DataConstr Constr 1 [],WrapExUnits {unWrapExUnits = ExUnits' {exUnitsMem' = 0, exUnitsSteps' = 0}})
+                cost: mem = 1209394 , cpu = 534302280
+
+         03170a2e7597b7b7e3d84c05391d139a62b157e78786d8c082f29dcf4c111314#971:
+                addr: 70576874
+                datum: DataConstr Constr 0 [I 0,B "{\"03170a2e7597b7b7e3d84c05391d139a62b157e78786d8c082f29dcf4c111314#878\":{\"address\":\"addr_test1vrpgptp0ahf5qnfh8y54fku6k0vklamw58ehsqepkz3pk7q95x36v\",\"value\":{\"23f44e7e83a1cd7624805a7d6d16c5fca5317aaa1da99fc05e8cdf26\":{\"32e8ae\":30},\"76e607db2a31c9a2c32761d2431a186a550cc321f79cd8d6a82b29b8\":{\"f392da31cc\":57},\"b5ae663aaea8e500157bdf4baafd6f5ba0ce5759f7cd4101fc132f54\":{\"e1aa9c75b5e304\":50},\"65fc709a5e019b8aba76f6977c1c8770e4b36fa76f434efc588747b7\":{\"\":7,\"e91ad034e3d2\":52},\"lovelace\":3,\"bd039f956f4b302f3ab6fc7c4bac3350a540f44af81a8492194dd2c2\":{\"02bf\":20}}}}"]
+                redeemer: (DataConstr Constr 1 [],WrapExUnits {unWrapExUnits = ExUnits' {exUnitsMem' = 0, exUnitsSteps' = 0}})
+                cost: mem = 1209394 , cpu = 534302280
+
+         03170a2e7597b7b7e3d84c05391d139a62b157e78786d8c082f29dcf4c111314#998:
+                addr: 70576874
+                datum: DataConstr Constr 0 [I 0,B "{\"03170a2e7597b7b7e3d84c05391d139a62b157e78786d8c082f29dcf4c111314#458\":{\"address\":\"addr_test1vzdgf4plkxs2u9jt46gajzrggaelm5gz7ccehdszr8pfwrshkm5r4\",\"value\":{\"76e607db2a31c9a2c32761d2431a186a550cc321f79cd8d6a82b29b8\":{\"2ba933\":15},\"1920e782f048e9ef52acd89c4341a89c3908c6e046ad87c474fffb48\":{\"\":24},\"3542acb3a64d80c29302260d62c3b87a742ad14abf855ebc6733081e\":{\"34bd0d8b\":23},\"b5ae663aaea8e500157bdf4baafd6f5ba0ce5759f7cd4101fc132f54\":{\"e8\":6},\"4acf2773917c7b547c576a7ff110d2ba5733c1f1ca9cdc659aea3a56\":{\"ea5ead\":60},\"58e1b65718531b42494610c506cef10ff031fa817a8ff75c0ab180e7\":{\"81030d02\":11},\"lovelace\":46}}}"]
+                redeemer: (DataConstr Constr 1 [],WrapExUnits {unWrapExUnits = ExUnits' {exUnitsMem' = 0, exUnitsSteps' = 0}})
+                cost: mem = 1209394 , cpu = 534302280
+```
+
+Our generator for commit UTXO to be consumed by collectCom is wrong, or misleading: We generate a list of `(Party, Utxo)` pair to be committed, but there's no guarantee the `Party` will be unique, hence the result `Map Party Utxo` can end up being smaller than the initially generated list. This does not lead to the test being wrong but the results are misleading.
+
 ## 2022-01-12
 
 #### Hydra Engineering Meeting
@@ -160,7 +272,7 @@ data MyValue = MyValue ByteString [Integer]
 BUT, I only generated values with a single integer, always. The cost jumped to 9M units. So I thought: there's something wrong with the list. I'd expect an overhead, but not THAT much overhead. The list encoder is fairly straightforward and look like:
 
 ```hs
-encodeList encodeElem es =  
+encodeList encodeElem es =
 encodeListLen (length es) <> foldMap encodeElem es
 ```
 
@@ -170,7 +282,7 @@ I tried to remove the encoding of the length itself, and the cost reduced drasti
 --builtin length
 length
 
--- hand-written 
+-- hand-written
 length2 [] = 0
 length2 (_ : q) = 1 + length2 q
 
@@ -201,9 +313,9 @@ From here, I went to re-write the `encodeList`, `encodeListIndef`, `encodeMap` a
 encodeListIndef encodeElem es =       encodeListIndef encodeElem es =
   encodeBeginList                       encodeBeginList <> step es
     <> foldMap encodeElem es              where
-    <> encodeBreak                      step = \case                                         
-                                          [] -> encodeBreak                                  
-                                          (e : q) -> encodeElem e <> step q                  
+    <> encodeBreak                      step = \case
+                                          [] -> encodeBreak
+                                          (e : q) -> encodeElem e <> step q
 ```
 
 And, I compared the two implementation to encode TxOuts...
