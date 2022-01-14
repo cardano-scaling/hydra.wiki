@@ -718,3 +718,31 @@ part2 :: ...
 part2 arg2 = baz arg2 "something much more complex"
 ```
 </details>
+
+## [PROPOSAL] Naming generators
+Quickcheck generators for should be named `genThingQualifier :: Gen Thing` where `Thing` is the type of the generated value and `Qualifier` is an optional qualifier to this particular generator.
+
+Note that the single, blessed `genThing :: Gen Thing` is expected to be also be used in `Arbitrary Thing` instances. 
+
+<details>
+<summary>Rationale</summary>
+* Looking for generators of `Thing` allows one to search for `genThing`, or use code completion tools
+* Allows use for multiple generators
+</details>
+
+<details>
+<summary>Examples</summary>
+```hs
+-- BAD
+genAdaOnlyValue :: Gen Value
+
+-- GOOD
+genValueAdaOnly :: Gen Value
+
+-- BAD
+genSequenceOfValidTransactions :: Utxo -> Gen [CardanoTx]
+
+-- GOOD
+genCardanoTxValidSequence :: Utxo -> Gen [CardanoTx]
+```
+</details
