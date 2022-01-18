@@ -28,6 +28,105 @@ Rules:
 
 # January 2022
 
+## 2022-01-17
+
+#### AB Solo Programming
+
+Still trying to have documentation compiled in CI, still having weird plutus compilation error:
+```
+Haddock coverage:
+   7% (  1 / 14) in 'Plutus.MerkleTree'
+  Missing documentation for:
+    Module header
+    Hash (src/Plutus/MerkleTree.hs:14)
+    hash (src/Plutus/MerkleTree.hs:25)
+    combineHash (src/Plutus/MerkleTree.hs:29)
+    MerkleTree (src/Plutus/MerkleTree.hs:33)
+    size (src/Plutus/MerkleTree.hs:45)
+    null (src/Plutus/MerkleTree.hs:52)
+    Proof (src/Plutus/MerkleTree.hs:58)
+    mkProof (src/Plutus/MerkleTree.hs:60)
+    member (src/Plutus/MerkleTree.hs:74)
+    rootHash (src/Plutus/MerkleTree.hs:83)
+    fromList (src/Plutus/MerkleTree.hs:90)
+    toList (src/Plutus/MerkleTree.hs:113)
+GHC Core to PLC plugin: E043:Error: Reference to a name which is not a local, a builtin, or an external INLINABLE function: Variable Ledger.Typed.Scripts.Validators.wrapValidator
+            No unfolding
+Context: Compiling expr: Ledger.Typed.Scripts.Validators.wrapValidator
+Context: Compiling expr: Ledger.Typed.Scripts.Validators.wrapValidator @ ()
+Context: Compiling expr: Ledger.Typed.Scripts.Validators.wrapValidator
+                           @ () @ ()
+Context: Compiling expr: Ledger.Typed.Scripts.Validators.wrapValidator
+                           @ () @ () PlutusTx.IsData.Instances.$fUnsafeFromData()
+Context: Compiling expr: Ledger.Typed.Scripts.Validators.wrapValidator
+                           @ ()
+                           @ ()
+                           PlutusTx.IsData.Instances.$fUnsafeFromData()
+                           PlutusTx.IsData.Instances.$fUnsafeFromData()
+Context: Compiling expr at "plutus-merkle-tree-0.2.0-JVagLoIr6VV9ExRI6nWG6Q:Plutus.MerkleTreeValidator:(26,8)-(26,33)"
+```
+This error happens when nix enters the shell.
+
+Reading: https://iohk.io/en/blog/posts/2022/01/14/how-we-re-scaling-cardano-in-2022/
+
+Reading https://tailscale.com/blog/how-tailscale-works/
+* Maybe there are interesting ideas about networking to be harvested from it?
+* Looking at https://www.wireguard.com/
+
+Trying to serialise a fully applied Plutus script so that I can run `uplc evaluate --profile...` on it and get some data
+* Trying to `evaluate` MT builder using `uplc` gives me a "weird" error:
+  ```
+  $ ../plutus/dist-newstyle/build/x86_64-linux/ghc-8.10.4.20210212/plutus-core-0.1.0.0/x/uplc/build/uplc/uplc evaluate -r -i mtBuilderProfile.plc
+  An error has occurred:  error:
+  Attempted to apply a non-function.
+  Caused by: (delay (\case_GHC_Types_Nil_69 -> \case_GHC_Types_Cons_70 -> case_GHC_Types_Cons_70 #913afe731ffea84a50b0bc82195a76f90363704c597dac21de262452f744b6ac1ad5f98b5060d19b6e87a21ffe58df78aadc532fb588f850251801e6 (delay (\case_GHC_Types_Nil_69 -> \case_GHC_Types_Cons_70 -> case_GHC_Types_Cons_70 #22f321fc4663cae6ae2ca6afeedfac4f0941807a4168c2dd1e7d7adaecfba4c5bfc8976ef7f1f1520d846be10f38b87d9b6a0a4ac33095b677d11d3e (delay (\case_GHC_Types_Nil_69 -> \case_GHC_Types_Cons_70 -> case_GHC_Types_Cons_70 #8e3af18f1e5b87e36f76c3e69
+  ....
+  )))))))))))))))))))))))))))))))
+  )))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+  ```
+  Could it be that I am using a GHC list and not a Plutus one?
+
+
+Turns out removing the `plutus-merkle-tree` package and moving everything into `hydra-plutus` passes the CI: https://github.com/input-output-hk/hydra-poc/actions/runs/1708177032
+
+Going through Plutus code to try to understand what's the relationship between UPLC and PLC, and how to get from the latter to the former
+* There's a `getPlc` function that, if I believe its name, returns a PLC program.
+  `getPlc`  has signature:
+  ```
+  CompiledCodeIn uni fun a -> UPLC.Program UPLC.NamedDeBruijn uni fun ()
+  ```
+* `erase` function moves from a typed _term_ to an untyped one.
+so it's already Untyped Plutus core, no need for further transformation
+
+Running evaluator on `membership` script works:
+```
+$ ../plutus/dist-newstyle/build/x86_64-linux/ghc-8.10.4.20210212/plutus-core-0.1.0.0/x/uplc/build/uplc/uplc evaluate -r -i mtMemberProfile.plc
+(delay (lam case_True_20 (lam case_False_21 case_True_20)))
+CPU budget:    9223372036821889920
+Memory budget: 9223372036854726941
+```
+
+Putting the GHC plugin options into the `MerkleTreeValidator` module did the trick: I now have a "profiling report" but it's quite odd as it seems it checks an empty proof.
+```
+$ ../plutus/dist-newstyle/build/x86_64-linux/ghc-8.10.4.20210212/plutus-core-0.1.0.0/x/uplc/build/uplc/uplc evaluate --trace-mode LogsWithBudgets -r -i mtMemberProfile.plc
+(delay (lam case_True_21 (lam case_False_22 case_True_21)))
+CPU budget:    9223372036820515822
+Memory budget: 9223372036854724213
+entering member,150100,132
+exiting member,3011236,168
+entering equalsByteString,30632111,40260
+exiting equalsByteString,30895636,40294
+```
+
+## 2022-01-14
+
+Restructured code to have a single executable (in `hydra-node`) to run and dump performance data from plutus validators and other stuff
+* Note this fails on CI probably because of mising plutus flags, which is annoying and hints at the fact this exe is perhaps in the wrong place?
+* Trying to run `build-ci.sh` to check we can indeed generate Haddock,  CI is failing because of PLC compilation failing: https://github.com/input-output-hk/hydra-poc/runs/4817861824?check_suite_focus=true#step:7:2706. I already had those errors initially, when I first setup the CI.
+
+Having a look at `uplc` which is the plutus untyped language compiler which seems to have some profiling capabilties: https://plutus.readthedocs.io/en/latest/plutus/howtos/profiling-scripts.html
+* Will try to run it on the MerkleTree implementation to understand where the time is spent but I can make a prediction: We keep traversing the list to split it in 2 so no surprise building a MT is quadratic
+
 ## 2022-01-13
 
 #### Pair programming
