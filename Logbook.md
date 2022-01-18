@@ -28,6 +28,52 @@ Rules:
 
 # January 2022
 
+## 2022-01-18
+
+#### Ensemble session
+
+* Discussed roadmap & all the steps still ahead of us
+* Discussed `collectCom` transaction + validators, whether complexity is really `O(n^2)` with `n = # UTXO`
+    - We could can make it scale with `n = # of commits == # of parties` if we use Merkle trees
+    - Constructing a Merkle Tree on-chain in `O(n^n)` seems too expensive if we think of checking proofs is `O(n*log n)`
+* Continue implementation of `collectCom` transaction validators
+* First step: ensure it correctly "collects value" by adding a mutator for the Head's output value
+* Making the validator survive mutation by checking the script outputs' value -> that was easy (we collected value before)
+* Ensuring the `utxoHash` included in the resulting `Open` datum, is a bit more tricky
+* We started with a mutator again
+    - Getting our hands on the healthy `collectCom` output is easy
+    - Changing the datum to some mutated `utxoHash` required some verbose case switching & decoding
+    - **NOTE**: We mistakenly refactored this into the `ChangeHeadOutput`
+      `Mutation` and reverted it. `ChangeHeadOutput` is mutating the datum to be
+      consumed by the transaction in the "lookup" UTXO.
+* To make `collectCom` validator correct, we use the fact that the `commit` transaction should validate (in the initial validator) that the `DatumType Commit` holds a correctly CBOR-encoded `Utxo` (or single `TxOut`). Then, creating the `utxoHash` is concatenating the pre-encoded `TxOut` of all commits and hashing this
+
+* We added some makeshift on-chain debugging code which seems to output `BuiltinByteString` via a `decodeUtf8` output into the property failure
+
+```
+test/Hydra/Chain/Direct/ContractSpec.hs:153:5: 
+  1) Hydra.Chain.Direct.Contract.CollectCom is healthy
+       Falsified (after 1 test):
+         Should have validated
+         Redeemer report: fromList [(RdmrPtr Spend 0,Left (ValidationFailedV1 (CekError An error has occurred:  User error:
+         The provided Plutus code called 'error'.
+         Caused by: (decodeUtf8 #756e6578706563746564206f757470757420646174756d20696e20636f6c6c656374436f6d2c206578706563746564207574786f20686173683a209f82582750e0a714319812c3f773ba04ec5d6b3ffcd5aad85006805b047b08254185f67cf3bd6a878cb24b1a0035cdbdff2c2061637475616c207574786f20686173683a205e84d9c82fd110116d5a3d5e88665d36b46052fc506f82ac751c72c80b48dc14)) [])),(RdmrPtr Spend 1,Right (WrapExUnits {unWrapExUnits = ExUnits' {exUnitsMem' = 523338, exUnitsSteps' = 230652180}}))]
+```
+
+Which we could introspect using `nodejs` for example: 
+
+```
+> Buffer.from('756e6578706563746564206f757470757420646174756d20696e20636f6c6c656374436f6d2c206578706563746564207574786f20686173683a209f82582750e0a714319812c3f773ba04ec5d6b3ffcd5aad85006805b047b08254185f67cf3bd6a878cb24b1a0035cdbdff2c2061637475616c207574786f20686173683a205e84d9c82fd110116d5a3d5e88665d36b46052fc506f82ac751c72c80b48dc14', 'hex').toString()
+"unexpected output datum in collectCom, expected utxo hash: ��X'P�\x141�\x12��s�\x04�]k?�ժ�P\x06�[\x04{\b%A��|�j���K\x1A\x005ͽ�, actual utxo hash: ^���/�\x10\x11mZ=^�f]6�`R�Po��u\x1Cr�\x0BH�\x14"
+```
+
+* We had two errors:
+
+  - forgot to hash in the `hashPreSerializedCommits`
+  - decoded the Commit datum assuming it's just an on-chain `Utxo`, but it was `(Party, Utxo)`
+  
+* Of course, this approach also requires the committed `Utxo` datums be **in the same order** as the commit inputs. 
+
 ## 2022-01-17
 
 #### AB Solo Programming
