@@ -45,3 +45,5 @@ The meeting notes are stored in our logbook, here is an index:
 [2022-01-05 - Byron addresses](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-01-05)
 
 [2022-01-12 - A-MPJ-A about Plutus](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-01-12)
+
+[2022-01-19 - Marlowe](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-01-19)

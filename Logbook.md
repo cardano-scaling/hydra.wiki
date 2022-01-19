@@ -30,6 +30,51 @@ Rules:
 
 ## 2022-01-19
 
+#### Hydra engineering meeting
+
+Agenda: Meet & discuss with the marlowe team their protocol and common challenges
+
+* We gave a quick intro in Hydra + on-chain parts and the plutus challenges we face
+* What is marlowe?
+  - DSL for financial smart contracts
+  - `Contract` type, `When` construct is the most complex
+  - Storing the interpreter state as datum
+  - When construct is typically the top-level value when a contract "pauses" -> in a datum
+  - `Input` is used as a redeemer of the script validator
+* Merkleization
+  - Store only the `Hash`, a serialized continuation
+  - Redeemer needs to provide the `Contract` and needs to prove
+  - Merkleized-abstrct-syntax-tree -> https://blockstream.com/simplicity.pdf
+* Serialization/Deserialization must be bijective on the domain!
+  - No two ByteString shall end up in the same `Contract` (the type at hand)
+  - Deserialization is quick? even constant?
+* The extraneous datum idea
+  - Currently not supported, we considered this as well
+* Serializing CBOR
+  - if both big projects at IOG need serializing, we should be able to add that to Plutus
+  - even putting Hydra primitives to Plutus should even be a possibility
+  - Marlowe would also need Deserialization
+  - Way forward: Marlowe also talks to Plutus and we make sure it's addressed in June HF
+* How is it going?
+  - Barely fits and currently using a private testnet with doubled budgets
+  - Testing:
+    + test suite with example contracts -> with user interface end-to-end
+    + some tooling left & right
+  - Time is a problem / annoying:
+    + Slot <-> Time conversion bypassed right now
+    + Maybe related to private testnets
+    + They use the time from the ScriptContext
+  - They are using the PAB
+    + three contracts, 5-6 endpoints total
+    + had to fork the PAB and upstreaming fixes
+    + chain-index DB building took a week for mainnet
+    + centralized deployment for Marlowe pioneers -> infrastructure hosted by team
+* Querying the blockchain discussion
+  - PAB chain index
+  - external services
+  - querying untrusted services and then use the cardano-node for actual data retrieval
+  - Mithril might be also improving this situation
+
 #### CI, Haddock and Plutus are in a Boat
 
 Trying to fix again the issue with CI and haddock builds
@@ -50,7 +95,7 @@ Sketched in more details the structure of the transactions and outputs for the c
 
 ![](collect-com-details.jpg)
 
-- The commit transaction has committed UTXO consumed
+  - The commit transaction has committed UTXO consumed
   - The creator of the transaction puts the bytes representing the consumed UTXO as datum
   - an observer of the transaction can extract the UTXO from the inputs
   - the `ν_initial` validator can check the bytestring in the datum is correct by serialising the input that should be consumed
