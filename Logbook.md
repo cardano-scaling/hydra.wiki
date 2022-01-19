@@ -48,7 +48,7 @@ to the relevant sections of `cabal.project` which seems more robust. It's actual
 
 Sketched in more details the structure of the transactions and outputs for the commit/collectCom sequence, trying to highlight what's going on off-chain, on-chain and in Plutus validators: https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3458764516911251699&cot=14
 
-!()[./collect-com-details.jpg]
+![](collect-com-details.jpg)
 
 - The commit transaction has committed UTXO consumed
   - The creator of the transaction puts the bytes representing the consumed UTXO as datum
