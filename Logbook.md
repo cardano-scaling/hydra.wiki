@@ -28,6 +28,40 @@ Rules:
 
 # January 2022
 
+## 2022-01-19
+
+#### CI, Haddock and Plutus are in a Boat
+
+Trying to fix again the issue with CI and haddock builds
+* As expected, removing offending `emptyValidator` does not change the problem: https://github.com/input-output-hk/hydra-poc/runs/4864469056?check_suite_focus=true#step:7:2916
+
+Trying SN's solution of adding
+```
+ package hydra-plutus
+   tests: True
+   haddock-options: "--optghc=-fplugin-opt PlutusTx.Plugin:defer-errors"
+```
+to the relevant sections of `cabal.project` which seems more robust. It's actually documented [here](https://plutus.readthedocs.io/en/latest/plutus/troubleshooting.html#haddock) and I don't know why I overlooked it
+* Changing `cabal.project` to add haddock options does not solve CI problem: https://github.com/input-output-hk/hydra-poc/runs/4864629276?check_suite_focus=true#step:7:2704
+
+#### Ensemble Session
+
+Sketched in more details the structure of the transactions and outputs for the commit/collectCom sequence, trying to highlight what's going on off-chain, on-chain and in Plutus validators: https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3458764516911251699&cot=14
+
+!()[collect-com-details.jpg]
+
+- The commit transaction has committed UTXO consumed
+  - The creator of the transaction puts the bytes representing the consumed UTXO as datum
+  - an observer of the transaction can extract the UTXO from the inputs
+  - the `ν_initial` validator can check the bytestring in the datum is correct by serialising the input that should be consumed
+  - it can also check the PT and other stuff
+- The collectCom transaction:
+  - pass a redeemer containing a MT inclusion proof to each `ν_commit` validator
+  - puts a MT root hash has as datum of head "continuation" output
+  - the poster can construct the MT from the observed commit txs
+  - the `ν_commit` validator can check the proof is valid
+  - the observer can reconstruct the committed UTXO (U0) from the `ν_commit`'s datums by deserialising them from bytestrings
+
 ## 2022-01-18
 
 #### Ensemble session
@@ -51,7 +85,7 @@ Rules:
 * We added some makeshift on-chain debugging code which seems to output `BuiltinByteString` via a `decodeUtf8` output into the property failure
 
 ```
-test/Hydra/Chain/Direct/ContractSpec.hs:153:5: 
+test/Hydra/Chain/Direct/ContractSpec.hs:153:5:
   1) Hydra.Chain.Direct.Contract.CollectCom is healthy
        Falsified (after 1 test):
          Should have validated
@@ -60,7 +94,7 @@ test/Hydra/Chain/Direct/ContractSpec.hs:153:5:
          Caused by: (decodeUtf8 #756e6578706563746564206f757470757420646174756d20696e20636f6c6c656374436f6d2c206578706563746564207574786f20686173683a209f82582750e0a714319812c3f773ba04ec5d6b3ffcd5aad85006805b047b08254185f67cf3bd6a878cb24b1a0035cdbdff2c2061637475616c207574786f20686173683a205e84d9c82fd110116d5a3d5e88665d36b46052fc506f82ac751c72c80b48dc14)) [])),(RdmrPtr Spend 1,Right (WrapExUnits {unWrapExUnits = ExUnits' {exUnitsMem' = 523338, exUnitsSteps' = 230652180}}))]
 ```
 
-Which we could introspect using `nodejs` for example: 
+Which we could introspect using `nodejs` for example:
 
 ```
 > Buffer.from('756e6578706563746564206f757470757420646174756d20696e20636f6c6c656374436f6d2c206578706563746564207574786f20686173683a209f82582750e0a714319812c3f773ba04ec5d6b3ffcd5aad85006805b047b08254185f67cf3bd6a878cb24b1a0035cdbdff2c2061637475616c207574786f20686173683a205e84d9c82fd110116d5a3d5e88665d36b46052fc506f82ac751c72c80b48dc14', 'hex').toString()
@@ -71,8 +105,8 @@ Which we could introspect using `nodejs` for example:
 
   - forgot to hash in the `hashPreSerializedCommits`
   - decoded the Commit datum assuming it's just an on-chain `Utxo`, but it was `(Party, Utxo)`
-  
-* Of course, this approach also requires the committed `Utxo` datums be **in the same order** as the commit inputs. 
+
+* Of course, this approach also requires the committed `Utxo` datums be **in the same order** as the commit inputs.
 
 ## 2022-01-17
 
@@ -143,6 +177,7 @@ Going through Plutus code to try to understand what's the relationship between U
   ```
 * `erase` function moves from a typed _term_ to an untyped one.
 so it's already Untyped Plutus core, no need for further transformation
+
 
 Running evaluator on `membership` script works:
 ```
