@@ -30,34 +30,6 @@ Rules:
 
 ## 2022-01-19
 
-#### MB Solo
-
-* Looked into the cost of creating merkle trees on-chain as this O(n^2) cost has been bothering me for a bit. The current measures show that constructing a tree of 10 elements takes about 111% of the memory budget and 40% of the cpu one. So, looking at the implementation of our `Plutus.MerkleTree.fromList` I tried to understand where the cost comes from and what we could do so reduce it. I was able to reduce the cost for 10 elements down to 44% / 19% with some simple "tricks". 
-
-  - First thing: the length. The implementation currently calculates the length of the list and sublist on every iteration. However, we can instead calculate the length at the beginning once, and pass it as argument to the recursive calls which only need to keep dividing it by two. This saves us quite a few list traversals.
-
-  - Second, like for CBOR encoders, we can write our own variation of length using plain functions to saves a few more memory and CPU costs. Although, because of the first point, we only use it once and thus its impacts is only visible on larger lists.
-
-    ```hs
-    fastLength :: [BuiltinByteString] -> Integer
-    fastLength = \case
-      [] -> 0
-      _ : q -> 1 + fastLength q
-    {-# INLINEABLE fastLength #-}
-    ```
-
-  - Then, we can also avoid traversing the list (and sublist) twice when splitting the tree by writing a `split` function which does both at the same time. This again, saves a few memory bytes and CPU cycles, especially on larger lists.
-
-    ```hs
-    splitAt :: Integer -> [a] -> ([a], [a])
-    splitAt  n rear       | n <= 0 = ([], rear)
-    splitAt  n (x : rear)          = (\(front', rear') -> (x : front', rear')) (splitAt (subtractInteger n 1) rear)
-    splitAt  _ []                  = ([], [])
-    {-# INLINEABLE splitAt #-}
-    ```
-  
-  However, the real cost comes from combining hashes into one. The bigger tree, the more hashes need to be combined. For example, if we remove the hashes concatenation, we fall into a sub-linear model for the tree construction where 10 elements requires ~17% of the budget. This is also the reason why encoding large chunks becomes rapidly expensive in Plutus. So I think there's definitely a case for either (a) a better / cheaper cost model for bytestring concatenation and (b) more optimized primitives for bytestring manipulation (in particular concatenation). Alternatively (and/or complimentarily), we could also use shorter digests (e.g. blake2b-160) to saves a few bytes on every combinations; Short hash digest may still be acceptable given the size of the UTXO set.
-
 #### Hydra engineering meeting
 
 Agenda: Meet & discuss with the marlowe team their protocol and common challenges
@@ -102,6 +74,34 @@ Agenda: Meet & discuss with the marlowe team their protocol and common challenge
   - external services
   - querying untrusted services and then use the cardano-node for actual data retrieval
   - Mithril might be also improving this situation
+
+#### MB Solo
+
+* Looked into the cost of creating merkle trees on-chain as this O(n^2) cost has been bothering me for a bit. The current measures show that constructing a tree of 10 elements takes about 111% of the memory budget and 40% of the cpu one. So, looking at the implementation of our `Plutus.MerkleTree.fromList` I tried to understand where the cost comes from and what we could do so reduce it. I was able to reduce the cost for 10 elements down to 44% / 19% with some simple "tricks". 
+
+  - First thing: the length. The implementation currently calculates the length of the list and sublist on every iteration. However, we can instead calculate the length at the beginning once, and pass it as argument to the recursive calls which only need to keep dividing it by two. This saves us quite a few list traversals.
+
+  - Second, like for CBOR encoders, we can write our own variation of length using plain functions to saves a few more memory and CPU costs. Although, because of the first point, we only use it once and thus its impacts is only visible on larger lists.
+
+    ```hs
+    fastLength :: [BuiltinByteString] -> Integer
+    fastLength = \case
+      [] -> 0
+      _ : q -> 1 + fastLength q
+    {-# INLINEABLE fastLength #-}
+    ```
+
+  - Then, we can also avoid traversing the list (and sublist) twice when splitting the tree by writing a `split` function which does both at the same time. This again, saves a few memory bytes and CPU cycles, especially on larger lists.
+
+    ```hs
+    splitAt :: Integer -> [a] -> ([a], [a])
+    splitAt  n rear       | n <= 0 = ([], rear)
+    splitAt  n (x : rear)          = (\(front', rear') -> (x : front', rear')) (splitAt (subtractInteger n 1) rear)
+    splitAt  _ []                  = ([], [])
+    {-# INLINEABLE splitAt #-}
+    ```
+  
+  However, the real cost comes from combining hashes into one. The bigger tree, the more hashes need to be combined. For example, if we remove the hashes concatenation, we fall into a sub-linear model for the tree construction where 10 elements requires ~17% of the budget. This is also the reason why encoding large chunks becomes rapidly expensive in Plutus. So I think there's definitely a case for either (a) a better / cheaper cost model for bytestring concatenation and (b) more optimized primitives for bytestring manipulation (in particular concatenation). Alternatively (and/or complimentarily), we could also use shorter digests (e.g. blake2b-160) to saves a few bytes on every combinations; Short hash digest may still be acceptable given the size of the UTXO set.
 
 #### CI, Haddock and Plutus are in a Boat
 
