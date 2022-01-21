@@ -28,6 +28,144 @@ Rules:
 
 # January 2022
 
+## 2022-01-21
+
+#### Completing CollectCom
+
+I am not sure I understand why the cost we set in the tx before submitting would be taken into account by the execution engine.
+* I suspect the node assumes it's an upper bound yet computes the actual cost, so that if actual cost is actaully fine with builting limits, it's ok and the set costs are ignored. Trying to increase [Wallet costs](https://github.com/input-output-hk/hydra-poc/blob/ensemble/collectcom-validators/hydra-node/src/Hydra/Chain/Direct/Wallet.hs#L374) tenfold to prove my hypothesis.
+* OK, seems like I am wrong:
+  ```
+  hydra-node: Some other ledger failure: UtxowFailure (WrappedShelleyEraFailure (UtxoFailure (ExUnitsTooBigUTxO (WrapExUnits {unWrapExUnits = ExUnits' {exUnitsMem' = 12500000, exUn
+  itsSteps' = 10000000000}}) (WrapExUnits {unWrapExUnits = ExUnits' {exUnitsMem' = 125000000, exUnitsSteps' = 100000000000}}))))
+  ```
+* Testing with 0 ExUnits does not work either, we have to compute the costs I guess... What we should do is basically what is done in cardano-cli's [makeTransactionAutoBalance](https://github.com/input-output-hk/cardano-node/blob/master/cardano-api/src/Cardano/Api/Fees.hs#L863)
+
+Writing a test to generate empty commits in `CollectCom` in order to check we correctly handle this case in `Head` commit. We need to refine the case in `Head` contract: we can have or not a committed output, but we always have a value that should be added to the head output
+
+Checking that increasing the genesis fees make the ETE test pass
+* ETE test still failing, looking at the logs does not reveal anything, looks like the commits are posted but they never end up in a block => We also need to increase the budget for blocks!
+* **NOTE**: Could that be an attack vector on a node? The txs sit in the mempool because budget is overspent for the whole block, although there's no message saying anything about this
+
+Splitting work among the three of us:
+* SN: Initial validator
+* MB: execution cost computation in `Wallet`
+* AB: Commit validator
+
+#### AB Solo Programming
+
+How would I make commit fail? It needs to check its serialised committed `txOut` is present in the `utxoHash` of the `collectCom` output, if the transaction is a collectCom.
+* From a full tx testing perspective, the commit validator is redundant as it is checking the same thing the collectCom validator is checking, more or less.
+
+I can write a test for it by disabling the `collectCom` validator, which would represent the case where an attacker tries to consume a commit's output.
+* Test is passing which means my mutation is not doing its job properly... => Adding a unit test with only the mutation of interest checked against a valid tx to debug what's going on
+* The transaction validates but not the redeemers evaluation, need to make sure the changed input is not a script address
+
+Struggling to remove the redeemer for head input from the redeemers map. Working with Cardano api and Ledger aPI is a major PITA and I always waste time moving from one to the other.
+
+:tada: Got a properly failing test (it should fail to validate tx but does not), going to wire it in mutations, Mutators expectedly fail:
+
+```
+  test/Hydra/Chain/Direct/ContractSpec.hs:143:5:
+  1) Hydra.Chain.Direct.Contract.CollectCom does not survive random adversarial mutations
+       Falsified (after 1 test):
+         SomeMutation {label = MutateUtxoHashAndUnwireCollectCom, mutations = [ChangeInput (TxIn "31237cdb79ae1dfa7ffb87cde7ea8a80352d300ee5ac758a6cddd19d671925ec" (TxIx 455)) (TxOut (AddressInEra (ShelleyAddressInEra ShelleyBasedEraAlonzo) (ShelleyAddress Testnet (KeyHashObj (KeyHash "769e4459bc4e030f6bb0189dd4b196d6c226990eebb3e461834c2458")) StakeRefNull)) (TxOutValue MultiAssetInAlonzoEra (valueFromList [])) TxOutDatumNone),ChangeOutput 0 (TxOut (AddressInEra (ShelleyAddressInEra ShelleyBasedEraAlonzo) (ShelleyAddress Testnet (ScriptHashObj (ScriptHash "db03ce27e537dabd213d55ae0dcf50572f75e32b43dc350ccf2b4ea1")) StakeRefNull)) (TxOutValue MultiAssetInAlonzoEra (valueFromList [(AdaAssetId,34056295)])) (TxOutDatum' ScriptDataInAlonzoEra "697c2f4b5fc1a408a85391f76945d803152d71479c68fae50a118648d471e7ac" (ScriptDataConstructor 1 [ScriptDataList [ScriptDataNumber 18446744073709551597,ScriptDataNumber 4,ScriptDataNumber 21],ScriptDataBytes "\SOH\SOH\NUL\SOH\SOH\NUL\SOH\SOH\SOH\SOH\NUL\SOH\SOH\SOH\NUL\NUL\NUL\SOH\SOH\SOH\NUL\SOH\SOH\NUL\SOH\SOH\NUL\SOH\NUL\SOH\NUL\NUL"])))]}
+         Should have not validated
+         Redeemer report: fromList [(RdmrPtr Spend 1,Right (WrapExUnits {unWrapExUnits = ExUnits' {exUnitsMem' = 738026, exUnitsSteps' = 329465749}})),(RdmrPtr Spend 2,Right (WrapExUnits {unWrapExUnits = ExUnits' {exUnitsMem' = 738026, exUnitsSteps' = 329465749}})),(RdmrPtr Spend 3,Right (WrapExUnits {unWrapExUnits = ExUnits' {exUnitsMem' = 738026, exUnitsSteps' = 329465749}}))]
+```
+
+Waht the `ν_commit` really wants is a redeemer that proves the committed output is part of the UTXO set in the opened head. This requires something like a MT or else the commit script needs to compute the complete hash of everything and do the same dance than what the `collectCom` does twice.
+
+:bulb: Turns out we don't want to do that: The `ν_commit` validator only needs to check the head validator is the correct one (if the address is correct, then the source is known to be "correct") and it runs in the correct state (`Initial`) with the correct redeemer (`CollectCom` or `Abort`).
+
+I need to paramaterise the `Commit` script validator with the policyId or validatorHash to infer the head script's adddress but there is a mutually recursive dependency between both now: The commit script now needs the Head script's address or hash, and the Head script needs the commit script's address or hash...
+
+We can get away with this circular dependency by passing the validator hash in the datum, instead of as an argument to the script (that's what MB did with his `Dependencies` type a short while ago).
+
+Now trying to force the commit script to check the redeemer is indeed a `collectCom` redeemer thus ensuring the commit is consumed in the correct transition:
+* To this purpose I need to keep the head input and output in the mutations, but change them to something that validates the `Head` script but _is not_ a `CollectCom` transition. Good candidate is having an `Open -> Close` transition but test "fails" => Of course, it's not as easy because the the datum hashes do not match so the collectCom script fails!
+* I think all our usages of `ChangeHeadDatum` suffer from the same issue: The datum should be injected into the Tx context
+
+Struggling once again with Cardano and Ledger APIs. This time, I need to inject a new datum in the transaction, which means adding a pair `(DatumHash, Data)` to the `Ledger.TxDats` structure in the `TxBody`.
+* The problem is that I start from an API's `TxOutDatum` which needs to be passed to the ledger's `TxDats` map hence transformed all along
+
+Injecting a different redeemer/datum pair in the head input for the collectcom transaction "works": The tx is structurally correct and the validator passes (which is expected) but then the `commit` validators now fail with a `PT1` error:
+
+```
+PT1: TH Generation of Indexed Data Error
+```
+
+I suspect it might comes from the problem we had before: Triples are not correctly supported? => :no:
+
+Try to look into the PLC code to see where this is raised, so I need to compile the code => Extending `inspect-script` to dump PLC files
+* Actually no `PT1` in the compiled script :( Need to troubleshoot the issue in another way, problem certainly comes from deserialisation of data
+
+Trying to revert my changes to the `Commit` script fails, I still have the same `PT1` error when executing the mutated transaction with a changed datum and redeemer.
+* Not sure what would cause this problem...
+* The healthy transaction and the happy path tests in `TxSpec` are ok.
+
+Trying to dump the transaction to inspect why it could fail on the commit scripts
+* It's not the datum that's wrong but the redeemer that's passed to each commit: Each is passed the `Close` redeemer and not the `()` it expects!
+
+:bulb: I know what's going on: When we apply the `ChangeHeadRedeemer` in the mutation, we do the following:
+
+```
+changeHeadRedeemer newRedeemer redeemer@(dat, units) =
+  case fromData (Ledger.getPlutusData dat) of
+    Just (_ :: Head.Input) ->
+      (Ledger.Data (toData newRedeemer), units)
+    Nothing ->
+      redeemer
+```
+
+Which means that any `Data` that decodes to something that looks like a `Head.Input` will be changed to the given redeemer. This is not what we want, we actually need to change _only_ the redeemer associated with the Head script input which requires associating it correclty with the head's `TxIn`.
+
+* A solution is to use a `mapWithKey` [here](https://github.com/input-output-hk/hydra-poc/blob/abailly-iohk/commit-validator/hydra-node/test/Hydra/Chain/Direct/ContractSpec.hs#L656) instead of a `fmap` so that we can know which txIn we are talking about.
+* Another solution would be to make none of the datum and redeemer types in our scripts are isomorphic so that we can safely decode them as this is not the first time we are hitting this problem.
+
+## 2022-01-20
+
+#### Ensemble Session
+
+Discussing CI slowness and how to alleviate it: Seems like caching nix closure does not help much
+
+Settling down on a plan for implementing the collectCom validator:
+* We put a `(Party, Maybe (TxIn, TxOut))` in the datum of the commit, with the `TxIn` and `TxOut` actually being `BuiltingByteString` serialised off-chain from the actual ones
+* The collectCom validator will check that  the `headDatum`  contains a Hahs of the concatenation of `TxOut`s ordered by Party number
+
+Had some troubles compiling triples in Plutus which lead to weird `E019` error -> resorted to nested pairs!!
+* We need a property checking on- and off-chain serialisation of txouts
+
+`Utxo` should have its own dedicated module which would simplify naming: Just `import qualified Utxo` and then use `Utxo.fromPairs` or `Utxo.singleton`
+
+(re)discovered the trick for providing "dynamic" strings to `traceIfFalse`: Plutus validator outputs a hex-encoded UTF-8 string which can be decoded with soimething like `Buffer.fromString('1234...', 'hex').toString()` from nodejs.
+
+One can enter nodejs from nix-shell:
+```
+nix-shell -p nodejs
+```
+
+Debugging contracts code is cumbersome, hence we should take smaller steps to ensure we don't trip ourselves at any step
+
+Managed to get `collectCom` validator working!
+* ETE tests are failing, but it's not clear why. It does not generate a `CollectComTx` tx
+* Seems like we are unable to decode an empty commit from `carol` in the ETE test => In our `commitTx` tests we don't check observation of empty commit datums
+
+Our CollectCom transaction is overspending the budget in the ETE test which is odd because it doesn't in our unit tests
+* Why is our property check for validation not failing for 10 parties/utxos where it's failing in ETE test for 3 parties and 2 utxos?
+* Are the protocol parameters used in the wallet for the hydra nodes correct? Actually, they are the same as the ones from `genesis-alonzo`, it's all consistent so far
+* Increasing memory limit for a transaction fails the test too, but this time I don't even see the commit txs => Need to increase memory limits for blocks too as it now is lower than per tx consumption
+
+Got another error this time:
+```
+DebugInfo: DebugInfo ["could not decode commit"] "CekError An error has occurred:  User error:\nThe provided Plutus code called 'error'."
+```
+
+This happens in the case of a party not committing anything: We return `Nothing` when trying to decode the commit from the datum (on-chain) but then we wrap that into a `maybe (error...) ...`  which is not what we want.
+* Increasing mem limit to 12.5M makes everything pass
+
+Trying to trim down nix shell run in CI to speed things up
+
 ## 2022-01-19
 
 #### Hydra engineering meeting
@@ -77,7 +215,7 @@ Agenda: Meet & discuss with the marlowe team their protocol and common challenge
 
 #### MB Solo
 
-* Looked into the cost of creating merkle trees on-chain as this O(n^2) cost has been bothering me for a bit. The current measures show that constructing a tree of 10 elements takes about 111% of the memory budget and 40% of the cpu one. So, looking at the implementation of our `Plutus.MerkleTree.fromList` I tried to understand where the cost comes from and what we could do so reduce it. I was able to reduce the cost for 10 elements down to 44% / 19% with some simple "tricks". 
+* Looked into the cost of creating merkle trees on-chain as this O(n^2) cost has been bothering me for a bit. The current measures show that constructing a tree of 10 elements takes about 111% of the memory budget and 40% of the cpu one. So, looking at the implementation of our `Plutus.MerkleTree.fromList` I tried to understand where the cost comes from and what we could do so reduce it. I was able to reduce the cost for 10 elements down to 44% / 19% with some simple "tricks".
 
   - First thing: the length. The implementation currently calculates the length of the list and sublist on every iteration. However, we can instead calculate the length at the beginning once, and pass it as argument to the recursive calls which only need to keep dividing it by two. This saves us quite a few list traversals.
 
@@ -100,7 +238,7 @@ Agenda: Meet & discuss with the marlowe team their protocol and common challenge
     splitAt  _ []                  = ([], [])
     {-# INLINEABLE splitAt #-}
     ```
-  
+
   However, the real cost comes from combining hashes into one. The bigger tree, the more hashes need to be combined. For example, if we remove the hashes concatenation, we fall into a sub-linear model for the tree construction where 10 elements requires ~17% of the budget. This is also the reason why encoding large chunks becomes rapidly expensive in Plutus. So I think there's definitely a case for either (a) a better / cheaper cost model for bytestring concatenation and (b) more optimized primitives for bytestring manipulation (in particular concatenation). Alternatively (and/or complimentarily), we could also use shorter digests (e.g. blake2b-160) to saves a few bytes on every combinations; Short hash digest may still be acceptable given the size of the UTXO set.
 
 #### CI, Haddock and Plutus are in a Boat
