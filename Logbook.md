@@ -44,22 +44,22 @@ We don't need to pack the `TxOutRef` in the datum of the `Commit` validator, thi
 Different approaches for testing Plutus contracts and apps:
 
 1. [Model-based testing](https://plutus-apps.readthedocs.io/en/latest/plutus/tutorials/contract-testing.html) of complete Plutus apps, tested at the level of the `Contract` monad, eg. off-chain code.
-  * Based on defining a state machine model of the system
-  * Uses QuickCheck and [quickcheck-dynamic](https://github.com/input-output-hk/plutus-apps/tree/main/quickcheck-dynamic) framework to explore state machine, generate traces and check correctness of implementation
-  * Tests are run within an `Emulator` that's supposed to reproduce the behaviour of the blockchain
+    * Based on defining a state machine model of the system
+    * Uses QuickCheck and [quickcheck-dynamic](https://github.com/input-output-hk/plutus-apps/tree/main/quickcheck-dynamic) framework to explore state machine, generate traces and check correctness of implementation
+    * Tests are run within an `Emulator` that's supposed to reproduce the behaviour of the blockchain
 2. [plutus-libs](https://github.com/tweag/plutus-libs/) is another model-based testing approach also based on QuickCheck from [Tweag](https://www.tweag.io/blog/2022-01-26-property-based-testing-of-monadic-code/), called `cooked-validators`:
-  * Based on their own `MonadBlockChain` abstraction which ultimately is based on Plutus' representation of the ledger
-  * Tests are written as properties over trace expressions written in a `GenT` monad allowing interleaving generators and chain interactions (Eg. posting transactions)
-  * _modalities_ `somewhere` and `everywhere` provide a way to modify generated traces to produce more traces representing some arbitrary change over the set of traces. See [example](https://github.com/tweag/plutus-libs/blob/main/examples/tests/PMultiSigStatefulSpec.hs#L272) for use of `somewhere`
+    * Based on their own `MonadBlockChain` abstraction which ultimately is based on Plutus' representation of the ledger
+    * Tests are written as properties over trace expressions written in a `GenT` monad allowing interleaving generators and chain interactions (Eg. posting transactions)
+    * _modalities_ `somewhere` and `everywhere` provide a way to modify generated traces to produce more traces representing some arbitrary change over the set of traces. See [example](https://github.com/tweag/plutus-libs/blob/main/examples/tests/PMultiSigStatefulSpec.hs#L272) for use of `somewhere`
 3. [tasty-plutus](https://github.com/Liqwid-Labs/plutus-extra/tree/master/tasty-plutus) provides a unit and property testing framework integrated with [Tasty](https://hackage.haskell.org/package/tasty)
-  * Provides a DSL to build a `ScriptContext` that can then be used to run the validators directly
-  * Uses Plutus' `Scripts.runScript`  function to run the script
- * The scripts are run in compiled form and passed to the CEK interpreter
+    * Provides a DSL to build a `ScriptContext` that can then be used to run the validators directly
+    * Uses Plutus' `Scripts.runScript`  function to run the script
+    * The scripts are run in compiled form and passed to the CEK interpreter
 4. Hydra's contracts [Mutation-based testing](https://github.com/input-output-hk/hydra-poc/blob/ensemble/initial-validator/hydra-node/test/Hydra/Chain/Direct/Contract/Mutation.hs#L116)
-  * Define tests at the transaction level, e.g without the filter of a DSL to build those
-  * Tries to express various possible "attacks" or _mutations_ of the transaction than can affect its validity
-  * Used in combination with TDD approach: Write mutators, see validation fails, fix the validator to ensure mutants are killed
-  * Uses actual [cardano-api](https://github.com/input-output-hk/cardano-node/tree/master/cardano-api) data structures and functions which removes an extra layer of indirection and possible "impedance mismatch" between abstraction layers
+    * Define tests at the transaction level, e.g without the filter of a DSL to build those
+    * Tries to express various possible "attacks" or _mutations_ of the transaction than can affect its validity
+    * Used in combination with TDD approach: Write mutators, see validation fails, fix the validator to ensure mutants are killed
+    * Uses actual [cardano-api](https://github.com/input-output-hk/cardano-node/tree/master/cardano-api) data structures and functions which removes an extra layer of indirection and possible "impedance mismatch" between abstraction layers
 
 ## 2022-01-25
 
