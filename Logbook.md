@@ -28,6 +28,79 @@ Rules:
 
 # January 2022
 
+## 2022-01-26
+
+#### Ensemble Programming
+
+Working on Initial validators, taking it from where SN got it
+
+**Note**: We realise that we are writing tests per transaction type (Commit, Abort, CollectCom...) while implementing contracts per output script type (Initial, Commit, Head).
+
+We don't need to pack the `TxOutRef` in the datum of the `Commit` validator, this can be inferred from the redeemer of the `Initial` validator.
+* => Refactoring `Commit` datums and propagating changes
+
+#### Testing Plutus contracts
+
+Different approaches for testing Plutus contracts and apps:
+
+1. [Model-based testing](https://plutus-apps.readthedocs.io/en/latest/plutus/tutorials/contract-testing.html) of complete Plutus apps, tested at the level of the `Contract` monad, eg. off-chain code.
+  * Based on defining a state machine model of the system
+  * Uses QuickCheck and [quickcheck-dynamic](https://github.com/input-output-hk/plutus-apps/tree/main/quickcheck-dynamic) framework to explore state machine, generate traces and check correctness of implementation
+  * Tests are run within an `Emulator` that's supposed to reproduce the behaviour of the blockchain
+2. [plutus-libs](https://github.com/tweag/plutus-libs/) is another model-based testing approach also based on QuickCheck from [Tweag](https://www.tweag.io/blog/2022-01-26-property-based-testing-of-monadic-code/), called `cooked-validators`:
+  * Based on their own `MonadBlockChain` abstraction which ultimately is based on Plutus' representation of the ledger
+  * Tests are written as properties over trace expressions written in a `GenT` monad allowing interleaving generators and chain interactions (Eg. posting transactions)
+  * _modalities_ `somewhere` and `everywhere` provide a way to modify generated traces to produce more traces representing some arbitrary change over the set of traces. See [example](https://github.com/tweag/plutus-libs/blob/main/examples/tests/PMultiSigStatefulSpec.hs#L272) for use of `somewhere`
+3. [tasty-plutus](https://github.com/Liqwid-Labs/plutus-extra/tree/master/tasty-plutus) provides a unit and property testing framework integrated with [Tasty](https://hackage.haskell.org/package/tasty)
+  * Provides a DSL to build a `ScriptContext` that can then be used to run the validators directly
+  * Uses Plutus' `Scripts.runScript`  function to run the script
+ * The scripts are run in compiled form and passed to the CEK interpreter
+4. Hydra's contracts [Mutation-based testing](https://github.com/input-output-hk/hydra-poc/blob/ensemble/initial-validator/hydra-node/test/Hydra/Chain/Direct/Contract/Mutation.hs#L116)
+  * Define tests at the transaction level, e.g without the filter of a DSL to build those
+  * Tries to express various possible "attacks" or _mutations_ of the transaction than can affect its validity
+  * Used in combination with TDD approach: Write mutators, see validation fails, fix the validator to ensure mutants are killed
+  * Uses actual [cardano-api](https://github.com/input-output-hk/cardano-node/tree/master/cardano-api) data structures and functions which removes an extra layer of indirection and possible "impedance mismatch" between abstraction layers
+
+## 2022-01-25
+
+#### AB Solo Programming
+
+Looking at Tweag's plutus-libs again, see if I can build it
+
+* Can't seem to be able to enter nix-shell in [plutus-libs](https://github.com/tweag/plutus-libs/) repository without compiling GHC, even though it's present in the nix store
+
+  ```
+  $ ls -l /nix/store/ldh1r8ny0914fn8931a26ki4p3mky9bw-ghc-8.10.4.20210212
+  total 24
+  dr-xr-xr-x  2 root root 4096 Jan  1  1970 bin
+  dr-xr-xr-x  2 root root 4096 Jan  1  1970 evalDeps
+  dr-xr-xr-x 36 root root 4096 Jan  1  1970 exactDeps
+  dr-xr-xr-x  3 root root 4096 Jan  1  1970 lib
+  dr-xr-xr-x  2 root root 4096 Jan  1  1970 nix-support
+  dr-xr-xr-x  4 root root 4096 Jan  1  1970 share
+  ```
+* Managed to build plutus-libs and run the tests in about 3 hours, now looking at adapting it to our usage
+  Might be interesting to provide a `DirectChain` implementation foir the [MonadBlockChain](https://github.com/tweag/plutus-libs/blob/main/cooked-validators/src/Cooked/MockChain/Monad.hs#L45) ?
+
+Trying to wrap my head around this somewhere/everywhere combinators they are providing. I understand they are _modalities_ expressing the fact we want some predicate to be true _for some_ trace, or _for all_ possible traces. What's unclear is how the branching of traces happen, it seems the `somewhere` combinator tries to applies its predicate to all the possible combinations of the monadic operations it is working on?
+
+`plutus-libs` uses the same technique of an existentially wrapped `Show`able field to classify/display attacks: https://github.com/tweag/plutus-libs/blob/main/examples/tests/PMultiSigStatefulSpec.hs#L327
+
+What's annoying with the plutus-libs framework is that the whole code for interacting with the chain is in tests. => risk of duplication of logic w/ inconsistencies. However, it might be simpler than `Contract` code?
+
+## 2022-01-24
+
+#### AB Solo Programming
+
+Fixing mutator for Head input's redeemer in the `ContractSpec`:
+  * I need to locate the correct redeemer using the `RmdrPtr`
+  * The `RdmrPtr` is an index into the sorted `TxIn`s of the transaction
+  * To locate the correct `TxIn` I need the `TxOut` that pays to the Head script address
+  * Which can only be found in the `Utxo` map
+
+Doing some refactoring to simplify the `ContractSpec` module which is becoming a bit unwieldy.
+* Extracted modules from [ContractSpec](https://github.com/input-output-hk/hydra-poc/blob/abailly-iohk/refactor-mutation-testing/hydra-node/test/Hydra/Chain/Direct/ContractSpec.hs) to separate what's generic from each different contract's specific code. I think it makes things clearer and might help identifying gaps in each contract and auditing.
+
 ## 2022-01-21
 
 #### Completing CollectCom
