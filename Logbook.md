@@ -28,6 +28,31 @@ Rules:
 
 # January 2022
 
+## 2022-01-27
+
+#### AB Solo Programming
+
+Having another look at Plutus script profiling, still no luck, having the same error about `attempt to apply a non-function` and then an expression containing the list of "hashes":
+
+Issues with profiling MT builder:
+* Implement Merkle-Tree builder in Plutus: https://github.com/input-output-hk/hydra-poc/blob/master/plutus-merkle-tree/src/Plutus/MerkleTree.hs#L90
+  * We know it works because we are using the script to provide metrics on how much execution units it costs to build a MT on-chain: https://github.com/input-output-hk/hydra-poc/blob/master/hydra-node/exe/tx-cost/Main.hs#L123
+* We have an `inspect-script` program that dumps scripts and datums in various formats for inspection. In particular this program dumps a bunch of scripts in [PLC](https://github.com/input-output-hk/hydra-poc/blob/master/hydra-plutus/exe/inspect-script/Main.hs#L70) format.
+  * Among those scripts we dump fully-applied MT builder function, doing the following:
+    ```
+    appliedMTBuilderScript =
+      $$( PlutusTx.compile
+          [||
+          MT.fromList
+          ||]
+      )
+        `PlutusTx.applyCode` PlutusTx.liftCode utxos
+    ```
+    where
+    ```
+    utxos = generateWith (vectorOf 20 (toBuiltin . BS.pack <$> vectorOf 60 arbitrary)) 12
+    ```
+
 ## 2022-01-26
 
 #### Ensemble Programming
