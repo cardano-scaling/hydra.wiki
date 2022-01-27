@@ -30,6 +30,14 @@ Rules:
 
 ## 2022-01-27
 
+#### Ensemble
+
+* We started a session to complete the `abortTx` and involved validators
+* We created a `healthyAbortTx` unit test in the same style as for other transactions in `ContractSpec`
+* We realized that `abortTx` is not actually reimburse already commited Utxo
+* Thus we added a high-level test to `DirectChainSpec` which covers this: i.e. alice gets reimbursed after committing and aborting a Head
+* Making that test pass is necessary before we dive into adversarial testing of the abort and implementing validators
+
 #### AB Solo Programming
 
 Having another look at Plutus script profiling, still no luck, having the same error about `attempt to apply a non-function` and then an expression containing the list of "hashes":
