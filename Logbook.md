@@ -28,6 +28,75 @@ Rules:
 
 # January 2022
 
+## 2022-02-02
+
+#### AB Solo Programming
+
+I have a problem when trying to encode `CompiledCode` to `Flat` format: Our plutus version does not have a `Flat` instance for `CompiledCode` :(
+* I can't use the `SerializedCode` constructor directly, it's only used in the `mkCompiledCode` function which is internal and what I get back is always deserialzed. So I need to actually `flat` encode the output of `getPlc`
+
+Tried to `evaluate` the MT Builder script but got failure with cryptic message:
+```
+$ ../plutus/dist-newstyle/build/x86_64-linux/ghc-8.10.4.20210212/plutus-core-0.1.0.0/x/uplc/build/uplc/uplc evaluate -i mtBuilderScript.flat  --if flat-named
+An error has occurred:  error:
+Cannot evaluate an open term
+Caused by: fix1_4
+```
+
+#### Ensemble Programming
+
+Spent some time discussing _what's next_ from our roadmap. The next important milestone would be to be able to connect Hydra nodes to Alonzo testnet and run Heads there.
+
+To connect to Alonzo testnet we need to be able to have multiple heads on the same network
+ * Could be done in various ways, we need a _Head identifier_ of sort -> we don't need to change the Node to handle multiple heads in one node, but need to identify the head we care for
+ * Identifier must be unique with an obvious source of uniqueness being a `TxIn`
+ * The only thing we really need to observe scripts/heads is the Value because it's governed by a `MonetaryPolicy`. This would make the scripts address generic, unparameterised, which could pave the way to some optimisation once script references are available on the network
+ * Testnet is even harsher than Mainnet because _everyone has money_ so it's more stressful for applications there -> we need to ensure tx are signed by the right parties
+
+What about the _Collecting metrics_ feature?:
+  * Metrics are all the more important while we are still developing the product and not sure what use cases would suit it best. Analysing "real world" data (eg. from Testnet) would also help product understand how to steer Hydra development
+  * What do we want to collect? It's hard to tell in advance, ask product!
+  * Can be done at the chain level and the node level. Doing it at the chain level
+
+Started work on identifying Heads:
+* Added ETE test manifesting simple interaction between 2 heads: Two nodes create 2 heads with one party overlap
+
+Discussing waht happens when opening a head? Which credentials are used to identify you're part of a Head?
+
+Dropping at the `BehaviourSpec` level to introduce head identifier: When we see an `OnInitTx` while we are already in a Head, we compare identifiers. This implies the `HeadState` would carry the head identifier.
+When an `OnInitTx` happens with _same_ head identifier it signals some rollback from the chain
+  * Would a map from `HeadId -> HeadState`  not be as simple to do now as trying to shove a `HeadId` inside various data structures?
+  * We agree that _right now_ it would be simpler to keep the head identifier logic in the `Direct` component, even though we also agree it's annoying to have this component be _stateful_
+
+We end up case-splitting on the current state when we observe an `InitTx`: It is enough to make the test pass and we don't need to inject a head identifier.
+* To really get to the meat of it, we want to run the ETE test with 2 parallel heads using the same keys/parties: One node runs a single head, but one set of cardano credentials could be used for multiples heads over multiples nodes
+
+## 2022-02-01
+
+#### AB Solo Programming
+
+Trying to generate Haddock documentation for tests module, seems like the Cabal documentation is inaccurate. [Official doc](https://cabal.readthedocs.io/en/3.4/cabal-project.html?highlight=haddock#cfg-field-haddock-tests) says the `haddock-tests` configuration flag can be used to generate it, but it does not work when `cabal haddock all`. Adding `--tests` flag also does not work as it's not recognized by cabal.
+
+The only thing that worked was to generate it directly with
+```
+cabal haddock hydra-node:test:tests
+```
+
+Doing
+```
+cabal haddock all --haddock-options --tests
+```
+
+entails rebuilding all of dependencies!
+
+The right option is
+
+```
+cabal haddock --haddock-tests tall
+```
+
+:shrug:
+
 ## 2022-01-27
 
 #### Ensemble
