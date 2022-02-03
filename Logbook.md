@@ -28,6 +28,20 @@ Rules:
 
 # January 2022
 
+## 2022-02-03
+
+#### SN Solo
+
+* Preparing the ensemble session such that the end-to-end test scenario in parallel
+* First step: Switch the fund distribution to use a well-known faucet instead of modifying initial funds in the `genesis-shelley.json`
+* Make `keysFor` use a proper Actor ADT and introduce a new `Faucet` actor
+* Next, draft a `seedFromFaucet` function which should be used instead of `postSeedPayment` to get funds from the faucet instead of consuming some Actor's genesis funds
+* `withBFTNode` is still overwriting initialFunds in the genesis json -> add the faucet to those, for now
+* After implementing `seedFromFaucet` tests failed -> forgot to add the 'markerDatumHash'
+* Getting confused on which outputs need to be marked now and which not -> should document with a drawing? do we still need this mechanism it?
+* Make `seedFromFaucet` only mark outputs when requested
+* Had some errors when shuffling the amounts in the `EndToEndSpec` -> improved `waitMatch` error message
+
 ## 2022-02-02
 
 #### AB Solo Programming
