@@ -1,5 +1,18 @@
 # Networking
 
+## Ourobouros network state diagrams
+
+blue = client can send (client has agency), green = server can send (server has agency)
+
+* RequestResponse protocol
+
+[![](https://mermaid.ink/img/pako:eNp9j7EOgjAQhl-lOVdIiGMHB6ODiS64dmnoFYhAsb0GifjuFjAEY2KH5s99399Ln5AZhcBBV6bLCmmJnVPRsHBOqkIWxzs2XFye4t2jo4HtvetnPqYVd61pcJhaX_2PcJjoeM_UUR_w5Diy5oZ8kyQ6mnPclYoKvm0fa3lauMg6-SuPm1Yv_8oQQY22lqUKv3-OVQFUYI0CeIgKtfQVCRDNK6i-VZLwqEoyFriWlcMIpCdz7ZtsGczWoZS5lfVn-noDXW13Ow)](https://mermaid-js.github.io/mermaid-live-editor/edit#pako:eNp9j7EOgjAQhl-lOVdIiGMHB6ODiS64dmnoFYhAsb0GifjuFjAEY2KH5s99399Ln5AZhcBBV6bLCmmJnVPRsHBOqkIWxzs2XFye4t2jo4HtvetnPqYVd61pcJhaX_2PcJjoeM_UUR_w5Diy5oZ8kyQ6mnPclYoKvm0fa3lauMg6-SuPm1Yv_8oQQY22lqUKv3-OVQFUYI0CeIgKtfQVCRDNK6i-VZLwqEoyFriWlcMIpCdz7ZtsGczWoZS5lfVn-noDXW13Ow)
+
+* FireForget protocol
+
+[![](https://mermaid.ink/img/pako:eNptjr0Kg0AQhF_l2LQKkvKKVKZIkcqU1yze-kP0Tu5WjKjvnlNDEJItlmHmG5gJcqsJJBSNHfIKHYtHqowId9MNiTi-iPnuy4yMFjhv5p84tYZmsf499DyGdEM8O_skeUqSItp1PNSaK3nuXkd4LR_g5AeGCFpyLdY6zJ3WqgKuqCUFMkhNBfYNK1BmCWjfaWS66pqtA1lg4ykC7Nlmo8m_xk6lNZYO24-7vAGQ3lwp)](https://mermaid-js.github.io/mermaid-live-editor/edit#pako:eNptjr0Kg0AQhF_l2LQKkvKKVKZIkcqU1yze-kP0Tu5WjKjvnlNDEJItlmHmG5gJcqsJJBSNHfIKHYtHqowId9MNiTi-iPnuy4yMFjhv5p84tYZmsf499DyGdEM8O_skeUqSItp1PNSaK3nuXkd4LR_g5AeGCFpyLdY6zJ3WqgKuqCUFMkhNBfYNK1BmCWjfaWS66pqtA1lg4ykC7Nlmo8m_xk6lNZYO24-7vAGQ3lwp)
+
+
 ## Hydra-to-Hydra communication examples
 
 * Happy case, single tx between 3 nodes
