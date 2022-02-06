@@ -3,6 +3,14 @@
 This page stores pictures from our working [Miro board](https://miro.com/app/board/o9J_lRyWcSY=/) which are considered no more relevant, or accurate, or true.
 We still want to keep them around in order to be able to understand down the road how or on what basis some decisions were made, or some options discarded.
 
+## 2022-02-06
+
+Archived non-current component diagrams using the ZeroMQ mock-chain in the developer preview and the PAB design. The updated one can be found in our [docs/](./docs/images/hydra-architecture-direct.jpg).
+
+![](hydra-components-pab.jpg)
+
+![](hydra-components-ms1.jpg)
+
 ## 2021-06-02
 
 Replaced by more detailed and precise view
