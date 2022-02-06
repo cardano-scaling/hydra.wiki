@@ -5,7 +5,7 @@ We still want to keep them around in order to be able to understand down the roa
 
 ## 2022-02-06
 
-Archived non-current component diagrams using the ZeroMQ mock-chain in the developer preview and the PAB design. The updated one can be found in our [docs/](./docs/images/hydra-architecture-direct.jpg).
+Archived non-current component diagrams using the ZeroMQ mock-chain in the developer preview and the PAB design. The updated one can be found in our [docs/](https://github.com/input-output-hk/hydra-poc/blob/master/docs/images/hydra-architecture-direct.jpg).
 
 ![](hydra-components-pab.jpg)
 
