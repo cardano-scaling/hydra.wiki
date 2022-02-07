@@ -15,6 +15,7 @@ Rules:
   - [Graveyard](./Graveyard) for archiving part of Miro board, or actually anything else
   - [Retrospectives](./Retrospectives) for retrospective meetings' minutes
 
+- [January 2022](./Logbook#january-2022)
 - [December 2021](./Logbook-2021-H2#december-2021)
 - [November 2021](./Logbook-2021-H2#november-2021)
 - [October 2021](./Logbook-2021-H2#october-2021)
@@ -26,7 +27,7 @@ Rules:
 - [April 2021](./Logbook-2021-H1#april-2021)
 - [March 2021](./Logbook-2021-H1#march-2021)
 
-# January 2022
+# February 2022
 
 ## 2022-02-03
 
@@ -110,6 +111,8 @@ cabal haddock --haddock-tests tall
 ```
 
 :shrug:
+
+# January 2022
 
 ## 2022-01-27
 
