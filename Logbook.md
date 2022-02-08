@@ -58,6 +58,10 @@ Rules:
 
 - Discussed with Teddy regarding hydra-node's internal wallet and how the cardano-wallet team could provide useful building blocks in the form of Haskell libraries. 
 
+- Make `plutus-cbor` package _ready-for-release_:
+  - Added proper [haddock documentation](https://input-output-hk.github.io/hydra-poc/haddock/plutus-cbor/Plutus-Codec-CBOR-Encoding.html) and examples
+  - Added `encodeBool`, `encodeString` and `encodeTag` (with corresponding tests) to make the module (almost) complete. The only constructor missing is major type 5, which is for encoding floating numbers which is arguably sound to NOT have in a library at the heart of automated scripts for a financial system. 
+
 ## 2022-02-03
 
 #### SN Solo
