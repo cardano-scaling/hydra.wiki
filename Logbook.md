@@ -29,6 +29,35 @@ Rules:
 
 # February 2022
 
+## 2022-02-08
+
+#### Planning Sessions
+
+- We discussed more in depth the role of the TinyWallet within the wallet and in particular, how we currently artificially mark some outputs for internal UTXO management. We made the observation that we do current use the TinyWallet for two distinct purposes:
+
+  1. As a operational device, to fuel the Hydra heads and pay for transactions necessary for the protocol on-chain transitions;
+  2. As a straw man user wallet for commits. 
+
+  While we agreed that the first point is probably fine to keep internal and relatively hidden of the end user, the second point is something we would very much prefer done via an external wallet. An idea could be to build a small browser bridge to leverage wallets implementing [CIP-0030](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0030) for that matter or, to directly talk to Ledger/Trezor device from a Hydra node. A typical flow for a Hydra node would be to:
+
+  1. Query the external wallet for its UTXO set (note: not possible directly for hardware devices);
+  2. Offer the user to commit some entries of this UTXO set
+  3. Construct and balance the appropriate transaction using the Hydra node internal wallet 
+  4. Prompt the external wallet for signature of all committed UTXO entries
+  5. Post the transaction.
+
+#### MB Solo
+
+- Wrapped up work on the hydra-cardano-api.
+
+  - Made some extra effort on the documentation to look good on Haddock. In particular, I tried to structure it a bit more around the exported types but hit a wall: we cannot currently implicitly export all **record** fields of a pattern synonym. While we can export them explicitly, I wanted to avoid having to list the 50+ fields in the export list, as well as having to maintain that list in the future. So, I met half-way and made use of inline haddock to get into something acceptable. 
+
+  - Made all "internal" modules era-agnostic with the rationale that they could all be pushed upstream eventually. This really makes the internal modules look like a wishlist now. Only the final top-level `Hydra.Cardano.Api` does specialize types, constructors and functions to one specific era and script language. 
+
+- Had an extended chat with John about CIPs. 
+
+- Discussed with Teddy regarding hydra-node's internal wallet and how the cardano-wallet team could provide useful building blocks in the form of Haskell libraries. 
+
 ## 2022-02-03
 
 #### SN Solo
