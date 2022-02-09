@@ -29,6 +29,31 @@ Rules:
 
 # February 2022
 
+## 2022-02-09
+
+#### Ensemble session
+
+* Today we discussed our previous request for a `serializeData :: BuiltinData -> BuiltinByteString` plutus builtin
+* We started to draft for a CIP with collecting motivation, specification and rationale on HackMD: https://hackmd.io/NknVIIHwTh-W7ecYgrDsxw?both
+* A quick benchmark in which we compare Haskell-performance of `plutus-cbor` vs. `cborg` on serializing various `TxOut` values resulted good motivating measurements: https://github.com/input-output-hk/hydra-poc/pull/212
+* It is odd though, that the `plutus-cbor` benchmark indicates non-linear performance despite the on-chain evaluation reports O(n) behavior of our on-chain encoding: https://github.com/input-output-hk/hydra-poc/issues/161#issuecomment-1013010028
+
+
+#### SN Solo
+
+* Our early benchmark of `plutus-cbor` vs. `cborg` was a good motivation for the serialiseData CIP, but it is weird that plutus-cbor would not scale (badly, but still) proportional to the input data. Especially as we saw the plutus execution cost scale linearly with the number of assets as also reported by the `execution-cost` exe in `plutus-cbor`.
+* Hypothesis: the lazy evaluation semantics of haskell (when run through cabal bench) are biting us -> make plutus-cbor more strict
+* Starting point for 100 assets on my machine: 645.8 μs (cborg takes 24.73 μs)
+* `encodeXXX` internal functions take the continuation bytestring, let's bang them -> Result: 592.8 μs
+* Force continuation on semigroup `<>` -> Result: 464.1 μs
+* Encoding just wraps functions: try to introduce a smart constructor to force continuations -> Result: no difference, dropped
+* The counter in `encodeList` and `encodeMap` is not forced -> Result: no difference, keep it still because of potential space leak?
+* Also force the bytestring in inner encodeMap loop -> Result: 459.4 μs
+* Force integers on `encodeUnsigned` to have subtractions peformed right away -> Result: 479.9 μs (no difference besides system load noise)
+* Sledgehammer: Force remaining arguments to `encodeXXX` functions -> Result: 453.1 μs (no difference)
+  - This did not achieve a noticable improvement, but made all functions consistent in their strictness behavior with internal functions
+* Opened a PR covering this work stream: https://github.com/input-output-hk/hydra-poc/pull/213
+
 ## 2022-02-08
 
 #### Planning Sessions
