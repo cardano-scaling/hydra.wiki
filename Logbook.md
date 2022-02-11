@@ -29,6 +29,24 @@ Rules:
 
 # February 2022
 
+## 2022-02-11
+
+#### SN Solo
+
+* Start work on making demo use a faucet to distribute funds
+* Which version to put in demo/docker-compose.yaml? Latest released?
+<2022-02-11 Fri 07:40>
+[[file:~/code/iog/hydra-poc/demo/docker-compose.yaml::image: ghcr.io/input-output-hk/hydra-node:0.3.0]]
+* When rebasing the identify-heads branch, had some problems:
+  - txOutLovelace not exists -> where to put it? into TxOut or Lovelace module?
+  - TxOut pattern cannot be imported explicitly? 
+    + Workarounds: import qualified or import everything?
+    + Seems that patterns are not compatible with explicit imports :(
+  - "Cardano.Api.UTxO" being part of `hydra-cardano-api` confused me; The naming suggested it's from cardano-api and I don't buy the "drop-in" replacement argument -> it is annoying if one wants to know from which package this module is coming from!
+* Replacing `postSeedPayment` with `seedFromFaucet` in all the tests now
+* Forgot to update the initial funds distribution to be `[faucetVk]` -> move that into withBFTNode to simplify?
+* Last usage of `postSeedPayment`: seed-network executable -> update or remove this one as we also have a shell script (that also needs updating) for the demo
+
 ## 2022-02-09
 
 #### Ensemble session
@@ -75,7 +93,7 @@ Rules:
 
 - Wrapped up work on the hydra-cardano-api.
 
-  - Made some extra effort on the documentation to look good on Haddock. In particular, I tried to structure it a bit more around the exported types but hit a wall: we cannot currently implicitly export all **record** fields of a pattern synonym. While we can export them explicitly, I wanted to avoid having to list the 50+ fields in the export list, as well as having to maintain that list in the future. So, I met half-way and made use of inline haddock to get into something acceptable. 
+  - Made some extra effort on the documentation to look good on Haddock. In particular, I tried to structure it a bit more around the exported types but hit a wall: we cannot currently implicitly export all **record* fields of a pattern synonym. While we can export them explicitly, I wanted to avoid having to list the 50+ fields in the export list, as well as having to maintain that list in the future. So, I met half-way and made use of inline haddock to get into something acceptable. 
 
   - Made all "internal" modules era-agnostic with the rationale that they could all be pushed upstream eventually. This really makes the internal modules look like a wishlist now. Only the final top-level `Hydra.Cardano.Api` does specialize types, constructors and functions to one specific era and script language. 
 
