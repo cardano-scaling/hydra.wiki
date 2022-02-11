@@ -35,8 +35,6 @@ Rules:
 
 * Start work on making demo use a faucet to distribute funds
 * Which version to put in demo/docker-compose.yaml? Latest released?
-<2022-02-11 Fri 07:40>
-[[file:~/code/iog/hydra-poc/demo/docker-compose.yaml::image: ghcr.io/input-output-hk/hydra-node:0.3.0]]
 * When rebasing the identify-heads branch, had some problems:
   - txOutLovelace not exists -> where to put it? into TxOut or Lovelace module?
   - TxOut pattern cannot be imported explicitly? 
