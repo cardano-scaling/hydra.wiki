@@ -65,11 +65,11 @@ Rules:
   * ouroboros network should withstand 1000s of connections (some system-level limits)
 
 * Wireguard could be an interesting alternative in the long run, with some caveats:
-  * :minus: we need a "global" addressing scheme
-  * :minus: there's one eth interface / connection
-  * :plus: manages IP address changes and routing
-  * :plus: transparent handling of encryption
-  * :minus: does not help w/ Firewalls
+  * :heavy_minus_sign: we need a "global" addressing scheme
+  * :heavy_minus_sign: there's one eth interface / connection
+  * :heavy_plus_sign: manages IP address changes and routing
+  * :heavy_plus_sign: transparent handling of encryption
+  * :heavy_minus_sign: does not help w/ Firewalls
 
 * Next Steps:
   * AB: Investigate what's going on with our current setting as there's not reason it should not work
