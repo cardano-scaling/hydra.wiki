@@ -29,6 +29,55 @@ Rules:
 
 # February 2022
 
+## 2022-02-14
+
+#### Network Team Meeting
+
+* Current situation:
+  * We are using ouroboros with a naïve protocol and mesh network topology
+  * We've had discussions in the past with Duncan to implement some routing/relaying mechanism instead of mesh network
+  * We need basically broadcast to all parties
+  * We observe that past a handful of interconnected nodes, establishing connections takes a while
+* Future:
+  * We need nodes to connect to a dynamically set of other nodes
+  * We need reliable broadcast among ~100 nodes
+  * Head networks might be short lived and possibly ad hoc
+  * We need encrypted transport between nodes for each head
+
+* Some figures:
+  * World circumference: 600ms
+  * One continent: 50-100ms
+  * DC: 2-3ms
+  * subsecond roundtrip should be fine
+* basic reliability decrease w/ distance
+  * w/in DC connection can last forever
+  * outside DC: hard to keep a single TCP cnx alive for a long time
+  * if a reroute occurs => 90s to resettle
+  * With 100^2 connections, having a bunch of node disconnected at all times has very high probability
+
+* we need to define a logical framework/abstraction for our network layer with some expected semantics:
+  * we don't require not strongly sequential ordering of messages
+  * associate CDF with time for a message to appear at all nodes with timeouts
+  * closing of the head is dissociated from  network connections => a TCP cnx disappearing =/=> closing the head
+
+* Using current ouroboros network:
+  * disseminating an empty block to 10K nodes takes 400ms
+  * ouroboros network should withstand 1000s of connections (some system-level limits)
+
+* Wireguard could be an interesting alternative in the long run, with some caveats:
+  * :minus: we need a "global" addressing scheme
+  * :minus: there's one eth interface / connection
+  * :plus: manages IP address changes and routing
+  * :plus: transparent handling of encryption
+  * :minus: does not help w/ Firewalls
+
+* Next Steps:
+  * AB: Investigate what's going on with our current setting as there's not reason it should not work
+  * Define expected semantics for network layer (over the current simple `broadcast` function)
+    * Address/naming/identification of nodes
+    * Setting up a Head dynamically among a set of known nodes
+    * Expected limits on messages diffusion
+
 ## 2022-02-11
 
 #### SN Solo
@@ -37,7 +86,7 @@ Rules:
 * Which version to put in demo/docker-compose.yaml? Latest released?
 * When rebasing the identify-heads branch, had some problems:
   - txOutLovelace not exists -> where to put it? into TxOut or Lovelace module?
-  - TxOut pattern cannot be imported explicitly? 
+  - TxOut pattern cannot be imported explicitly?
     + Workarounds: import qualified or import everything?
     + Seems that patterns are not compatible with explicit imports :(
   - "Cardano.Api.UTxO" being part of `hydra-cardano-api` confused me; The naming suggested it's from cardano-api and I don't buy the "drop-in" replacement argument -> it is annoying if one wants to know from which package this module is coming from!
@@ -77,13 +126,13 @@ Rules:
 - We discussed more in depth the role of the TinyWallet within the wallet and in particular, how we currently artificially mark some outputs for internal UTXO management. We made the observation that we do current use the TinyWallet for two distinct purposes:
 
   1. As a operational device, to fuel the Hydra heads and pay for transactions necessary for the protocol on-chain transitions;
-  2. As a straw man user wallet for commits. 
+  2. As a straw man user wallet for commits.
 
   While we agreed that the first point is probably fine to keep internal and relatively hidden of the end user, the second point is something we would very much prefer done via an external wallet. An idea could be to build a small browser bridge to leverage wallets implementing [CIP-0030](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0030) for that matter or, to directly talk to Ledger/Trezor device from a Hydra node. A typical flow for a Hydra node would be to:
 
   1. Query the external wallet for its UTXO set (note: not possible directly for hardware devices);
   2. Offer the user to commit some entries of this UTXO set
-  3. Construct and balance the appropriate transaction using the Hydra node internal wallet 
+  3. Construct and balance the appropriate transaction using the Hydra node internal wallet
   4. Prompt the external wallet for signature of all committed UTXO entries
   5. Post the transaction.
 
@@ -91,17 +140,17 @@ Rules:
 
 - Wrapped up work on the hydra-cardano-api.
 
-  - Made some extra effort on the documentation to look good on Haddock. In particular, I tried to structure it a bit more around the exported types but hit a wall: we cannot currently implicitly export all **record* fields of a pattern synonym. While we can export them explicitly, I wanted to avoid having to list the 50+ fields in the export list, as well as having to maintain that list in the future. So, I met half-way and made use of inline haddock to get into something acceptable. 
+  - Made some extra effort on the documentation to look good on Haddock. In particular, I tried to structure it a bit more around the exported types but hit a wall: we cannot currently implicitly export all **record* fields of a pattern synonym. While we can export them explicitly, I wanted to avoid having to list the 50+ fields in the export list, as well as having to maintain that list in the future. So, I met half-way and made use of inline haddock to get into something acceptable.
 
-  - Made all "internal" modules era-agnostic with the rationale that they could all be pushed upstream eventually. This really makes the internal modules look like a wishlist now. Only the final top-level `Hydra.Cardano.Api` does specialize types, constructors and functions to one specific era and script language. 
+  - Made all "internal" modules era-agnostic with the rationale that they could all be pushed upstream eventually. This really makes the internal modules look like a wishlist now. Only the final top-level `Hydra.Cardano.Api` does specialize types, constructors and functions to one specific era and script language.
 
-- Had an extended chat with John about CIPs. 
+- Had an extended chat with John about CIPs.
 
-- Discussed with Teddy regarding hydra-node's internal wallet and how the cardano-wallet team could provide useful building blocks in the form of Haskell libraries. 
+- Discussed with Teddy regarding hydra-node's internal wallet and how the cardano-wallet team could provide useful building blocks in the form of Haskell libraries.
 
 - Make `plutus-cbor` package _ready-for-release_:
   - Added proper [haddock documentation](https://input-output-hk.github.io/hydra-poc/haddock/plutus-cbor/Plutus-Codec-CBOR-Encoding.html) and examples
-  - Added `encodeBool`, `encodeString` and `encodeTag` (with corresponding tests) to make the module (almost) complete. The only constructor missing is major type 5, which is for encoding floating numbers which is arguably sound to NOT have in a library at the heart of automated scripts for a financial system. 
+  - Added `encodeBool`, `encodeString` and `encodeTag` (with corresponding tests) to make the module (almost) complete. The only constructor missing is major type 5, which is for encoding floating numbers which is arguably sound to NOT have in a library at the heart of automated scripts for a financial system.
 
 ## 2022-02-03
 
