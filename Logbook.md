@@ -53,7 +53,7 @@ Rules:
   * w/in DC connection can last forever
   * outside DC: hard to keep a single TCP cnx alive for a long time
   * if a reroute occurs => 90s to resettle
-  * With 100^2 connections, having a bunch of node disconnected at all times has very high probability
+  * With 100^2 connections, it's very likely to have a bunch of _connections_ down at all time but much less likely to have nodes fully disconnected from the network (eg. without a path to each other node even indireclty)
 
 * we need to define a logical framework/abstraction for our network layer with some expected semantics:
   * we don't require not strongly sequential ordering of messages
@@ -63,6 +63,7 @@ Rules:
 * Using current ouroboros network:
   * disseminating an empty block to 10K nodes takes 400ms
   * ouroboros network should withstand 1000s of connections (some system-level limits)
+  * implement relaying/routing
 
 * Wireguard could be an interesting alternative in the long run, with some caveats:
   * :heavy_minus_sign: we need a "global" addressing scheme
