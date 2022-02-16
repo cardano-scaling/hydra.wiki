@@ -29,6 +29,31 @@ Rules:
 
 # February 2022
 
+## 2022-02-16
+
+#### Hydra Engineering Meeting
+
+Topic: Do we even need the ST if we have the PTs?
+
+* After walking through the new diagrams we started the discussion on above's question. 
+
+* In the paper with the "Constant depth close" we were re-using the PTs
+* The simplified protocol was not using the PTs and could be burnt in the collectCom
+* No point in keeping them around as it makes the UTXOs bigger
+
+* Having constant addresses for all Heads simplifies things -> not up for discussion
+* The ST identifies the head output
+  + What are the consequences / simplifications of this?
+  + We could get away with only having access to UTXO map, no need to track all transactions
+    - We don't do that at the moment though, but observe all transactions and do statefully track
+  + ST encodes "provenance", where it is coming from
+* This is convenient to observe/identify heads (partly) even after submitting the tx
+  + Blockchain explorers and querying by address also come to mind
+* Removing it now seems like "premature optimization"
+* There seems to be no strict security requirements
+  + The more complex protocol extension works similar to commit (mirrored) situation
+* Having the ST would simplify the "specification" of what a Hydra protocol transaction / utxo is
+
 ## 2022-02-14
 
 #### AB Solo Programming
