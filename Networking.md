@@ -85,3 +85,21 @@ Looking at ourobouros-network protocol tests exampels to understand how they are
   - each protocol is associated with 2 threads and channels for egress and ingress traffic
   - there's a pool of jobs created when starting a mux to handle all this stuff
   - this whole stuff is not trivial... I got the high-level idea but the details are rather complicated esp. as it seems to optimise starting threads on demand
+
+## Wireguard
+
+The name of the [Wireguard](https://www.wireguard.com/) tool came up several times while discussing options for Hydra networking. While it does not seem to be the right fit for our case given it's a pretty low-level tool, the ideas it implements might be interesting. Here is a quick summary of what it is and how it works.
+
+* Wireguard is a kernel-level VPN solution that aims to replace IPSec or OpenVPN: It provides a network interface abstraction (eg. `wgX` device), interconnecting peers through encrypted channels, which allows applications to securely connect to other parties
+* Each wireguard interface is identified by a public key and communicates with peers through via a defined UDP interface. "Routes" to peers are established via a handshake protocol using [Noise](http://www.noiseprotocol.org/) and are managed dynamically, associating their public keys with allowed (inner) source IPs
+* Handshake serves to establish a symetric key between 2 peers that is regularly rotated and is used to encrypt all encapsulated packets: When the `wgX` interface needs to send an IP packet, it encrypts and wraps it in an UDP packet before sending it to peer.
+  * Being UDP based means messages can be lost or reordered, wireguard maintains a window-based message tracking logic for each peer to ensure proper delivery.
+* Setting up and configuring wireguard is relatively straightforward and can all be done through config files
+  * It took me 10-15 minutes to configure a tunnel between my development VM and my laptop
+* Wireguard can handle "roaming" usage transparently by allowing peers to change IP over time
+* What's interesting in Wireguard's design is that:
+  * it's UDP based, hence does not require potentially expensive and cumbersome ptp connections
+  * it is simple
+  * it's flexible, allowing peers to be added/removed and topology of network to change
+  * it provides strong and efficient end-to-end encryption with state-of-the-art protocols
+  * I wonder if it could not form the basis of a flexible broadcasting infrastructure for Hydra networks
