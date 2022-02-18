@@ -56,32 +56,6 @@ Topic: Do we even need the ST if we have the PTs?
 
 ## 2022-02-14
 
-#### AB Solo Programming
-
-
-Trying to revive the hydra benchmark and scale it up to check waht's going on with ouroboros connections. We are probably doing something wrong in detecting our peers.
-
-Looking at logs for each node in a 10-nodes network,
-```
-for i in $(seq 1 10); do tail -50 /tmp/bench-5e84ba427887f317/$i | jq -c .message.network.data.trace[2][1].contents.port | sort | uniq > $i.pings ; done
-```
-
-Nodes 8,9, and 10 have incomplete pings, looking at node 10 logs, I can see:
-* It succeeds to connect only to nodes 1 to 7, and there's no trace for node 8 and 9
-* I have this message `"Starting Subscription Worker, valency 7"` which would seem to indicate node is limited to 7 connections?
-
-In the complete logs we also see `ConnectSuccessLast` message appearing which is documented as:
-```
-    | ConnectSuccessLast
-    -- ^ Successfully connection, reached the valency target.  Other ongoing
-    -- connection attempts will be killed.
-```
-So this probably means the valency is incorrectly configured and needs to be scaled up to match the expected number of nodes.
-
-In the [Ouroboros](https://github.com/input-output-hk/hydra-poc/blob/master/hydra-node/src/Hydra/Network/Ouroboros.hs#L170) module source code we force the valency to hardcoded value 7!
-* Fixing the valency to be exactly the number of remote peers works fine, but now we run into another problem: With more than 9 nodes we cannot open the head because the `collectCom` transaction is too large...
-* Actually, benchmark fails to run with more than 4 nodes
-
 #### Network Team Meeting
 
 * Current situation:
@@ -130,6 +104,31 @@ In the [Ouroboros](https://github.com/input-output-hk/hydra-poc/blob/master/hydr
     * Setting up a Head dynamically among a set of known nodes
     * Expected limits on messages diffusion
 
+#### AB Solo Programming
+
+
+Trying to revive the hydra benchmark and scale it up to check waht's going on with ouroboros connections. We are probably doing something wrong in detecting our peers.
+
+Looking at logs for each node in a 10-nodes network,
+```
+for i in $(seq 1 10); do tail -50 /tmp/bench-5e84ba427887f317/$i | jq -c .message.network.data.trace[2][1].contents.port | sort | uniq > $i.pings ; done
+```
+
+Nodes 8,9, and 10 have incomplete pings, looking at node 10 logs, I can see:
+* It succeeds to connect only to nodes 1 to 7, and there's no trace for node 8 and 9
+* I have this message `"Starting Subscription Worker, valency 7"` which would seem to indicate node is limited to 7 connections?
+
+In the complete logs we also see `ConnectSuccessLast` message appearing which is documented as:
+```
+    | ConnectSuccessLast
+    -- ^ Successfully connection, reached the valency target.  Other ongoing
+    -- connection attempts will be killed.
+```
+So this probably means the valency is incorrectly configured and needs to be scaled up to match the expected number of nodes.
+
+In the [Ouroboros](https://github.com/input-output-hk/hydra-poc/blob/master/hydra-node/src/Hydra/Network/Ouroboros.hs#L170) module source code we force the valency to hardcoded value 7!
+* Fixing the valency to be exactly the number of remote peers works fine, but now we run into another problem: With more than 9 nodes we cannot open the head because the `collectCom` transaction is too large...
+* Actually, benchmark fails to run with more than 4 nodes
 ## 2022-02-11
 
 #### SN Solo
