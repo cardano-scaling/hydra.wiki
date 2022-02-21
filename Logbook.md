@@ -29,6 +29,18 @@ Rules:
 
 # February 2022
 
+## 2022-02-21
+
+#### SN bug hunt
+
+* Investigating bug https://github.com/input-output-hk/hydra-poc/issues/224
+* When increasing the shown number by +1, 10x smaller value is sent to the recipient
+* Logging the `amount` provided to the `submit` function in the dialog, it seems that the wrong value is passed to `mkSimpleTx`
+* How is the validation limiting the field?
+* It uses editField, which supports Maybe a -> not an issue as it seems
+* What if the validator is true after hitting backspace and false later? the value without 1 / 10x lower would be the latest valid!
+* Enforcing dialogs to have `null . invalidFields` works and rendering invalid form fields red did the trick -> opened PR #225.
+
 ## 2022-02-16
 
 #### Hydra Engineering Meeting
