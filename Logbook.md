@@ -29,6 +29,50 @@ Rules:
 
 # February 2022
 
+## 2022-02-22
+
+#### Ensemble Session
+
+Options for 50 nodes network:
+* Ditch real cardano network and use mock chain: We don't really care about the chain behaviour
+* We need to change the benchmark runner to generate things on the go to be able to run for extended period time
+* Keep PR about dynamic network configuration around, in case?
+
+* Use faucets in the tests, TUI -> need to use in the benchmarks too = last missing piece
+
+Discussion about refactoring Direct chain:
+* Keep the state as a list of events in the `HeadState`
+* The `OnChainTx` event could either hold aggregated state, or just event data and state is reconstructed in the `Direct` component by folding over the list of events
+* Constraints-like DSL to simplify/abstract the details of Tx construction
+
+#### AB Solo Programming
+
+Started work on resurrecting mock-chain, in orde to be able to scale the benchmarks until direct chain catches up.
+* Reverted SN's commit removing its support and will have to enable rewiring it for benchmarks, probably with an option.
+* Got a branch compiling and with all tests working, now trying to run a benchmark with mock chain
+
+Need to change the `EndToEnd` code as we used to create a UTXO for committing, and also adapt `HydraCluster`
+* Introduced an ADT to handle different types of connections to the chain, works and compiles fine but benchmark fails:
+```
+Invalid option `--mock-chain-host'
+
+Usage: hydra-node [-q|--quiet] [-n|--node-id INTEGER] [-h|--host IP]
+                  [-p|--port PORT] [-P|--peer ARG] [--api-host IP]
+                  [--api-port PORT] [--monitoring-port PORT]
+                  [--hydra-signing-key FILE] [--hydra-verification-key FILE]
+                  [[--mock-chain-host HOSTNAME] [--mock-chain-ports [PORT]] |
+                    [--network-magic MAGIC] --node-socket FILE
+                    --cardano-signing-key FILE
+                    [--cardano-verification-key FILE]] [--version]
+```
+which is odd as the option is obviously available? => There were options for direct chain mixed up with options for mock-chain
+
+Managed to have benchmarks running with the nodes connecting to mock chain, however it is failing because I am not sure to build the initial UTXOs to commit. Need to have a look at how things were done before...
+* I was able to run a 50 nodes benchmark, or at least to start it, using mock-chain based transactions.
+  Of course, on a 4 cores machine it just chokes and does progress very slowly but at least it proves we can spin up a large Hydra network if we take care of the nodes' resources.
+* Need now to boot several VMs and spread the Hydra nodes over them to not starve the CPU.
+* Created https://github.com/input-output-hk/hydra-poc/pull/229 to merge this work more quikcly and then pave the way towards actual distribution
+
 ## 2022-02-21
 
 #### SN bug hunt
@@ -41,13 +85,39 @@ Rules:
 * What if the validator is true after hitting backspace and false later? the value without 1 / 10x lower would be the latest valid!
 * Enforcing dialogs to have `null . invalidFields` works and rendering invalid form fields red did the trick -> opened PR #225.
 
+#### AB Solo Programming
+
+Trying to reproduce issue https://github.com/input-output-hk/hydra-poc/issues/223 using a fresh VM but without hydra-node cachix instance, which seems to be the only difference with the OP's setting (Assuming nix ensures consistency of everything of course...).
+
+Adapted demo to use file-based network configuration. This required generating JSON files in the `prepare-devnet.sh` script and making sure the Hydra nodes are started in the right directory as the filepath to the `network-topology.json` file is currently hardcoded. This is not very user friendly and should be exposed as an option but I am not sure I want to go down that route: Configuring a possibly changing network topology using files seems a bit wrong and cumbersome in the long run.
+
+I also had a look at https://github.com/input-output-hk/hydra-poc/issues/223 and thanks to MPJ and SN it seems we have a fix: There was a misconfiguration in the `packages` attribute of `shellFor` in `shell.nix` file, or rather we were explicitly listing local packages which implied the other packages had their cabal dependencies managed by cabal hence the conflict that arose. Not having to list manually the packages is a great improvement to haskell.nix.
+
+Revisiting https://github.com/tweag/plutus-libs/issues/73 as I got pinged by Victor Miraldo. Trying to rebuild it on a fresh VM and see if I still have the same issues.
+* plutus-libs seems to build fine even though I have to download a lot of GHC8.10.4 related stuff when entering the shell, not sure why?
+
+Just thought I could write a cheap "benchmark" for collectCom execution time by scaling it in the `TxSpec` tests and tweaking execution parameters to give it enough budget to run
+
+Validating a `collectCom` transaction with 50 commits takes a while, about 1s
+```
+Hydra.Chain.Direct.Tx
+  collectComTx
+    validates
+      +++ OK, passed 10 tests.
+
+Finished in 12.0590 seconds
+1 example, 0 failures
+```
+
+How do I start BFT cardano cluster? Our code says `withBFTNode` but is this node really working in BFT mode?
+
 ## 2022-02-16
 
 #### Hydra Engineering Meeting
 
 Topic: Do we even need the ST if we have the PTs?
 
-* After walking through the new diagrams we started the discussion on above's question. 
+* After walking through the new diagrams we started the discussion on above's question.
 
 * In the paper with the "Constant depth close" we were re-using the PTs
 * The simplified protocol was not using the PTs and could be burnt in the collectCom
