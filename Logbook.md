@@ -45,6 +45,11 @@ Discussion about refactoring Direct chain:
 * The `OnChainTx` event could either hold aggregated state, or just event data and state is reconstructed in the `Direct` component by folding over the list of events
 * Constraints-like DSL to simplify/abstract the details of Tx construction
 
+Programming:
+* We pick up the identify heads branch again and orient ourselves
+* Start by promoting the `HeadId` into the `Hydra.Chain` layer and pick a chain-agnostic `ByteString` a its content.. for that we introduce UsingRawBytesHex to get JSON instances
+* Now we add `headId :: HeadId` to all the `OnChainTx` as we need to be able to tell them apart .. and realize this has a rat's tail so only do the `OnInitTx` for now.
+
 #### AB Solo Programming
 
 Started work on resurrecting mock-chain, in orde to be able to scale the benchmarks until direct chain catches up.
