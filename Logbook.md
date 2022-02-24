@@ -29,6 +29,81 @@ Rules:
 
 # February 2022
 
+## 2022-02-24
+
+#### Ensemble Session
+
+Working on identifying heads and being able to have multiple concurrent heads for different nodes
+
+We have 2 slightly different situations to cope with:
+* A party (identified by a key) is involved in 2 heads: The problem is within the wallet, we are using the same address in 2 wallets/nodes
+  * depends on whether we allow reusing the same address for 2 heads? 1 node = 1 key that's generated when the head is started
+  * alternative: The user passes the cardano key for the head and can therefore reuse the same address across different (possibly concurrent) heads => need to take care of change/fuel in the Wallet
+* 2 heads with disjoint parties are running concurrently => We want to pass the ETE test first, so ensuring keys are disjoint should be fine
+
+Problem is that we are reusing the party identifiers for 2 different heads
+* We need to do the same for hydra keys as we do for cardano keys: Generate them for each different Head (at the moment)
+
+Test w/ 2 heads passes once we ensure the parties are different
+
+Next steps:
+* Separation of wallets: Separating fuel and commit wallet, separating keys for commits
+  Define the interface with the commit wallet -> implement it with our tiny wallet but leave room for other wallets
+
+Benchmarks are now not running properly: They start once we pass the correct `SigningKey` but they don't make any progress.
+* Adding some reason to `Wait` outcome and logging it to understand why a transaction is not validated inside the head
+* Problem was caused by a filter having been removed during a merge/rebase from the list of node ids defining the "other" parties when startging `HydraNode`
+
+Lessons (re)learnt:
+* Branches/PRs should be short-lived: That branch has been opened for 3 weeks, with lot of inactivity in between
+* Having flaky CI/tests leads us to not paying attention to them failing when pushing, thus delaying fixing pbs
+
+#### AB Solo Programming
+
+Trying to fixup branch `identify-heads` still having troubles with ETE test:
+```
+  test/Test/EndToEndSpec.hs:228:7:
+  1) Test.EndToEnd, End-to-end test using a single cardano-node, two hydra heads scenario, two heads on the same network do not conflict
+       waitForAll timed out after 5s
+         nodeId:           0
+         expected:         {"utxo":{"9eee9f18d44c2817d6e3b781e2b99d8163bebeabf8c6a75dbb8260c7a3c00159#1":{"address":"addr_test1vzck20v4k8twswud7e75httptdwr7avx2n50zmy0hw7hu9cksa7eh","value":{"lovelace":5000000}},"de3425a8127a66730dc8cdf49bc1f503de6e8930deff69eec69951de1fcccb3c#1":{"address":"addr_test1vpa80s0qhurt2xzd8qf936rtz3d8vrcg05nx7mqr55kkd2grtkluh","value":{"lovelace":20000000}}},"tag":"HeadIsOpen"}
+
+         seen messages:    {"party":{"vkey":"0000000000000014"},"utxo":{"9eee9f18d44c2817d6e3b781e2b99d8163bebeabf8c6a75dbb8260c7a3c00159#1":{"address":"addr_test1vzck20v4k8twswud7e75httptdwr7avx2n50zmy0hw7hu9cksa7eh","value":{"lovelace":5000000}}},"tag":"Committed"}
+                           {"party":{"vkey":"000000000000001e"},"utxo":{},"tag":"Committed"}
+                           {"postChainTx":{"committed":{"de3425a8127a66730dc8cdf49bc1f503de6e8930deff69eec69951de1fcccb3c#1":{"address":"addr_test1vpa80s0qhurt2xzd8qf936rtz3d8vrcg05nx7mqr55kkd2grtkluh","value":{"lovelace":20000000}}},"party":{"vkey":"000000000000000a"},"tag":"CommitTx"},"postTxError":{"input":"TxInCompact (TxId {_unTxId = SafeHash \"de3425a8127a66730dc8cdf49bc1f503de6e8930deff69eec69951de1fcccb3c\"}) 1","walletUTxO":{"def20363c3543928880bbe5de002c16780a4e0248f98c5c651369521ffb06daa#1":{"address":"addr_test1vqpgwgasgcex2xv6ll2nmmz49e3p4v7nns8h9xjfzf5r9vg07mwqu","value":{"lovelace":5000000}},"059b79e443921cd0c915a29bc7441ceab2286f841b7ecf2233a9ded8d5acbfd5#4":{"address":"addr_test1vqpgwgasgcex2xv6ll2nmmz49e3p4v7nns8h9xjfzf5r9vg07mwqu","datumhash":"a654fb60d21c1fed48db2c320aa6df9737ec0204c0ba53b9b94a09fb40e757f3","value":{"lovelace":88557750}}},"headUTxO":{"059b79e443921cd0c915a29bc7441ceab2286f841b7ecf2233a9ded8d5acbfd5#2":{"address":"addr_test1wqjr7zxq85sr9yp0hcwkx0fu82mdcatekt2hvwm2hnlxfzss42u4q","datumhash":"076e9093310212f402871720788d90cc426b888f2b20df5072820d4d87a55783","value":{"lovelace":2000000}},"059b79e443921cd0c915a29bc7441ceab2286f841b7ecf2233a9ded8d5acbfd5#3":{"address":"addr_test1wqjr7zxq85sr9yp0hcwkx0fu82mdcatekt2hvwm2hnlxfzss42u4q","datumhash":"41ca0d6ad487f46acfc4d62422436b7b99062f0f5db96919da12f360c3fcc7eb","value":{"lovelace":2000000}},"059b79e443921cd0c915a29bc7441ceab2286f841b7ecf2233a9ded8d5acbfd5#0":{"address":"addr_test1wpvkdkyl5qh4fhqg84sgdew5gt2zfzjtsypgfxsttllfs6gwtuezs","datumhash":"c2f7589a052854c8877e74b7ec3de892981766ef819fc03bc8c893daf66dd72e","value":{"bc3fb393410948029c8c61601c16a630e230e80b15df3cf8adf87061":{"4879647261486561645631":1},"lovelace":2000000}},"059b79e443921cd0c915a29bc7441ceab2286f841b7ecf2233a9ded8d5acbfd5#1":{"address":"addr_test1wqjr7zxq85sr9yp0hcwkx0fu82mdcatekt2hvwm2hnlxfzss42u4q","datumhash":"8a4d4a889dc047d35958d4d31f0942764826f34400b9da3806cf958de23ffe92","value":{"lovelace":2000000}}},"tag":"CannotSpendInput"},"tag":"PostTxOnChainFailed"}
+```
+
+Increasing timeout to 10s on each action fixed it.
+
+Plan for scaling up Hydra node benchmarks:
+1. Describe needed infrastructure using [Terraform](https://terraform.io) over GCloud IOG-Hydra project.
+   * We need to be flexible in the number of VMs we deploy, so this should be a parameter of the deployment
+   * VMs should be lightweight, possibly single core
+   * They should be interconnected by VPC network
+   * of course, we should also be able to tear it down/recreate it at will
+   * VM images should be able to run docker
+2. Deploy Hydra nodes over the given VM
+   * One node per VM at first (we know each node needs 1 CPU to be effective, there's possibly more bottlenecks with RAM we should explore later)
+   * Could be interesting later to be able to have multiple Hydra nodes per VM
+   * We should use docker images for that => need to have docker installed on the VMs
+3. Deploy mock-chain to own or shared VM
+   * mock chain is not CPU intensive as its role is confined to relay the init/commit/collectCom/close/fanout tx dance
+   * it just need to be accessible from all hydra-nodes
+   * also should be run from the docker image
+4. Remove infrastructure setup code from hdyra-cluster' benchmark
+   * Should split the chain/node spinup part from actually running the clients
+   * Benchmark can be run assuming infrastructure/nodes exists
+   * nice side-effect  is that it would allow running load tester against _real_ infrastructure, something possibly useful for users
+5. Load tester should be able to run for a definite duration instead of running with some predefined number of txs
+   * => tx should be generated on the flight
+6. Run several different loads
+   * dimensions:
+     * number of nodes
+     * distribution (different DCs, different regions, different continents/zones)
+     * duration/load
+7. Automate daily load tester to run in CI
+   * goal is to have a daily report available for some interesting (target) parameters
+
 ## 2022-02-23
 
 #### SN Solo
@@ -43,6 +118,28 @@ Working on distributing funds through the faucet
 * After splitting things into a `ClientDataset` and generators are fine, I realize it would also be good to know the distributed individual UTxO (needed in the bench to commit)
 * Benchmark compiles, but the the funding transaction fails: https://github.com/input-output-hk/hydra-poc/pull/227#discussion_r813131200
   - It says unbalanced value, but why is there only one output in the tx of the error?
+
+#### AB Solo
+
+Working on https://github.com/input-output-hk/hydra-poc/pull/229
+
+Odd compilation error appearing on [CI run](https://github.com/input-output-hk/hydra-poc/runs/5297695701?check_suite_focus=true#step:8:677):
+```
+<command line>: /home/runner/.cabal/store/ghc-8.10.7/cardano-crypto-praos-2.0.0-8ff763aa71b349aa3d64f01fa06094c245c2408b75c7dbea00d4bc4327ab5207/lib/libHScardano-crypto-praos-2.0.0-8ff763aa71b349aa3d64f01fa06094c245c2408b75c7dbea00d4bc4327ab5207-ghc8.10.7.so: undefined symbol: crypto_vrf_seedbytes
+cabal: Failed to build hydra-node-0.3.0 (which is required by test:tests from
+hydra-tui-0.4.0, exe:hydra-tui from hydra-tui-0.4.0 and others).
+```
+
+Trying to troubleshoot issue with CI, I already had it before (https://sensei.app.pankzsoft.com/#/notes/2021-10-09) but it's not clear how the issue was solved.
+* Seems like some dependencies are messed up but I don't understand why this would be the case as I have not changed them, except to add `zmq4haskell`
+* Trying `cabal clean && cabal build all --enable-tests`  => I can reproduce the error locally after a `cabal clean`
+* Trying `nix-shell -A cabalOnly` and then `cabal build all` as it seems this was relevant to the issue we faced last time? => does not work either
+* Trying again after a  `cabal update` and it works -> I _always_ forget to `cabal update`, why does it not do it automatically like every other tool out there? Updating should be opt-out
+
+#### Pairing
+
+* Modified `Tx` et al. to take care of transporting the state token across the various transations
+* With the `fanoutTx` we hit a small snag: We need the actual `PlutusScript` to be able to burn the token(s) which requires carrying it in the `OnChainHeadState` as it's not observable from the transactions other than `initTx` which mint them.
 
 ## 2022-02-22
 
