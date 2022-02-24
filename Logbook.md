@@ -29,6 +29,21 @@ Rules:
 
 # February 2022
 
+## 2022-02-23
+
+#### SN Solo
+
+Working on distributing funds through the faucet
+* For the benchmark, we cannot use mkGenesisTx anymore as the faucet would need to distribute funds to each dataset/actor.
+* One thought: use a genesis tx which does distribute to all datasets/actors in one transaction
+* A bit more flexible: Just denote the starting utxo/value/lovelace and use `seedFromFaucet` to kick off execution of the dataset.
+* Unfortunately, this is not possible as we would not know the TxIn a priori
+* So the first idea is the only alternative? Use a generalized `mkGenesisTx` and distribute funds in one go to all datasets/actors
+* After generalizing `mkGenesisTx` a refactor of the `Dataset` type is overdue to keep some sanity in generation and execution of these datasets
+* After splitting things into a `ClientDataset` and generators are fine, I realize it would also be good to know the distributed individual UTxO (needed in the bench to commit)
+* Benchmark compiles, but the the funding transaction fails: https://github.com/input-output-hk/hydra-poc/pull/227#discussion_r813131200
+  - It says unbalanced value, but why is there only one output in the tx of the error?
+
 ## 2022-02-22
 
 #### Ensemble Session
