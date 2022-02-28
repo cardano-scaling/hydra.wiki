@@ -29,6 +29,18 @@ Rules:
 
 # February 2022
 
+## 2022-02-28
+
+#### Ensemble session
+
+* Working on the `HeadTokens` minting policy, named `μ_head` in the diagrams
+* After checking that the right quantity of state thread tokens is minted, we realize that they can't be burned anymore (negative quantity)
+* A simple `|| quantity == -1` suffices, but this makes it hard to distinguish policy failure
+* Introduced `MintAction = Mint | Burn` to distinguish minting and burning
+* Next, we thought added a mutation which tries to add another PT to the `init` tx
+* To address this we first tried to `[PubKeyHash]` as a parameter to `μ_head` to ensure the right PTs are minted.. but this ripples everywhere and we can achieve the same result if we would look at the `init` tx token where `HeadParameters` would be available
+* This means, that the `μ_head` needs the `ValidatorHash` of `ν_head`, which is currently parameterized by a `MintingPolicyHash` -> that one is unused and we want to get rid of it anyways.
+
 ## 2022-02-24
 
 #### Ensemble Session
