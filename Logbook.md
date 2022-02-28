@@ -40,6 +40,24 @@ Rules:
 * Next, we thought added a mutation which tries to add another PT to the `init` tx
 * To address this we first tried to `[PubKeyHash]` as a parameter to `μ_head` to ensure the right PTs are minted.. but this ripples everywhere and we can achieve the same result if we would look at the `init` tx token where `HeadParameters` would be available
 * This means, that the `μ_head` needs the `ValidatorHash` of `ν_head`, which is currently parameterized by a `MintingPolicyHash` -> that one is unused and we want to get rid of it anyways.
+* Removing policyID to identify heads leads to ETE and other integration tests failures, although the policyID is not used
+* Seems like the failure comes from the fact we only validate _minting_ but not _burning_ of state token, so fanout transaction fails to validate => changing condition to check -1 or 1 succeeds
+* Now, it's unclear when the validator fails, a redeemer could be passed to minting policy to tell it which phases it is in? How do you tell Plutus which type the `Redeemer`  is for a minting policy script? => Just type annotate the `wrapMintingPolicy` function, but this requires the type to be defined in another module because of the phase restrictino in TH.
+
+#### AB Solo
+
+Trying to understand or find a workaround over our problem with 25+ nodes benchmarks not working
+* Posted question to the ledger team for insights on why this would happen
+* Seems like what's happening is actually simple: The validation time is greater than the slot duration, so the consensus probably keeps trying to validate repeatedly the same transaction over and over
+* Trying to increase timeout and slot time in our benchmark with a 40 nodes benchmark to see if at least it can start
+
+Sync-up with Ryan:
+* Managed to get several VMs up and running, with number configure
+* discussion about distinguishing VM images and docker images
+* We want to run docker on the VMs in order to be able to pull the docker images for hydra-node and cardano-node
+* Idea: Use [podman](https://podman.io/) to remove the need for docker daemon?
+* Tricky part is networking: We need to know the names/IPs of all hydra-nodes beforehand hence having a VPC with well-known subnetwork and address space would be helpful, but we could also query the IPs of all the spin up images
+* Next goal: Have one VM with a Hydra node up and running, even unconnected to anything -> would prove we can run docker and docker-compose
 
 ## 2022-02-24
 
