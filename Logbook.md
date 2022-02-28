@@ -59,6 +59,42 @@ Sync-up with Ryan:
 * Tricky part is networking: We need to know the names/IPs of all hydra-nodes beforehand hence having a VPC with well-known subnetwork and address space would be helpful, but we could also query the IPs of all the spin up images
 * Next goal: Have one VM with a Hydra node up and running, even unconnected to anything -> would prove we can run docker and docker-compose
 
+## 2022-02-25
+
+#### Ensemble Session
+
+Discussing what to do next and what's the current state of master
+* We observe there's an irregularity in the `observeXXX` functions whereby the `observeInitTx` and `observeCommitTx` take more information than the others -> we could make them agnostics of the particular head and have the upper layer decide (eg. `State` module?). This would pave the way to implement a global _Hydra Heads Observer_.
+
+How to drive dev of PTs?
+* Could implement monetary policy which is currently `const True`, create the PTs and thread them around
+* Or use the PT in the observation/verifier?
+
+Start from the Monetary policy and check it enforces creation of ST + PTs + burning
+* How do we test that?
+* We don't have a `Init` mutation based test and the only thing we can check there, the only script that runs would be the monetary policy => Add `Init` module for mutation + relevant mutations and tests
+* Add a `healthyInitTx` and relevant property in `ContractSpec`, got a valid healthy initTx test passing, now tackling some mutation
+
+Implementing mutation:
+* We don't want to change the output but the `TxMintValue`
+* We cannot easily alter the `PolicyId` because we need the witneesses to be correct otherwise the failure will surface at stage 1 validaqtion
+* While implementing `ChangeMintedValue` we realise the cardano api does not provide a way to reconstruct the body, hence the need to go down to `Ledger` layer. The latter is actually easier to work with in this case because the `mint` field is just a `Value`
+* Our mutation succeeds (eh... _fails_) because we generate an arbitrary `Value` hence we have a validation failure because the monetary policy script does not exist
+
+Q. for researchers: What happens if we have multiple thread tokens? => it's not a Head so we ignore it but there migt be a use?
+
+* We need a proper user guide so that other people can start using it, so that we can have users!
+* Seems like some people are trying to use Hydra node -> Want to use Hydra heads in a specific manner
+
+#### AB Solo Programming
+
+Having to switch between branches when there are dependencies chanvge is a PITA. Context switch always takes time but in this case it's heavily materialised in the time it takes for nix and cabal to get up to speed.
+
+Decided to drop stalled PRs:
+* [230](https://github.com/input-output-hk/hydra-poc/pull/230): No consensus there is a need for such a feature now so no need to waste time discussing it
+* [229](https://github.com/input-output-hk/hydra-poc/pull/229): Adding more CLI parameters just for the sake of running a mock-chain for testing purpose only is not conducive to simpler and more "habitable" code. This would be more useful in relationship with the above PR, but all in all we would rather have our benchmarks run using a real chain anyway.
+* [222](https://github.com/input-output-hk/hydra-poc/pull/222): We don't really that feature and it's cumbersome and awkward. What would make more sense would be an "Admin API" of sort.
+
 ## 2022-02-24
 
 #### Ensemble Session
