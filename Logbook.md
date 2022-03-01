@@ -15,6 +15,7 @@ Rules:
   - [Graveyard](./Graveyard) for archiving part of Miro board, or actually anything else
   - [Retrospectives](./Retrospectives) for retrospective meetings' minutes
 
+- [February 2022](./Logbook#february-2022)
 - [January 2022](./Logbook#january-2022)
 - [December 2021](./Logbook-2021-H2#december-2021)
 - [November 2021](./Logbook-2021-H2#november-2021)
@@ -26,6 +27,107 @@ Rules:
 - [May 2021](./Logbook-2021-H1#may-2021)
 - [April 2021](./Logbook-2021-H1#april-2021)
 - [March 2021](./Logbook-2021-H1#march-2021)
+
+# March 2022
+
+## 2022-03-01
+
+#### AB Solo Programming
+
+Managed to have a 40 nodes benchmark running by bumping `slotLength` to 5s and tweaking timeouts inside the `EndToEnd` module for benchmarks
+
+Discussing the issue of scripts time execution:
+* We should benchmark the `collectCom` transaction both for CPU and Ex Units
+
+#### Pairing Session
+
+Merged MB's branch on parameterised ledger
+
+**Working on minting PTs**
+
+We can't check the correspondance between minted token's token name and parties verification key so for now we just count the number of tokens -> this would require either passing the vkeys as parameter to the minting policy, or rather enhancing `Party` which is payload for Head state's datum to contain the vkeys.
+
+Note; `(-)` symbol... does not work in Plutus, one has to use `negate` :rolling_eyes:
+
+We can easily mint PTs because we have the Cardano keys -> transform mintTokens function to take a list of AssetNames
+* Burning all tokens is hearder because we don't have the list of VKs handy
+* `HeadParameters` in healthy tx was arbitrary, but we need it to be consistent with number of vkeys generated -> Now healthy tx passes but mutation fails because we change the quantities of tokens
+
+Need to update `FanoutTx` mutator to handle burning of PTs and ST
+* FanOutTx is not healthy, so we need to fix it now. But this implies we need to pass the cardano vkeys to create the fanout tx => we need to keep those around in the State => we need them in the `Party`
+
+The overall plan to complete issue:
+* [x] Add PT to the initial output in the Init tx and corresponding mutation
+  * right now, we only add the ST to the head output, but not the PT to each initial output
+* [ ] Add cardano key hashes to Abort and Fanout tx so that they can burn the PTs
+* [ ] Observe them from the init tx, looking at the PTs in each initial output and pass them around to the transaction constructors as needed
+
+Changing the output value of the Init tx's `Initial` outputs, _not_ the head output, in order to trigger validation in minting policy that enforces the PTs are distributed to the right parties.
+
+While adding a check that PTs are distributed, I got an "interesting" error from Plutus compiler:
+```
+ 1) Hydra.Chain.Direct.Contract.Init is healthy
+       uncaught exception: ErrorCall
+       Error: Unsupported feature: Use of Haskell Integer equality, possibly via the Haskell Eq typeclass
+       Context: Compiling definition of: GHC.Integer.Type.eqInteger
+       Context: Compiling definition of: Hydra.Contract.HeadTokens.participationTokensAreDistributed
+       Context: Compiling definition of: Hydra.Contract.HeadTokens.validate
+       Context: Compiling expr at "hydra-plutus-0.3.0-inplace:Hydra.Contract.HeadTokens:(91,8)-(91,101)"
+       (after 1 test)
+```
+
+It's because I pattern match on a constant number `1` to check tokens
+
+We need to check the number and values of initial outputs is correct too
+* Adding PTs to Initial outputs requires changing the `Commit` mutator too because we need the `PolicyId` to build the input for the commit transaction tested
+* Checke the number of distributed PTs equals the number of parties in the transaction. I'd rather separate the 2 checks (quantity of PT and number of PT) for clarity's sake but there's room for some optimisation there
+* Mutation healthy test for Commits pass when I had the value from initial output to the commit.
+* It seems there's a lot of redundant work we are doing now because we extract the key hash to pay to from the datum instead of the PT
+
+Now have 9 tests failing, for various reasons related to the transport of the PTs of course.
+* The fanout and abort needs to burn them, so that could be next mutation test to add
+
+The error in the healthy fanout test is puzzling:
+```
+  1) Hydra.Chain.Direct.Contract.Fanout is healthy
+       Falsified (after 1 test):
+         Phase-2 validation failed
+         Redeemer report: fromList [(RdmrPtr Spend 0,Right (WrapExUnits {unWrapExUnits = ExUnits' {exUnitsMem' = 1688218, exUnitsSteps' = 683082436}})),(RdmrPtr Mint 0,Left (ValidationFailedV1 (CekError An error has occurred:  Use
+r error:
+         The provided Plutus code called 'error'.) ["expected single head output"]))]
+         ...
+         Tx: "729ad8c68c25f64a31b797d8963d4f05eba9fa2464d02f870e8faa3b62bb827f"
+           Input set (1)
+             - 31237cdb79ae1dfa7ffb87cde7ea8a80352d300ee5ac758a6cddd19d671925ec#455
+           Outputs (7)
+             total number of assets: 0
+             - 3716473 lovelace
+             - 12783723 lovelace
+           Minted: TxMintValue MultiAssetInAlonzoEra (valueFromList [(AssetId "53178c5f27dd526942cf4624b0d7edfad46078102c4b24b37d98740a" "HydraHeadV1",-1)]) ViewTx
+```
+
+When we `Burn` we use the same logic as `Mint`, trying to locate Head script to pay to but the fanout transaction has no head output!
+
+Added a check we burn state token in fanout tx, now need to check we burn _all_ the PTs which is not so obvious => In the head state at the point of fanout we don't have the parties anymore, and the number of outputs can be different from it anyhow so it's not clear what's the way to do that
+
+Looking at the `Abort` mutations trying to see how to ensure we burn the ST/PTs correctly
+* Mutating the value burnt in the `Abort` mutation script to ensure we correctly burn everything
+* Added burning of tokens to `AbortTx` but now the `validates` test is failing:
+  ```
+   test/Hydra/Chain/Direct/TxSpec.hs:157:7:
+    1) Hydra.Chain.Direct.Tx.abortTx validates
+         Falsified (after 1 test):
+           TxIn "03170a2e7597b7b7e3d84c05391d139a62b157e78786d8c082f29dcf4c111314" (TxIx 393)
+           0s
+           []
+           ([],[])
+           Input utxo: {
+...
+           Redeemer report: fromList [(RdmrPtr Spend 0,Right (WrapExUnits {unWrapExUnits = ExUnits' {exUnitsMem' = 535086, exUnitsSteps' = 215724901}})),(RdmrPtr Mint 0,Right (WrapExUnits {unWrapExUnits = ExUnits' {exUnitsMem' = 427658, exUnitsSteps' = 177590399}}))]
+  ```
+* The property fails because we expect _less_ successful scripts in `Redeemer report`: The mint script accrues to this, so adding 1 more makes it pass
+* All unit tests now pass
+* It's annoying the input utxo shows the token name in hex whereas the minted values are shown as text
 
 # February 2022
 
