@@ -30,6 +30,52 @@ Rules:
 
 # March 2022
 
+## 2022-03-02
+
+#### Ensemble Session
+
+Adding mutation in `Abort` transaction to check we are correctly burning all the PTs.
+
+Adding a check for the number of PT/STs burnt to the minting policy makes the `Abort` tx fail with budget exhausted:
+```
+ 1) Hydra.Chain.Direct.Contract.Abort is healthy
+       Falsified (after 1 test):
+         Phase-2 validation failed
+         Redeemer report: fromList [(RdmrPtr Spend 0,Right (WrapExUnits {unWrapExUnits = ExUnits' {exUnitsMem' = 1658994, exUnitsSteps' = 690025855}})),(RdmrPtr Spend 1,Right (WrapExUnits {unWrapExUnits = ExUnits' {exUnitsMem' = 1
+348266, exUnitsSteps' = 589829979}})),(RdmrPtr Spend 2,Right (WrapExUnits {unWrapExUnits = ExUnits' {exUnitsMem' = 1749677, exUnitsSteps' = 726641323}})),(RdmrPtr Spend 3,Right (WrapExUnits {unWrapExUnits = ExUnits' {exUnitsMem' =
+ 1348266, exUnitsSteps' = 589829979}})),(RdmrPtr Mint 0,Left (ValidationFailedV1 (CekError An error has occurred:  User error:
+         The budget was overspent. Final negative state: ({ cpu: 6019809806
+         | mem: -1656
+```
+
+* Tried to bump execution units in `pparams` but turned out I changed the wrong `pparams` as there are 2 of them -> unifying those for testing purpose in `Evaluate` module, adding some documentation in the process
+
+Tests are now failing because the `abortTx` and `fanoutTx` do not burn all the tokens!
+* The `BurnOneMoreToken` mutation is not powerful enough: It passes but the abortTx does not burn the commits, and this is because the healthy abort tx does not have PTs either.
+* Should add the PTs to the healthy tx and _then_ tests will fail for the right reason.
+
+Healthy `abortTx` now fails: The PTs are part of the initials and commits but they are not burnt properly.
+* Implementing burning PT in `Abort` tx: We use the same strategy than in the test, just burn everything
+* Budget is overspent for burning because our code is inefficient: we `foldMap` over all values in inputs, which includes unrelated tokens, then filter again on the full list
+
+It's hard to distinguish `Initial` txs from `Commit` txs: Fixing the generated initials so that we only have 2ADAs value and no more values
+
+Got a tricky error in mutation for `RemoveOutput`: We don't understand why the removed output makes the transaction validated
+* `removeAt` crashes if index is out of bounds to make sure we are using properly
+* Turns out we needed to:
+  * Ensure there's at least 1 commit in the generated `healthyTx`
+  * Take care of the fact an commit can be empty thus does not generate an output in the abort tx
+  * The only outputs of an abort tx are the reimbursed commits
+
+Fix burning of tokens in the FanoutTX: => All tests pass :tada:
+* Actually, a `DirectChainSpec` test fails because we don't pass the cardano keys so we don't correctly generate the PTs in the `InitTx`
+
+Mostly completed addition of ST and PT to the transitions, next steps:
+* Use the `TxOutRef` in the minting script to ensure we mint the right thing
+* Use the PT as authentication mechanism for hte close/contest
+* Extract pkh from the observing the PTs
+* Use pkh to validate commits
+
 ## 2022-03-01
 
 #### AB Solo Programming
