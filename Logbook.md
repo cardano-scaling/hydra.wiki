@@ -30,6 +30,42 @@ Rules:
 
 # March 2022
 
+## 2022-03-03
+
+For the distributed benchmark:
+* figure out the visible IP addresses of all nodes (through VPC or public IPs?)
+* generate Hydra sks for all parties
+* generate Cardano sks + derive vks for all parties
+* expose 5001 port for hydra networking
+* set `--peer` parameter for each peer with the assigned IP:5001
+* connect the cardano-nodes into a proper cardano network... => that's trickier even
+
+#### Ensemble Session
+
+Discussing issues related to minting and burning inside the head.
+* We should by default disallow it, as not "doing it right" could make the Head not closeable at all time which is a desired security property. Should users have use cases that need minting/burning _inside_ a Head, we could add a flag to allow it.
+* This should be handled in the wire format of the transactions we can pass to the `newTx` => _Parse, don't validate_
+
+Handling verification of `TxOutRef` passed to minting policy: We need to verify the input is actually consumed by the transaction
+* Adding a mutation to remove inputs from a transaction, which surprisingly was never implemented before -> Could be useful for other kind of transactions (CollectCom, Commit)
+* Added mutation to check removing inputs fail CollectCom and Abort transactions
+
+Next step: Ensure the `Initial` validator checks the signatory of the transaction is the corresponding party from the PT
+* We can mutate the `extraKeyWitnesses` field of the `txBody` which contains, obviously, required keys that must sign the tx without needing to actually sign it. The ledger does not know about the signer for the commit tx because it is consuming from a script, hence the need to add a `requiredSigner`
+
+We first add "naive" validator that checks _there are_ signatories -> thsi should fail the `healthyTx`
+Then we'll add a mutation to change signatories
+* `MutateRequiredSigner` changes the pkh of the signer in order to trip our naive validator and force us to actually check identity of signer
+* In the `Initial` validator we need to verify the PT's `TokenName` is included in required signatories
+Which means we need to lookup the PT, thus requiring to pass the `PolicyId` to the `Initial` validator
+* We got tripped by the `PlutusTx.AssocMap` being usually imported qualified as `Map` => Use `AssocMap` to make sure it's distinguished from Haskell's `Map`? OTOH, we must not use Haskell libraries in Plutus code so calling it `Map` should be fine :thinking:
+
+Goal for Initial validator:
+* We expect value attached to txOut to be well-formed: Some ADAs + a single PT => We don't check the `currencySymbol` in this validator
+* We only need to extract the `TokenName` from the one and only PT and check it's in the required signers
+
+Removing the datum from the `Initial` makes validator code simpler but its side-effect on off-chain code is that we can't retrieve our PT/Own key anymore from it, so observation of Init fails.
+
 ## 2022-03-02
 
 #### Ensemble Session
