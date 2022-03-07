@@ -38,3 +38,26 @@ They compose an interesting table of optimistic and pessimistic costs of opening
   + how would they be collateralized (they are unique after all)?
   + can they be committed, transferred and de-committed in such a construction?
   + in general: how are NFTs represented in Ethereum
+
+## Perun <-> Hydra
+
+Our researchers had been approached by researchers of the Perun team whether we
+could leverage some synergies and as a consequence the engineering teams of both
+Perun and Hydra met in late 2021.
+
+The original idea was that Perun could work on supporting the Cardano L1 as a
+backend to their system (with the help and lessons learned of the Hydra team).
+Later, the Perun ledger channels would be able to run in an (isomorphic) Hydra
+Head. This approach however, seemed *not to make much sense* as we discovered in
+our first discussions: The Perun ledger channel needs to have a means to enforce
+it's state against other ledger channels (to be useful for Perun virtual
+channels), which is obviously not true if the ledger channel "lives" in a Hydra
+Head.
+
+Instead we discussed a second approach: Using *Hydra Heads as Perun ledger
+channels*, which turns out to be promising. It would lower the entry barrier on
+Plutus smart contracts for the Perun team, as they would only need to integrate
+with Hydra and not with the Cardano main chain. Hence, they could focus on the
+ledger model translation of Account-based <-> eUTXO, which is tricky in itself.
+Based on this, their tools could be used and Perun virtual channels could be
+opened.
