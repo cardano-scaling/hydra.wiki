@@ -30,6 +30,64 @@ Rules:
 
 # March 2022
 
+## 2022-03-04
+
+#### AB Solo
+
+Configuring hydra-nodes deployed on VMs:
+* Start from a docker-compose template based in [jinja](https://jinja.palletsprojects.com/en/3.0.x/)
+* Process templates for each target node passing in the information about each peers
+  * This yield one directory per target node containing: `docker-compose.yaml` + signing keys for this node + all verification keys to the peers
+  * Actually, probably better to parse the Yaml and get back a python dictionary that's manipulated in code
+* Upload the directory/files to the corresponding nodes (scp?)
+* `ssh ... docker-compose up -d` to start the hydra-node on each VM, can be done "manually" at first then we can automate that into a (python) script
+
+Ryan's work on setting up a distributed infrastructure for testing Hydra nodes highlights some operational issue with the way hydra-node is configured and started: The node is configured by passing it the IP:port of its peers, as well as all the vkeys matching the peers, and of course its own signing keys.
+
+Doing this for a cluster of machine is somewhat cumbersome as one needs to:
+* Spin up the machines
+* Know the right IP addresses for each machine s.t. the machines can communicate with each other
+* Use that information to build the command-line parameters for each node and then write the corresponding `docker-compose.yaml` file to ship to each machine (or run the node directly on the machine?), where each command-line is obviously different
+
+It would be easier to be able to start a node with only its "local" information, eg. own signing keys and perhaps connectivity to L1 chain, and then configure its peers at runtime. We already have connectivity detection in the network layer so a node can know whether or not all its peers are connected, subject to usual limitations about failure detectors in distributed systems. I had this PR [#222](https://github.com/input-output-hk/hydra-poc/pull/222) which used a file-based configuration but it really sucks, we should probably do the same thing but through a REST API, providing:
+* Incremental configuration ability, eg. add peers one or a bunch at a time,
+* Go/reset function to let the node know when it can start trying to connect to its peers,
+* `GET` routes to provide information about the state of the config.
+
+Writing [ADR 15](https://github.com/input-output-hk/hydra-poc/pull/237) to propose exposition of an Admin API for Hydra node.
+
+#### Ensemble Session
+
+Discussing how to handle backlog of work items (in contrast to `features` which are already in GitHub for roadmapping).
+* **Conclusion**: Let's try to be more disciplined in Miro backlog before embarking into more structured tool.
+
+We need to extract `ownInitialToken` from the PT from the Initial, which is relateively straightforward
+
+`CollectCom` validator does not currently do anything with the `parties`, whereas it should check that _all_ parties have committed.
+* We have a mutation for removing an input, but it fails (eh, succeeds!) because this introduces imbalances in values in the output, so we need to change the head output value to remove what's committed.
+*This requires to introduce 2 `Mutation`s: One to remove the input, one to change the (only) output's value
+
+We realise there's no helper function to "resolve" a `TxOut` from a `TxIn` given a `UTxO`, seems like we always unpack the `UTxO` type -> Add `resolveUTxO` function to cardano API
+
+The problem is that we want the `CollectCom` to ensure it collects all commits from all parties.
+* Right now, we can just _count_ the parties and check commits are there => mutate the numner parties in the input and check it fails.
+* Adding mutation to add a party to the head input -> fails because we also need to change the output's datum
+* Problem with changing the output datum is that we also need to change the _hash_ which is referenced in the `txDats` field of the tx's witnesses. But this is kind of odd: Why do we need to provide the actual `Datum` for the outputs of a tx we are constructing?
+#### 11:59 ()
+
+We realise that to check all the parties have committed in the `CollectCom` we need the policy Id to find the PTs, which means we need to parameterise _all_ the scripts with it... :(
+* Right now we simply check the number of commits matches the number of parties but of course this is weak.
+* We could add the policy id in the datum of the head output which makes it easy to check 2 things:
+  1. That all the legitimate parties have committed (or aborted)
+  2. That the poster of the Head SM transaction has the right to do so, because it is in the participants
+
+MB observes that we can actually use the ST which is part of the Head output as this already contains the `CurrencySymbol` and it's a valid ST by construction.
+* But what if the head output contains more than one ST? => we can't enforce that because the `InitTx` transaction does not run any validator
+
+Next steps:
+* Check the PTs in the CollectCom instead of only checking the number of parties matches the number of commits
+* Improve the robustness of `Abort` mutation by also checking the PTs there
+
 ## 2022-03-03
 
 For the distributed benchmark:
