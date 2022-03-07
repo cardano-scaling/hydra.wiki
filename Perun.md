@@ -5,6 +5,8 @@ Research stream by Dziembowski et al, published from 2017 to 2019:
  
 Implementation project seems to be over here https://perun.network/ by a [PolyCrypt](https://polycry.pt/)
 
+Requested funding in Catalyst Fund8: https://cardano.ideascale.com/c/idea/400079
+
 References about the Perun Framework:
 
  - Perun SDK: https://github.com/perun-network/go-perun
