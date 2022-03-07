@@ -7,11 +7,11 @@ Implementation project seems to be over here https://perun.network/ by a [PolyCr
 
 References about the Perun Framework:
 
- Perun SDK: https://github.com/perun-network/go-perun
- Developer Documentation: https://labs.hyperledger.org/perun-doc/go-perun/index.html (including tutorial)
- CLI Demo: https://github.com/perun-network/perun-eth-demo 
+ - Perun SDK: https://github.com/perun-network/go-perun
+ - Developer Documentation: https://labs.hyperledger.org/perun-doc/go-perun/index.html (including tutorial)
+ - CLI Demo: https://github.com/perun-network/perun-eth-demo 
 
-## Some notes on Perun: Virtual Payment Hubs over Cryptocurrencies
+## Some notes on "Perun: Virtual Payment Hubs over Cryptocurrencies" paper
 
 Overview:
 - payment channels using punishing chaeting parties
@@ -30,7 +30,7 @@ Intermediaries take the role of the ledger, when opening virtual channels, and d
 
 They compose an interesting table of optimistic and pessimistic costs of opening, updating and closing of both, ledger and virtual channels in terms of number of on-chain messages, Gas, ETH, USD (outdated ofc) and number of off-chain messages, as well as signatures.
 
-## Questions
+### Questions
 
 - How are intermediaries incentivized?
 - How / did they solve networking (routing) and "knowing peers"?
