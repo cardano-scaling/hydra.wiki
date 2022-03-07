@@ -1,5 +1,7 @@
 Orbis is a Zero-Knowledge (ZK) rollup layer 2 protocol for Cardano
 
+Introductory blog post: https://blog.orbisprotocol.com/p/enter-orbis?s=r
+
 Requested funding in Catalyst Fund8: https://cardano.ideascale.com/c/idea/396617
 
 Two documents had been shared with us so far (both dated March 4 2022)
