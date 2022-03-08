@@ -2,7 +2,6 @@
 
 - https://dcspark.gitbook.io/milkomeda/
 - https://adapulse.io/the-milkomeda-oracle/
-- https://dcspark.gitbook.io/milkomeda/our-solution-1/the-m-1-sidechain
 
 # Notes
 
