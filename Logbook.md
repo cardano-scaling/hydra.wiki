@@ -30,6 +30,25 @@ Rules:
 
 # March 2022
 
+## 2022-03-07
+
+#### Notes on test-suite grooming
+
+* Start work with goal "tests should speak for themselves" in terms of our limitations
+* Assessing the inventory: tx size tests are now in `StateSpec` and use `32kB` tx size
+* Lowering `Fixture.maxTxSize` to `16kB` and make it configurable
+* Printing tx size limit (as it varies now) in the hspec test description
+* `TxSpec` still contains a fanoutTx size test which is still `expectedFailure`? why is this not working?
+* It seems like `genUTxO` is generating Ada-only TxOuts and our `Arbitrary UTxO` is generating multi-asset TxOuts .. is this intended?
+
+(Start of derailing into configuring generators)
+* Seems like only `genUTxOWithSimplifiedAddresses` is using the `arbitrary` instance of UTxO -> changing it to use the Alonzo ledger and thus (seemingly) only producing adaOnly values is fine
+* No, of course it's used in more places.. still, we might not care about assets too much?
+* After a quick discussion within the team we agree that the `arbitrary` instance should sample *ALL* the cases and filters/more specific generators shall be used in situations where we care
+* Why were we not using the `Arbitrary UTxO` instance of `cardano-ledger`? The `Alonzo` era instance seems to be sampling everything relevant (multi-assets, ada-only, shelley/byron addresses and even datum hashes)
+* Using the `Mary` era `arbitrary` instance seems not to have any benefit over the `Alonzo` one. So we might be really be ending up with `genUTxO = fromLedgerUTxO <$> arbitrary`!?
+* Maybe the reason of using the `genUTxo0` was the ability to generate a sequence of valid transactions? i.e. if we use `arbitrary`, we might end up with outputs which we do not know how to spend (did this work before "by accident" as we used the same `genEnv` in `genUTxO` and `genTx` before?)
+
 ## 2022-03-04
 
 #### AB Solo
@@ -1190,7 +1209,7 @@ Which we could introspect using `nodejs` for example:
   - forgot to hash in the `hashPreSerializedCommits`
   - decoded the Commit datum assuming it's just an on-chain `Utxo`, but it was `(Party, Utxo)`
 
-* Of course, this approach also requires the committed `Utxo` datums be **in the same order** as the commit inputs.
+* Of course, this approach also requires the committed `Utxo` datums be **in the same order* as the commit inputs.
 
 ## 2022-01-17
 
