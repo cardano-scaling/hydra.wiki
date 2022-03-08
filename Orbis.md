@@ -5,8 +5,8 @@ Introductory blog post: https://blog.orbisprotocol.com/p/enter-orbis?s=r
 Requested funding in Catalyst Fund8: https://cardano.ideascale.com/c/idea/396617
 
 Two documents had been shared with us so far (both dated March 4 2022)
- - Orbis System Architecture: overview of the Orbis protocol and its defining features for a technical audience
- - Orbis Technical Whitepaper: very detailed discussion of zkSNARKs, still incomplete
+ - [Orbis System Architecture](./OrbisSystemArchitecture.pdf): overview of the Orbis protocol and its defining features for a technical audience
+ - Orbis Technical Whitepaper: very detailed discussion of zkSNARKs, still incomplete (not public yet)
  
 ## Notes on "Orbis System Architecture" 
 
