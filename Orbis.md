@@ -53,6 +53,9 @@ Interesting discussion of centralizing access to avoid contention/conflicts betw
 - Why no script address support for backup mechanism?
   + would be incompatibility with any form of script-based wallets
 - How hard is it to verify correct implementation of zkSNARKs? i.e. if once audited, how expensive would a re-audit be if a new prover/verifier implementation was made?
+- What about on-chain limitations, in particular transaction size? Is there a way to split a rollup (i.e. sub-proofs)?  
+- The solution described in the system architecture sounds very much custodial; what guarantees or control do users have on their funds once they lock into a roll-up? 
+- Part of the technical documents re-define the "Plutus stack" and how Orbis will defer from Plutus (TinyRAM vs UPLC, Pluto, Plutarch...) though, this seems quite orthogonal to Orbis and rollups in general. What's up about that? 
 
 ### Fun facts:
  - The word "rollup" occurrs 109 / 120 times in each of the documents
