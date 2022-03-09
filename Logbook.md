@@ -30,6 +30,34 @@ Rules:
 
 # March 2022
 
+## 2022-03-09
+
+#### Pairing Session
+
+Working on https://github.com/input-output-hk/hydra-poc/issues/241
+* We want to get our `ownInput`, extract the policyId from the state token and check the PTs match
+
+Got errors on both healtyTx and mutated ones after introducing `MutateHeadId`:
+* Healthy Tx not being valid is just fine because it's lacking the PTs in the commit outputs consumed
+* Mutated Tx error is weirder: Seems like it's still counting commits, perhaps because it's mixing up ids?
+
+Adding the PTs to the commits makes healthyTx test pass \o/ but mutation still fails mysteriously
+* Problem comes from `ChangeInput`: It removes redeemer corresponding to the input's script which probably means that the validator is never executed
+
+Adjusting redeemers map depending on how we change the input makes mutation tests all pass but `validates` test for `collectCom` fails with an overspent budget.
+
+When reducing the number of commits to 5, it fails with the following error:
+```
+        Script Evaluation(s):
+           - RdmrPtr Spend 0: WrapExUnits {unWrapExUnits = ExUnits' {exUnitsMem' = 1284850, exUnitsSteps' = 531545530}}
+           - RdmrPtr Spend 1: WrapExUnits {unWrapExUnits = ExUnits' {exUnitsMem' = 1284850, exUnitsSteps' = 531545530}}
+           - RdmrPtr Spend 2: WrapExUnits {unWrapExUnits = ExUnits' {exUnitsMem' = 1284850, exUnitsSteps' = 531545530}}
+           - RdmrPtr Spend 3: WrapExUnits {unWrapExUnits = ExUnits' {exUnitsMem' = 1284850, exUnitsSteps' = 531545530}}
+           - RdmrPtr Spend 4: WrapExUnits {unWrapExUnits = ExUnits' {exUnitsMem' = 1288174, exUnitsSteps' = 533518493}}
+           - RdmrPtr Spend 5: ValidationFailedV1 (CekError An error has occurred:  User error: The provided Plutus code called 'error'.) ["PT5"]
+
+```
+
 ## 2022-03-07
 
 #### Notes on test-suite grooming
