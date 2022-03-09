@@ -47,3 +47,5 @@ The meeting notes are stored in our logbook, here is an index:
 [2022-01-12 - A-MPJ-A about Plutus](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-01-12)
 
 [2022-01-19 - Marlowe](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-01-19)
+
+[2022-02-16 - Do we even need the ST if we have the PTs?](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-02-16)
