@@ -30,6 +30,26 @@ Rules:
 
 # March 2022
 
+## 2022-03-10
+
+#### SN Solo
+
+* Fixing the build of our ensemble branch on #241
+* Seems like to be a flaky test
+* After 1h debugging it turns out that the `genAbortableOutputs` was generating overflapping `TxIn` for `initials` and `commits`, which collapsed when put in the same `UTxO`
+  + fixed this directly in `genAbortableOutputs`
+* Also changed the `Arbitrary TxIn` instance to use a "more random" `genTxIn` which we already have defined and added regression tests to check for reasonable (> 100k) collision resistance on `TxIn`, `TxId`, `VerificationKey` and `Hash` generators. 
+
+#### Pairing Session
+
+* Address a failing `collectCom` test which was missing PTs in the commit outputs
+* Now the budget is exceeded and we need to reduce to even `3` participants in the `TxSpec` test of `collectCom`.
+* The end-to-end tests also fail now, but they are using `3` party heads already!
+* Turns out that `validateTxScriptsUnlimited` et al is running each script with the maximum budget individually. While this may fit for 3 parties, adding / removing the 3 `commit` script executions from budget it's not enough anymore.
+  + created a follow-up task to still fail if we exceed cumulative budget -> https://github.com/input-output-hk/hydra-poc/issues/255
+* **IMPORTANT** Increased the memory budget on `hydra-cluster` config to `20M` (from `14M`)
+  + need to optimize `collectCom` to be able to run on testnet (currently max memory `16M`) -> https://github.com/input-output-hk/hydra-poc/issues/254 
+
 ## 2022-03-09
 
 #### Pairing Session
