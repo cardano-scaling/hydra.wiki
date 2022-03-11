@@ -32,6 +32,17 @@ Rules:
 
 ## 2022-03-10
 
+#### MB Solo
+
+* Spent some time integrating [AsyncApi](https://www.asyncapi.com/) into [Docusaurus](https://docusaurus.io/).
+  * I did find an official [react component](https://github.com/asyncapi/asyncapi-react) for AsyncAPI which sounded exactly like what I needed. 
+  * However, integrating the component turned out to be everything but a smooth experience. Behind the scene, Docusaurus handles dependencies using WebPack (as many JavaScript frontend project) which can be tricky (read: a hell) to configure correctly; especially because Docusaurus doesn't give explicit access to the webpack configuration so one has to write [Plugins](https://docusaurus.io/docs/advanced/plugins) to manipulate those. 
+  * Another difficulty comes with how Docusaurus is actually architectured. It is indeed both a client and server application, though the server application is "statically compiled" using server side rendering and then served as static files. This adds on top of the setup complexity as some components have to work on both frontend and backend contexts. 
+  * I did spent about 3h wrangling with Webpack and Docusaurus and got close to something but never really into a fully working solution. Along the way, I also found: [redocusaurus](https://github.com/rohit-gohri/redocusaurus/) which is a plugin for [Redoc](https://github.com/Redocly/redoc/) - a tool for showing OpenAPI documentation from which AsyncApi is greatly inspired. So maybe a good inspiration to do this properly later on. 
+  * "Fun" (for some definitions of fun) fact: I did find [a project](https://github.com/The-Microservice-Dungeon/docs) successfully using the AsyncApi's React component within a Docusaurus setup; cloning the project and trying out does work. But interestingly, they also use `redocusaurus` as their documentation is a hybrid of OpenAPI and AsyncAPI. Yet, removing the `redocusaurus` plugin (which is arguably unrelated to AsyncAPI) breaks the setup! Indeed, the plugin does mutate parts of the docusaurus configuration and mounts webpack loaders that are necessary for the AsyncAPI React component to work! 
+  * Eventually I gave up fiddling with React and WebPack and grabbed a `useEffect` sledge-hammer where I **shamelessly** create a script DOM element client-side to run plain vanilla JavaScript! (what a bold thing to do right! :facepalm:). 
+  * Outcome of the story: (a) we now have an integrated AsyncAPI doc in our user manual and, (b) stay away from frontend JavaScript, seriously, just use [Elm](https://elm-lang.org/).
+
 #### SN Solo
 
 * Fixing the build of our ensemble branch on #241
