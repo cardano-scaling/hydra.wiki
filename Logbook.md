@@ -35,12 +35,12 @@ Rules:
 #### MB Solo
 
 * Spent some time integrating [AsyncApi](https://www.asyncapi.com/) into [Docusaurus](https://docusaurus.io/).
-  * I did find an official [react component](https://github.com/asyncapi/asyncapi-react) for AsyncAPI which sounded exactly like what I needed. 
-  * However, integrating the component turned out to be everything but a smooth experience. Behind the scene, Docusaurus handles dependencies using WebPack (as many JavaScript frontend project) which can be tricky (read: a hell) to configure correctly; especially because Docusaurus doesn't give explicit access to the webpack configuration so one has to write [Plugins](https://docusaurus.io/docs/advanced/plugins) to manipulate those. 
-  * Another difficulty comes with how Docusaurus is actually architectured. It is indeed both a client and server application, though the server application is "statically compiled" using server side rendering and then served as static files. This adds on top of the setup complexity as some components have to work on both frontend and backend contexts. 
-  * I did spent about 3h wrangling with Webpack and Docusaurus and got close to something but never really into a fully working solution. Along the way, I also found: [redocusaurus](https://github.com/rohit-gohri/redocusaurus/) which is a plugin for [Redoc](https://github.com/Redocly/redoc/) - a tool for showing OpenAPI documentation from which AsyncApi is greatly inspired. So maybe a good inspiration to do this properly later on. 
-  * "Fun" (for some definitions of fun) fact: I did find [a project](https://github.com/The-Microservice-Dungeon/docs) successfully using the AsyncApi's React component within a Docusaurus setup; cloning the project and trying out does work. But interestingly, they also use `redocusaurus` as their documentation is a hybrid of OpenAPI and AsyncAPI. Yet, removing the `redocusaurus` plugin (which is arguably unrelated to AsyncAPI) breaks the setup! Indeed, the plugin does mutate parts of the docusaurus configuration and mounts webpack loaders that are necessary for the AsyncAPI React component to work! 
-  * Eventually I gave up fiddling with React and WebPack and grabbed a `useEffect` sledge-hammer where I **shamelessly** create a script DOM element client-side to run plain vanilla JavaScript! (what a bold thing to do right! :facepalm:). 
+  * I did find an official [react component](https://github.com/asyncapi/asyncapi-react) for AsyncAPI which sounded exactly like what I needed.
+  * However, integrating the component turned out to be everything but a smooth experience. Behind the scene, Docusaurus handles dependencies using WebPack (as many JavaScript frontend project) which can be tricky (read: a hell) to configure correctly; especially because Docusaurus doesn't give explicit access to the webpack configuration so one has to write [Plugins](https://docusaurus.io/docs/advanced/plugins) to manipulate those.
+  * Another difficulty comes with how Docusaurus is actually architectured. It is indeed both a client and server application, though the server application is "statically compiled" using server side rendering and then served as static files. This adds on top of the setup complexity as some components have to work on both frontend and backend contexts.
+  * I did spent about 3h wrangling with Webpack and Docusaurus and got close to something but never really into a fully working solution. Along the way, I also found: [redocusaurus](https://github.com/rohit-gohri/redocusaurus/) which is a plugin for [Redoc](https://github.com/Redocly/redoc/) - a tool for showing OpenAPI documentation from which AsyncApi is greatly inspired. So maybe a good inspiration to do this properly later on.
+  * "Fun" (for some definitions of fun) fact: I did find [a project](https://github.com/The-Microservice-Dungeon/docs) successfully using the AsyncApi's React component within a Docusaurus setup; cloning the project and trying out does work. But interestingly, they also use `redocusaurus` as their documentation is a hybrid of OpenAPI and AsyncAPI. Yet, removing the `redocusaurus` plugin (which is arguably unrelated to AsyncAPI) breaks the setup! Indeed, the plugin does mutate parts of the docusaurus configuration and mounts webpack loaders that are necessary for the AsyncAPI React component to work!
+  * Eventually I gave up fiddling with React and WebPack and grabbed a `useEffect` sledge-hammer where I **shamelessly** create a script DOM element client-side to run plain vanilla JavaScript! (what a bold thing to do right! :facepalm:).
   * Outcome of the story: (a) we now have an integrated AsyncAPI doc in our user manual and, (b) stay away from frontend JavaScript, seriously, just use [Elm](https://elm-lang.org/).
 
 #### SN Solo
@@ -49,7 +49,7 @@ Rules:
 * Seems like to be a flaky test
 * After 1h debugging it turns out that the `genAbortableOutputs` was generating overflapping `TxIn` for `initials` and `commits`, which collapsed when put in the same `UTxO`
   + fixed this directly in `genAbortableOutputs`
-* Also changed the `Arbitrary TxIn` instance to use a "more random" `genTxIn` which we already have defined and added regression tests to check for reasonable (> 100k) collision resistance on `TxIn`, `TxId`, `VerificationKey` and `Hash` generators. 
+* Also changed the `Arbitrary TxIn` instance to use a "more random" `genTxIn` which we already have defined and added regression tests to check for reasonable (> 100k) collision resistance on `TxIn`, `TxId`, `VerificationKey` and `Hash` generators.
 
 #### Pairing Session
 
@@ -59,7 +59,7 @@ Rules:
 * Turns out that `validateTxScriptsUnlimited` et al is running each script with the maximum budget individually. While this may fit for 3 parties, adding / removing the 3 `commit` script executions from budget it's not enough anymore.
   + created a follow-up task to still fail if we exceed cumulative budget -> https://github.com/input-output-hk/hydra-poc/issues/255
 * **IMPORTANT** Increased the memory budget on `hydra-cluster` config to `20M` (from `14M`)
-  + need to optimize `collectCom` to be able to run on testnet (currently max memory `16M`) -> https://github.com/input-output-hk/hydra-poc/issues/254 
+  + need to optimize `collectCom` to be able to run on testnet (currently max memory `16M`) -> https://github.com/input-output-hk/hydra-poc/issues/254
 
 ## 2022-03-09
 
@@ -67,13 +67,13 @@ Rules:
 
 - Question of the week: what about minting / burning inside a head?
   - No deep thoughts on the topic from research
-  - Generally speaking, you can't de-commit something that wasn't committed. 
+  - Generally speaking, you can't de-commit something that wasn't committed.
   - Must re-mint or re-burn values during the fanout
   - Discussing maybe "wrapping" policies on-chain
       - The wrapped script becomes the _actual_ script used in head and outside of the head (same policy id), and contains branching logic which runs differently depending on the context.
       - In practice, this only works for *new* tokens. Indeed, any token that exists prior to a head and that has a minting policy which does not allow minting inside a head will generally not be "mintable" inside a head.
 - Secondary question / discussions about Plutus changes from Orbis
-    - Zk-Rollups solutions are still very early 
+    - Zk-Rollups solutions are still very early
     - People shouldn't be writing plutus-core and should write PIR instead
     - TinyRAM -> performance concerns from researchers
 
@@ -356,7 +356,7 @@ Looking at the `Abort` mutations trying to see how to ensure we burn the ST/PTs 
            []
            ([],[])
            Input utxo: {
-...
+   ...
            Redeemer report: fromList [(RdmrPtr Spend 0,Right (WrapExUnits {unWrapExUnits = ExUnits' {exUnitsMem' = 535086, exUnitsSteps' = 215724901}})),(RdmrPtr Mint 0,Right (WrapExUnits {unWrapExUnits = ExUnits' {exUnitsMem' = 427658, exUnitsSteps' = 177590399}}))]
   ```
 
