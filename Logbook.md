@@ -223,6 +223,7 @@ Removing the datum from the `Initial` makes validator code simpler but its side-
 Adding mutation in `Abort` transaction to check we are correctly burning all the PTs.
 
 Adding a check for the number of PT/STs burnt to the minting policy makes the `Abort` tx fail with budget exhausted:
+
 ```
  1) Hydra.Chain.Direct.Contract.Abort is healthy
        Falsified (after 1 test):
@@ -345,8 +346,9 @@ Added a check we burn state token in fanout tx, now need to check we burn _all_ 
 Looking at the `Abort` mutations trying to see how to ensure we burn the ST/PTs correctly
 * Mutating the value burnt in the `Abort` mutation script to ensure we correctly burn everything
 * Added burning of tokens to `AbortTx` but now the `validates` test is failing:
+
   ```
-   test/Hydra/Chain/Direct/TxSpec.hs:157:7:
+  test/Hydra/Chain/Direct/TxSpec.hs:157:7:
     1) Hydra.Chain.Direct.Tx.abortTx validates
          Falsified (after 1 test):
            TxIn "03170a2e7597b7b7e3d84c05391d139a62b157e78786d8c082f29dcf4c111314" (TxIx 393)
@@ -357,6 +359,7 @@ Looking at the `Abort` mutations trying to see how to ensure we burn the ST/PTs 
 ...
            Redeemer report: fromList [(RdmrPtr Spend 0,Right (WrapExUnits {unWrapExUnits = ExUnits' {exUnitsMem' = 535086, exUnitsSteps' = 215724901}})),(RdmrPtr Mint 0,Right (WrapExUnits {unWrapExUnits = ExUnits' {exUnitsMem' = 427658, exUnitsSteps' = 177590399}}))]
   ```
+
 * The property fails because we expect _less_ successful scripts in `Redeemer report`: The mint script accrues to this, so adding 1 more makes it pass
 * All unit tests now pass
 * It's annoying the input utxo shows the token name in hex whereas the minted values are shown as text
