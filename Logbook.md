@@ -63,6 +63,20 @@ Rules:
 
 ## 2022-03-09
 
+#### Weekly Engineering Meeting
+
+- Question of the week: what about minting / burning inside a head?
+  - No deep thoughts on the topic from research
+  - Generally speaking, you can't de-commit something that wasn't committed. 
+  - Must re-mint or re-burn values during the fanout
+  - Discussing maybe "wrapping" policies on-chain
+      - The wrapped script becomes the _actual_ script used in head and outside of the head (same policy id), and contains branching logic which runs differently depending on the context.
+      - In practice, this only works for *new* tokens. Indeed, any token that exists prior to a head and that has a minting policy which does not allow minting inside a head will generally not be "mintable" inside a head.
+- Secondary question / discussions about Plutus changes from Orbis
+    - Zk-Rollups solutions are still very early 
+    - People shouldn't be writing plutus-core and should write PIR instead
+    - TinyRAM -> performance concerns from researchers
+
 #### Pairing Session
 
 Working on https://github.com/input-output-hk/hydra-poc/issues/241
