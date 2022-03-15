@@ -30,6 +30,131 @@ Rules:
 
 # March 2022
 
+## 2022-03-14
+
+### Hydra Workshop Day 1
+
+#### Planning
+
+* "external wallet" integration: makes sense for most external people
+* lightweight node? What does it mean really, how is it different from the managed heads?
+  * if it owns the keys the it's some kind of node
+* connect to the testnet? => still needs to be done
+  * plutus limitations are pretty artificial? tied to the whole validation chain? or afraid of opening Pandora's jar?
+  * timebox 1/2 day, attach metadata to the tx as a way to keep track of it
+
+#### The IDEA
+
+*Goal*: A pixel painting application running on a Hydra head => Each Head is a single painting session
+
+* We (SN + MB + AB) operate 3 hydra nodes interconnected
+* Hydra nodes are connected to the testnet
+* We are using direct chain -> keys are owned by the hydra nodes (== ETE setup)
+* Client (for off-chain tx) has the same (cardano payment key) to post tx
+
+* GUI:
+  * a browser client that can connect to a hydra node, reads the Tx metadata and paints the pixel on a JS canvas
+  * client takes user input to build the tx for each post to send to API server
+  * displays remaining funds to spend (~ UTXO provided from the API)
+  * (dirt-road?): TUI display
+
+* Level 1:
+  * a simple tx paying yourself with metadata containing pixel info
+  * commit is just there to start the ball rolling
+  * it does no rules, no enforcement but has (low) fees => you cannot go on forever
+    * where to the fees go? => the fanout poster would get them as balancing output (change)
+  * Head closes => we commit back the funds you have
+
+* Level 2: Do more logic in the head to enforce some ppty of the head
+  * does not change game logic, only adds more rules inside the head
+  * representing the state:
+    * state in datum: canvas controlled by a script => checks the painted pixel is not already bought and the tx pays enough for it
+    * state in value: mint 1 token for each pixel => need a minting policy and script anyway => burn each token when painted
+  * when head is closed, result of the painting is represented on L1 => script needs to know whether or not it is in a Head or not to have different behaviour (you cannot control when a head is closed)
+  * outcome is a single output (+ remainder of commits) containing as datum the hash of the painting
+  * if we mint/burn in the head, this means we _cannot_ close until all the tokens have been burnt (eg. all the pixels have been painted) which makes a case for non-closeable heads
+
+Plan for the afternoon:
+* Setup a VM running a hydra-node connected to a cardano-node runing on testnet
+
+Configuring testnet enabled node:
+
+* Download snapshot from https://storage.googleapis.com/cardano-testnet/testnet.tar.gz
+* Get configuration from https://github.com/input-output-hk/cardano-configurations/tree/master/network/testnet
+
+Trying to merge all pending PRs using a single merge branch
+* Dropping PR that removes the `Party` because it leads to failures we don't understand
+* Adding some commit to remove a non-useful property test about generators (used to be there because we wanted to check soundness of benchmarks)
+
+Generating signature for testnet archive:
+```
+gpg --detach-sign -o testnet.tar.gz.gpg  testnet.tar.gz
+```
+
+Configuring testnet machine:
+* [x] Download testnet archive from GCP + verify signature
+* [x] unpack the archive
+* [x] retrieve network configuration files from https://github.com/input-output-hk/cardano-configurations
+  we are only interested in the `testnet/` directory but that's ok...
+* [x] define a docker-compose.yaml file that spins up:
+  * One hydra-node
+  * One cardano-node
+  * One prometheus server for monitoring
+* Cardano-node needs to use the DB from the testnet archive + configuration from the repo
+
+Managed to get cardano-node up and running inside docker on testnet!
+* Need to mount the `testnet` directory completely because `config.json` refers to parent directory
+  Got blocks synced on the testnet...
+
+Now need to configure hydra-node:
+* Need to generate cardano keys from `cardano-cli`
+
+```
+cardano-cli address key-gen --normal-key --verification-key-file arnaud.vk --signing-key-file arnaud.sk
+cardano-cli address build --payment-verification-key-file arnaud.vk --testnet-magic 42
+```
+
+Got a running docker-compose file with cardano-node + hydra-node + prometheus :tada:
+
+Had to upload various files:
+* Signing keys for hydra + cardano
+* genesis + protocol params for in-head ledger
+* prometheus.yml file
+
+TODO: use secrets for the docker-compose: https://stackoverflow.com/questions/42139605/how-do-you-manage-secret-values-with-docker-compose-v3-1
+
+The hydra-node container needs to be `restart: always` to wait for the socket file
+Also need to make sure the network id matches:
+* We want to export the network magic in an environment variable:
+  ```
+  jq .networkMagic cardano-configurations/network/testnet/cardano-node/config.json
+  ```
+
+Added Terraform rule to allow 5001 port connection on hydra machines => Which inadvertendly destroyed the `hydra-testnet` machine... :sob:
+
+Trying to connect to the remote hydra-node's API
+* Lost time trying to connect to port 5001 which worked but obviously does not speak WS because it's the Hydra network port!
+* Forwarding with ssh 4001 locally works though:
+
+  ```
+  % websocat ws://localhost:4001
+  {"me":{"vkey":"000000000000002a"},"tag":"Greetings"}
+  ```
+
+Tried to use the `hydra-tui` pulling the image and running container, but then we run into a problem: The TUI needs a connection to the cardano-node to be able to get the commit signed!
+* Connected TUI on the remote host:
+
+  ```
+  $ export NETWORK_MAGIC=$(jq .networkMagic cardano-configurations/network/testnet/genesis/shelley.json
+  $ docker run -ti --network curry_default \
+     -v $(pwd)/arnaud.sk:/arnaud.sk:ro \
+     -v $(pwd)/ipc:/ipc ghcr.io/input-output-hk/hydra-tui:latest \
+     --connect hydra-node:4001 --node-socket /ipc/node.socket -k /arnaud.sk -n $NETWORK_MAGIC
+  ```
+
+Trying to connect SN/AB/MB nodes together, having troubles...
+Everyone can starts his node, but we don't see each other
+
 ## 2022-03-10
 
 #### MB Solo
