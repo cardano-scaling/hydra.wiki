@@ -30,6 +30,14 @@ Rules:
 
 # March 2022
 
+## 2022-03-16
+
+### Hydra Workshop Day 3
+
+Implement the _Hydraw_ application and run full end-to-end demo of it:
+
+![Hydraw Hackathon Setup](./hackathon-setup.jpg)
+
 ## 2022-03-15
 
 ### Hydra Workshop Day 2
