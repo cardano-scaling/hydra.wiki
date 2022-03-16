@@ -34,9 +34,44 @@ Rules:
 
 ### Hydra Workshop Day 3
 
+Plan for day 3:
+* Product Meeting at 3pm
+* MRR at 5:15pm
+* Hacking until noon -> wrap the pixel painting example Hydra-enabled DApp
+  * decoding of the CBOR metadata of the client
+  * pack static assets in single integreated server
+  * expose a websocket proxy/relay to hide the API server
+  * (optional) disable painting while head is closed/closing
+  * Stage 2: Put something in the tx that ends up in th?
+  * Use Plutus MT to provide a root hash of a MT representing the painted canvas?
+* What is MT? -> https://en.wikipedia.org/wiki/Merkle_tree
+  * Is it binary or not?  20 minutes later... -> it does not matter
+* Bonues point: Paint a 32x32 bison: https://wdrfree.com/stock-vector/download/pixel-art-ox-character-isolated-273483802
+
+* Step 1:
+  * fix CBOR encoding
+  * reproduce painting demo
+
 Implement the _Hydraw_ application and run full end-to-end demo of it:
 
 ![Hydraw Hackathon Setup](./hackathon-setup.jpg)
+
+Looking at serving static files from the `pixel-painter` app...
+* Modified `pixel-painting`  server app to serve assets locally, from the directory
+* Also remove  the `NETWORK_ID` env variable
+
+We realise our previous day Head is closed but not fanned-out! Which means we don't have money anymore
+* MB needs to send us money again from the faucet...
+* We should provide a command to enab le anyone to do the fanout should the node of the closer crash or disappears => This is the :gun:
+
+Random Idea on top of [BIP-39](https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki): Given the 32 bytes of a key, generate a _family_ of word mappings such tthat the 24 words can be broken in 4 sentences of 6 words and each word can either be a noun, an adjective or a verb thus generating a poem one can memorize
+
+Integrated websockets proxy inside `pixel-painting` server so there's no need to connect from the client to the API Server directly, it's all proxied => We still have access to the full API
+
+some inspiration https://medium.com/@pvh/pixelpusher-real-time-peer-to-peer-collaboration-with-react-7c7bc8ecbf74: like the _local-first_ nature of this kind of app
+* Trying https://github.com/automerge/pixelpusher
+
+Ironing out creases on the _Hydraxel_ or better _Hydraw_ app!
 
 ## 2022-03-15
 
