@@ -30,6 +30,82 @@ Rules:
 
 # March 2022
 
+## 2022-03-15
+
+### Hydra Workshop Day 2
+
+#### Connecting Hydra Nodes
+
+* SN starting over node configuration from `docker-compose.yml` to use containers
+* Rebooting my VM and restarting node, forgot to define `NETWORK_MAGIC`
+
+Got connected to MB's box and vice-versa :tada:
+* We cannot connect to SN's box, seems like some local firewalling rules are in place preventing access
+* Struggling to get 5001 opened on SN's machine -> had to disable firewall from NixOS
+
+Got connection working but the reporting of peers connected is not precise enough, seems like when one is the last node connecting it does not get the `PeerConnected` event reported. https://github.com/input-output-hk/hydra-poc/issues/265
+* Trying to fix a problem in the network stack which seems to run out of `TChan` if the node crashes or the connections are dropped?
+* Actually, it works well once we get over firewall configurations :)
+
+Initialising the head fails with `minted wrong` message -> there is only one token minted
+Looks like we are configuring the keys wrongly:
+* MB had right number of cardano keys but with wrong content (from the demo), and not the hydra vkeys
+* SN and AB had the right hydra keys but no cardano vkyes => mint wrong number of tokens
+
+#### Opening/Closing Head
+
+Managed to get the Head opened on the testnet: d36a9936ae7a07f5f4bdc9ad0b23761cb7b14f35007e54947e27a1510f897f04
+* Aborting the head failed with Max TX Size exceeded :sob: because there are a lot of scripts
+* The script sizes are the problem, probably because of compiler issue with large `force/delay`. We had a full Head/Commit x 2 / CollectCom / Close tx -> We were not able to create a tx inside the head probalby because of Hydra network connecting issues
+* Discussing over the tx size limitation occuring on aborts => Changing back to actual testnet parmaeters (16KB) breaks tests for `Abort` and `CollectCom`
+* Trying to apply [shrinker](https://github.com/Plutonomicon/Shrinker) tool on our scripts but it's  a dead-end: it does not compile with our version of Plutus
+* Looking at the PLC code, we see some patterns that appear redundant like nested `force` call or `(delay (force ...` calls. Seems like optimising contract is necessary but could be done later as we don't really care about aborting a head:
+
+**TODO**: Upgrade plutus dependency to latest version (possibly with `serialiseData` update?)
+
+Some ideas for improvement:
+* Use Hydra network to broadcast `Init`
+* Display HeadID
+
+We were able to open a head and make transactions in it:
+```
+ Hydra TUI 0.4.0 connected to hydra-node:4001     | Head status: Open                                                    | [N]ew Transaction
+ Connected peers:                                 +----------------------------------------------------------------------+ [C]lose
+  - 0.0.0.0:5031                                  | Head UTXO, total: 229000000 lovelace                                 | [Q]uit
+  - 0.0.0.0:5014                                  |                                                                      |
+--------------------------------------------------+   addr_test1vq7xjxzc835p25vf6tun8upamzuy..                           |
+ Party 000000000000002a                           |     395c03974b#0 ↦ 1 lovelace                                        |
+ Address addr_test1vq7xjxzc835p25vf6tun8upamzuy.. |     4dad7ea40a#0 ↦ 1000000 lovelace                                  |
+ Head participants:                               |     4dad7ea40a#1 ↦ 99000000 lovelace                                 |
+  - 0000000000000033                              |     99f8780bfe#0 ↦ 42 lovelace                                       |
+  - 0000000000000042                              |                                                                      |
+  - 000000000000002a                              |   addr_test1vp2l229athdj05l20ggnqz24p4lt..                           |
+                                                  |     b1d7be10c2#0 ↦ 8000000 lovelace                                  |
+                                                  |     b1d7be10c2#1 ↦ 79000000 lovelace                                 |
+                                                  |                                                                      |
+                                                  |   addr_test1vzhntgxl8c33a2talf47l00p0gm4..                           |
+                                                  |     7e165151a7#1 ↦ 41999957 lovelace                                 |
+                                                  |                                                                      |
+                                                  |                                                                      |
+```
+
+The problem is that this state cannot be closed because of the minimum UTxO value on L1. This can be fixed tactically by allowing merging UTXO in the TUI so it will be the responsibility of users to not keep so small UTXO at closing time.
+
+We managed to do the full dance: `Open -> Commit -> CollectCom -> NewTx* -> Close -> FanOut` :champagne:
+This is the first fanout tx on the testnet: https://testnet.cardanoscan.io/transaction/99fcc8143ef147767716729b2cf62b51a5fef266c43b0ef87abefa9f12db134c
+
+#### Hydraw Hacking Session
+
+Intense hacking session working on getting Stage 1 pixel painter up and running ensues. What we have:
+* A `bundle.js` javascript client that connects to the server WS API on a hardcoded path, reads the messages from the server and allows user to select pixel to paints then call a local server on 1337 to post a tx
+* A thin HTTP wrapper `pixel-painting` to receive calls to paint `x/y/r/g/b` and transforms that into a transaction sent as `NewTx` message to the API WS server. The transaction contains metadata representing the pixel to paint
+* The bundle reads those metadata and represents the pixel in the canvas
+* Looking at how to build auxiliary Data for Tx. [TxMetadata](https://github.com/input-output-hk/cardano-node/blob/master/cardano-api/src/Cardano/Api/TxMetadata.hs#L86) is a map from "metadata types" to arbitrary structured values. In our case, we could do something as simple as packing the pixel we paint as a JSON string in a `ByteString` metadata.
+
+  ```
+  data Pixel = { x :: Int, y :: Int, color :: (Word8, Word8, Word8) }
+  ```
+
 ## 2022-03-14
 
 ### Hydra Workshop Day 1
