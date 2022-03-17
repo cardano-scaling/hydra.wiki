@@ -30,6 +30,77 @@ Rules:
 
 # March 2022
 
+## 2022-03-17
+
+#### Improving Logging
+
+Looking at feeding hydra nodes logs to Grafana which seems the solution of choice at IOG, got a free plan account up and running and a simple configuration for `promtail` to push logs to it:
+
+```
+server:
+  http_listen_port: 0
+  grpc_listen_port: 0
+
+positions:
+  filename: /tmp/positions.yaml
+
+client:
+  url: <redacted>
+
+scrape_configs:
+- job_name: system
+  static_configs:
+  - targets:
+      - localhost
+    labels:
+      job: varlogs
+      __path__: /var/log/*.log
+```
+
+Need to add log rotation to docker containers in order to ensure we don't fill the filesystem:
+
+```
+version: '3.7'
+services:
+  app:
+    image: ...
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+```
+
+* Article on using loki/promtail with docker: https://itnext.io/monitoring-your-docker-containers-logs-the-loki-way-e9fdbae6bafd
+* We actually only need promtail which will ship the logs to grafana cloud instance running loki
+
+```
+docker run --name promtail --volume "$PWD/promtail:/etc/promtail" --volume "/var/log:/var/log" grafana/promtail:master -config.file=/etc/promtail/config.yaml
+```
+
+There is a [GCP](https://docs.docker.com/config/containers/logging/gcplogs/) logs driver for docker that one can use to ship logs to [GCP Logs](https://cloud.google.com/logging/docs/)
+
+#### Meeting w/ Quviq
+
+Smart Contracts Certification:
+* There are 3 different levels: testing, audit, and full formal spec
+
+ Level 1 leverages Quviq tooling, is run by IOG and publishes results:
+  * Let people write [quickcheck-dynamic](https://github.com/input-output-hk/plutus-apps/tree/main/quickcheck-dynamic) props plus pass some default properties ensuring basic safety properties of the contracts (no funds locked...)
+  * There's nothing in the framework that relies heavily on the `Contract` monad
+  * But rebuilding an emulator could take a lot of work, looks like a deep :rabbit: hole
+  * Good first step for Hydra would be to build a state machine model for the platform we already have
+  * Certification boils down to: "How well did you test?" so it could be assessed in current state of code and later on improved, with CI pushing generated documentation about the checks passing
+
+We should also start thinking about providing tooling to help Hydra users test their applications:
+  * This is part of an ongoing documentation, tooling, and ops effort to ease use of Hydra
+  * We could expose our internal testing framework quite easily
+
+Next steps:
+1. Walk Quviq team through our codebase and testing strategy
+2. Get feedback from their studying the code, tests written, what are the main areas of improvement
+3. Work together q/ Quviq to build missing parts, possibly also with support from other teams that would be interested in new approach
+4. Start the formal certification process now as we want to be ready by June
+
 ## 2022-03-16
 
 ### Hydra Workshop Day 3
