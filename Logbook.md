@@ -30,6 +30,47 @@ Rules:
 
 # March 2022
 
+## 2022-03-18
+
+#### Post-Hackathon Discussion
+
+* Expose Cardano-compatible API:
+  * Write ADR/Requirement about exposing Cardano-compatible API
+  * Make it possible to develop in parallel => delegate to other people
+  * Probably a High priority item given what we've heard from other people and to be community-friendly
+* Provide CBOR-only Tx sub/pub interface for client
+  * For people using standard Cardano tools, having the Tx in a custom JSON format does not make much sense -> expect CBOR
+  * We could provide a tool for debugging purpose using JSON format
+* Start documenting Hydra node operations drawing from our workshop experience
+  * enhance user manual
+  * configuration logs/monitoring
+  * provide basic docker-compose/documentation about arguments
+  * bootstrap testnet from snapshot?
+* Having a single script?
+  * Could increase load on Close/FanOut but make CollectCom simpler
+  * Would be worthwhile to timebox
+* Admin API?
+  * A minima have a Pre-flight check about keys, ports, IPs...
+  * 3 levels of API:
+    1. Administering the node itself (config IPs, keys, network topology...),
+    2. Administering the Head(s) (Head lifecycle),
+    3. Posting/Chain sync inside an opened Head
+  * Have different channels in the WS doc/API?
+  * First step: Have the primitives Command/Queries in the existing API to do Admin stuff (eg. configure network), even though it seems Req/Rep interfafce would make more sense here
+* Fuel?
+  * Creating fuel is a PITA =>
+  * External wallet would handle that
+  * Need to add money to the Hydra node for handling tx
+  * Provide an API for "constructing" the config of a Head
+* Why do we have 2 set of keys?
+  * Multisig keys are not supposed to be usable for on-chain signing (that's what in the paper)
+  * But actually they _are_ Ed25519 keys so could be used for both on-chain and off-chain signing
+  * Need to check with Inigo whether or not this makes sense in the long run? What is the level of security of a single Hydra key? How does it play with multisig key generation?
+  * Could greatly simplify configuration of a node
+* Audit/Certification
+  * Testing our Cardano API wrapper functions? => best effort, not really needed
+  * Wait and see
+
 ## 2022-03-17
 
 #### Improving Logging
