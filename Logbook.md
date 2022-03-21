@@ -30,6 +30,17 @@ Rules:
 
 # March 2022
 
+## 2022-03-21
+
+#### AB Solo
+
+Facilitated first meeting with Quviq's team, giving them a whirlwind tour of our codebase and what kind of tests we had put in place.
+  * Started from toplevel End-to-end test, illustrating the architecture of the Hydra node,
+  * Went through the on-chain transactions state machine, using Miro board to show the structure of transactions and UTxO,
+  * Then explained our _Mutation-based Properties_
+* Team as good sense of what are the priorities and where to go from now: We agreed the critical part is to implement a model that would test the on-chain state machine, exerting not only single transactions but various sequences
+* A follow-up meeting to discuss details of implementation plan has been scheduled for April 11th.
+
 ## 2022-03-18
 
 #### Post-Hackathon Discussion
