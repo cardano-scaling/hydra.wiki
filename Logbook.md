@@ -58,6 +58,20 @@ It's not clear to me what the [pages build](https://github.com/input-output-hk/h
 
 Managed to have benchmarks "published" to stdout: https://github.com/input-output-hk/hydra-poc/runs/5739729903?check_suite_focus=true
 
+## 2022-03-28
+
+#### AB Solo
+
+Working on merging PRs for Hydra
+* rebased https://github.com/input-output-hk/hydra-poc/pull/292 on master and merged it, removing failing tests assertion
+* Merged https://github.com/input-output-hk/hydra-poc/pull/291 and closed associated issue
+* completed https://github.com/input-output-hk/hydra-poc/pull/293
+* Merged https://github.com/input-output-hk/hydra-poc/pull/282
+
+`cabal test hydra-cluster` fails when demo is running on the same machine due to ports conflicting -> we should use random ports for everything the hydra-node is listening on and use in tests to reduce the risk of misinterpreting tests error
+
+Rebased and merged a couple hopefully uncontroversial PRs, we now only have 2 PRs in flight :muscle:
+
 ## 2022-03-21
 
 #### AB Solo
