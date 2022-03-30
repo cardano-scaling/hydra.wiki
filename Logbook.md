@@ -30,6 +30,25 @@ Rules:
 
 # March 2022
 
+## 2022-03-30
+
+#### AB Solo
+
+Mainnet VM restarted automatically this morning and of course cardano-node wasn't.
+* Proper configuration would need to add the node to systemd: https://gist.github.com/r0l1/4039684a76c508aa097a89ae5d752ca4
+
+Continuing work on 246, goal is to be able to generate a markdown page containing transaction costs and sizes for all types of transactions we have in Hydra
+* Currently working on generating the page and linking it to documentation
+
+Added "cost" computation for init and commit transaction, using generators from `StateSpec` and the provided `HydraContext` which handily packs some useful parameters for generating transaction depending on the number of parties.
+Regarding `commitTx`, the check is rather naive and assumes UTxO are "simple", eg. they are just ADA values. We should add check for the case where values contain arbitrarily large assets.
+
+Regarding collectCom, I wasted time because of 2 mistakes:
+* I was generating the "lookup UTxO" from the wrong `OnChainHeadState` thus transaction validation was failing because inputs could not be resolved
+* The other tx types expect the redeemers report to be a singleton as there's a single script to evaluate (in the case of initTx this is the minting policy script), but of course in the `collectCom` case there can be multiple scripts evaluated.
+
+Puzzle: The outcome of `evaluateTx` can result in a `RedeemerReport` where the sum of all individual execution costs is greater than the maximum from the `PParams` which seems odd. I would have expected the evaluation to fail in this case, or does the ledger checks the bound later on?
+
 ## 2022-03-29
 
 #### AB Solo
