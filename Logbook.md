@@ -32,6 +32,10 @@ Rules:
 
 ## 2022-03-30
 
+#### MB Solo
+
+* I continued on top of our pairing session and Arnaud's solo work on [#304](https://github.com/input-output-hk/hydra-poc/pull/304); refactored further the `withHydraNode` to remove more stringly-typed arguments; also addressed a TODO. More refactor could be done I guess for this `withHydraNode`, but otherwise, the only thing remaining now I believe is to write the end-to-end test showing that a node can be started from a point in the past, which will force to us to wire the options with the internal direct chain component. 
+
 #### AB Solo
 
 Mainnet VM restarted automatically this morning and of course cardano-node wasn't.
