@@ -15,6 +15,7 @@ Rules:
   - [Graveyard](./Graveyard) for archiving part of Miro board, or actually anything else
   - [Retrospectives](./Retrospectives) for retrospective meetings' minutes
 
+- [March 2022](./Logbook#march-2022)
 - [February 2022](./Logbook#february-2022)
 - [January 2022](./Logbook#january-2022)
 - [December 2021](./Logbook-2021-H2#december-2021)
@@ -34,9 +35,56 @@ Rules:
 
 #### MB Solo
 
-* I continued on top of our pairing session and Arnaud's solo work on [#304](https://github.com/input-output-hk/hydra-poc/pull/304); refactored further the `withHydraNode` to remove more stringly-typed arguments; also addressed a TODO. More refactor could be done I guess for this `withHydraNode`, but otherwise, the only thing remaining now I believe is to write the end-to-end test showing that a node can be started from a point in the past, which will force to us to wire the options with the internal direct chain component. 
+* I continued on top of our pairing session and Arnaud's solo work on [#304](https://github.com/input-output-hk/hydra-poc/pull/304); refactored further the `withHydraNode` to remove more stringly-typed arguments; also addressed a TODO. More refactor could be done I guess for this `withHydraNode`, but otherwise, the only thing remaining now I believe is to write the end-to-end test showing that a node can be started from a point in the past, which will force to us to wire the options with the internal direct chain component.
+
+#### Ensemble Session
+
+Working on passing additional option for starting chain at arbitrary point to Hydra node.
+* Added the needed parametr to `withDirectChain` component
+* Need to add the option to `hydra-node` executable, which is straightforward but we realise we have quite some technical debt in the `HydraNode` module when buildind and launching the process for the node, which makes it harder and uglier than necessary to pass specific options
+* We want to write a proper end-to-end test to ensure we can actually pass the option to the CLI and it gets used
+
+Writing generator for Options is relatively straightforward, found a couple interesting issues doing it:
+* Why use `IP` type + port argument instead of `Host` which takes name and port? -> The point is the former is used to _bind_ listening sockets to specific interface, but this could probably be done also with names?
+
+Struggled to write a generator for `BlockPoint`, the `HeaderHash` part was a bit of a PITA to work with
+
+Completed generator for Options and then started using the type in the `HydraNode` module, replacing manual command-line building with `toArgs`. Then started removing arguments to the `withHydraNode` function and replace with an `Options` instance that will be updated.
+
+## 2022-04-07
+
+* Implementing tx-cost for abort transaction so that it appears in the benchmarks page
+* Started work on https://github.com/input-output-hk/hydra-poc/issues/300, added integration test + some skeletal functions to retrieve tip from chain
+
+## 2022-04-06
+
+Fixing and merging https://github.com/input-output-hk/hydra-poc/pull/295 to close https://github.com/input-output-hk/hydra-poc/issues/243
+
+## 2022-04-05
+
+Discussing about issue https://github.com/input-output-hk/hydra-poc/issues/243
+* Do we really need to check on-chain the matching of parties' keys with the PTs Token Names?
+  By definition, the parties of a Head are identified by the PKH of the token they are given, which is part of a UTxO sent to the Initial script.
+* The problem that can happen is that one observes a `Init` tx defining parties which I am unaware of (eg. not part of the vks given to me as parameters) => verification is necessarily done off-chain
+* Should we do the verification in the `observeInitTx`, given some list of cardano keys?
+
+Test to write:
+* Pass the cardano vkeys to the observeInitTx and check the minted tokens match those keys -> otherwise it's an error and we don't care about this transaction
+* The only way for such a "flawed" transaction to progress is for the initiator to post the abort
+
+We could reuse the mutation framework to inject mutations that _do not fail_ valitation of contracts but fail _observation_ of the tx off-chain
 
 # March 2022
+
+## 2022-03-31
+
+#### AB Solo
+
+Wrapped-up work on #246
+* Separated cost computation logic from markdown formatting in the tx-cost benchmark, extracting the former to own module.
+* Might make sense later to factor common code for tx generation with `StateSpec`: The 2 things serve different purpose but share common logic
+
+Working on Mithril ETE tests I thought it could be useful to publish some of our packages related to the cardano API and the management of a local network. But perhaps there are existing packages I am unaware of to handle that machinery?
 
 ## 2022-03-30
 
