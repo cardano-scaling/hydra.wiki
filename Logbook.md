@@ -28,13 +28,17 @@ Rules:
 - [April 2021](./Logbook-2021-H1#april-2021)
 - [March 2021](./Logbook-2021-H1#march-2021)
 
-# March 2022
+# April 2022
 
-## 2022-03-30
+## 2022-04-08
 
 #### MB Solo
 
 * I continued on top of our pairing session and Arnaud's solo work on [#304](https://github.com/input-output-hk/hydra-poc/pull/304); refactored further the `withHydraNode` to remove more stringly-typed arguments; also addressed a TODO. More refactor could be done I guess for this `withHydraNode`, but otherwise, the only thing remaining now I believe is to write the end-to-end test showing that a node can be started from a point in the past, which will force to us to wire the options with the internal direct chain component. 
+
+# March 2022
+
+## 2022-03-30
 
 #### AB Solo
 
