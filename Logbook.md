@@ -31,6 +31,27 @@ Rules:
 
 # April 2022
 
+## 2022-04-13
+
+#### Hydra Engineering Meeting
+
+* Musig2 situation
+  + We did a trick which is not audited, we did reach out to cryptographers, but to no avail yet
+  + Code audit will likely be not the problem
+
+* We do not NEED aggregated multi-signatures right now, but might become an issue later
+
+* Plutus is evolving: Schnorr signatures 
+  + Interaction is the same
+  + It's just using a different keypair -> we would not be able to re-use Cardano Ed25519 keys
+  + Merged in cardano-base https://github.com/input-output-hk/cardano-base/pull/258
+  + Plutus integration still on-going
+
+* Even later: we might get pairing support 
+  + This allows for non-interactive signature aggregation!
+  + Pairing evaluation is more expensive though!
+  + https://github.com/cardano-foundation/CIPs/pull/220
+
 ## 2022-04-12
 
 #### MB Solo - CI Workflow Rework
