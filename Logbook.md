@@ -31,6 +31,20 @@ Rules:
 
 # April 2022
 
+## 2022-04-12
+
+#### MB Solo - CI Workflow Rework
+
+- Spent some time trying to improve our CI workflow, mainly from two motivating factors:
+  1. The full workflow in itself takes about 30 minutes, which is quite a long feedback loop. 
+  2. The TUI tests are quite flaky, and sometimes don't start. This, combined with long execution times makes it extremely frustrating. 
+
+- One first oddity seems to be the time needed to prepare the nix-shell. This currently takes ~6m30s though, almost nothing is built. And it's mostly fetching dependencies from a cache. This doesn't happen in parallel yet, but there's some hope: https://github.com/NixOS/nix/issues/5118. So at the moment, I've trimmed down a bit the nix-shell from all the tools that we use for local development but that aren't of any use in the CI workflow. This saves about 2m30s on the overall nix-shell build. 
+
+- I also split the one CI job building everything and running all tests sequentially, into multiple jobs, one for each package. This reduces the overall build time by another 12minutes, since most test executions happen in parallel. On the plus side also, jobs can be restarted independently. 
+
+- Finally, I added some retry logic to the TUI job, so that it retries at least once the test in case of failure. This should gives us a better experience and reduce the friction when the test runners fail to start in xterm for some reason.
+
 ## 2022-04-08
 
 #### MB Solo
