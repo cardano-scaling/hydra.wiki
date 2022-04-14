@@ -33,6 +33,12 @@ Rules:
 
 ## 2022-04-14
 
+#### MB Solo - ChainSyncHandler in the direct-chain
+
+- I didn't really got time to get to the bottom of the story regarding the necessary modifications in the direct-chain component as I ended up shaving some yak :cow2:. BUT, I did prepare the ground by isolating the relevant piece of code and setting up a little "framework" for testing the chain sync handler with a first test to illustrate it with the RollForward.
+
+- Now remains for tomorrow pairing to test that the behavior of the chain-sync handler regarding rollbacks, which should force us to implement the missing pieces.
+
 #### Pairing Session
 
 Discussing and starting implementation of [Rollback I](https://github.com/input-output-hk/hydra-poc/issues/184)
