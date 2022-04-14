@@ -31,6 +31,23 @@ Rules:
 
 # April 2022
 
+## 2022-04-14
+
+#### Pairing Session
+
+Discussing and starting implementation of [Rollback I](https://github.com/input-output-hk/hydra-poc/issues/184)
+
+* MB gave us an intro on what's going on with rollbacks actually, and how this impacts the Head
+* The basic strategy for dealing with rollbacks at this stage is to also rollback the Head's state to a "safe" point, which mostly means to the point corresponding to the last known state of the chain before the point we need to rollback
+* This lead us to realise we need to maintain some form of _index_ within the `HeadState` but not much more information for now.
+  * Direct chain notifies rollbacks providing a _relative_ index, like `Rollback 2` representing the number of observed transactions the head needs to discard
+  * We maintain a chain of `HeadState` which is updated every time an `OnChainTx` event is observed, or a `Rollback` happens: In the first case, we advance the state and link to the `previousState` ; in the second case we simply drop a number of links in the chain
+* In essence, we structure the `HeadState` like a "blockchain" where blocks are just the changes in state induced by the underlying layer 1.
+
+The `HeadLogic` module and more precisely the `update` function have become really unwieldy by now
+
+Now going to tackle the harder part, eg. handling of `Rollback` notification from the `Direct` chain component
+
 ## 2022-04-13
 
 #### Hydra Engineering Meeting
@@ -41,13 +58,13 @@ Rules:
 
 * We do not NEED aggregated multi-signatures right now, but might become an issue later
 
-* Plutus is evolving: Schnorr signatures 
+* Plutus is evolving: Schnorr signatures
   + Interaction is the same
   + It's just using a different keypair -> we would not be able to re-use Cardano Ed25519 keys
   + Merged in cardano-base https://github.com/input-output-hk/cardano-base/pull/258
   + Plutus integration still on-going
 
-* Even later: we might get pairing support 
+* Even later: we might get pairing support
   + This allows for non-interactive signature aggregation!
   + Pairing evaluation is more expensive though!
   + https://github.com/cardano-foundation/CIPs/pull/220
@@ -57,12 +74,12 @@ Rules:
 #### MB Solo - CI Workflow Rework
 
 - Spent some time trying to improve our CI workflow, mainly from two motivating factors:
-  1. The full workflow in itself takes about 30 minutes, which is quite a long feedback loop. 
-  2. The TUI tests are quite flaky, and sometimes don't start. This, combined with long execution times makes it extremely frustrating. 
+  1. The full workflow in itself takes about 30 minutes, which is quite a long feedback loop.
+  2. The TUI tests are quite flaky, and sometimes don't start. This, combined with long execution times makes it extremely frustrating.
 
-- One first oddity seems to be the time needed to prepare the nix-shell. This currently takes ~6m30s though, almost nothing is built. And it's mostly fetching dependencies from a cache. This doesn't happen in parallel yet, but there's some hope: https://github.com/NixOS/nix/issues/5118. So at the moment, I've trimmed down a bit the nix-shell from all the tools that we use for local development but that aren't of any use in the CI workflow. This saves about 2m30s on the overall nix-shell build. 
+- One first oddity seems to be the time needed to prepare the nix-shell. This currently takes ~6m30s though, almost nothing is built. And it's mostly fetching dependencies from a cache. This doesn't happen in parallel yet, but there's some hope: https://github.com/NixOS/nix/issues/5118. So at the moment, I've trimmed down a bit the nix-shell from all the tools that we use for local development but that aren't of any use in the CI workflow. This saves about 2m30s on the overall nix-shell build.
 
-- I also split the one CI job building everything and running all tests sequentially, into multiple jobs, one for each package. This reduces the overall build time by another 12minutes, since most test executions happen in parallel. On the plus side also, jobs can be restarted independently. 
+- I also split the one CI job building everything and running all tests sequentially, into multiple jobs, one for each package. This reduces the overall build time by another 12minutes, since most test executions happen in parallel. On the plus side also, jobs can be restarted independently.
 
 - Finally, I added some retry logic to the TUI job, so that it retries at least once the test in case of failure. This should gives us a better experience and reduce the friction when the test runners fail to start in xterm for some reason.
 
