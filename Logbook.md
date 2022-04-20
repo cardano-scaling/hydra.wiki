@@ -31,6 +31,20 @@ Rules:
 
 # April 2022
 
+## 2022-04-20
+
+#### SN solo on [#318](https://github.com/input-output-hk/hydra-poc/issues/318) 
+
+- Starting work on [Use non-mocked Ed25519 crypto](https://github.com/input-output-hk/hydra-poc/issues/318)
+- First step: a dedicated module with types for Hydra credentials -> Hydra.Crypto
+- Using `newtype` wrappers to avoid accidential re-use, now that we are using the same keys and signature scheme as cardano
+- Renaming `Signed a -> Signature a`, because it does not include `a` as the old name would suggest
+- Implementing `sign`/`verify` in a test-driven way using properties
+- I realize there is a `SignedDSIGN` wrapper also in the cardano-base library. Maybe we should use it?
+- Test failures in roundtrip have been puzzling me.. until I realize I didn't pass `a` to `verify` -> why are functions having a `SignableRepresentation`!?
+- Instead of simply "porting" `toPlutusSignature`, we could define `To/FromData` instances for `MultiSignature` and make it's use isomorphic?
+- Next step is less clear: I could rewrite MultiSignature right away to be not sensitive to order, but then the plutus cost of that implementation is unclear. Also we might want to see the cost of switching from Mock to Ed25519, so likely a good step forward would be to add closeTx tests / benchmarks first.
+
 ## 2022-04-15
 
 #### Ensemble + MB Solo - Twists and turns of rollback testing
@@ -595,7 +609,7 @@ Everyone can starts his node, but we don't see each other
   * Another difficulty comes with how Docusaurus is actually architectured. It is indeed both a client and server application, though the server application is "statically compiled" using server side rendering and then served as static files. This adds on top of the setup complexity as some components have to work on both frontend and backend contexts.
   * I did spent about 3h wrangling with Webpack and Docusaurus and got close to something but never really into a fully working solution. Along the way, I also found: [redocusaurus](https://github.com/rohit-gohri/redocusaurus/) which is a plugin for [Redoc](https://github.com/Redocly/redoc/) - a tool for showing OpenAPI documentation from which AsyncApi is greatly inspired. So maybe a good inspiration to do this properly later on.
   * "Fun" (for some definitions of fun) fact: I did find [a project](https://github.com/The-Microservice-Dungeon/docs) successfully using the AsyncApi's React component within a Docusaurus setup; cloning the project and trying out does work. But interestingly, they also use `redocusaurus` as their documentation is a hybrid of OpenAPI and AsyncAPI. Yet, removing the `redocusaurus` plugin (which is arguably unrelated to AsyncAPI) breaks the setup! Indeed, the plugin does mutate parts of the docusaurus configuration and mounts webpack loaders that are necessary for the AsyncAPI React component to work!
-  * Eventually I gave up fiddling with React and WebPack and grabbed a `useEffect` sledge-hammer where I **shamelessly** create a script DOM element client-side to run plain vanilla JavaScript! (what a bold thing to do right! :facepalm:).
+  * Eventually I gave up fiddling with React and WebPack and grabbed a `useEffect` sledge-hammer where I **shamelessly- create a script DOM element client-side to run plain vanilla JavaScript! (what a bold thing to do right! :facepalm:).
   * Outcome of the story: (a) we now have an integrated AsyncAPI doc in our user manual and, (b) stay away from frontend JavaScript, seriously, just use [Elm](https://elm-lang.org/).
 
 #### SN Solo
