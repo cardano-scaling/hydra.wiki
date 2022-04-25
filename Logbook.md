@@ -31,6 +31,24 @@ Rules:
 
 # April 2022
 
+## 2022-04-25
+
+#### SN solo
+
+- Continue on [#318](https://github.com/input-output-hk/hydra-poc/issues/318) crypto branch after ensemble last week
+- First step: Follow compilation errors
+- Many fixture become less ad-hoc now (we used Num instances a lot) `let alice = 1` is now `let alice = generateParty "alice"` -> create a fixture module?
+- Is `generateParty`/`generateVerificationKey` ever a good idea? It
+could be quite hard to find out if one forgets that its not derived, but
+generated when keys don't align.
+- `cardano-api` also has `generateSigningKey` -> can we maybe re-use cardano-api types and add a Hydra keyrole!?
+- I stumble (only now) over the mismatch of `Snapshot`/`SnapshotNumber` being multi-signed!? I'm confused..
+- Ah nevermind.. before signatures were just `ByteString`, so that's why it's now asking for a type variable on `arbitrary`
+- Stumbled over `instance SignableRepresentation Snapshot` and we are not properly signing snapshots still and need to also incorporate the utxo hash!
+  + This is what I vaguely remembered and why I was confused above .. 
+- Resolved quite a number of golden/faulty files as parties have now way longer keys -> spotted even a list with a duplicate not having a duplicate anymore (generators less likely to collide)
+- Our mutation tests are quite fragile. They depend on a deterministic generation of Cardano verification keys from Hydra parties. When refactoring that bit into the `genForParty` form which allows to use any `Gen a`, using the two different generators `genVerificationKey` and `fst <$> genKeyPair` yielded different verification keys.. this is bound to happen again :(
+
 ## 2022-04-20
 
 #### SN solo on [#318](https://github.com/input-output-hk/hydra-poc/issues/318) 
