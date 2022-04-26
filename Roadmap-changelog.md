@@ -1,4 +1,20 @@
-This is the changelog of our [roadmap](https://github.com/orgs/input-output-hk/projects/21). Due to limited space in the included README, we track notable updates here.
+This is the changelog of our [roadmap](https://github.com/orgs/input-output-hk/projects/21). Due to limited space in the included README, we track notable updates here. We usually update it in our (bi-)weekly planning sessions. If you want to join such a session, reach out on Discord!
+
+## 2022-04-26
+
+- Moved released 0.4.0 features
+- Extracted "side-line" topics in the [versions view](https://github.com/orgs/input-output-hk/projects/21/views/7) to have "No version". These are not explicitly planned into a release, but are currently being worked.
+- Converted [Change Client API](https://github.com/input-output-hk/hydra-poc/issues/324) to a discussion: https://github.com/input-output-hk/hydra-poc/discussions/327 to collect more feedback
+- Merged > 0.6.0 and 1.0.0 columns to contain everything needed for 1.0.0, but not scoped into a milestone yet
+- Prioritized [Contest logic & OCV](https://github.com/input-output-hk/hydra-poc/issues/192) higher as it is an important missing piece in the protocol and should be present before starting [auditing](https://github.com/input-output-hk/hydra-poc/issues/194)
+
+## 2022-04-20
+- Added and implemented [connect to chain from point feature](https://github.com/input-output-hk/hydra-poc/issues/300), which was a free lunch from rollbacks and something we discovered useful in our hackathon
+- Postponed [Handle rollbacks II](https://github.com/input-output-hk/hydra-poc/issues/185) as we achieved a good solution already with [Handle rollbacks I](https://github.com/input-output-hk/hydra-poc/issues/184)
+- Postponed [Aggregated multi-signatures (using musig2)](https://github.com/input-output-hk/hydra-poc/issues/193) as we are not limited by it right now and we might be able to simplify musig2 implementation after Vasil HF, see [these](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-04-13) engineering meeting notes 
+- Started scoping a 0.6.0 release
+- Renamed “re-establish network connections” to [Resubmit network messages](https://github.com/input-output-hk/hydra-poc/issues/188) as this is what we lack in this regards right now
+- Added a [spike](https://github.com/input-output-hk/hydra-poc/issues/280) for switching era and evaluating serializeData builtin
 
 ## 2022-03-08
 
