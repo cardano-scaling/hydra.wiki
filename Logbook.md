@@ -31,6 +31,13 @@ Rules:
 
 # April 2022
 
+## 2022-04-27
+
+#### Hydra engineering meeting
+
+* We discussed how we would approach auditing the Hydra implementation against the paper and it's security proofs
+* Some observation and next steps persisted in this ticket: https://github.com/input-output-hk/hydra-poc/issues/194#issuecomment-1110980313
+
 ## 2022-04-25
 
 #### SN solo
