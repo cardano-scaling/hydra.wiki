@@ -38,6 +38,23 @@ Rules:
 * We discussed how we would approach auditing the Hydra implementation against the paper and it's security proofs
 * Some observation and next steps persisted in this ticket: https://github.com/input-output-hk/hydra-poc/issues/194#issuecomment-1110980313
 
+#### SN solo
+
+* Trying to avoid the party conversion by trying to use our Hydra.Party in plutus
+* Seems like we cannot use the high-level types as is in plutus (getting a "not supported" error)
+* Asked on StackExchange (and #plutus) whether we could re-use VerKeyDSIGN-based types in plutus: https://cardano.stackexchange.com/questions/8035/is-it-possible-to-not-compile-data-constructors-with-plutus-tx
+  - no
+* So we are stuck with the conversion. We could however try to use a simpler type for `Hydra.VerificationKey`, being just a `newtype` around `ByteString`, but that would side-step the safety we get from using Cardano.Crypto.Class things?
+
+## 2022-04-26
+
+#### Ensemble
+
+* Working on finalizing [#318](https://github.com/input-output-hk/hydra-poc/issues/318)
+* We start the ensemble by discussing `genForParty` and agreeing to move it to test code (fixture), also dropping generateVerificationKey and generateParty should help in avoiding problems (make dropping signing keys explicit)
+* The HydraLog was having issues as we derived newtypes the MultiSignature and missed a "multiSignature" key in the object
+* When we wrote `serialiseSigningKeyToRawBytes` it really showed we might rather want to use cardano-api type classes and maybe even the text envelope!?
+
 ## 2022-04-25
 
 #### SN solo
@@ -652,7 +669,7 @@ Everyone can starts his node, but we don't see each other
 * The end-to-end tests also fail now, but they are using `3` party heads already!
 * Turns out that `validateTxScriptsUnlimited` et al is running each script with the maximum budget individually. While this may fit for 3 parties, adding / removing the 3 `commit` script executions from budget it's not enough anymore.
   + created a follow-up task to still fail if we exceed cumulative budget -> https://github.com/input-output-hk/hydra-poc/issues/255
-* **IMPORTANT** Increased the memory budget on `hydra-cluster` config to `20M` (from `14M`)
+* **IMPORTANT* Increased the memory budget on `hydra-cluster` config to `20M` (from `14M`)
   + need to optimize `collectCom` to be able to run on testnet (currently max memory `16M`) -> https://github.com/input-output-hk/hydra-poc/issues/254
 
 ## 2022-03-09
