@@ -31,6 +31,22 @@ Rules:
 
 # April 2022
 
+## 2022-04-28
+
+#### SN solo
+
+* After https://github.com/input-output-hk/hydra-poc/pull/329, updating the `cardano-node` used in tests is very easy -> just update `shell.nix` and the, then failing, test asserting `cardano-node --version`
+** Updating ledger, plutus, ouroboros-network, et al dependencies is likely trickier.. starting with updating git commit hashes in `cabal.project`
+* `cardano-api` upstreamed some things (we proposed)? Easy fix
+<2022-04-28 Thu 14:47>
+[[file:~/code/iog/hydra-poc/cabal.project::cardano-api]]
+* `plutus-ledger` got moved from `plutus` -> `plutus-apps` .. okay, let's add `plutus-apps` as a source repository package
+* `plutus-ledger` depends on `cardano-wallet-core` now.. this seems like a rat's tail! We are using at least `TypedValidator` from `plutus-ledger`.. maybe trace what we really need and not try to have all wallet deps in scope?
+* `Hydra.OnChain.Util` also used `checkScriptContext` from `plutus-ledger`.. but the module is now unused -> drop it.
+* Can we avoid using `plutus-ledger` in some places? let's have a look at `inspect-script` which is quite narrow in scope
+* Indeed.. some use of `Ledger.Scripts` are just convenience conversions a we have them also in `(hydra-)cardano-api`
+* Have noticed `cardano-wallet-core` usage is very minimal in `plutus-ledger` -> filed a PR: https://github.com/input-output-hk/plutus-apps/pull/437
+
 ## 2022-04-27
 
 #### Hydra engineering meeting
