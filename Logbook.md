@@ -31,6 +31,35 @@ Rules:
 
 # April 2022
 
+## 2022-04-29
+
+#### SN solo
+
+* Completing plutus-apps PR with some import fixes
+  - seems like they will accept it
+  - plutus-ledger is a bit of a kitchen-sink
+  - we shoud try to start avoiding it
+* Back to updating deps: `NodeToClientProtocols` now has a `localTxMonitorProtocol`
+  - can mock this like the `localTxSubmissionProtocol` .. but why are we using this data structure and not the subset we need?
+* Mocked both, Hydra.Chain.Direct and Hydra.Chain.Direct.Wallet
+* We see golden sample WARNINGs for `Event SimpleTx`, `ReasonablySized (ServerOutput SimpleTx)` and `ReasonablySized (ServerOutput (Tx AlonzoEra))`
+  - was this the case on `master` already?
+  - if not, which generator changed?
+* Got a `MuxError (MuxIOException writev: resource vanished (Broken pipe)) "(sendAll errored)"` in tests using the MockServer
+  - not yet added the `localTxMonitorProtocol` there
+* tx-cost was still using old ledger-based code for `computeFanOutCost` -> updated it to use the stateful tx generators
+* After everything builds / tests ran, I had errors when re-entering the nix-shell (and on CI) -> haskell.nix could not resolve some haskell dependencies!
+  - trying to bump to latest haskellNix in default.nix -> nothing changed
+  - adding freer-extra (the missing dep) back to plutus-apps source-repository-package in cabal.project -> works
+  - seems like it remained installed before and a proper rebuild via nix was highlighting this
+* More build errors with haskell.nix (something from Beam / Database?)
+  - using `plutus-apps`'s `index-state` with latest `haskell.nix` (`cabal` only workflow was likely using latest packages on hackage, while haskell.nix is using "more pinned" versions)
+* Stuck on nix having a build error on `cardano-ledger-byron-test-lib-cardano-ledger-byron-test` .. not sure why this is a problem now?
+* After an oddyssey of confusion why it works in cabal, not in nix (but in cardano-ledger both modes work), it turns out cabal was using a not-so-up-to-date version of hedgehog and thus succeeded in compiling. Adding a constraint to cabal.project solves the problem.
+* For some reason our cabal.project was selecting `servant-0.2` (which is ancient), added a constraint
+
+* I also discovered `nix-tree` which is handy to explore nix dependencies, e.g. `nix-shell -p nix-tree --run "nix-tree $(nix-instantiate shell.nix)"` shows all dependencies of our shell environment and we could for example search for "hedgehog" to see which version we are using.
+
 ## 2022-04-28
 
 #### SN solo
@@ -38,8 +67,6 @@ Rules:
 * After https://github.com/input-output-hk/hydra-poc/pull/329, updating the `cardano-node` used in tests is very easy -> just update `shell.nix` and the, then failing, test asserting `cardano-node --version`
 ** Updating ledger, plutus, ouroboros-network, et al dependencies is likely trickier.. starting with updating git commit hashes in `cabal.project`
 * `cardano-api` upstreamed some things (we proposed)? Easy fix
-<2022-04-28 Thu 14:47>
-[[file:~/code/iog/hydra-poc/cabal.project::cardano-api]]
 * `plutus-ledger` got moved from `plutus` -> `plutus-apps` .. okay, let's add `plutus-apps` as a source repository package
 * `plutus-ledger` depends on `cardano-wallet-core` now.. this seems like a rat's tail! We are using at least `TypedValidator` from `plutus-ledger`.. maybe trace what we really need and not try to have all wallet deps in scope?
 * `Hydra.OnChain.Util` also used `checkScriptContext` from `plutus-ledger`.. but the module is now unused -> drop it.
