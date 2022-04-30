@@ -62,7 +62,7 @@ Merged 2 PRs:
 
 ## 2022-04-29
 
-#### SN solo
+#### SN solo on updating deps
 
 * Completing plutus-apps PR with some import fixes
   - seems like they will accept it
@@ -88,6 +88,53 @@ Merged 2 PRs:
 * For some reason our cabal.project was selecting `servant-0.2` (which is ancient), added a constraint
 
 * I also discovered `nix-tree` which is handy to explore nix dependencies, e.g. `nix-shell -p nix-tree --run "nix-tree $(nix-instantiate shell.nix)"` shows all dependencies of our shell environment and we could for example search for "hedgehog" to see which version we are using.
+
+#### SN solo on babbage preview
+
+** Start next dependency update to form a `babbage-preview` branch
+<2022-04-29 Fri 14:34>
+** Using https://github.com/input-output-hk/cardano-node/pull/3818 and https://github.com/input-output-hk/ouroboros-network/pull/3595 as they seem to track integration
+<2022-04-29 Fri 14:46>
+** While chasing some, now missing, re-exports of plutus-ledger-api in plutus-ledger.. I realize that `serialiseData` is not included in the referred plutus version (57cebe002021af75d56a35977b517b377ea7c9bd)? -> Checked with #ledger/#plutus and they will track plutus `release/v1.0.0` for vasil
+<2022-04-29 Fri 15:43>
+** `Plutus-apps` is not updated to work with plutus `release/1.0.0` branch (which is the one to be released) and plutus-ledger now misses dropped stuff from plutus now.
+<2022-04-29 Fri 16:01>
+** I'll invest some time to get rid of `plutus-ledger` .. probably avoids many problems and at least to find out how difficult it is
+<2022-04-29 Fri 16:05>
+** `TypedValidator` definitely being the "big issue".. let's see whether I can factor out the basics
+<2022-04-29 Fri 16:26>
+**  We still use a lot of `cardano-ledger` code in `hydra-test-utils` and the `plutus-xxx` packages.. could use (hydra-)cardano-api there, not changing it now.
+<2022-04-29 Fri 16:33>
+** Turns out `wrapValidator` is quite handy to the type conversion -> vendor it
+<2022-04-29 Fri 16:46>
+** Running into template-haskell stage restriction when using `wrapValidator` directly in the compile splice
+<2022-04-29 Fri 17:20>
+** The stage-restriction is actually coming from applying types to `wrapValidator`, when doing that in a where clause it's fine!? Well..template haskell.
+<2022-04-29 Fri 17:47>
+** Getting access to the script (bytes) is fine and we never really used the types from `TypedValidator` as it seems? How to get the validatorHash now? In general, the rewrite of not using `TypedValidator` seems promising!
+<2022-04-29 Fri 18:29>
+** Yes, turns out.. `wrapValidator` and a vendored `scriptValidatorHash` is the only things we need from `plutus-ledger` :tada:!
+<2022-04-29 Fri 19:24>
+** Continuing the dependency bump for `babbage-preview`
+<2022-04-29 Fri 19:25>
+** `cardano-crypto-class` needs `secp256k1` library, so I set off to adding it to the nix build / shell
+<2022-04-29 Fri 19:56>
+** The overridden secp library seems not to be picked up by haskell.nix build?
+<2022-04-29 Fri 20:02>
+** Not changing the name makes it even more confusing
+<2022-04-29 Fri 20:05>
+** Found a reference to `pkgs.secp26k1` in cardano-ledger, but no specific overlay or so.. maybe it's from iohk-nix -> bumping this in hydra-poc as well
+<2022-04-29 Fri 20:23>
+** No.. seems not to pick up a more recent `secp256k1`
+<2022-04-29 Fri 20:26>
+** Trying to turn off `secp256k1-support` has `plutus-core` choke and no way to disable it there. Maybe only thing left is to ditch haskell.nix for now until somebody helps me?
+<2022-04-29 Fri 20:30>
+** I realize that `cardano-base` and `cardano-ledger` use a potentially newer `nixpkgs` (unstable) version. Let's try that one in our repo.
+<2022-04-29 Fri 20:39>
+** That seems to work for `cardano-crypto-class`, but now the `cardano-node` fails with some undefined symbol in `cardano-crypto-praos`?
+<2022-04-29 Fri 21:09>
+** Removing `cardano-node` from our .cabal files allow us to use haskell.nix shell.. why are we even depending on the cardano-node package?
+<2022-04-29 Fri 22:09>
 
 ## 2022-04-28
 
