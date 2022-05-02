@@ -15,6 +15,7 @@ Rules:
   - [Graveyard](./Graveyard) for archiving part of Miro board, or actually anything else
   - [Retrospectives](./Retrospectives) for retrospective meetings' minutes
 
+- [April 2022](./Logbook#april-2022)
 - [March 2022](./Logbook#march-2022)
 - [February 2022](./Logbook#february-2022)
 - [January 2022](./Logbook#january-2022)
@@ -28,6 +29,34 @@ Rules:
 - [May 2021](./Logbook-2021-H1#may-2021)
 - [April 2021](./Logbook-2021-H1#april-2021)
 - [March 2021](./Logbook-2021-H1#march-2021)
+
+# May 2022
+
+## 2022-05-02
+
+#### AB Solo
+
+Starting work on integrating load tester in CI from Ryan Williams' work.
+* While testing `README` instructions in load tester, ran into a python3 configuration problem: Dependencies are not installed!. Need to use https://note.nkmk.me/en/python-pip-install-requirements/ for example to add requirements when needed and install with pip3
+* Managed to install deps but got following error:
+  ```
+  % python3 prepare-instance-data.py
+  === Instance 0 ===
+  Creating directories
+  Importing data directories
+  Importing signing keys
+  Traceback (most recent call last):
+    File "/Users/arnaud/projects/hydra-load-testing/prepare-instance-data.py", line 61, in <module>
+      shutil.copyfile(SEED_KEYS_SOURCE+'seed-cardano.sk', credentials_dir+'seed-cardano.sk')
+    File "/usr/local/Cellar/python@3.9/3.9.10/Frameworks/Python.framework/Versions/3.9/lib/python3.9/shutil.py", line 264, in copyfile
+      with open(src, 'rb') as fsrc:
+  FileNotFoundError: [Errno 2] No such file or directory: './hydra-infrastructure/seed-keys/seed-cardano.sk'
+  ```
+  The code depends on the existence of some keys to produce a seed transaction for each node
+
+Merged 2 PRs:
+* https://github.com/input-output-hk/hydra-poc/pull/326 which finalises replacement of mock crypto with concrete (Ed25519) cryptograph
+* https://github.com/input-output-hk/hydra-poc/pull/329 which also closes https://github.com/input-output-hk/hydra-poc/pull/218, adding dependency on `cardano-node` in nix rather than letting the ETE tests depend on it using cabal's `build-depends` stanza
 
 # April 2022
 
@@ -112,13 +141,13 @@ generated when keys don't align.
 - I stumble (only now) over the mismatch of `Snapshot`/`SnapshotNumber` being multi-signed!? I'm confused..
 - Ah nevermind.. before signatures were just `ByteString`, so that's why it's now asking for a type variable on `arbitrary`
 - Stumbled over `instance SignableRepresentation Snapshot` and we are not properly signing snapshots still and need to also incorporate the utxo hash!
-  + This is what I vaguely remembered and why I was confused above .. 
+  + This is what I vaguely remembered and why I was confused above ..
 - Resolved quite a number of golden/faulty files as parties have now way longer keys -> spotted even a list with a duplicate not having a duplicate anymore (generators less likely to collide)
 - Our mutation tests are quite fragile. They depend on a deterministic generation of Cardano verification keys from Hydra parties. When refactoring that bit into the `genForParty` form which allows to use any `Gen a`, using the two different generators `genVerificationKey` and `fst <$> genKeyPair` yielded different verification keys.. this is bound to happen again :(
 
 ## 2022-04-20
 
-#### SN solo on [#318](https://github.com/input-output-hk/hydra-poc/issues/318) 
+#### SN solo on [#318](https://github.com/input-output-hk/hydra-poc/issues/318)
 
 - Starting work on [Use non-mocked Ed25519 crypto](https://github.com/input-output-hk/hydra-poc/issues/318)
 - First step: a dedicated module with types for Hydra credentials -> Hydra.Crypto
