@@ -91,49 +91,49 @@ Merged 2 PRs:
 
 #### SN solo on babbage preview
 
-** Start next dependency update to form a `babbage-preview` branch
+* Start next dependency update to form a `babbage-preview` branch
 <2022-04-29 Fri 14:34>
-** Using https://github.com/input-output-hk/cardano-node/pull/3818 and https://github.com/input-output-hk/ouroboros-network/pull/3595 as they seem to track integration
+* Using https://github.com/input-output-hk/cardano-node/pull/3818 and https://github.com/input-output-hk/ouroboros-network/pull/3595 as they seem to track integration
 <2022-04-29 Fri 14:46>
-** While chasing some, now missing, re-exports of plutus-ledger-api in plutus-ledger.. I realize that `serialiseData` is not included in the referred plutus version (57cebe002021af75d56a35977b517b377ea7c9bd)? -> Checked with #ledger/#plutus and they will track plutus `release/v1.0.0` for vasil
+* While chasing some, now missing, re-exports of plutus-ledger-api in plutus-ledger.. I realize that `serialiseData` is not included in the referred plutus version (57cebe002021af75d56a35977b517b377ea7c9bd)? -> Checked with #ledger/#plutus and they will track plutus `release/v1.0.0` for vasil
 <2022-04-29 Fri 15:43>
-** `Plutus-apps` is not updated to work with plutus `release/1.0.0` branch (which is the one to be released) and plutus-ledger now misses dropped stuff from plutus now.
+* `Plutus-apps` is not updated to work with plutus `release/1.0.0` branch (which is the one to be released) and plutus-ledger now misses dropped stuff from plutus now.
 <2022-04-29 Fri 16:01>
-** I'll invest some time to get rid of `plutus-ledger` .. probably avoids many problems and at least to find out how difficult it is
+* I'll invest some time to get rid of `plutus-ledger` .. probably avoids many problems and at least to find out how difficult it is
 <2022-04-29 Fri 16:05>
-** `TypedValidator` definitely being the "big issue".. let's see whether I can factor out the basics
+* `TypedValidator` definitely being the "big issue".. let's see whether I can factor out the basics
 <2022-04-29 Fri 16:26>
-**  We still use a lot of `cardano-ledger` code in `hydra-test-utils` and the `plutus-xxx` packages.. could use (hydra-)cardano-api there, not changing it now.
+*  We still use a lot of `cardano-ledger` code in `hydra-test-utils` and the `plutus-xxx` packages.. could use (hydra-)cardano-api there, not changing it now.
 <2022-04-29 Fri 16:33>
-** Turns out `wrapValidator` is quite handy to the type conversion -> vendor it
+* Turns out `wrapValidator` is quite handy to the type conversion -> vendor it
 <2022-04-29 Fri 16:46>
-** Running into template-haskell stage restriction when using `wrapValidator` directly in the compile splice
+* Running into template-haskell stage restriction when using `wrapValidator` directly in the compile splice
 <2022-04-29 Fri 17:20>
-** The stage-restriction is actually coming from applying types to `wrapValidator`, when doing that in a where clause it's fine!? Well..template haskell.
+* The stage-restriction is actually coming from applying types to `wrapValidator`, when doing that in a where clause it's fine!? Well..template haskell.
 <2022-04-29 Fri 17:47>
-** Getting access to the script (bytes) is fine and we never really used the types from `TypedValidator` as it seems? How to get the validatorHash now? In general, the rewrite of not using `TypedValidator` seems promising!
+* Getting access to the script (bytes) is fine and we never really used the types from `TypedValidator` as it seems? How to get the validatorHash now? In general, the rewrite of not using `TypedValidator` seems promising!
 <2022-04-29 Fri 18:29>
-** Yes, turns out.. `wrapValidator` and a vendored `scriptValidatorHash` is the only things we need from `plutus-ledger` :tada:!
+* Yes, turns out.. `wrapValidator` and a vendored `scriptValidatorHash` is the only things we need from `plutus-ledger` :tada:!
 <2022-04-29 Fri 19:24>
-** Continuing the dependency bump for `babbage-preview`
+* Continuing the dependency bump for `babbage-preview`
 <2022-04-29 Fri 19:25>
-** `cardano-crypto-class` needs `secp256k1` library, so I set off to adding it to the nix build / shell
+* `cardano-crypto-class` needs `secp256k1` library, so I set off to adding it to the nix build / shell
 <2022-04-29 Fri 19:56>
-** The overridden secp library seems not to be picked up by haskell.nix build?
+* The overridden secp library seems not to be picked up by haskell.nix build?
 <2022-04-29 Fri 20:02>
-** Not changing the name makes it even more confusing
+* Not changing the name makes it even more confusing
 <2022-04-29 Fri 20:05>
-** Found a reference to `pkgs.secp26k1` in cardano-ledger, but no specific overlay or so.. maybe it's from iohk-nix -> bumping this in hydra-poc as well
+* Found a reference to `pkgs.secp26k1` in cardano-ledger, but no specific overlay or so.. maybe it's from iohk-nix -> bumping this in hydra-poc as well
 <2022-04-29 Fri 20:23>
-** No.. seems not to pick up a more recent `secp256k1`
+* No.. seems not to pick up a more recent `secp256k1`
 <2022-04-29 Fri 20:26>
-** Trying to turn off `secp256k1-support` has `plutus-core` choke and no way to disable it there. Maybe only thing left is to ditch haskell.nix for now until somebody helps me?
+* Trying to turn off `secp256k1-support` has `plutus-core` choke and no way to disable it there. Maybe only thing left is to ditch haskell.nix for now until somebody helps me?
 <2022-04-29 Fri 20:30>
-** I realize that `cardano-base` and `cardano-ledger` use a potentially newer `nixpkgs` (unstable) version. Let's try that one in our repo.
+* I realize that `cardano-base` and `cardano-ledger` use a potentially newer `nixpkgs` (unstable) version. Let's try that one in our repo.
 <2022-04-29 Fri 20:39>
-** That seems to work for `cardano-crypto-class`, but now the `cardano-node` fails with some undefined symbol in `cardano-crypto-praos`?
+* That seems to work for `cardano-crypto-class`, but now the `cardano-node` fails with some undefined symbol in `cardano-crypto-praos`?
 <2022-04-29 Fri 21:09>
-** Removing `cardano-node` from our .cabal files allow us to use haskell.nix shell.. why are we even depending on the cardano-node package?
+* Removing `cardano-node` from our .cabal files allow us to use haskell.nix shell.. why are we even depending on the cardano-node package?
 <2022-04-29 Fri 22:09>
 
 ## 2022-04-28
@@ -141,7 +141,7 @@ Merged 2 PRs:
 #### SN solo
 
 * After https://github.com/input-output-hk/hydra-poc/pull/329, updating the `cardano-node` used in tests is very easy -> just update `shell.nix` and the, then failing, test asserting `cardano-node --version`
-** Updating ledger, plutus, ouroboros-network, et al dependencies is likely trickier.. starting with updating git commit hashes in `cabal.project`
+* Updating ledger, plutus, ouroboros-network, et al dependencies is likely trickier.. starting with updating git commit hashes in `cabal.project`
 * `cardano-api` upstreamed some things (we proposed)? Easy fix
 * `plutus-ledger` got moved from `plutus` -> `plutus-apps` .. okay, let's add `plutus-apps` as a source repository package
 * `plutus-ledger` depends on `cardano-wallet-core` now.. this seems like a rat's tail! We are using at least `TypedValidator` from `plutus-ledger`.. maybe trace what we really need and not try to have all wallet deps in scope?
