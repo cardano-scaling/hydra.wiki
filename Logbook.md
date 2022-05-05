@@ -32,6 +32,26 @@ Rules:
 
 # May 2022
 
+## 2022-05-05
+
+#### SN Solo
+
+On preparing a `babbae-preview` branch:
+
+* Ledger mempool interface seemingly changed. Trying to migrate to using the "new" applyTx
+* `LedgerState` is a record now, some changes required because of that
+* Some type signature wrangling as (e.g. the constraint `Ledger.Crypto.Crypto (Ledger.Era.Crypto era)`) had me remove `applyTx`'s signature as we will instantiate era as `LedgerEra` right above anyways.
+* Seems like consensus has parameterized blocks by `protocol` now. And the only two options satisfying the classes are `Praos` and `TPraos` -> which one do we use?
+* `TPraos` seems to be the right one (it's requested by the local state query protocol) -> need to add a new package dependency though as I cannot find a suitable re-export
+* I struggle in deciphering a view pattern and which direction of hashes are now unwrapped/wrapped.. we should avoid these.
+
+On preparing the `0.5.0` release:
+
+* While writing/grooming the changelog I realized we forgot `RolledBack` handling in the TUI -> PR that
+* While doing that I realize that the API still has `UTxO` as server output.. we wanted to rename that, better do it now than just after the release -> PR that
+* Also created PRs to have a improved `hydra-node --version` and some output to see changes in script hashes via `hydra-node --script-info`
+* Finally some polish of `tx-cost` output
+
 ## 2022-05-02
 
 #### AB Solo
