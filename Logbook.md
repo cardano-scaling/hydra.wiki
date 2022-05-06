@@ -36,7 +36,7 @@ Rules:
 
 #### SN Solo
 
-On preparing a `babbae-preview` branch:
+On preparing a `babbage-preview` branch:
 
 * Ledger mempool interface seemingly changed. Trying to migrate to using the "new" applyTx
 * `LedgerState` is a record now, some changes required because of that
@@ -51,6 +51,27 @@ On preparing the `0.5.0` release:
 * While doing that I realize that the API still has `UTxO` as server output.. we wanted to rename that, better do it now than just after the release -> PR that
 * Also created PRs to have a improved `hydra-node --version` and some output to see changes in script hashes via `hydra-node --script-info`
 * Finally some polish of `tx-cost` output
+
+#### AB Solo
+
+Experimenting with embedded LaTeX in Haddock documentation for `HeadLogic`  module, seems like it's rendered quite nicely in HTML so I guess it would make sense to do that to ease researcher's verification work. The plan is to put everything (at least off-chain part) in this module, with the module's header describing the "semantics" of the notation and have each message/event type being handled by a separate function ripped out of the big `update` state machine function.
+
+#### Pairing Session - Contestation
+
+Working on https://github.com/input-output-hk/hydra-poc/pull/340 to move the MT benchmarks ot `plutus-merkle-tree` package which completes the PR -> waiting for CI
+
+* On-chain contestation is more complex than other transactions because it's perfectly possible the posting fails for a valid reason: Several parties are contesting the same `CloseTx` but only one can succeed. This implies we need some specific logic in the `Contest` to deal with this case, which we don't for other transactions
+  * Possibly, we want to check why the transaction posting fails to distinguish between "technical errors" which should be reported, and logical errors which should not
+* Going for simple case to scaffold the whole stack (and make ETE pass)
+
+We currently stay in the same `Closed` state when contesting. Later on, we should burn PTs when contesting to ensure a party only ever contests once
+
+`Close` and `Contest` tx are very similar to one another, so we should probably later on merge them and have a single `Close` transaction type that burn the PT of the poster.
+
+We were missing the `waitForNodesConnected` at the beginning of the test so hit some race conditions in the observations.
+With this addition, the test still fails but at the end, when we wait for `HeadContested` -> The transaction is not observed on-chain
+
+We add a crude implementation of `observeContestTx` copy-pasted and adapted from `observeCloseTx` but tied to the `StClosed -> StClosed` state transition, which fixes the test. This emphasizes once again how similar close and contest are so we should factor them in the same logic.
 
 ## 2022-05-02
 
