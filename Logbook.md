@@ -32,6 +32,26 @@ Rules:
 
 # May 2022
 
+## 2022-05-09
+
+#### Pairing session
+
+Looking at [this draft PR](https://github.com/input-output-hk/hydra-poc/pull/338) failure on `checkCloseDatumHash`.
+The problem occurs in the case of closing the initial snapshot: The hash of the `initialUtxo` as appearing in the `Initial` state on chain is different from the one we pass as redeemer and set as datum in the `close` transaction.
+* One issue is that we generate an arbitrary snaphot in the generator for the close tx, even in the case of the initial one which does not make sense
+* Trying to ensure we pass the correct snapshot by returning the snapshot generated from the `genStOpen` generator does not work
+* We let the problem to rest for solving tomorrow morning
+
+####  Formalising Head Protocol
+
+* Discussing w/ ledger and formal methods experts what could be a good approach to formalising the Head protocol in order to prove security and safety properties
+* Embedding LaTeX notation in the Haddock for the code is cool and will probably help researchers
+  * Ledger team has the issue that because the notation is very close to Haskell code, it's hard for researchers to be autonomous with it
+  * Of course, maintaining code and formal notation together is fraught with perils as there's nothing that guarantees they stay in sync
+* Ott language: https://github.com/ott-lang/ott and https://www.cl.cam.ac.uk/~pes20/ott/ott-jfp.pdf
+* Tim used the approach of embedding properties inside type classes describing the interface of the protocol, and ensure the quickcheck is run on each build against implementations
+* There's been some work using model checking in Djed, and it seems the properites we want to express are temporal so we would need some form of temporal logic
+
 ## 2022-05-05
 
 #### SN Solo
