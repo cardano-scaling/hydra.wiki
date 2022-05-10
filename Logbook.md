@@ -52,6 +52,22 @@ The problem occurs in the case of closing the initial snapshot: The hash of the 
 * Tim used the approach of embedding properties inside type classes describing the interface of the protocol, and ensure the quickcheck is run on each build against implementations
 * There's been some work using model checking in Djed, and it seems the properites we want to express are temporal so we would need some form of temporal logic
 
+## 2022-05-06
+
+#### SN Solo
+
+On preparing a `babbage-preview` branch:
+
+* There is a new `BasicFailure`: `BadTranslation`
+* The `Hydra.Chain.Direct.Wallet.estimateScriptCost` function is throwing exceptions in pure code -> this is discouraged by our style guide (albeit not fully accepted?)
+* First run of tx-cost possible -> Very similar results to master! Let's make the bench a bit more deterministic before diving into `PlutusV2`
+* We have been measuring only the `Right` results from the redeemer report in tx-cost! If we require ALL redeemers to not exceed total tx budget AND check against maxMem/maxCPU we get more conservative, but also more accurate numbers.
+* It's not clear to me what amounts to most fluctuation, but the filtering of byron addresses makes utxos / transactions of varying sizes / complexity.
+* `PlutusV2` uses the same Value/AssetClass types but does not re-export functions operating on them -> import of V1 next to V2 necessary!?
+* After using `Builtin.serialiseData` instead of our on-chain encoder, Head script size did not decrease noticably!
+* tx-cost compiles, but transactions don't validate as expected. `PlutusV2` scripts wrapped up "as `PlutusV1`" by our `hydra-cardano-api` is bound to fail.
+* Updating `mkScriptWitness` is not easy, as I cannot add an `instance HasScriptLanguage` for `BabbageEra` because the type is not exposed by the `cardano-api` :(
+
 ## 2022-05-05
 
 #### SN Solo
