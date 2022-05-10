@@ -32,6 +32,37 @@ Rules:
 
 # May 2022
 
+## 2022-05-10
+
+#### Ensemble Session
+
+Working on issue with computing [close utxo hash](https://github.com/input-output-hk/hydra-poc/pull/338) leading to contract error when comparing initial utxo hash with snapshot hash. Turns out the problem comes from the way we create the hash:
+* In the `collectCom`, we create the hash by first sorting on the input references of the commit transactions' outputs then calling the `hashPreserialisedTxOut` function from on-chain code
+* In the close, we use the `hashTxOuts` function which does not explicitly sort, only use the `Map.toList` function which sorts the elements according to their keys which are input references of the _committed_ UTxO
+
+We solve the issue by replicating the ordering, absed on the serialised TxOut form, both on-chain and off-chain, resting on the equivalence tests we have in place, but this leads to another issue wtih `State/CollectCom` test failing.
+
+IT fails because, once again, of the ordering of the serialised TxOut:
+* In the `checkCollectCom` on-chain function, we rely on the ordering of the serialised TxOut as they appear in the inputs to the `CollectCom` transaction, which depends on the TxIn ordering of this transaction
+* When we compute off-chain the hash, we (now) order the list of _serialised_ TxOut according to their natural ordering (eg. as bytestrings)
+
+Goal: Reduce the number of places we compute UTxO hash and make sure the ordering is always consisten on- and off-chain.
+
+We introduce a type for use by `closeTx` to represent the 2 different type of snapshots we want to close:
+* either an `InitialSnapshot` containing just a hash
+* or a confirmed snapshot with a number, a UTxO and a signature
+
+We extract the utxoHash from the head datum when we observe the `CollectCom` transaction and store it in the state to be used in the case of Initial snapshot cloes
+
+We fix the issue by observing the utxoHash from the `CollectCom` transaction so that, should we close with initial snapshot, we don't recompute the hash in the close tx but only passes it from the `OnChainHeadState`
+
+The fanout tx tests are now failing because one again of the ordering: When we construct the outputs of the fanout transaction, we need to have consistent order of TxOut -> We revert the explicit sorting we did earlier for solving the `Close` issue
+
+We are back to green :tada:
+
+Now tackling the issue of standardising the handling of confirmed snapshot in the closing situation:
+* We have potentially 3 types: The `ConfirmedSnapshot` which we use internally, the `ClosingSnapshot` which we use in the `Tx` context representing the low-level data we need to create the transcation and keep on-chain contracts happy, and another (missing one) representing the information we pass from HeadLogic to Direct chain component to initiate a close
+
 ## 2022-05-09
 
 #### Pairing session
