@@ -53,6 +53,33 @@ Rules:
     error, called at src/Cardano/Api/TxBody.hs:3300:10 in cardano-api-1.33.0-6a6e2f7c2ab86f979fe10873d25f3d5dd6b48d29a51d0a0c31aaa30d1adbdd8c:Cardano.Api.TxBody
   ```
 
+#### Ensemble Session
+
+What's to do on contestation:
+
+* Contract code is `const True`
+  * Ensuring a party can only contest once?
+  * contested snapshot number should be monotically increasing
+  * We don't "handle" the contestation period
+  * Burning PTs is optional from a user perspective
+* What to do in case of observing a `OnContestTx` off-chain?
+  * We should be able to contest on observing a contest
+* Unifying Close and Contest
+
+Started working on `Contest` transition on-chain validator, scaffolding mutation testing framework
+
+We realise we need the `parties` in the  on-chain `Closed` state in order to verify the signatures, which means we need to add them when creating the `CloseTx` and the contest tx
+
+Interesting idea for improving our mutation:
+* Use the error traces from plutus evaluation as labels for failures -> this would pinpoint the actual errors produced and would help troubleshooting the (common) case of the mutation that passes the test nbut shouldn't
+* We could get coverage of code by enumerating all the errors possible in the on-chain code into a property ADT, then use that as coverage check for the mutations.
+
+Our mutation fails on signatures verification which means we sign with wrong signatures/snapshot number.
+* `Contest` code is unclear about what is starting state, what's input and what's the expected end state -> We need a better way to express those in the tests
+
+Finally got a red test for `NonNewerSnapshot` mutation, implementing it is straightforward.
+We finish the session on a failing test for `StateSpec` because our snapshot generators are now too broad given the contract.
+
 ## 2022-05-10
 
 #### Ensemble Session
