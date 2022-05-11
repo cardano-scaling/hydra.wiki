@@ -32,6 +32,27 @@ Rules:
 
 # May 2022
 
+## 2022-05-11
+
+#### SN Solo on babbage preview
+
+* When fixing arbitrary instances, I realize there are hedgehog generators in `cardano-api` which we could start using?
+  + One note though: these generators are fixed range, e.g. 0-10 assets in a txout
+* No `cardano-ledger` generators for "traces" of transactions, only arbitrary ones from serialization
+  + Need to disable `genFixedSizeSequenceOfValidTransactions` for now -> it's a spike after all
+* The fact that `Hydra.Chain.Direct.Wallet` uses `cardano-ledger` types directly is a major PITA
+* Predicate failure wrapping is getting out of hand with babbage "inheriting" alonzo errors
+  + it's now a pattern match on `UtxowFailure (FromAlonzoUtxowFail (WrappedShelleyEraFailure (UtxoFailure (FromAlonzoUtxoFail (UtxosFailure (ValidationTagMismatch _ (FailedUnexpectedly (PlutusFailure plutusFailure debug :| _))))))))`
+* Some last remaining consensus wrangling in `Hydra.Chain.Direct` .. now the tx-cost should compile.
+* After fixing everything it seems like `cardano-api` is not ready yet to handle babbage scripts -> I get this error when `cabal run tx-cost`:
+  ```
+  cabal run tx-cost
+  Up to date
+  tx-cost: TODO: Babbage scripts - depends on consensus exposing a babbage era
+  CallStack (from HasCallStack):
+    error, called at src/Cardano/Api/TxBody.hs:3300:10 in cardano-api-1.33.0-6a6e2f7c2ab86f979fe10873d25f3d5dd6b48d29a51d0a0c31aaa30d1adbdd8c:Cardano.Api.TxBody
+  ```
+
 ## 2022-05-10
 
 #### Ensemble Session
@@ -62,6 +83,15 @@ We are back to green :tada:
 
 Now tackling the issue of standardising the handling of confirmed snapshot in the closing situation:
 * We have potentially 3 types: The `ConfirmedSnapshot` which we use internally, the `ClosingSnapshot` which we use in the `Tx` context representing the low-level data we need to create the transcation and keep on-chain contracts happy, and another (missing one) representing the information we pass from HeadLogic to Direct chain component to initiate a close
+
+#### SN Solo on babbage preview
+
+* Switching `hydra-cardano-api` to `BabbageEra` required not only a change in a single place :(
+* Seems like I need to touch most of `hydra-cardano-api` to update to babbage era
+* I realize that `tx-cost` is depending on `hydra-test-utils` -> why? dropped the dependency
+* Maybe we should move Hydra.Ledger.Cardano.Builder to `hydra-cardano-api` as Hydra.Cardano.Api.Builder?
+  + Reason: It directly depends on the `Era` in use and needed update when switching to babbage
+* Now we are missing `Arbitrary ValidatedTx` instances for babbage era txs -> gonna look for them tomorrow
 
 ## 2022-05-09
 
@@ -96,7 +126,7 @@ On preparing a `babbage-preview` branch:
 * It's not clear to me what amounts to most fluctuation, but the filtering of byron addresses makes utxos / transactions of varying sizes / complexity.
 * `PlutusV2` uses the same Value/AssetClass types but does not re-export functions operating on them -> import of V1 next to V2 necessary!?
 * After using `Builtin.serialiseData` instead of our on-chain encoder, Head script size did not decrease noticably!
-* tx-cost compiles, but transactions don't validate as expected. `PlutusV2` scripts wrapped up "as `PlutusV1`" by our `hydra-cardano-api` is bound to fail.
+* tx-cost compiles, but transactions don't validate as expected. `PlutusV2` scripts wrapped up "as `PlutusV1`" by our ``hydra-cardano-api`` is bound to fail.
 * Updating `mkScriptWitness` is not easy, as I cannot add an `instance HasScriptLanguage` for `BabbageEra` because the type is not exposed by the `cardano-api` :(
 
 ## 2022-05-05
