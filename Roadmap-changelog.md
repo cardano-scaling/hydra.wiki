@@ -1,5 +1,13 @@
 This is the changelog of our [roadmap](https://github.com/orgs/input-output-hk/projects/21). Due to limited space in the included README, we track notable updates here. We usually update it in our (bi-)weekly planning sessions. If you want to join such a session, reach out on Discord!
 
+## 2022-05-10
+
+- Prioritized the [Spike about Babbage and serialiseData](https://github.com/input-output-hk/hydra-poc/issues/280) higher as we started work on it
+- In exchange, moved [Collect & report metrics](https://github.com/input-output-hk/hydra-poc/issues/183) and [Resubmit network messages](https://github.com/input-output-hk/hydra-poc/issues/188) to post 0.6.0
+- Made [Contest logic & OCV](https://github.com/input-output-hk/hydra-poc/issues/192) :green_circle: as we groomed it and understand it well
+- Changed [Audit coordinated Head protocol](https://github.com/input-output-hk/hydra-poc/issues/194) :yellow_circle: because scope is still vague, we started work on it though and hope to detail it further or split it into two well-understood issues.
+- Similarly, converted [Verify implementation against security proofs](https://github.com/input-output-hk/hydra-poc/issues/197) to an :thought_balloon: idea, as it's neither clear whether this is even possible nor required.
+
 ## 2022-04-26
 
 - Moved released 0.4.0 features
