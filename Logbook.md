@@ -32,6 +32,37 @@ Rules:
 
 # May 2022
 
+## 2022-05-12
+
+#### Contestation
+
+* [x] Finish basic `checkContest`
+* [ ] Handle contestation period -> on-chain
+* [ ] Also handling of failure propagation from Direct
+* [ ] Need to handle the case of ContestTx failing and resubmission
+  * BehaviorSpec does not model tx failure -> Add logic to simulated chain? or craft scenario by hand
+* [ ] Ask researcher about contesting only once => probably not a security risk as we guarantee monotically increasing snapshot number
+
+Reviewing [#349](https://github.com/input-output-hk/hydra-poc/pull/349) to check we have covered all basic cases for contest contract:
+* Notice there's duplication in the `Close` mutations probably causaed by wrongly resolved merge conflicts
+* Most mutations are not interesting, the only one we are interested in is the `MutateParties`
+
+##### Contestation period [#351](https://github.com/input-output-hk/hydra-poc/pull/351)
+
+* Store the time/slot at which close happens on-chain in the datum + add it as time interval
+  * when constructing the tx, read the current slot + add a buffer as upper bound for validity
+  * bounds are checked at level 1 validation + contract validation to check consistency of datum
+* Contest tx needs to be within closed datum slot + contestation period
+* Fanout tx needs to be _after_ closed datum slot
+
+We introduce mutations for changing the validity range of the transaction which leads to some changes in the `hydra-cardano-api`:
+* Trying to use `TxBody` pattern to easily deconstruct the validity interval but we realise it's unidirectional! => need to work with ledger API
+* We realise we need to handle `POSIXTime`-based interval on-chain but it seems plutus V1's time management is broken
+
+We add `closedAt` field to the `Closed` on-chain state in order to record the moment in time the closed happen, to be able to check the contestation period
+* Fixing code everywhere following introduction of `closedAt` in the on-chain state
+* The function to construct a `POSIXTime` is somewhat involved but we should have everything available in the `Direct` component.
+
 ## 2022-05-11
 
 #### SN Solo on babbage preview
