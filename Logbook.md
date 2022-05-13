@@ -63,6 +63,46 @@ We add `closedAt` field to the `Closed` on-chain state in order to record the mo
 * Fixing code everywhere following introduction of `closedAt` in the on-chain state
 * The function to construct a `POSIXTime` is somewhat involved but we should have everything available in the `Direct` component.
 
+#### SN Solo on babbage preview
+
+* Error calls in `makeShelleyTransactionBody` for BabbageEra.
+  + Can try to fill in the gaps with what we get from cardano-ledger.
+  + Seems like jordan has done so upstream already, nice.
+* None of the `tx-cost` transaction validates.. let's start debugging with `initTx`.
+  + The minting script of initTx fails with:
+```
+(ValidationFailedV2 (CekError An error has occurred:  User error:
+The provided Plutus code called 'error'.
+Caused by: (force headList [])) [])
+```
+  + This seems to be a pretty print of an `ErrorWithCause`
+  + `force headList []` may be plutus-core for `head []`
+  + Trying to work it backwards with a `const True` minting policy
+  + Same error, this suggests something is wrong in the invocation of the plutus code and not "in our code"
+  + not invoking `wrapMonetaryPolicy` and define our script to be `const ()` -> works!
+  + Using explicit `fromBuiltinData` to debug decoding errors (this is a trap.. see further below)
+  * Yeah.. forgot to switch to PlutusV2 ScriptContext.. this error was not very descriptive :/
+* Added some traces when converting to untyped validators / minting policies (this is a trap, neatly implemented .. see further below)
+* Get a somewhat realistic limit of initTx now. Need to backport the full evaluation of initTx (incl. execution budgets) + all redeemers (54e9e007a1673a70bf8cbb698bce3f9b7834de9e)
+* Next: cost of commit fails when generating the starting state in `unsafeObserveTx`
+  + Likely `observeInitTx` just returned Nothing, let's trace it
+  + Seems like cardano-api reports only a TxOutDatumHash and not a TxOutDatumInTx in observeInitTx.. even though we do create the transaction with TxOutDatumInTx
+  + This seems to be the culprit: https://github.com/input-output-hk/cardano-node/blob/a1e947e6e281f1b3739d34c74356f1b93ecc1d50/cardano-api/src/Cardano/Api/TxBody.hs#L2241-L2252 -> TxOutDatums are not resolved in babbage era?
+  + Seeing the code it might just work if we pivot to using inline datums. I also asked the node-api team about it, but let's try..
+    - Seems like `ReferenceTxInsScriptsInlineDatumsInBabbageEra` is also not re-exported properly
+    - After using `TxOutDatumInline`, observation seems to work again
+* Initial and Commit validators need migration to V2, let's try to validate a close transaction first
+* Getting closer.. now `serialiseData` seems to be "forbidden". Maybe missing a cost model?
+```
+ValidationFailedV2 (CodecError (DeserialiseFailure 8861 "BadEncoding (0x00000042000452ad,S {currPtr = 0x000000420004309c, usedBits = 6}) \"Forbidden builtin function: (builtin serialiseData)\"")) []))]
+```
+  + serialiseData is the only builtin requiring protocol version 6 -> let's update it in evaluateTx / our fixtures
+* Working to get fanout validate in tx-cost: `hashTxOuts` is not consistent off-/on-chain.
+  + Debugging by vendoring the `prop_consistentOnAndOffChainHashOfTxOuts` into tx-cost
+* After aligning the hashTxOuts it turns out that the "new" fanout transaction is WAY more expensive. Revert only encoding to non-serialiseData to double check
+  + Okay.. the cost is as high with plutus-cbor, verified by using `serialiseTxOuts` instad of `serialiseData . toBuiltinData`
+  + For some reason `fromBuiltinData` is much more expensive than `unsafeFromBuiltinData` in wrapValidator -> how expensive is `unsafeFromBuiltinData` then? We maybe should use partly "from-data-decoded" script contexts?
+
 ## 2022-05-11
 
 #### SN Solo on babbage preview
