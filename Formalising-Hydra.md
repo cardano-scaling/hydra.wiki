@@ -43,16 +43,30 @@ The actual implementation of the Hydra Head protocol in this repository departs 
 
 The code has an [extensive test suite](https://github.com/input-output-hk/hydra-poc/wiki/Testing-Strategy), comprising unit tests, integration and end-to-end tests, and property tests. For the on-chain validators we have implemented specific property tests that introduce _Mutations_ to otherwise "healthy" transactions in order to test-drive and check each transaction's type behaviour. We are aware we are missing some intermediate property tests checking the state machine transition's logic, both for off-chain and on-chain protocol.
 
-## How?
+## Analysis
 
 We have been investigating various solutions, and discussed with other teams what promising avenues there could be to solve our problem.
 
 ### Pseudo-code in Documentation
 
+We have experimented with retro-engineering the actual implementation in the pseudo-code notation from the paper, in order to get a sense of how much effort this would imply and whether or not this would be useful:
+
+![Embedded LaTeX](./haddock-latex.png)
+
+* The result looks identical to pseudo-code researchers use and is defined close enough to source code it is easier to maintain a high-fidelity transcription over time should the code, or the specification, changes.
+* The notation is however plain LaTeX and is not amenable to any kind of mechanised analysis, reasoning, or extraction
+
+### Refinement
+
+* In a meeting with researchers, we discussed _refinement-based_ approaches where one _derives_ a concrete executable program from an abstract specification by successive refinements of models and proofs that the derived model maintain the invariants or properties of the model it is derived from.
+  * This is how "first-generation" formal methods like [B](https://www.atelierb.eu/en/presentation-of-the-b-method/) or [Z](https://en.wikipedia.org/wiki/Z_notation) worked
+  * [Coq](https://coq.inria.fr/) is the somewhat _de facto_ standard nowadays for this kind of approach as it provides way to extract Haskell code out from Coq-proven functions
+* We have a [Plutus metatheory](https://github.com/input-output-hk/plutus/tree/master/plutus-metatheory) in Agda so this could form the underlying semantics against which formalising actual contracts' behaviour and prove properties about them
+
 ### Quviq
 
 * Quviq develops the [quickcheck-dynamic](https://github.com/input-output-hk/plutus-apps/tree/main/quickcheck-dynamic) framework whose usage is detailed in the [Plutus documentation](https://plutus-apps.readthedocs.io/en/latest/plutus/tutorials/contract-testing.html). This framework leverages the `Emulator` infrastructure from `plutus-apps` and thus tailored to DApps that are based on the PAB and `Contract` monad which is not the case for Hydra (we talk [directly](https://github.com/input-output-hk/hydra-poc/blob/master/hydra-node/src/Hydra/Chain/Direct.hs#L471) to the chain)
-* Quviq has partnered with us to adapt the `Contract` monad to how we create and observe transactions
+* Quviq has partnered with us to adapt the `Contract` monad to the way we create and observe transactions, so that we can use the quickcheck-dynamic framework to model Hydra protocol and check its properties
 
 ### Ledger
 
@@ -77,45 +91,57 @@ We discussed various other options to avoid the desynchronisation between formal
 
 ### Djed
 
-> From a discussion with Jean-Frédéric Étienne and James Chapman
+We had a discussion with Jean-Frédéric Étienne and James Chapman on how this problem has been approached in the _Djed algorithmic stablecoin_.
 
-The _Djed algorithmic stablecoin_
+* The Djed model defined in the ![paper](https://eprint.iacr.org/2021/1069.pdf) has been formalised in [Lustre](https://www-verimag.imag.fr/The-Lustre-Programming-Language-and) and its properties model-checked using [Kind 2](https://kind.cs.uiowa.edu/kind2_user_doc/index.html). The model-checking process uncovered issues and also led to formulation of more properties.
+* Those properties have been analysed and enumerated in a document, and then materialised as Jira tickets:
+  ![Djed example property](./djed-property.png)
+* Then for each of those, a Quickcheck property is implemented
+  ```.haskell
+  {-| Check stablecoin test objective #18 (https://input-output.atlassian.net/browse/DS-124)
+  (use after an unsuccessful buying reservecoin order with insufficient Ada for buying RC response)
+  -}
+  checkSTO18 ::
+    (MonadError StableCoinTestError m, MonadWriter OrderTestLog m, MonadReader DeployedStablecoin m)
+    => OrderSummary -- ^ Summary of the order that was executed
+    -> SCBankState -- ^ Bank state before executing the order
+    -> SCBankState -- ^ Bank state after executing the order
+    -> m ()
+  checkSTO18
+    OrderSummary{boPeggedCurrencyExchangeRate, boOrderTxOuts}
+    oldState
+    _newState
+    = do
+      StableCoinParams{scBaseFee, scDefaultReserveCoinPrice} <- asks (sqsStableCoinParams . dsQueryState)
+      let
+        buyRCPrice = max scDefaultReserveCoinPrice equityPrice
+        equity              = R.fromInteger (scReserve oldState) P.- min (R.fromInteger (scReserve oldState)) (boPeggedCurrencyExchangeRate P.* R.fromInteger (scN_SC oldState))
+        equityPrice         =
+          if (scN_RC oldState > 0)
+            then equity P.* R.recip (R.fromInteger (scN_RC oldState))
+            else P.zero
+        adaFromOrderUtxo (SCOrder{scAction=BuyRC _ totalBuyingPrice}, _, _, _) = Just totalBuyingPrice
+        adaFromOrderUtxo _ = Nothing
 
-![Djed paper](https://eprint.iacr.org/2021/1069.pdf)
+      case boOrderTxOuts of
+        [adaFromOrderUtxo -> Just a] | R.fromInteger a P.* (R.recip $ buyRCPrice P.* (P.one P.+ scBaseFee)) < P.one -> pure ()
+                                     | otherwise -> throwError (PropertyFailed "STO18: Deposited Ada for buying order / ( BuyRCPrice * (1 + baseFee) ) < 1 ")
+        _ -> throwError $ TestFailed "Expected one BuyRC order txout"
 
-![Djed example property](./djed-property.png)
+      logTestObjective STO18
+  ```
+* JF insisted on:
+  * The importance of careful "manual" analysis of the specification, the related properties _and_ the code, to ensure consistency and completeness, eg. relying on automation is not enough to ensure correctness of the code w.r.t. the specification,
+  * The benefits of writing the properties, even without much formalism, using plain English and text.
 
-Djed property
-```.haskell
-{-| Check stablecoin test objective #18 (https://input-output.atlassian.net/browse/DS-124)
-(use after an unsuccessful buying reservecoin order with insufficient Ada for buying RC response)
--}
-checkSTO18 ::
-  (MonadError StableCoinTestError m, MonadWriter OrderTestLog m, MonadReader DeployedStablecoin m)
-  => OrderSummary -- ^ Summary of the order that was executed
-  -> SCBankState -- ^ Bank state before executing the order
-  -> SCBankState -- ^ Bank state after executing the order
-  -> m ()
-checkSTO18
-  OrderSummary{boPeggedCurrencyExchangeRate, boOrderTxOuts}
-  oldState
-  _newState
-  = do
-    StableCoinParams{scBaseFee, scDefaultReserveCoinPrice} <- asks (sqsStableCoinParams . dsQueryState)
-    let
-      buyRCPrice = max scDefaultReserveCoinPrice equityPrice
-      equity              = R.fromInteger (scReserve oldState) P.- min (R.fromInteger (scReserve oldState)) (boPeggedCurrencyExchangeRate P.* R.fromInteger (scN_SC oldState))
-      equityPrice         =
-        if (scN_RC oldState > 0)
-          then equity P.* R.recip (R.fromInteger (scN_RC oldState))
-          else P.zero
-      adaFromOrderUtxo (SCOrder{scAction=BuyRC _ totalBuyingPrice}, _, _, _) = Just totalBuyingPrice
-      adaFromOrderUtxo _ = Nothing
+## Synthesis
 
-    case boOrderTxOuts of
-      [adaFromOrderUtxo -> Just a] | R.fromInteger a P.* (R.recip $ buyRCPrice P.* (P.one P.+ scBaseFee)) < P.one -> pure ()
-                                   | otherwise -> throwError (PropertyFailed "STO18: Deposited Ada for buying order / ( BuyRCPrice * (1 + baseFee) ) < 1 ")
-      _ -> throwError $ TestFailed "Expected one BuyRC order txout"
+The following picture tries to synthesize a formalisation process for Hydra Head, based on the above discussions
 
-    logTestObjective STO18
-```
+![Hydra Formalisation Process](./hydra-formalisation-overview.jpg)
+
+* In the short term, we should focus on specifying properties based on the requirements expressed in the paper, and defining suitable generators from a model of the environment
+  * The first and most important step should be to state the expected properties of the Head protocol, both off- and on-chain
+  * The generators should be expressed at the level of the whole behaviour of a Hydra Head, eg. generating complete (prefix) of expectedly valid execution traces, based on _Adversarial_ assumptions and expected usage. Note that this includes a suitable model of the chain
+  * The properties should reflect as faithfully as possible the formal requirements stated in the paper. We could start with the haddock-based approach and explore possible "pretty-printing" of properties to be as close as possible to mathematical notations
+* In the long run, we should invest in building a formal model of the Hydra Head protocol from which we could refine (parts of) the protocol implementation and formally state and prove expected properties
