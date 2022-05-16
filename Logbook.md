@@ -32,6 +32,18 @@ Rules:
 
 # May 2022
 
+## 2022-05-16
+
+#### The Mental Model of DevOps
+
+* I had an interesting meeting with David Arnold about his proposed approach to DevOps based on nix
+* He showed us what he've done, a quick and dirty experiment, to pack a cardano node into the proposed 4 layers:
+  * source & binary  packages, expressed using nix dependencies down to the lowest possible level (eg. glibc)
+  * entrypoints defining how to run the software, what configuration is needed, what runtime dependencies are required
+  * OCI image packaging which relies on entrypoints to produce a "runnable" thing
+  * scheduler which describes the execution infrastructure
+* We plan to schedule a working session to explore how this approach could apply to Mithril
+
 ## 2022-05-12
 
 #### Contestation
