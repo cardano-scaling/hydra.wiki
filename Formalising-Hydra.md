@@ -61,6 +61,7 @@ We have experimented with retro-engineering the actual implementation in the pse
 * In a meeting with researchers, we discussed _refinement-based_ approaches where one _derives_ a concrete executable program from an abstract specification by successive refinements of models and proofs that the derived model maintain the invariants or properties of the model it is derived from.
   * This is how "first-generation" formal methods like [B](https://www.atelierb.eu/en/presentation-of-the-b-method/) or [Z](https://en.wikipedia.org/wiki/Z_notation) worked
   * [Coq](https://coq.inria.fr/) is the somewhat _de facto_ standard nowadays for this kind of approach as it provides way to extract Haskell code out from Coq-proven functions
+  * Other options exist, among which some are already in use within IOG: [Agda](https://wiki.portal.chalmers.se/agda/pmwiki.php), [Isabelle/HOL](https://isabelle.in.tum.de/) or [TLA+](https://lamport.azurewebsites.net/tla/tla.html) although not all of them provide a way to compile the model down to executable code
 * We have a [Plutus metatheory](https://github.com/input-output-hk/plutus/tree/master/plutus-metatheory) in Agda so this could form the underlying semantics against which formalising actual contracts' behaviour and prove properties about them
 
 ### Quviq
@@ -136,9 +137,12 @@ We had a discussion with Jean-Frédéric Étienne and James Chapman on how this 
 
 ## Synthesis
 
-The following picture tries to synthesize a formalisation process for Hydra Head, based on the above discussions
+The following picture tries to synthesize a formalisation process for Hydra Head, based on the above discussions.
+* Dashed arrows represent manual translation or inspection, solid arrows automatic use or derivation,
+* Rectangle boxes represent _artifacts_ whereas rounded boxes represent processes or tools
 
 ![Hydra Formalisation Process](./hydra-formalisation-overview.jpg)
+
 
 * In the short term, we should focus on specifying properties based on the requirements expressed in the paper, and defining suitable generators from a model of the environment
   * The first and most important step should be to state the expected properties of the Head protocol, both off- and on-chain
