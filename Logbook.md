@@ -44,6 +44,19 @@ Rules:
   * scheduler which describes the execution infrastructure
 * We plan to schedule a working session to explore how this approach could apply to Mithril
 
+#### SN Solo on babbage-preview
+
+* After switching to inline datums, I forgot to update the minting policy & validators
+* After upgrading initial validator to PlutusV2 + `serialiseData`, I also needed to update the off-chain code creating the `SerializedTxOut`. Important here is to use the `Plutus.TxOut` type and its correct binary format.
+* Off-chain code for `observeCommitTx` is now failing because it can't deserialize the `SerializedTxOut`. This now needs a `fromPlutusTxOut` and we could use some better functions on the usage side of things (tighten up the assumptions around `SerializedTxOut`).
+* Due to the lack of a `FromCBOR Plutus.Data` instance, I switched to `Serialise Plutus.Data` which goes bothways
+  + Where was the `ToCBOR Plutus.Data` instance coming from?
+* `hashPreserializedCommits` seems not to do the right thing now.. off-chain code does not produce the expected/same hash in collectcom.
+* Implementing `fromPlutusTxOut` is a bit a churn.. not sure if I should do it now. The current version is good enough for tx-cost evaluation and we only need to fix this when we want to properly observe commits off-chain.
+  + Nope.. we need it to construct abort transactions :/
+* I realize we can (and should) define only a single `hashTxOuts` function to be used off- and on-chain.
+* When implementing `fromPlutusAddress` I realize that the `NetworkId` is lost from Ledger -> Plutus and we would have no way to retrieve it back. In the past we have been serializing to cardano-api/ledger format, which includes these and observing that back.
+
 ## 2022-05-12
 
 #### Contestation
