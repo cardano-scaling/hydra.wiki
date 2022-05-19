@@ -32,6 +32,51 @@ Rules:
 
 # May 2022
 
+## 2022-05-19
+
+#### Pair Programming
+
+ETE test failure on fanout with contestation deadline. There's clearly something wrong in the way we compute time from slot, two different slots give the same `POSIXTime`:
+
+```
+fromPostChainTx: (SlotNo 216,POSIXTime {getPOSIXTime = 1000000000000})
+fromPostChainTx: (SlotNo 222,POSIXTime {getPOSIXTime = 1000000000000})
+```
+
+Tracing the execution of `queryTimeHandle` to understand on which basis the time is derived from `slotNo`. Perhaps there is a miscalculation on-chain when translating slot to POSIXTime?
+
+Problem is that:
+1. we pass a wrong time to the close function
+2. thus the contestation dealine is wrong and too much in the future
+3. when the fanout tx is checked, the validity lower bound is always below contestation deadline.
+
+The contestation deadline is definitely wrong:
+
+```
+head state: Closed {parties = ["gZ\EM\"[\206Y\RSN-{\195\241m\192\242\161\132*\142\221\v\172\DC1\208{\149\243q\245u\188","W\169\255\&2yF\210J\SYN\157\206\168\194\194=\243l\215q*\247\248$\US\150h\"\229\234\186\&4\f","2\132L\DEL\222\132\151Z\226\128\CAN\235\244}`\250\229}\165Y:\244*cy\SYN\171\&1$y\142\201"], snapshotNumber = 1, utxoHash = "\ACK\192@\DC1#\141\249'}{\160\194;\246\146\170n\254\134\155\163\175\204\160~gP\131\133\139f\227", contestationDeadline = POSIXTime {getPOSIXTime = 1000000010000}}
+```
+
+So it seems the internal relative time computation from `EpochInfo` is correct:
+
+```
+rel time: RelativeTime 19.5s, slotno: (SlotNo 195,POSIXTime {getPOSIXTime = 1000000000000})
+```
+
+and computing directly `epochInfoSlotToUTCTime` works fine.
+
+`translateTimeForPlutusScripts` checks the version is greater than 5 but our `protocolVersion` in `cardano-node.json` is `(0,0)` -> Changing to protocol version 6 shows time is changing
+* Posting FanoutTx still fails -> Are we waiting long enough before trying to post it?
+* Doubling the wait time in the `HeadLogic` makes the test pass :tada:
+
+We are "racing" against the chain, so we should probably find a way to observe the passing of time from the chain to head logic.
+* We should request from Plutus team to include `SlotNo` as validity boudns in the `ScriptContext` -> All computations would be done in slots thus removing the need to translate back and forth
+* If we observe time in the `HeadLogic` it should be expressed in `DiffTime` rather than abstract slots, adding like a `Tick DiffTime` to `OnChainEvent`?
+
+We need to keep the wait time before posting the fanout tx in sync with the `gracePeriod` from `Direct` which shifts the start of the deadline by 100 slots, but time is handled using `DiffTime` in `HeadLogic` hence this is really dependent on the `slotLength` parameter of the underlying chain.
+It's hard to define grace periods that work for chains with different `slotLength`, but changing our `slotLength` in tests to 1 to be consistent with testnet and mainnet makes it very slow and does not really fix the problem.
+
+ETE test passes with some fixed constant time added to wait but we should discuss a better solution.
+
 ## 2022-05-18
 
 #### AB Solo Programming
