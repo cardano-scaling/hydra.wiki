@@ -32,6 +32,42 @@ Rules:
 
 # May 2022
 
+## 2022-05-20
+
+#### Notes about Audit & Security Workshop in Barcelona
+
+> - **date:** 2022-05-16 → 2022-05-19
+> - **event link:** https://iogmeetups2022.co.uk/
+
+##### Auditor Presentations
+
+Several representatives from auditing companies: Runtime Verification, FYEO, Certik, Tweag. Key takeaways:
+
+- _Runtime verification_ also offers audits of projects' tokenomics and layer 2 protocol designs.
+- _FYEO_ seemed keen on agile, with auditors embedded as part of the development team. Seems like a good fit for teams that needs guidance. 
+- _Tweag_ presented two of their open-source tools: [cooked-validators](https://github.com/tweag/plutus-libs/tree/main/cooked-validators) and [pirouette](https://github.com/tweag/pirouette).
+- _Certik_ provides Haskell-to-Coq (somewhat automated) translations and then works on proofs of parts of the code through Coq. 
+
+Side presentation from another _Tweag_ guy working on a separate project called _Hachi_ which aims to provide some automated contract vulnerabilities discovery. Seemed somewhat similar to [snyk](https://snyk.io/). 
+
+##### Auditees Presentations
+
+Both _ADAX_ and _SundaeSwap_ told their stories about being audited. Both felt value and were positive about the process. _ADAX_ mentioned they'd love to see more IDE support and automated testing tools in the Haskell/Plutus ecosystem. _SundaeSwap_ stressed that getting an audit early on in the process was a tremendous help/success factor to them. 
+
+##### Quviq / Contract Model Testing
+
+Quviq presented property testing and in particular contract-model testing. They showcased their latest tools which are built on top of the Plutus emulator. The presentation was more or less a live presentation of [a guide they've recently published](https://plutus-apps.readthedocs.io/en/latest/plutus/tutorials/contract-models.html). Unclear whether the underlying tools are already available or still under development. They also mentioned how they have crafted a few generic properties that apply to most contracts (e.g. 'no funds remain locked') and how they now have tooling around to test that more or less automatically for any project. Overall, QuviQ's approach helps get coverage of the visible API surface of a contract but does not help much when it comes to pen-testing adversarial behaviours. 
+
+##### Side Discussions
+
+Had a few good chats with various folks, but in particular:
+
+- With Max (Quviq) regarding contract model-testing and the work they're doing for Hydra. Hydra is indeed not using the PAB, and thus not relying on the contract monad & simulator so we've been working with them to adapt their current tooling to work also with setups like Hydra. Seemed like they were pretty close to being able to tie the knot and show us something.
+
+- With Duncan (IOG), discussed input endorsers and how the way the design is headed should not much impact existing client applications which could still digest the chain by looking at the consensus block only. Possibly, existing interfaces (i.e. chain-sync mini-protocol) could be adapted in a way that they abstract away the indirections between transaction blocks and consensus blocks coming with Ouroboros Leios / input endorsers. We also discussed the pros and cons of the Cardano-api vs the ledger api. 
+
+- With Pi (SundaeSwap) about ideas for Hydra and how SundaeSwap could work on Hydra with a few additions/modifications. Namely, the ideas of "fantom tokens" and "constrained hydra heads". We also discussed an idea of a "mainnet on-demand short-lived simulations" as a potential tool/project to help people build trust from interacting with dapps. The idea would be to have a node which replicates the mainnet traffic but also allows the execution of arbitrary transactions on that parallel network _as if_ they were executed on the mainnet. So, a kind of testnet but fueled with actual mainnet traffic. 
+
 ## 2022-05-19
 
 #### Pair Programming
