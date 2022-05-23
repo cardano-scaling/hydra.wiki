@@ -34,6 +34,24 @@ Rules:
 
 ## 2022-05-23
 
+#### SN Solo on vasil testnet
+
+* Updating cardano-node + deps to vasil testnet tagged version. Goal: connect to and open/close heads on the vasil testnet
+* Only some minor additional changes to `debugPlutus` and the `hydra-node` compiles. Let's try to connect to the testnet. If it fails somehow, probably worthwile to update test suites and check them first.
+* Using setup instructions from Sam / environments from new cardano-world repo: https://github.com/input-output-hk/cardano-world/tree/master/docs/environments/vasil-qa
+* When usign the 'rev = vasil-testnet-v1' for the cardano-node in our shell.nix, I get a too old cardano-node which cannot parse the PlutusV2 cost model?
+  + Using the commit SHA as rev it works.. weird.
+* Need the `hydra-tui` to do evaluation of vasil-testnet. So let's see how we can get that compiled.
+  + Making it not depend on `hydra-cluster` by factoring `CardanoClient`: https://github.com/input-output-hk/hydra-poc/pull/360
+* Updating `hydra-test-utils` and other test packages on the side between meetings. We are still directly using cardano-ledger in hydra-test-utils!
+  + When updating `Hydra.Chain.Direct.Fixture` I merged many things with Hydra.Ledger.Cardano.Evaluate defaults
+  + Generating blocks at some given SlotNo is a bit tricky as we now use Praos, not TPraos
+
+* Setting up [some instructions](https://github.com/input-output-hk/hydra-poc/tree/4112202d009a1042370a7761e58393c59638fbab/vasil-testnet/README.md) on how to connect to the testnet and focus on the main goal again
+* Initializing a Head works on vasil testnet! :tada:
+  + Init tx id: 65b8d0a9a325e8e54c5dea0f9b4a26dacb429959290f6d2914fb824f2db8e8a1
+* Commit transaction was problematic though -> let's continue tomorrow.
+
 #### AB Solo - [#359](https://github.com/input-output-hk/hydra-poc/pull/359)
 
 Trying to get back on track with this time tracking in the HeadLogic, seems like we left a failing test for conversion property and few other issues in the code
