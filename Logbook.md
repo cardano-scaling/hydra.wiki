@@ -32,6 +32,38 @@ Rules:
 
 # May 2022
 
+## 2022-05-23
+
+#### AB Solo - [#359](https://github.com/input-output-hk/hydra-poc/pull/359)
+
+Trying to get back on track with this time tracking in the HeadLogic, seems like we left a failing test for conversion property and few other issues in the code
+* Added some coverage measurement to tests for contestation period, struggling to get the tests to terminate when adding `checkCoverage`. Even lowering the [Confidence](https://hackage.haskell.org/package/QuickCheck-2.14.2/docs/Test-QuickCheck.html#t:Confidence) values does not help
+
+Got an error in [this test](https://github.com/input-output-hk/hydra-poc/blob/ensemble/192/fanout-deadline/hydra-node/test/Hydra/Chain/Direct/WalletSpec.hs#L110): Seems like we don't correctly extract the time?
+* The test actually fails for a good reason! We have a "fake" `remainingContestationPeriod` value set to 0 when observing the close tx.
+* We have a special case for observing the `OnCloseTx` whereby we always set the `remainingContestationPeriod` to 0 because we would need to have current time to compute it, and this done in the calling code. Adjusted the relevant `StateSpec` test to deal with that special case too.
+
+ETE tests are still failing, we fail to observe the `fanout` tx in time, probably because it's rejected
+
+Replacing the use of `DiffTime` with `NominalDiffTime` everywhere: According to the [time package docs](https://hackage.haskell.org/package/time-1.13/docs/Data-Time.html) `DiffTime` is less commonly needed than `NominalDiffTime`.
+When one computes the difference of 2 UTCTime one gets a `NominalDiffTime` and not a `DiffTime`. The latter requires handling of leap seconds which requires some table...
+
+Got a failure in `DirectSpec` which stems from the fact I changed the conversion to/from `ContestationPeriod` and there wasn't any test checking that! -> add a property to ensure we can roundtrip
+
+tracing observed TX in `DirectChainSpec` gives me this :
+
+```
+Observation (OnCloseTx {snapshotNumber = 1, remainingContestationPeriod = -1653315436482929.887860059s})
+```
+
+Looks like computation of remainingContestationPeriod is wrong... :facepalm:
+
+There was no less than 2 more errors:
+1. In the `posixToUTCTime` function, I multiplied by 1000 instead of dividing by 1000
+2. in `Direct`  I subtracted in the wrong direction to compute the remaining time
+
+ETE tests are still failing, the Fanout tx fails to be posted because it's lower bound is too low -> adding some buffer to the `remainingContestationPeriod` and tweaking wait time in test to account for close grace period
+
 ## 2022-05-20
 
 #### Notes about Audit & Security Workshop in Barcelona
@@ -44,19 +76,19 @@ Rules:
 Several representatives from auditing companies: Runtime Verification, FYEO, Certik, Tweag. Key takeaways:
 
 - _Runtime verification_ also offers audits of projects' tokenomics and layer 2 protocol designs.
-- _FYEO_ seemed keen on agile, with auditors embedded as part of the development team. Seems like a good fit for teams that needs guidance. 
+- _FYEO_ seemed keen on agile, with auditors embedded as part of the development team. Seems like a good fit for teams that needs guidance.
 - _Tweag_ presented two of their open-source tools: [cooked-validators](https://github.com/tweag/plutus-libs/tree/main/cooked-validators) and [pirouette](https://github.com/tweag/pirouette).
-- _Certik_ provides Haskell-to-Coq (somewhat automated) translations and then works on proofs of parts of the code through Coq. 
+- _Certik_ provides Haskell-to-Coq (somewhat automated) translations and then works on proofs of parts of the code through Coq.
 
-Side presentation from another _Tweag_ guy working on a separate project called _Hachi_ which aims to provide some automated contract vulnerabilities discovery. Seemed somewhat similar to [snyk](https://snyk.io/). 
+Side presentation from another _Tweag_ guy working on a separate project called _Hachi_ which aims to provide some automated contract vulnerabilities discovery. Seemed somewhat similar to [snyk](https://snyk.io/).
 
 ##### Auditees Presentations
 
-Both _ADAX_ and _SundaeSwap_ told their stories about being audited. Both felt value and were positive about the process. _ADAX_ mentioned they'd love to see more IDE support and automated testing tools in the Haskell/Plutus ecosystem. _SundaeSwap_ stressed that getting an audit early on in the process was a tremendous help/success factor to them. 
+Both _ADAX_ and _SundaeSwap_ told their stories about being audited. Both felt value and were positive about the process. _ADAX_ mentioned they'd love to see more IDE support and automated testing tools in the Haskell/Plutus ecosystem. _SundaeSwap_ stressed that getting an audit early on in the process was a tremendous help/success factor to them.
 
 ##### Quviq / Contract Model Testing
 
-Quviq presented property testing and in particular contract-model testing. They showcased their latest tools which are built on top of the Plutus emulator. The presentation was more or less a live presentation of [a guide they've recently published](https://plutus-apps.readthedocs.io/en/latest/plutus/tutorials/contract-models.html). Unclear whether the underlying tools are already available or still under development. They also mentioned how they have crafted a few generic properties that apply to most contracts (e.g. 'no funds remain locked') and how they now have tooling around to test that more or less automatically for any project. Overall, QuviQ's approach helps get coverage of the visible API surface of a contract but does not help much when it comes to pen-testing adversarial behaviours. 
+Quviq presented property testing and in particular contract-model testing. They showcased their latest tools which are built on top of the Plutus emulator. The presentation was more or less a live presentation of [a guide they've recently published](https://plutus-apps.readthedocs.io/en/latest/plutus/tutorials/contract-models.html). Unclear whether the underlying tools are already available or still under development. They also mentioned how they have crafted a few generic properties that apply to most contracts (e.g. 'no funds remain locked') and how they now have tooling around to test that more or less automatically for any project. Overall, QuviQ's approach helps get coverage of the visible API surface of a contract but does not help much when it comes to pen-testing adversarial behaviours.
 
 ##### Side Discussions
 
@@ -64,9 +96,9 @@ Had a few good chats with various folks, but in particular:
 
 - With Max (Quviq) regarding contract model-testing and the work they're doing for Hydra. Hydra is indeed not using the PAB, and thus not relying on the contract monad & simulator so we've been working with them to adapt their current tooling to work also with setups like Hydra. Seemed like they were pretty close to being able to tie the knot and show us something.
 
-- With Duncan (IOG), discussed input endorsers and how the way the design is headed should not much impact existing client applications which could still digest the chain by looking at the consensus block only. Possibly, existing interfaces (i.e. chain-sync mini-protocol) could be adapted in a way that they abstract away the indirections between transaction blocks and consensus blocks coming with Ouroboros Leios / input endorsers. We also discussed the pros and cons of the Cardano-api vs the ledger api. 
+- With Duncan (IOG), discussed input endorsers and how the way the design is headed should not much impact existing client applications which could still digest the chain by looking at the consensus block only. Possibly, existing interfaces (i.e. chain-sync mini-protocol) could be adapted in a way that they abstract away the indirections between transaction blocks and consensus blocks coming with Ouroboros Leios / input endorsers. We also discussed the pros and cons of the Cardano-api vs the ledger api.
 
-- With Pi (SundaeSwap) about ideas for Hydra and how SundaeSwap could work on Hydra with a few additions/modifications. Namely, the ideas of "fantom tokens" and "constrained hydra heads". We also discussed an idea of a "mainnet on-demand short-lived simulations" as a potential tool/project to help people build trust from interacting with dapps. The idea would be to have a node which replicates the mainnet traffic but also allows the execution of arbitrary transactions on that parallel network _as if_ they were executed on the mainnet. So, a kind of testnet but fueled with actual mainnet traffic. 
+- With Pi (SundaeSwap) about ideas for Hydra and how SundaeSwap could work on Hydra with a few additions/modifications. Namely, the ideas of "fantom tokens" and "constrained hydra heads". We also discussed an idea of a "mainnet on-demand short-lived simulations" as a potential tool/project to help people build trust from interacting with dapps. The idea would be to have a node which replicates the mainnet traffic but also allows the execution of arbitrary transactions on that parallel network _as if_ they were executed on the mainnet. So, a kind of testnet but fueled with actual mainnet traffic.
 
 ## 2022-05-19
 
