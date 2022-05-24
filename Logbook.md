@@ -69,7 +69,21 @@ And for Hydra more specifically:
 * Setting up [some instructions](https://github.com/input-output-hk/hydra-poc/tree/4112202d009a1042370a7761e58393c59638fbab/vasil-testnet/README.md) on how to connect to the testnet and focus on the main goal again
 * Initializing a Head works on vasil testnet! :tada:
   + Init tx id: 65b8d0a9a325e8e54c5dea0f9b4a26dacb429959290f6d2914fb824f2db8e8a1
-* Commit transaction was problematic though -> let's continue tomorrow.
+* Commit/abort fails with `NonOutputSupplimentaryDatums` -> Maybe because of inline datums vs. datum witnesses?
+  + Suspect: Including datum witnesses when the input has an inline datum is not liked by the ledger.
+  + After reverting back to `TxOutDatumInTx` commit and open works :tada:
+* After succesfully opening a head on vasil-testnet, I realized the protocol parameters include fees and our TUI is not accounting for them. So I updated the protocol parameters to 0 fees. When starting the hydra-node again, I see closed/fanout transactions being observed & tried? I did never close the head (maybe accidentially because of Ctrl-c / not hitting Ctrl correctly?). Anyway. Now the hydra-node sees a closed head.
+* They hydra node is now trying to post a fanout tx, which fails to validate because of `fannedOutUtxoHash /= closedUtxoHash`.
+* On a side note: when replaying the chain, the hydra-node tries to post a collect and errors with `InvalidStateToPost {txTried = CollectComTx..`
+* The hydra-tui then also fails to decode the error message because some `$.postTxError.tx.witnesses.scripts.f2dc3a3b50082d1fb34e250be1bf93bb684aa552a956b8e16e33a9aa: DecoderErrorDeserialiseFailure \"Script\" (DeserialiseFailure 0 \"expected list len or indef\")`.. seems to be coming from "inside" the failed tx decoding
+  + Indeed the scripts field looks odd, it's an identical key/value object
+  ```
+  "scripts": {
+      "f2dc3a3b50082d1fb34e250be1bf93bb684aa552a956b8e16e33a9aa": "f2dc3a3b50082d1fb34e250be1bf93bb684aa552a956b8e16e33a9aa",
+      "f48c11e7b724932eccc5685b16ee1181bae3030e0bb9b4e820ce1e1c": "f48c11e7b724932eccc5685b16ee1181bae3030e0bb9b4e820ce1e1c"
+  }
+  ```
+  + This is likely our json instance. Need to look into this. Probably good point to get `babbage-preview` back into green test territory first.
 
 #### AB Solo - [#359](https://github.com/input-output-hk/hydra-poc/pull/359)
 
@@ -107,8 +121,8 @@ Now [all green](https://github.com/input-output-hk/hydra-poc/actions/runs/237279
 
 #### Notes about Audit & Security Workshop in Barcelona
 
-> - **date:** 2022-05-16 → 2022-05-19
-> - **event link:** https://iogmeetups2022.co.uk/
+> - **date:* 2022-05-16 → 2022-05-19
+> - **event link:* https://iogmeetups2022.co.uk/
 
 ##### Auditor Presentations
 
