@@ -32,6 +32,25 @@ Rules:
 
 # May 2022
 
+## 2022-05-24
+
+#### MB - Feedback from Pi
+
+Some interesting feedback from Pi@SundaeSwap:
+
+- Things they wish they had (when integrating with cardano-node, somewhat also applicable to Hydra):
+  - Dry-run transaction submission with comprehensive errors;
+  - Better error messages / pretty-printer for errors;
+  - More comprehensive health metrics;
+  - Ability to inspect the mempool / pending transactions;
+  - Ways to build transaction more easily, especially in the presence of native assets;
+  - More comprehensive specifications of intermediate representations used by cardano-cli (e.g. unsigned transactions);
+  - Have tools work 'offline' when they can, and not require a connection to a running node for every single command 
+    (in cardano-cli, this is mostly due to the need to request protocol parameters for various commands, but parameters could be user-provided on the cli instead);
+  
+And for Hydra more specifically: 
+  - Gives way to query L2 protocol parameters from the hydra-node, mostly for off-chain code to use and not worry about carrying around configuration files. 
+
 ## 2022-05-23
 
 #### SN Solo on vasil testnet
