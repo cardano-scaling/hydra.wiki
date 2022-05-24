@@ -82,6 +82,8 @@ There was no less than 2 more errors:
 
 ETE tests are still failing, the Fanout tx fails to be posted because it's lower bound is too low -> adding some buffer to the `remainingContestationPeriod` and tweaking wait time in test to account for close grace period
 
+Now [all green](https://github.com/input-output-hk/hydra-poc/actions/runs/2372793595) :tada:
+
 ## 2022-05-20
 
 #### Notes about Audit & Security Workshop in Barcelona
