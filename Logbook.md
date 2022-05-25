@@ -50,6 +50,22 @@ Some interesting feedback from Pi@SundaeSwap:
   
 And for Hydra more specifically: 
   - Gives way to query L2 protocol parameters from the hydra-node, mostly for off-chain code to use and not worry about carrying around configuration files. 
+  
+#### SN on #363
+
+* Add a ReadyToFanout server output
+* Roundtrip time of tui spec not good, so diving down two layers -> BehaviorSpec
+* Extending the existing fanout behavior test should be enough
+* Could fix the HUnit failure not correctly rendered from within shouldRunInSim along the way
+  + Printing the traces in shouldRunInSim was actually the problematic bit, we need to catch exceptions when trying to process the trace events!
+* When adding a `Fanout` client input I realize there is even a `Contest` client input which we are not handling that right now!
+* After only adding the client input all tests pass.. which was slightly surprising, but I guess having a property enumerating correct handling of all inputs in the right state is probably a bit too hard to do (right now).
+* Let's start outside in by updating the TUISpec
+* While it is feels weird to just wait and issue a command in the tui (without visual feedback), it becomes quite obvious that we need an additional `HeadState` when it comes to handling the `Fanout` client input. How would the `HeadLogic` know otherwise when to handle / not to handle a fanout? As I'm typing this out, we could just route it to the chain layer and return an error if too early. Let's start with that.
+* After hacking the TUISpec to expect the right thing at the right time, it lacks granularity to express that fanout is only done by clients and not the head logic. Dive down to BehaviorSpec level
+* Adding a test that fanout does not happen automatically feels weird, but is somewhat possible by waiting for 1M secs in io-sim
+* When doing some business in BehaviorSpec I realized `waitFor` was misleading as it was only waiting for a second. I ended up removing it and keeping the `waitUntil` functions with veryLong (TM) timeouts to still get nice error locations.
+* Why are we using multiples of clusterSize in waiting on the bench?
 
 ## 2022-05-23
 
