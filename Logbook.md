@@ -32,6 +32,19 @@ Rules:
 
 # May 2022
 
+## 2022-05-30
+
+#### AB Solo - Model Testing
+
+Start implementing a model for the Hydra protocol, taking into both on- and off-chain behaviour, following https://plutus-apps.readthedocs.io/en/latest/plutus/tutorials/contract-models.html#
+* Worked on a 'Model' module tying together various parts of the system. The problem, as always, is how to not duplicate what's already implemented, eg. how to work at a level which is abstract enough that we can interpret the actions differently, in a simpler model, than the actual code.
+* It's better to model the system abstractly, somewhat like the `HeadLogic` does, and maintain a translation layer that's just concerend with mapping `Party` to cardano keys and handle the details of interacting with the chain
+* What would be nice is to be able to decouple the construction and observation of transactions in our code, located in the `Tx` and `State` modules, from the `Direct` module, eg. to be able to emulate the chain using an internal ledger rather than the actual chain. This would make it possible to run our tests in the `IOSim` monad which would make them way faster.
+
+Modelling the Hydra Head makes more sense at the toplevel, through the `Node`'s [API](https://hydra.family/head-protocol/api-reference). If we want to do this efficiently, eg. so that we can run the model in `IOSim` we would need to emulate both the network layer and the chain layer.
+* The network layer can be easily modelled using something similar to what's been implemented for hydra-sim a while ago: A set of channels connected to a central dispatcher, as it's also implemented in the `BehaviorSpec`
+* The chain layer require a bit of work because we want to ensure we exercise the _actual_ transactions and contracts, which means we want to use most of the `Hydra.Chain.Direct` components but without the networking and real interaction with a node part, which is not very complicated but requires a bit of work esp. as the coupling with networking is quite intricate in those components
+
 ## 2022-05-24
 
 #### MB - Feedback from Pi
@@ -45,12 +58,12 @@ Some interesting feedback from Pi@SundaeSwap:
   - Ability to inspect the mempool / pending transactions;
   - Ways to build transaction more easily, especially in the presence of native assets;
   - More comprehensive specifications of intermediate representations used by cardano-cli (e.g. unsigned transactions);
-  - Have tools work 'offline' when they can, and not require a connection to a running node for every single command 
+  - Have tools work 'offline' when they can, and not require a connection to a running node for every single command
     (in cardano-cli, this is mostly due to the need to request protocol parameters for various commands, but parameters could be user-provided on the cli instead);
-  
-And for Hydra more specifically: 
-  - Gives way to query L2 protocol parameters from the hydra-node, mostly for off-chain code to use and not worry about carrying around configuration files. 
-  
+
+And for Hydra more specifically:
+  - Gives way to query L2 protocol parameters from the hydra-node, mostly for off-chain code to use and not worry about carrying around configuration files.
+
 #### SN on #363
 
 * Add a ReadyToFanout server output
