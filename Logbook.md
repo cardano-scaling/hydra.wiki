@@ -32,6 +32,35 @@ Rules:
 
 # May 2022
 
+## 2022-05-31
+
+#### AB Solo - Model-Based Testing - [#375](https://github.com/input-output-hk/hydra-poc/issues/375)
+
+Need to create a bunch of `HydraNode`s from parameters when starting the `World` and maintain a mapping from a `Party` identifier to the node to act with the proper actor.
+* This is already something we do in the `BehaviorSpec` so there are probably things to refactor and share. In particular, the  `withHydraNode` is not at all generic in the type of transactions, and the chain implementation so we should probably refactor that.
+
+I would like to untangle the mini-protocols handling from the actual transactions handling from `Direct` and `Wallet` so that we can implement a "mock" chain handling cardano Tx.
+* The `TinyWallet` should probably disappear or be externalised as a basic wallet that's provided out-of-the-box but can be replaced by any other wallet so that users can plug in their own wallets -> this would enable things like _External Commits_ or non-custodial
+* `TinyWallet` exposes 3 functions: `coverFee`, `getUTxO` and `sign` but actually, only `sign` is useful outside of the wallet. The other 2 are used only to provide some feedback to the user and throw specific exceptions in case the wallet cannot cover fees, this could be completely encapsulated in the `TinyWallet`
+* The `coverFee` function uses a different `UTxO` than the wallet hence why it's needed there: We pass the "headUTxO" which is the UTxO representing the head state machine output, but this could part of the `sign` interface.
+
+Creating nodes for running model against requires:
+* Connecting nodes through a network, which can be done reasonably easily with channel
+* Connecting nodes to a chain, which should implement the whole logic of actually posting transactions and observing them from the chain
+  * This is important because it is required to exert the on-chain contracts and check global properties of the protocol
+* creating queues to put outputs in, and consume them from the model
+
+The `Model` needs to represent the behavior of a full network, which means it needs to maintain the observable state of all the involved parties.
+* This makes the `interpret` part trickier: The model expresses _expected_ changes according to some _inputs_
+
+Reading more of Contract testing article, to understand how it deals with the problem of generating sequence of actions: You actually cannot generate a sequence blindly, with each actor emiting actions without taking care of what's happening with other actors.
+* Reading https://github.com/input-output-hk/plutus-apps/blob/main/quickcheck-dynamic/src/Test/QuickCheck/DynamicLogic.hs code which contains the core logic for `quickcheck-dynamic` tests
+* Peeking at Quviq's work on Hydra from a branch in their clone. As expected, they are testing at the level of the contracts interface, not at the level of the Hydra nodes which would be probalby more interesting to us
+
+We should be able to deduce the expected "quiescent" state from the client's input only, shouldn't we? Up to some possible interleaving of actions and assuming we always wait for events to propagate fully, we should be able to know what the resulting state is.
+
+Extracted PR [#376](https://github.com/input-output-hk/hydra-poc/pull/376) as a baby step towards being able to run a full (off- + on-chain) model of Hydra Head.
+
 ## 2022-05-30
 
 #### AB Solo - Model Testing
