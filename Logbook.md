@@ -15,6 +15,7 @@ Rules:
   - [Graveyard](./Graveyard) for archiving part of Miro board, or actually anything else
   - [Retrospectives](./Retrospectives) for retrospective meetings' minutes
 
+- [May 2022](./Logbook#may-2022)
 - [April 2022](./Logbook#april-2022)
 - [March 2022](./Logbook#march-2022)
 - [February 2022](./Logbook#february-2022)
@@ -29,6 +30,56 @@ Rules:
 - [May 2021](./Logbook-2021-H1#may-2021)
 - [April 2021](./Logbook-2021-H1#april-2021)
 - [March 2021](./Logbook-2021-H1#march-2021)
+
+
+# June 2022
+
+## 2022-06-02
+
+#### AB Solo
+
+Converting `Model` code I wrote to use [quickcheck-dynamic](https://github.com/input-output-hk/plutus-apps/tree/main/quickcheck-dynamic).
+* The `Action state a` type as an additional type variable which seems to be used to represent the fact an action produces a value of type `a` on top of chaning the `state`, like in [this example](https://github.com/input-output-hk/plutus-apps/blob/main/quickcheck-dynamic/test/Spec/DynamicLogic/RegistryModel.hs#L35) for a thread registry.
+* The `perform` function _produces_ a value of type `a` which is stored in a `Var a` and passed to the `nextState` function to update the `state`. This makes the model's actions independent of the details of the values produced
+* The `StateModel` class requires definition of an `ActionMonad` which is pinned down for execution of `perform` funcftion
+* This type cannot be parameterised (it's a type alias, or an associated type family) so it's not possible to say `type ActionMonad GlobalState = forall s . IOSim s`
+
+I wish the model and concrete states were separated instead of conflated in the same typeclass. Ideally, we want to assert there is an _homomorphism_ between the state transition function the model defines and the actual state transition of the code, which requires some way of mapping states between the 2 functions?
+
+Got a compilable `StateModel` for a Hydra off-chain network:
+* The solution to the `ActionMonad` problem is easy: Leave it as a type variable `m`, adding the needed constraints. The `runActions` [property](https://github.com/input-output-hk/plutus-apps/blob/main/quickcheck-dynamic/src/Test/QuickCheck/StateModel.hs#L209) is parameterised over that monad anyway, so it's a simple matter of running in IOSim.
+* Need to provide a suitable `Show` instance for the `HydraNode` if stored in the `WorldState` but there's a way to not store them there but only as the outcome of actions, using the `Var` from the first step
+* Looking at `runActions` makes it clearer what's intended:
+  * A sequence of actions is generated, using the `nextState` as a transition function and passing a `Var n` where n represents the step number, incremented at each step
+  * This sequence of action is run by
+    1. checking the `precondition` of the actual state is ok
+    2. `perform` the action passing it the variable looked up from the environment (searched by type)
+    3. the result is stored in a new environment
+    4. the `postcondition` for the action and the starting state is checked, passing it the result of perform step
+
+Submitted a few ideas from previous days' discussions:
+* [#379](https://github.com/input-output-hk/hydra-poc/issues/379)
+* [#380](https://github.com/input-output-hk/hydra-poc/issues/380)
+* [#381](https://github.com/input-output-hk/hydra-poc/issues/381)
+
+#### Ensemble Session
+
+[#382](https://github.com/input-output-hk/hydra-poc/pull/382)
+
+Writing mutation to check we properly count the PT when aborting, so that we ensure the head is properly closed with the correct initials and commits
+* It's actually quite involved: We need to forge an initial UTxO with the same asset name buut a different policyid to represent the fact we are consuming a UTxO from a _different_ head
+* Negative est is _not_ failing, which means we validator rejects the transaction for the wrong reason
+* Turns out the problem came from using the wrong redeemer: We use the name `Abort` as a constructor name for both `Initial`,  `Commit`, and `Head` script
+  Possible solution: Add some index using `unstableMakeDataIndexed`
+
+We manage to make the test pass, just checking we burn all head tokens, including PT and ST
+
+We could refactor on-chain contracts to not use `initial` adn `commit` address and only look at the head id but this is mostly straightforward and code shuffling. We choose instead to have the off-chain `observeAbortTx` retrieve the Head id so that `State` code can reject observation from aborts which are not from our head.
+* Ideally, this decision should be propagated upper up, in the Head Logic which would keep the `HeadId`
+
+Write a test for checking an abort tx for another head is not observed, but surprisingly it passes!
+* It happens that the `OnChainHeadState` tracks a _single_ head implicitly in the UTxO it keeps around, hence it enforces the behaviour we expect but in a not very obvious and intuitive way.
+* What we would like is for the observations to just observe _any_ Head relevant tx and have an upper layer do the filtering
 
 # May 2022
 
