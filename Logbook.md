@@ -31,7 +31,6 @@ Rules:
 - [April 2021](./Logbook-2021-H1#april-2021)
 - [March 2021](./Logbook-2021-H1#march-2021)
 
-
 # June 2022
 
 ## 2022-06-03
@@ -42,6 +41,23 @@ Rules:
 * While working on refactoring checkCollectCom I wonder: Is there sharing in
   Plutus semantics? Strictly evaluated it might happen that an expensive fold is
   done twice if the value produced is used twice in an expression?
+
+#### Pairing Session
+
+[#384](https://github.com/input-output-hk/hydra-poc/pull/384)
+
+Working on refactoring `Wallet` module to simplify and make it "synchronous": It would be updated using the same chain following logic than the `Direct` module.
+* We introduce a handle to replace the need for a connecting directly from the `Wallet` to the node, which allos us to replace the use of `MockServer` in WalletSpec
+* We simplify the `update` function of the `Wallet` to remove the need of having a conditional: We always log the application of block, which removes the need for testing specifically it
+* `Wallet` module is dependent on ledger types but we would like to migrate to use cardano API types
+* We introduced some machinery to record and check the point at which the `ChainQuery` function is called
+* Still have `DirectSpec` test failing but we probably don't need it anymore
+
+There might be interesting property tests to write agains the `Wallet` reusing the machinery from `StateSpec`: Ensure that given a "chain" and a sequence of rollbacks and roll-forwards, its state is consistent with the chain?
+
+The `ChainSyncClient` interface is really an _Observer_ of the chain which is implemented by 2 things: The handlers to propagate events to the `HeadLogic` and the `Wallet` to handle internal UTxO to spend. We could unify the two in a composite _Observer_ which simplifies the implementation ot just propagate rollbacks and rollforwards.
+
+We finally can ditch the `MockServer` and teh `DirectSpec` test which was the only remaining use of it: It fails and the tested behaviour is covereted by tests in `hydra-cluster`.
 
 ## 2022-06-02
 
