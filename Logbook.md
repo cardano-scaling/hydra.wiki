@@ -34,6 +34,15 @@ Rules:
 
 # June 2022
 
+## 2022-06-03
+
+#### Random thoughts SN
+
+* Inlinable changes and renames in plutus scripts do not change script hashes
+* While working on refactoring checkCollectCom I wonder: Is there sharing in
+  Plutus semantics? Strictly evaluated it might happen that an expensive fold is
+  done twice if the value produced is used twice in an expression?
+
 ## 2022-06-02
 
 #### AB Solo
