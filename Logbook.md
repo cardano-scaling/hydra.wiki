@@ -33,6 +33,28 @@ Rules:
 
 # June 2022
 
+## 2022-06-07
+
+#### AB Solo Programming - [#375](https://github.com/input-output-hk/hydra-poc/issues/375)
+
+Managed to have a running `ModelSpec` thanks to Quviq's team help:
+* Created a [separate repository](https://github.com/abailly-iohk/quickcheck-dynamic) to not have to depend on plutus-apps, with latest changes from Quviq removing `Typeable` constraint on the `StateModel`
+* Had a remaining issue was the `Typeable m` constraint on the `StateModel` instance for `WorldState m`
+
+Now trying to extend the `Model` to handle more transitions (Eg. commits, off-chain transactions, closing...) but I am still running in an issue: the `runIOSim` function throws a `FailureDeadlock` error which seems somewhat odd to me.
+* It deadlocks because code calls `runHydraNode` which is a `forever` loop :facepalm:
+* Spawning the nodes using `async`: This is fine because we run in `IOSim` so there's no risk of leaking threads
+* Now hitting a problem with the shrinker failing on `elements` on an empty list which raises an error
+
+Of course, generator also depends on the state but the `precondition` needs an `Action` to be generated so it cannot apply as is => there's some duplication in the `State` to determine when something can be generated and then validated
+Adding `Abort` and `Commit` to the actions, with some "refactoring". The coverage report from the test run still says only `Seed` and `Init` transitions are generated and tested so there seems to be a problem in the generator or the precondition?
+
+Got a passing test that generates a whole bunch of sequence of actions, now trying to define some interesting properties to check.
+* This requires to compare the model's state with the actual state produced by implementation, but how do I get hold of the latter?
+* Also better to have distinct constructors for each `Action` as this is displayed in the coverage report and it makes showing transitions more explicit.
+
+Coverage transitions show only `Seed` and `Init` transitions: `Commit` are generated and `performed` but they probably produce some kind of error because they are only meaningful when a head is initialised, so we need to wait for the correct state to be observed by the node executing the action, just like we do in the `BehaviourSpec`.
+
 ## 2022-06-03
 
 #### Random thoughts SN
