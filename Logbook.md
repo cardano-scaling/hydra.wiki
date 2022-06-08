@@ -33,6 +33,79 @@ Rules:
 
 # June 2022
 
+## 2022-06-08
+
+#### How we talk about Architecture in Hydra
+
+> A short presentation to the _Architecture & Engineering_ chapter
+
+Sticking to agile principles:
+
+* _Working software over Comprehensive Documentation_
+* _People and Interactions over Process and Tools_
+* _Responding to Change over Following a Plan_
+
+(We don't really have customers :) )
+
+[Test-Driven Development](./Testing-Strategy.md):
+
+* Writing tests first is a great way to expose and make explicit the architecture
+* Outside-in TDD, start from ETE tests and "drill down"
+* Property-Based testing wherever possible
+
+Collaborative diagramming with [Miro](https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457364015326955&cot=14)
+
+[Architectural Decision Records](https://hydra.family/head-protocol/adr):
+
+* Record major decisions impacting the design & arch of the system
+ * Discuss possibly contentious choices within the team
+
+#### Pairing - [#375](https://github.com/input-output-hk/hydra-poc/issues/375)
+
+Enhancing the model to wait for specific events to happen when `perform`ing -> We reuse the `waitForXXX` logic from `BehaviorSpec` tests
+
+Now tackling definition of "interesting" property on our Model:
+* The general idea is to check that the model and the real state of nodes are consistent with each other
+* We start checking the committed utxo are consistent. This requires the ability to observe the current state of the nodes at the point where we check the property -> We store all the nodes' outputs in the `TestHydraNode`
+
+The assertion fails, most probably because the state we observe on the actual nodes is not updated because the events have not been processed
+* We need to wait for nodes to reach a _quiescent_ state, eg. to drain the event queue. We use `threadDelay` to wait for event queue to be drained which might not be very robust
+
+Assertion still fails:
+* We modify the `outputHistory` at the wrong place, when we `waitNext` so we never get what we expect
+
+Modifying the `TestHydraNode` machinery to observe the list of `ServerOutput` emitted  by the node -> tests are green :tada:
+
+We now want to be sure we are actually covering the _states_ and not only the alphabet (the `Action` ctors):
+* This can be achieved by implementing the `monitoring` function and `tabulate` or `label` with pair of states.
+* We realise the `WorldState` is the same for all nodes, as it represents the _consensus_ that should be reached by hydra nodes through some exchanges of messages and posting of txs. -> refactor it to be a single state
+* Write the `monitoring` function to ensure we cover the `Open` state.
+  Why do we get multiple classification of transitions:
+
+  ```
+  Hydra.Model
+    implementation respects model
+      +++ OK, passed 1000 tests:
+      85.7% Idle -> Initial
+
+      33.9% Initial -> Initial
+       7.9% Initial -> Open
+
+       9.8% Initial -> Initial
+       3.1% Initial -> Open
+
+       2.0% Initial -> Initial
+       0.9% Initial -> Open
+
+       0.3% Initial -> Open
+       0.2% Initial -> Initial
+  ```
+
+* This is probalby tied to the number of actions generated?
+  Increasing the number of parties and the max. success increases the number of groups of transitions, confirming the hypothesis that the `monitoring` is somehow linked to the length of traces generated.
+
+Problem: The generators are rather blind to the current state, so a lot of actions are discarded and the probability of discarding increases as the length of the trace increases. It's unclear however how the percentages are computed.
+
 ## 2022-06-07
 
 #### AB Solo Programming - [#375](https://github.com/input-output-hk/hydra-poc/issues/375)
