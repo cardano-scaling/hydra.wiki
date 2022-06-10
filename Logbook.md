@@ -33,6 +33,78 @@ Rules:
 
 # June 2022
 
+## 2022-06-10
+
+#### Pairing Session - #395
+
+Seems like we have a clear idea of what's going on:
+* When we compute the hash for the `InitialSnapshot` we _order_ them by the `TxIn` corresponding to the `CollectCom` transaction, but the UTxO inside in the  `InitialSnapshot` uses the original `TxIn`s
+* We need an ordering for the initial snapshot's txOut that's stable across the collectcom/close/dance
+* We used to sort by `TxOut` but this has been removed in b82f880d1885
+
+Trying to putback the previous version of `hashTxOuts` -> still have test failures though...
+
+Proposal:
+* Use a single function for computing hash everywhere: There is a `hashUTxO` in the `IsTx` typeclass, we can change it to output not only the hash but also the (ordered) list of TxOut
+* This requires to deserialise the TxOut when building the Collectcom function, from the serialised representation in the Datum
+
+Problem: On-chain, we hash using the "natural" ordering of the inputs to the `collectCom` transaction which corresponds to the output of the `commit`s txs not the utxo we maintain on the L2 which has the TxIns of the _input_ to the `commit` txs.
+Solution: We should "rewrite" the off-chain utxo's txins to the ones consumed effectively by the `CollectCom` transaction
+
+We modify the `observeCommitTx` to replace the original `txIn` with the `commitIn` corresponding to the `txId` of the commit transaction. This entails removing a lot of code related to observation of initial inputs which appear useless, but this breaks quite a few tests along the way.
+Also, we notice the commit observation does not check the `headId` which means we observe _any_ commit and only verify the party is part of "current" head -> this should lead to failure in ETE tests with 2 open heads
+
+Adding back the observation of the initials in the `observeCommit` and erroring on the case where we consume more than one initials  yield errors on commit observastion Prop tests -> :thinking_face:
+
+We still have a failing test for the fanout hash: The test fails because of a problem in the tests
+* We generate a U0 in `genStOpen` and then another (arbitrary) utxo for passing to `genStClosed`
+* we always use the latter whether or not the (arbitrary) snapshot to fanout is initial or not, but in the former case we should pass U0
+
+Generating initial snapshots as part of `genStClosed` breaks the `genContest` because now the minimum snapshot number can be 0 so we can post a contest with an `initial snapshot` which is incorrect. -> The `genConfirmedSnapshot` function is very awkward...
+
+The UTxO we return from the `genStOpen` is _not_ the one that will end up off-chain, we need to reconstruct the off-chain UTxO from the actual commits
+
+This highlights the fact the current `StateSpec` is hard to modify and understand, as it's probably to fine-grained and closely tied to the implementation, requiring a great deal of external knowledge
+
+Now the ETE tests fail because the `TxIn` of the UTXO we expect are incorrect: We need to change the expectations to check the `TxOut` matches, without the `TxIn`
+
+Here are the latest failures:
+
+```
+Failures:
+
+  test/Test/DirectChainSpec.hs:292:26:
+  1) Test.DirectChain can init and abort a 2-parties head after one party has committed
+       expected: OnCommitTx {party = Party {vkey = HydraVerificationKey (VerKeyEd25519DSIGN "38088e4c2ae82f5c45c6808a61a6490d3c612ce1da235714466fc748fbc4cbbb")}, committed = fromList [(TxIn "80e9db7411365a3fce90cfb6cbba9c7c8a246ec27a67fc1b8ccd1b739bcac763" (TxIx 1),TxOut (AddressInEra (ShelleyAddressInEra ShelleyBasedEraAlonzo) (ShelleyAddress Testnet (KeyHashObj (KeyHash "f8a68cd18e59a6ace848155a0e967af64f4d00cf8acee8adc95a6b0d")) StakeRefNull)) (TxOutValue MultiAssetInAlonzoEra (valueFromList [(AdaAssetId,66000000)])) TxOutDatumNone)]}
+        but got: OnCommitTx {party = Party {vkey = HydraVerificationKey (VerKeyEd25519DSIGN "38088e4c2ae82f5c45c6808a61a6490d3c612ce1da235714466fc748fbc4cbbb")}, committed = fromList [(TxIn "4d21d53e885c81f3b4227fd6cec2eff09d908ac425381830cf0b4f2a7933bf2a" (TxIx 0),TxOut (AddressInEra (ShelleyAddressInEra ShelleyBasedEraAlonzo) (ShelleyAddress Testnet (KeyHashObj (KeyHash "f8a68cd18e59a6ace848155a0e967af64f4d00cf8acee8adc95a6b0d")) StakeRefNull)) (TxOutValue MultiAssetInAlonzoEra (valueFromList [(AdaAssetId,66000000)])) TxOutDatumNone)]}
+
+  To rerun use: --match "/Test.DirectChain/can init and abort a 2-parties head after one party has committed/"
+
+```
+
+#### AB Solo
+
+Replacing the `shouldBe` assertion in `DirectChainSpec` with a `observesInTimeMatching` so that I can pass a predicate, then defining a predicate that checks `OnCommitTx` irrespective of the `TxIn`s.
+* The problem is that I would like to ensure the `TxOut` lists are the same without taking care of the ordering, but there is no `Ord` instance for `TxOut` => need to check inclusion in both directions, one by one
+* As expected our change that "rewrites" the UTXO to replace the original `TxIn` severely impacts the ETE tests as we are not able anymore to assume what we commit is put into the head as is, and prebuild transactions from those UTxO. This is really annoying from a test-writing and probably a user perspective
+
+Writing an ETE test to expose the problem with immediately closing a Head from U0, _something we should have done from the get go_
+* What we really want is not replacing the `TxIn` but computing the UTXO hash by ordering the commits according to their original TxIn, not the ones
+* when we observe the commits we accumulate in the state the _commitOutputs_ which are the things we will spend in the collectComTx, and we compute the utxo Hash on the ordering of these commit outputs extracting the encoded TxOut. The _committed_ outputs are just reported up to the HeaDLogic but not accumulated so that when we create the `CollectComTx` we only have available the `commitOutputs` and not the `committed` UTxO to compute the hash.
+
+Struggling to fix the tests after adding the committed UTxO as argument to collectCom: We now need to return those generated UTxO which once again highlights how cumbersome it is to work with tuples...
+
+Not all tests are passing! I now see errors in the `collectCom` specific tests and the ETE tests fail. Why?
+* The failures in the `ContractSpec` are somewhat logical: We reconstruct the hash from the commit outputs using _their_ ordering and it's different from the one used in `collectCom` now.
+
+Idea: Include the `TxIn` (or `TxOutRef`) into the commit datum so that we can sort on it when checking the txOutHash
+* I am stuck trying to put `TxOutRef` in the commit datum in order to be able to sort it properly in the `Head` script.
+* `TxOutRef` is not an `Ord` instance... Trying to implement `Ord` for `TxOutRef` failed for some mysterious reason: Got a full PLC dump telling me some function was  not `INLINEABLE` which seemingly was related to my `Ord` declaration but unclear why
+* Just use a custom sorting function
+
+Adding the `TxOutRef` on-chain and using that to sort the commits before hashing solves our issues:
+* Consequence is that we can keep the same UTxO from L1 in L2 as U0 which is better DX, at the expense of the sorting and storage cost in the script.
+
 ## 2022-06-08
 
 #### How we talk about Architecture in Hydra
