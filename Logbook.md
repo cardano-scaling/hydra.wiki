@@ -105,6 +105,230 @@ Idea: Include the `TxIn` (or `TxOutRef`) into the commit datum so that we can so
 Adding the `TxOutRef` on-chain and using that to sort the commits before hashing solves our issues:
 * Consequence is that we can keep the same UTxO from L1 in L2 as U0 which is better DX, at the expense of the sorting and storage cost in the script.
 
+## 2022-06-09
+
+#### Pairing Session - [#375](https://github.com/input-output-hk/hydra-poc/issues/375)
+
+Did some cleanup on the `Model` and `ModelSpec`:
+* Removed not needed `WrapIOSim` monad
+* Cleanup unneeded functions for casting and indirection in tests
+* Make a single state in `WorldState`
+* Simplify `Action` to have a single `Command` wrapping a `ClientInput`. This is made possible thanks to `actionName` which is a method from `StateModel` class that allows fine tuning of actions classification
+* Also improved `precondition` to reject by default
+
+We want to complete the `Model` to address the full lifecycle of the Head protocol.
+* Now tackling what happens in `Open` state, starting with generating `NewTx` command: We select one random party, then lookup a UTxO it can spend and generate a transaction from it, using `mkSimpleTx`. We consume a UTxO we own, and send the value to some address owned by someone else in the `Head`
+* Interestingly, while trying to write the `NewTx` command we realise we need to abstract the model away from the implementation details: A new transaction should be expressed, in the model, as `Alice -[ 10 ]-> Bob` eg. a simple payment transaction, leaving the details of the construction of the actual `Tx` to the `perform`. This highlights the fact the `Model` is really, well, a _model_ and in our case it embeds some assumptions about the "use case".
+
+We introduce a `Payment` type that will be used as a parameter for `ClientInput` in the `Action` datatype.
+* Working on a `Payment` type, implementing `IsTx` typeclass and updating the generators
+* We need to converet from our `Payment` UTxO to the standard UTxO which requires a `TxIn`, but we cannot invoke `arbitrary` in the `ActionMonad`
+* We can use the vk as the raw source of bytes for the txId because the latter is a hash encoded with `blake2b_256` hence has 32 bytes, whereas the hash for a vk is a blake2b_224 (28 bytes).
+
+Writing a proper model requires some logic to represent the beahviour of the ledger. Using an account based ledger assumes we always consume full UTxO.
+
+We have updated the tests in accordance with the new model which required some simplifications of UTxO to be able to compare the states.
+But we now get errors because we cannot generate a payment:
+```
+  test/Hydra/ModelSpec.hs:34:5:
+  1) Hydra.Model implementation respects model
+       uncaught exception: ErrorCall
+       no UTxO available for payment.
+       CallStack (from HasCallStack):
+         error, called at src/Relude/Debug.hs:288:11 in relude-1.0.0.1-FnlvBqksJVpBc8Ijn4tdSP:Relude.Debug
+         error, called at test/Hydra/Model.hs:356:21 in main:Hydra.Model
+       (after 15 tests and 3 shrinks)
+         Actions
+          [Var 1 := Seed {seedKeys = [(HydraSigningKey (SignKeyEd25519DSIGN "4d5572d174ba0000000000000000000000000000000000000000000000000000eadad991ccb48abc739cf6802fdfa52776977d504d4cd8a5dd01d1a9875af5d8"),"0302020103020601080801020500020805060505070500040803080000040205")]},
+           Var 2 := Command {party = Party {vkey = HydraVerificationKey (VerKeyEd25519DSIGN "eadad991ccb48abc739cf6802fdfa52776977d504d4cd8a5dd01d1a9875af5d8")}, command = Init {contestationPeriod = 12.333369372475s}},
+           Var 3 := Command {party = Party {vkey = HydraVerificationKey (VerKeyEd25519DSIGN "eadad991ccb48abc739cf6802fdfa52776977d504d4cd8a5dd01d1a9875af5d8")}, command = Commit {utxo = [("0302020103020601080801020500020805060505070500040803080000040205",valueFromList [(AdaAssetId,10607997295420064185)])]}},
+           Var 6 := Command {party = Party {vkey = HydraVerificationKey (VerKeyEd25519DSIGN "eadad991ccb48abc739cf6802fdfa52776977d504d4cd8a5dd01d1a9875af5d8")}, command = NewTx {transaction = Payment {from = "0302020103020601080801020500020805060505070500040803080000040205", to = "0302020103020601080801020500020805060505070500040803080000040205", value = valueFromList [(AdaAssetId,10607997295420064185)]}}}]
+```
+
+This is caused by the UTxO not being available in the Head, which might come from the fact we have not yet observed the head being opened?
+
+#### AB Solo - [#388](https://github.com/input-output-hk/hydra-poc/issues/388)
+
+Following discussion with MLabs team on how to setup an ETE test environment, they showed again they were having trouble with posting Fanout: https://github.com/input-output-hk/hydra-poc/issues/388
+- [ ] Run the demo with locally built docker images and see if I can reproduce the problem
+- [ ] Add logs related to time observation and deadline
+
+Trying to close -> fanout without creating any transaction gives me this error:
+```
+fannedOutUtxoHash /= closedUtxoHash
+```
+when posting the fanout transaction
+
+Looking for the `remainingContestationPeriod` retrieved from the close tx, I can see it's mostly correct:
+
+```
+remainingContestationPeriod":20.686456384,"tag":"OnCloseTx","snapshotNumber"
+```
+
+The end of the effect processing and the subsequent `ShouldFanOut` event are correctly 20s apart:
+
+```
+{"timestamp":"2022-06-09T14:46:41.614095732Z","threadId":87,"namespace":"HydraNode-3","message":{"tag":"Node","node":{"tag":"ProcessedEvent","event":{"tag":"OnChainEvent","chainEvent":{"contents":{"remainingContestationPeriod":20.686456384,"tag":"OnCloseTx","snapshotNumber":0},"tag":"Observation"}},"by":{"vkey":"accac8a5f014fa4a5f012e9fc13f2788f63d2ebccb8b416d496a64a1a3eb61c6"}}}}
+{"timestamp":"2022-06-09T14:47:02.301681216Z","threadId":87,"namespace":"HydraNode-3","message":{"tag":"Node","node":{"tag":"ProcessingEvent","event":{"tag":"ShouldPostFanout"},"by":{"vkey":"accac8a5f014fa4a5f012e9fc13f2788f63d2ebccb8b416d496a64a1a3eb61c6"}}}}
+```
+
+The UTxO that's posted by Fanout:
+```
+{
+  "3eeea5c2376b033d5bdeab6fe551950883b04c08a37848c6d648ea03476dce83#1": {
+    "address": "addr_test1vru2drx33ev6dt8gfq245r5k0tmy7ngqe79va69de9dxkrg09c7d3",
+    "value": {
+      "lovelace": 1000000000
+    }
+  },
+  "6db235b8759454654d19baf3ef601a2cb0e4ea3ebdc5e9db466dd07bccf53c7d#1": {
+    "address": "addr_test1vqg9ywrpx6e50uam03nlu0ewunh3yrscxmjayurmkp52lfskgkq5k",
+    "value": {
+      "lovelace": 500000000
+    }
+  },
+  "0ad134cc87cdf66a6863464b4393501eda7632f7c268b068c48b2aaf84f20e51#1": {
+    "address": "addr_test1vqa25t3aayfmpad20elswmsj94ehmdfjnhc64yz3jg5yl6skf5cck",
+    "value": {
+      "lovelace": 250000000
+    }
+  }
+}
+```
+
+is identical to the initial UTxO reported by `HeadIsOpen` so the problem probably lies in the hashing functions?
+
+```
+{
+  "3eeea5c2376b033d5bdeab6fe551950883b04c08a37848c6d648ea03476dce83#1": {
+    "address": "addr_test1vru2drx33ev6dt8gfq245r5k0tmy7ngqe79va69de9dxkrg09c7d3",
+    "value": {
+      "lovelace": 1000000000
+    }
+  },
+  "6db235b8759454654d19baf3ef601a2cb0e4ea3ebdc5e9db466dd07bccf53c7d#1": {
+    "address": "addr_test1vqg9ywrpx6e50uam03nlu0ewunh3yrscxmjayurmkp52lfskgkq5k",
+    "value": {
+      "lovelace": 500000000
+    }
+  },
+  "0ad134cc87cdf66a6863464b4393501eda7632f7c268b068c48b2aaf84f20e51#1": {
+    "address": "addr_test1vqa25t3aayfmpad20elswmsj94ehmdfjnhc64yz3jg5yl6skf5cck",
+    "value": {
+      "lovelace": 250000000
+    }
+  }
+}
+```
+
+
+The outputs of the transaction:
+```
+{
+  "3eeea5c2376b033d5bdeab6fe551950883b04c08a37848c6d648ea03476dce83#1": {
+    "address": "addr_test1vru2drx33ev6dt8gfq245r5k0tmy7ngqe79va69de9dxkrg09c7d3",
+    "value": {
+      "lovelace": 1000000000
+    }
+  },
+  "6db235b8759454654d19baf3ef601a2cb0e4ea3ebdc5e9db466dd07bccf53c7d#1": {
+    "address": "addr_test1vqg9ywrpx6e50uam03nlu0ewunh3yrscxmjayurmkp52lfskgkq5k",
+    "value": {
+      "lovelace": 500000000
+    }
+  },
+  "0ad134cc87cdf66a6863464b4393501eda7632f7c268b068c48b2aaf84f20e51#1": {
+    "address": "addr_test1vqa25t3aayfmpad20elswmsj94ehmdfjnhc64yz3jg5yl6skf5cck",
+    "value": {
+      "lovelace": 250000000
+    }
+  }
+}
+```
+
+are precisely the expected ones
+
+Trying to run the demo and fanout with one transaction in the head
+* Fanout worked on demo with one transaction in the head so most probably the problem I am observing is only present when closing with `initialSnapshot`.
+
+Trying again on demo setup to see if the same problem occurs
+* Retrying to close a Head without any transaction yields me the same error: The hashes do not match between the fanout and the close
+
+When we create the `closeTx` we compute the utxo hash in 2 different ways:
+* For the initial snapshot, we take the hash that's been observed from the `CollectCom`
+* For other snapshots, we compute it
+
+Hypothesis for [#395](https://github.com/input-output-hk/hydra-poc/issues/395): The decoding from CollectCom or computing in the collect com is invalid.
+
+Trying to validate hypothesis by _not_ using the `openUtxoHash` from teh state but recomputing on the fly from the `InitialSnapshot`
+* Interestingly, changing the way the hash is computed in the initial snapshot cases makes a test fail. There's even a comment suggesting to have better classification for errors :smile:
+  ```
+  forAllClose action = do
+    -- TODO: label / classify tx and snapshots to understand test failures
+  ```
+
+This failure seems once again to point to the way we compute the hash in `CollectCom` which is somewhat odd:
+```
+utxoHash =
+  Head.hashPreSerializedCommits $ mapMaybe (extractSerialisedTxOut . snd . snd) orderedCommits
+
+orderedCommits =
+  Map.toList commits
+```
+
+Could it be that `Foldable.toList` is not equivalent to `Map.toList`? => :no:
+
+Looking at the transaction that's generated it seems the `utxoHash`es are inconsistent.
+* The OnChainHeadState has `openUtxoHash = "\240\194\v\241o\219j\FS\191\253\235\157C\190\241 \215m\FS\219\155\230\vQ,\156\241{\150\ETX\228\252"`
+* The transaction has a datum with encoded `Open` state of:
+
+  ```
+    DataConstr
+      Constr
+      1
+      [ Constr 0 [I 0]
+      , List
+          [ B ";j'\188\206\182\164-b\163\168\208*o\rse2\NAKw\GS\226C\166:\192H\161\139Y\218)"
+          , B ";j'\188\206\182\164-b\163\168\208*o\rse2\NAKw\GS\226C\166:\192H\161\139Y\218)"
+          , B ";j'\188\206\182\164-b\163\168\208*o\rse2\NAKw\GS\226C\166:\192H\161\139Y\218)"
+          ]
+      , B "\240\194\v\241o\219j\FS\191\253\235\157C\190\241 \215m\FS\219\155\230\vQ,\156\241{\150\ETX\228\252"
+      ]
+  ```
+
+* However  the closed state is
+  ```
+  DataConstr
+       Constr
+       2
+       [ List
+           [ B ";j'\188\206\182\164-b\163\168\208*o\rse2\NAKw\GS\226C\166:\192H\161\139Y\218)"
+           , B ";j'\188\206\182\164-b\163\168\208*o\rse2\NAKw\GS\226C\166:\192H\161\139Y\218)"
+           , B ";j'\188\206\182\164-b\163\168\208*o\rse2\NAKw\GS\226C\166:\192H\161\139Y\218)"
+           ]
+       , I 0
+       , B "\US\145\166+\232\n\CAN\170\209\213o6\DC2\148\EM\238>\158\240\145\205\251\237\204\GS\167)\ESC\205\204\213\&8"
+       , I 91814000
+       ]
+
+  ```
+
+which shows the hashes are not the same
+
+Side remark: Seems like Babbage has provision for starting up a cardano node with stakes: https://github.com/input-output-hk/cardano-node/blob/95c3692cfbd4cdb82071495d771b23e51840fb0e/scripts/babbage/mkfiles.sh#L111
+
+Interestingly, we do not tests the case of fanoutting an `initialSnapshot`:
+```
+  -- FIXME: We need a ConfirmedSnapshot here because the utxo's in an
+  -- 'InitialSnapshot' are ignored and we would not be able to fan them out
+  confirmed <-
+    arbitrary `suchThat` \case
+      InitialSnapshot{} -> False
+      ConfirmedSnapshot{} -> True
+```
+
+I was able to reproduce the failure in a unit test in `StateSpec` by specifically removing the filter when generating snapshots to fanout that excluded `InitialSnapshot`.
+
 ## 2022-06-08
 
 #### How we talk about Architecture in Hydra
