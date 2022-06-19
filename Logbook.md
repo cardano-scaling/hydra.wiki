@@ -33,6 +33,65 @@ Rules:
 
 # June 2022
 
+## 2022-06-17
+
+#### Pair Programming
+
+Working on [#388](https://github.com/input-output-hk/hydra-poc/issues/388), now trying to rebuild images from latest `master` in order to spin up a demo environment and check whether or not I can reproduce the behaviour of the bug.
+
+We cannot reproduce the bug with latest master (3c2cca4841a849b0719f97dbebeee39136bf887e):
+* We can correctly init/commit/close/fanout a head without any transaction
+* We can do the same with one transaction
+
+Working back on [#391](https://github.com/input-output-hk/hydra-poc/pull/391) picking up where we left and rebasing on master.
+
+We realise the `NewTx` command should wait until a non-empty UTxO appears which is not the case:
+* => we should filter `NewTx` in the model to make sure there's a UTxO for the party
+* The transaction is invalid though, because the amount exceeds what's available for spending
+
+Adding precondition to filter on the possibility of a `NewTx` leads to the generator looping. Why?
+* Adding traces to understand why the model is looping
+* It seems the node is looping in the event queue processing, preventing further tx to be processed and outputs to appear
+
+We try resubmitting the same tx several times because from the POV of the model they are different but in the `perform`  they end up being the same because the previous tx has not been confirmed. This highlights an issue in our `Node`, we should either or both:
+* Ensure submitted Tx have a TTL so that we don't keep them indefinitely in the event queue
+* Filter tx so that already _applied_ tx are not enqueued
+* Adding a waitUntilMathc on `SnapshotConfirmed` does not fix the issue, the test times out => The faulty tx is never seen confirmed
+* Seems like the first tx is ok, but the second one is invalid which "explains" why we loop on the second one -> could it be that leader election is wrong in the case of a single node?
+
+Trying to generate head with more than one party => same issue
+Tracing the outputs from the node shows that we have `CommandFailed` which is suspicious -> there should not be any.
+* Adding some context to `CommandFailed` would be useful -> adding the faulty `ClientInput`
+* We probably try to submit a `NewTx` in a state that's not correct?
+
+Problem is that we need to wait for `HeadIsOpen` before submitting `NewTx` and not after
+
+Seems like checking the opening of the head before submitting solves the infinite looping issue, even though we end up with errors when submitting "similar" tx in a single member head
+
+Other errors we see:
+* [X] Negative tx amount in tx: The negative amounts error is caused by shrinking: We don't have any shrinking of the actions themselves but the engine tries to shrink the trace thus potentially discarding intermediate actions. As we don't have a strong precondition on the `NewTx` we can end up in a situation with a non-spendable tx
+* [ ] not matching the UTxo
+
+Adding a precondition removes the negative failure but we still have failure when comparing the states. This is caused by discrepancy b/w model and actual UTxO: we want to have a consisten account-based model using addresses
+* *Note*: cardano-api addresses are not sortable, but ledger's are!
+* Seems like our `applyTx` is definitely wrong...
+
+We need some improvements on DX/UX:
+* Infinite looping on new tx
+* Errors reporting
+* State observation/sync API on node
+
+The assertion in `ModelSpec` is wrong: We compare the initial UTxO from implementation (observing `HeadIsOpen`) with the _confirmed_ UTxO from the model and it's not surprising they are different after a NewTx.
+
+We are still observing timeout failure when a single node runs more than one transaction, we would like to have the node's log as a `counterexample`
+* Adding a `TVar` in the `TestHydraNode` works but we have a failure before even the assertion is tested
+* We need to be able to dump the logs when the `IOSim` evaluation fails
+
+Struggling to find a way to dump logs within the `ModelSpec`. I am trying to leverage the `printTrace` and `shouldRunInSim` functions from `Util` module.
+The idea is to look at all the traces generated in IOSim and select those about logging, this works in BehaviourSpec but seems to fail in `ModelSpec`
+* Refactored `printTrace` to be pure and return a `Text`, this still works in the `BehaviorSpec`: Injecting a fault makes the test dump the node's logs, but no logs appear for the `ModelSpec`
+* Realised that I was not passing the correct tracer -> We now have a dump of logs when the `IOSim` monad fails. This removes storage of logs inside the `TestHydraNode` which thus prevents getting logs as `counterexample` in case the property fails, which is annoying. The problem is that the assertion runs in the `StateT (Nodes ..) (IOSim s)` monad which implies the trace is not available as we are still running the action.
+
 ## 2022-06-10
 
 #### Pairing Session - #395
