@@ -33,6 +33,33 @@ Rules:
 
 # June 2022
 
+## 2022-06-20
+
+#### MBT
+
+Changing the representation for `Payment` so that it dumps the addresses instead of the signing keys which will make it easier to relate to UTxO displayed in the logs: We are not using the `Show` instance for `AddressInEra` but the `ToJSON` one which uses serialise-to-bech32 function
+
+#### Fanout Deadline Issue
+
+Adding some log to `Direct` component to display chain time so that we capture some information about the context in which contestation deadline is computed. Looking at fanout deadline issue w/ MLabs team:
+* Checking the dates inside each container is correct: :check:
+* checking `systemStart` in the cardano-node -> genesis-byron.json and genesis-shelley.json -> :check:
+* Checking the `cardano-cli query tip` produces something that make sense :check:
+
+It seems the `currentPointInTime` function is wrong: it always gives the same answer whenever it's called because it depends on the `slotNo` that's retrieved when we invoke the `queryTimeHandle` function, which happens only once.
+
+**FIXED**: Turns out this was caused by the `major` field of `genesis-shelley.json` being set to 0: It should be 6.
+
+#### Using quickcheck-dynamic in Hydra
+
+As we are getting closer to "General Availability" of Hydra node and Head protocol, eg. releasing a version (1.0) that is deemed usable for mainnet, we want to increase the confidence in our codebase and verify it correctly implements the Hydra Head protocol. More precisely we want to have a high level of assurance that the _Safety Properties_ stated and proven in the paper indeed hold in our reference implementation. We have been exploring various approaches to, discussing with other teams at IOG and assessing which avenue would benefit us most. This is discussed in the [Formalising Hydra](./Formalising-Hydra.md) page.
+
+As our goal is to provide both on-chain and off-chain validation of our system, we settled on a _Model-Based Testing_ approach using  [quickcheck-dynamic](https://github.com/input-output-hk/quickcheck-dynamic), the framework initially developed by [Quviq](http://www.quviq.com/) for [testing Plutus smart contracts](https://plutus-apps.readthedocs.io/en/latest/plutus/tutorials/contract-models.html). We are aiming at building models and test Hydra Head's properties in at least two flavors:
+* One model running in [IOSim](https://github.com/input-output-hk/io-sim) monad, based only on quickcheck-dynamic's base framework, focusing on the overal correctness of the off-chain part of protocol assuming validity of on-chain code,
+* Another model to check the behaviour of the on-chain Plutus code and the `Hydra.Chain.Direct` component, using not only QD but also Plutus' [emulator](https://github.com/input-output-hk/plutus-apps/) in order to actually build and validate transactions.
+
+We've already started work on the first model and it already helped us pinpoint some issues in the DX while writing the model.
+
 ## 2022-06-17
 
 #### Pair Programming
