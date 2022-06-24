@@ -33,6 +33,21 @@ Rules:
 
 # June 2022
 
+## 2022-06-23
+
+#### Babbage era update
+
+* Starting work on [#300](https://github.com/input-output-hk/hydra-poc/issues/400) by rebasing babbage-preview on top of master again.. it is becoming a pain.
+* When continuing the oddysey of upgrading tests to compile with babbage, I encounter a (now?) missing `Arbitrary Praos.Header` instance?
+  - Asked in #consensus and #ledger, continue with other compile errors
+* In the midst of fixing compilation errors there was the need to update cardano-node to latest tag because the old commit is "gone"
+  - Updated to `1.35.0-rc4`
+  - This led to a barrage of more things changed
+* Seems like cardano-api got some more updates because of reference inputs, script witnesses now can be either `PScript` or `PReferenceScript`
+* The error types of `Alonzo.Tools.evaluateTransactionExecutionUnits` and the monad of `EpochInfo` changed
+  - Instead of fixing `evaluateTx` to these new types we could migrate it to the cardano-api's version?
+  - Tried this, but I got stuck in creating a fixture for `eraHistory` from `fixedEpochSize`. No brain capacity left..
+
 ## 2022-06-20
 
 #### MBT
