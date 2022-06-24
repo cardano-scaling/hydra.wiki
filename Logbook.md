@@ -33,6 +33,20 @@ Rules:
 
 # June 2022
 
+## 2022-06-24
+
+#### Babbage era update
+
+* Continuing updates to Babbage, now lately the `outputs` of a `Babbage.TxBody` seemingly turned into `Sized TxOut`.. we really should not rely on the ledger but the cardano-api types more.
+* We see the `tx-cost` benchmark busy loop on some (??) contest transactions
+  - We narrowed it done to serialization of that txs??
+  - Turns out.. we cannot even show these transactions!?
+  - After ours we found the issue: genContestTx was looping forever on `suchThat` predicate for the `genPointInTime`
+
+* For some reason, some generated fanoutTx are a lot smaller than others, that is particularly weird if it's for big number of outputs.
+  - The resulting # of outputs on the tx was not 84, but 2 in one example
+  - The reason: sometimes the initial snapshot is used to close the head.. we need to separate benchmark from test generators!
+
 ## 2022-06-23
 
 #### Babbage era update
