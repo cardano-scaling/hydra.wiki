@@ -11,7 +11,7 @@ Hydra team. To be accepted, a practice should be voted with majority + 1, with
 neutral votes counting as positive votes.
 
 Each proposal should start with a section justifying the standard with rational
-arguments. When it makes sense, we should also provide good and bad exmaples to
+arguments. When it makes sense, we should also provide good and bad examples to
 make the point clearer.
 
 # General
@@ -19,7 +19,7 @@ make the point clearer.
 ## Use Red Bin to track and address "defects"
 
 Use a [Red Bin](https://planet-lean.com/red-bins-lean-software-development/) to quickly identify, analyse, track and resolve defects in the process.
-* When a _defect_ is spotted, place a sticky in the [Red bin](https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457360036232067&cot=14) area of our Miro board. A "defect" is anything that goes in our way: Inconsistencies in formatting, long build times, flacky tests, unclear names, ill understood code or tool...
+* When a _defect_ is spotted, place a sticky in the [Red bin](https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3074457360036232067&cot=14) area of our [project backlog](https://github.com/orgs/input-output-hk/projects/25). A "defect" is anything that goes in our way: Inconsistencies in formatting, long build times, flaky tests, unclear names, ill understood code or tool...
 * If there's already a similar issue, add a 👍 emoji to the sticky
 * Work on the defect as soon as possible
 * _optional_: Link to an entry in [Logbook](Logbook) explaining the issue and if possible analysing it: Why it matters, what possible solutions there are
@@ -53,7 +53,7 @@ commit messages:
 
 ## Use automatic code formatting
 
-In general, we will use a code formatting tool and enforce it's usage by CI or commit hooks. Refer to the appropriate configuration file in our repository. Any change to which tool and configuration is used shall be discussed and voted upon in the corresponding pull request. Things which are not covered by our tool of choice are also mentioned and voted on in here.
+In general, we will use a code formatting tool and enforce it's usage by CI or commit hooks. Refer to the appropriate configuration file in our repository. Any change to which tool and configuration is used shall be discussed and voted upon in the corresponding pull request. Things which are not covered by our tool of choice are also mentioned and voted on in here. Right now, we are using [fourmolu](https://github.com/fourmolu/fourmolu).
 
 > **Why**
 >
