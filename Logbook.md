@@ -33,6 +33,28 @@ Rules:
 
 # June 2022
 
+## 2022-06-27
+
+#### Babbage era update
+ 
+* Wanting to run a babbage-era hydra-node against testnet while it's still Alonzo. Copied scripts from vasil-testnet/ -> testnet/. Should be reusable
+
+* Synchronizing testnet takes ages.. After synched up, running a babbage hydra-node against it:
+```
+[ch1bo][~/code/iog/hydra-poc/testnet][⌥ ch1bo/babbage-era] λ ./hydra-node.sh
+hydra-node: HardForkEncoderDisabledEra (SingleEraInfo {singleEraName = "Babbage"})
+
+```
+* When running the master hydra-node against the testnet, cardano-node was seeming stuck
+  - restart takes long (replaying blocks)
+  - For some reason, I can not connect to the hydra-node once it's running (no tui, no ws)
+  - Receving a `websocket: close 1006 (abnormal closure): unexpected EOF` -> works fine on devnet / demo though!?
+  - On Ctrl+c the node prints: `hydra-node: SeedBytesExhausted {seedBytesSupplied = 8}` -> exception?
+  - When not trying to send history, the first client input (Init) will have the hydra-node crash with: `hydra-node: SeedBytesExhausted {seedBytesSupplied = 8}`
+  - Found it: the hydra keys were not proper / too short and `loadSigningKey` from disk failed when forcing it on first use (lazy IO). Plus, the websocket thread died silently.
+
+* Did a full smoke test run of a single node head on testnet ~ 10 tADA cost?
+
 ## 2022-06-24
 
 #### Babbage era update
