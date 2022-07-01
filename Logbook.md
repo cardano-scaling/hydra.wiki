@@ -33,6 +33,19 @@ Rules:
 
 # June 2022
 
+## 2022-07-01
+
+#### Meeting on quickcheck-dynamic
+
+* We basically have two issues:
+  1. using IOSim s as monad when tying the know with DynFormula and 
+  3. how to use DynFormula to express properties about the model
+* On the `IOSim s`: quvic has been working in generalizing the `StateModel` `ActionMonad` type to take an `s` .. this should enable us in using `IOSim s` and they will also try the change on the examples in `plutus-apps`
+* We discussed that we (IOG) will incorporate that change to the standalone `quickcheck-dynamic` repository once it also lands in `plutus-apps` . Also we will make sure `plutus-apps` is using the standalone repository after that.
+* On the `DynFormula` things: It seems like the dynamic logic is only used on the generation side of things right now and does not allow to express properties on the performing side, i.e. on observations on executing the model
+* While that would be interesting to explore / change there might be work around for now:
+  - Create an `Assert` action, which takes a `Var a` and a predicate `a -> Bool` to "line up" the assertion after the original Action, e.g. if there is a `NewTx` action, which returns some kind of `Observation` as an `a`, the `Assert` action could be used to check on the actual value of `a`
+
 ## 2022-06-27
 
 #### Babbage era update
