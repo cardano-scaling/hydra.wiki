@@ -35,10 +35,20 @@ Rules:
 
 ## 2022-07-01
 
+#### Ensemble
+
+Current issues w/ Babbage code:
+* (MB) Generators for Tx/UTxO
+* (AB) JSON de/serialisation
+* ~~Contract code failures from invalid Tx (generators again?)~~
+* Generator of valid tx sequences -> API change in ledger?
+* cardano-node not spinning up (config?)
+* (AB) Model failing -> `undefined` field in accounts
+
 #### Meeting on quickcheck-dynamic
 
 * We basically have two issues:
-  1. using IOSim s as monad when tying the know with DynFormula and 
+  1. using IOSim s as monad when tying the know with DynFormula and
   3. how to use DynFormula to express properties about the model
 * On the `IOSim s`: quvic has been working in generalizing the `StateModel` `ActionMonad` type to take an `s` .. this should enable us in using `IOSim s` and they will also try the change on the examples in `plutus-apps`
 * We discussed that we (IOG) will incorporate that change to the standalone `quickcheck-dynamic` repository once it also lands in `plutus-apps` . Also we will make sure `plutus-apps` is using the standalone repository after that.
@@ -46,10 +56,34 @@ Rules:
 * While that would be interesting to explore / change there might be work around for now:
   - Create an `Assert` action, which takes a `Var a` and a predicate `a -> Bool` to "line up" the assertion after the original Action, e.g. if there is a `NewTx` action, which returns some kind of `Observation` as an `a`, the `Assert` action could be used to check on the actual value of `a`
 
+#### AB Solo
+
+Working on JSON roundtrip test failures in [ch1bo/babbage-era](https://github.com/input-output-hk/hydra-poc/tree/ch1bo/babbage-era) branch, specifically on `ClientInput` and `ServerOutput`.
+
+Where are the `ToJSON/FromJSON` instances we are using coming from? Seems like we use ledger's ones but I cannot find them in the ledger codebase
+* We have custom `ToJSON` instances for `ToJSON (Ledger.Babbage.ValidatedTx era)`
+* The error lies in the script serialisation, we have a `FromJSON (Ledger.Alonzo.Script era)` instance but no `ToJSON` which is probably defined in the ledger code?
+* Orphan `ToJSON` instance for ledger `Script` outputs a hex-encoded bytestring of the _hash_ of the script, not the script itself. I can define a custom `ToJSON` instance for scripts that output the content of the script hex-encoded because there is a `CBOR` instance, but there is an overlapping instance error now because of `Cardano.Api.Orphans`.
+* It seems cardano-api changed its instance from encoding the script's body to encoding the script's hash because they have their own `ScriptInAnyLang` wrapper? We never import directly `Cardano.Api.Orphans` so it must be imported indirectly, but how do I know the import path?
+* Actually what happened is that we used to have our own custom instance of `ToJSON Script` but it overlaps with this new orphan instance from the cardano-api...
+
+Seems like MB figured out what the correct format is:
+```
+{
+          "script": {
+              "cborHex": "8303018282051927168200581c0d94e174732ef9aae73f395ab44507bfa983d65023c11a951f0c32e4",
+              "description": "",
+              "type": "SimpleScriptV2"
+          },
+          "scriptLanguage": "SimpleScriptLanguage SimpleScriptV2"
+        }
+```
+Problem is this format is the one from cardano-api, not from ledger.
+
 ## 2022-06-27
 
 #### Babbage era update
- 
+
 * Wanting to run a babbage-era hydra-node against testnet while it's still Alonzo. Copied scripts from vasil-testnet/ -> testnet/. Should be reusable
 
 * Synchronizing testnet takes ages.. After synched up, running a babbage hydra-node against it:
