@@ -33,6 +33,48 @@ Rules:
 
 # June 2022
 
+## 2022-07-04
+
+#### AB Solo
+
+##### Moving plutus-apps to use standalone quickcheck-dynamic
+
+Checking whether PR https://github.com/input-output-hk/quickcheck-dynamic/pull/1 is fine to merge and use in `plutus-apps` repository.
+I wasted time looking for the right way to get a proper `sha256` to put in the `cabal.project` file given some error reported by `nix-build`.
+
+```
+error: hash mismatch in fixed-output derivation '/nix/store/g590gpmld6bnydhnr7xrjkhzszjvca8k-quickcheck-dynamic-9659630.drv':
+         specified: sha256-oOIjUJ4nXXwK4KdJaoiKJmvlLkn8r3OnZHpiNTlvOSQ=
+            got:    sha256-TioJQASNrQX6B3n2Cv43X2olyT67//CFQqcpvNW7N60=
+```
+
+The correct answer is :
+```
+nix-hash --type sha256 --to-base32 sha256-Z2aTWdLQpSC5GQuIATvZ8hr96p9+7PITxpXHEARmKw8=
+```
+
+but I have used
+
+```
+# install nix-prefetch-git
+nix-shell -p nix-prefetch-git
+nix-prefetch-git https://github.com/input-output-hk/quickcheck-dynamic 9659630c68c91b86f3007f30b9aa02675bf8c929
+```
+
+which works but is uglier.
+
+##### [#408](https://github.com/input-output-hk/hydra-poc/pull/408) Fixing JSON serialisation
+
+Discussing with SN what's the best path forward to fix JSON serialisation:
+* Seems like moving to cardano-api's types is the way forward but looks like a hell of a rabbit hole... Don't want to get stuck on the other side of the mirror
+* How about using https://github.com/haskell-waargonaut/waargonaut ?
+* We should try first to make small change to cardano-api, either:
+  * Remove the orphan instance and see what changes it entails there => Breaks CI and some code depends on it, but is it a good idea to have those orphans in `cardano-api`?
+  * Adapt the existing instance to serialise script completely => roundtrip JSON tests now pass but the tests with hardcoded Tx encodings fail.
+  * Changing them to actually generate a `Tx` and do the encoding as part of the test rather than doing it manually.
+
+Problem is that we now have a dependenc on a private branch...
+
 ## 2022-07-01
 
 #### Ensemble
