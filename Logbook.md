@@ -33,6 +33,17 @@ Rules:
 
 # June 2022
 
+## 2022-07-05
+
+#### On babbage era [#400]
+
+* Debugging the failing `collectComTx` test in `StateSpec`
+  + Test failure reports head datum is not matching
+  + Needed to undo factoring of `genCollectComTx` to get a hold of the comitted utxo's whose hash might not match
+  + Turns out: three identical `UTxO` sets are committed and they "collapse" when merged into a single `UTxO` set
+* We should make sure that our generators are not generating ill-formed scenarios, e.g. three txs committing the same utxo
+  + Implemented some UTxO generator properties
+
 ## 2022-07-04
 
 #### AB Solo
