@@ -15,6 +15,7 @@ Rules:
   - [Graveyard](./Graveyard) for archiving part of Miro board, or actually anything else
   - [Retrospectives](./Retrospectives) for retrospective meetings' minutes
 
+- [June 2022](./Logbook#june-2022)
 - [May 2022](./Logbook#may-2022)
 - [April 2022](./Logbook#april-2022)
 - [March 2022](./Logbook#march-2022)
@@ -31,7 +32,7 @@ Rules:
 - [April 2021](./Logbook-2021-H1#april-2021)
 - [March 2021](./Logbook-2021-H1#march-2021)
 
-# June 2022
+# July 2022
 
 ## 2022-07-07
 
@@ -142,6 +143,8 @@ Seems like MB figured out what the correct format is:
         }
 ```
 Problem is this format is the one from cardano-api, not from ledger.
+
+# June 2022
 
 ## 2022-06-27
 
