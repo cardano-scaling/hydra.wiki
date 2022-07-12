@@ -33,6 +33,16 @@ Rules:
 
 # June 2022
 
+## 2022-07-07
+
+#### Notes on creating the smoke test against testnet
+
+* Running something similar like the EndToEndSpec not against the devnet, but against a testnet. Maybe this could be packed into an executable of `hydra-cluster`, running a single (non-block producing) `cardano-node`, a `hydra-node` and one hydra head lifecycle + some seeding/refueling.
+* When writing the `withCardanoNodeOnKnownNetwork` the `cardano-node` keeps crashing because of invalid byron genesis hash -> the `withCardanoNode` always rewrites the system start: need to refactor that into the withBFTNode (or better called `withCardanoNodeDevnet`)
+* Passing faucet signing keys around could be avoided of using the well-known key from the repository in all testnet networks? This simplifies parameterizatin all around and should be fine as this is only testnet.
+* Full life cycle on an existing testnet works now! Fanout comes a bit too early? We do post just after receiving "ReadyToFanout"..
+* A single smoke test run of `singlePartyHeadFullLifeCycle` seems to cost about 16 tADA.
+
 ## 2022-07-05
 
 #### On babbage era [#400]
