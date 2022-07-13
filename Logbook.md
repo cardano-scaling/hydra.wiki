@@ -34,6 +34,28 @@ Rules:
 
 # July 2022
 
+## 2022-07-13
+
+#### Hydra Engineering Meeting
+
+On the (re-)specification of the Coordinated Head Protocol:
+
+- No progress since last time
+
+- WIP documents:
+  + on-chain: https://docs.google.com/document/d/1M2S0ADEnIppQ_R_KJm43IxzD9Nlz-vF7Zi-XpjPiWok/edit#heading=h.171na81gx2nz
+  + off-chain: https://docs.google.com/document/d/1M2S0ADEnIppQ_R_KJm43IxzD9Nlz-vF7Zi-XpjPiWok/edit#heading=h.171na81gx2nz
+
+- Summary of last time
+  + Not dive too deep - okay to be more abstract
+  + The formalism of the paper is not too bad
+  + It's great to have script verification be separate from off-chain "value construction"
+
+- We could still help by documenting the status quo in the Hydra.Logic module!?
+  + Proposed to do a small task: https://github.com/input-output-hk/hydra-poc/issues/425
+
+- Rollbacks: relevant, but maybe orthogonal? Shared website documentation https://hydra.family/head-protocol/core-concepts/rollbacks/
+
 ## 2022-07-07
 
 #### Notes on creating the smoke test against testnet
