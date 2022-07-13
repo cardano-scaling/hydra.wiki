@@ -51,3 +51,9 @@ The meeting notes are stored in our logbook, here is an index:
 [2022-02-16 - Do we even need the ST if we have the PTs?](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-02-16)
 
 [2022-03-09 - Minting & Burning in a Hydra Head](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-03-09)
+
+[2022-04-13 - Musig2 situation](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-04-13)
+
+[2022-04-27 - Approach auditing the protocol](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-04-27)
+
+[2022-07-13 - Protocl (re-)specification](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-07-13)
