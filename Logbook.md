@@ -34,6 +34,20 @@ Rules:
 
 # July 2022
 
+## 2022-07-14
+
+#### Pairing session
+
+Working on https://github.com/input-output-hk/hydra-poc/issues/397
+
+* Finishing `TxOut` changes due to `ReferenceScripts`, tests run again but still fail obviously
+* We continued implementation of `publishHydraScript`, needed to adapt the ADA deposit: `v_initial` seems to require ~23 ADA
+* We should not spend Alice's fuel when publishing, but maybe use the faucet key instead
+* Wiring `hydraScriptsTxId` through direct chain layers to use it in `abortTx` construction. We quickly discussed using a newtype to be more clear of the purpose of the `TxId`
+* Now we need to not include scripts and use `PReferenceScript` instead, adding more things to `hydra-cardano-api`.
+* We realise that the `Maybe ScriptHash` seems to be only used for minting script references? Maybe that should done differently using a type family using `WitCtx`
+* We ran in into the problem that we referred the `#0` output, but that was used as change by `makeTransactionBodyAutoBalance` so `#1` is correct. Updating the index helped, but this is obviously very fragile -> we drafted a `HydraScriptRegistry` concept to resolve referrable UTxOs earlier and reference them with confidence in `abortTx` et al.
+
 ## 2022-07-13
 
 #### Hydra Engineering Meeting
