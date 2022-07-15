@@ -34,6 +34,22 @@ Rules:
 
 # July 2022
 
+## 2022-07-15
+
+#### Pairing session on #397
+
+* After properly introducing the `ScriptRegistry` for the initial script, we extend it to the commit script
+* Adding the commit script reference stuff now took us only 12 minutes :muscle:
+* Abort validation test fail now and the redeemer report is unreadable (fixing it). Seems like the script hash was not resolved, maybe the reference inputs are off?
+
+#### Solo on the FIXME in smoke-test
+
+* Debugging the smoke test trying to fan out too early. Hypothesis: something's off with `slot -> time` conversion and/or it's happening because of slower block times on real testnets. Try increase block time of devnet to reproduce on integration tests.
+* Re-using the `singlePartyHeadFullLifeCycle` scenario in the e2e integration tests was nice!
+* Wanted to implement a `failIfMatch` and monitor for the PostTx error on the side, but our `waitNext` primitives are consuming and not straight forward to implement multiple "watchers".
+* It's reproducable with both, `slotLength = 1` and also `slotLength = 0.1`
+* Switching to `activeSlotsCoeff = 1.0` (normal for devnet), the problem was NOT observable anymore, while it's happening _sometimes_ with `activeSlotsCoeff = 0.05`
+
 ## 2022-07-14
 
 #### Pairing session
