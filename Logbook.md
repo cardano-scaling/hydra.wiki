@@ -34,6 +34,38 @@ Rules:
 
 # July 2022
 
+## 2022-07-19
+
+### SN Solo on too early fanout
+
+* Trying to extend `FailedToPostTx` error with a current slot no. It's a bit annoying as we don't have it in the tx submission protocol and only in waiting for the response we can query the current slot.
+<2022-07-18 Mon 16:24>
+* Still not nice to trace or debug the whole thing.. other idea: use the log time and expected slot from that.
+* The cardano node logs much higher slots numbers than the `pointInTime` available to the hydra-node:
+
+  When `hydra-node` logged the fanout which will fail:
+  ```
+  {"timestamp":"2022-07-19T14:56:40.015805531Z","threadId":85,"namespace":"HydraNode-1","message":{"directChain":{"pointInTime":{"Right":[169,1658242595000]},"tag":"ToPost","toPost":{"tag":"FanoutTx","utxo":{}}},"tag":"DirectChain"}}
+  ```
+  The `cardano-node` logged:
+  ```
+  {"app":[],"at":"2022-07-19T14:56:40.00Z","data":{"credentials":"Cardano","val":{"kind":"TraceNodeNotLeader","slot":174}},"env":"1.35.0:00000","host":"eiger","loc":null,"msg":"","ns":["cardano.node.Forge"],"pid":"1251951","sev":"Info","thread":"32"}
+  ```
+
+  Which is off by `5 slots`!
+
+* I think I found the issue: Query tip obviously only returns the `slotNo` of the latest block. This is only every 20secs on testnet. Hence, he likelihood of using querying a slotNo/UTCTime "in the past" is higher there, leading to too early fanout transactions.
+* Instead of working around it, I decide to try fix the `queryTimeHandle` by using the `wallclockToSlot` to get the slot equivalent using the hosts current time (instead of the latest block tip).
+* After switching the implementation of `queryTimeHandle` to use the wall clock time, I now get invalid slots (in the future)
+  + Seems like the ledger is also only using block-updated slot numbers. With close deadline at slot 218, posting the fanout tx at around slot 220 (reported by new queryTimeHandle and the cardano-node log), I get this ledger error
+```
+{"timestamp":"2022-07-19T16:22:34.036250197Z","threadId":590,"namespace":"debug","message":{"contents":[1,{"postChainTx":{"tag":"FanoutTx","utxo":{}},"postTxError":{"failureReason":"HardForkApplyTxErrFromEra S (S (S (S (S (Z (WrapApplyTxErr {unwrapApplyTxErr = ApplyTxError [UtxowFailure (UtxoFailure (FromAlonzoUtxoFail (OutsideValidityIntervalUTxO (ValidityInterval {invalidBefore = SJust (SlotNo 220), invalidHereafter = SNothing}) (SlotNo 211))))]}))))))","tag":"FailedToPostTx"},"tag":"PostTxOnChainFailed"}],"tag":"ReceivedMessage"}}
+```
+indicating that the ledger thinks the current slot is `211`.. which matches the last block :punch:
+
+* Keeping the `queryTimeHandle` like it is now as it's more consistent with intuition.. we still need to have the hard-coded delay though.
+* Instead of the `Delay` to `ShouldPostFanout` we should be handling the event by comparing it to a slot (tick) updated upon receiving a block and only yield the effect when enough time passed.
+
 ## 2022-07-15
 
 #### Pairing session on #397
