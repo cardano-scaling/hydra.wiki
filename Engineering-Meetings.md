@@ -42,18 +42,18 @@ The meeting notes are stored in our logbook, here is an index:
 
 [2021-12-01 - Rollbacks](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2021-H2#2021-12-01)
 
-[2022-01-05 - Byron addresses](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-01-05)
+[2022-01-05 - Byron addresses](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2022-H1#2022-01-05)
 
-[2022-01-12 - A-MPJ-A about Plutus](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-01-12)
+[2022-01-12 - A-MPJ-A about Plutus](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2022-H1#2022-01-12)
 
-[2022-01-19 - Marlowe](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-01-19)
+[2022-01-19 - Marlowe](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2022-H1#2022-01-19)
 
-[2022-02-16 - Do we even need the ST if we have the PTs?](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-02-16)
+[2022-02-16 - Do we even need the ST if we have the PTs?](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2022-H1#2022-02-16)
 
-[2022-03-09 - Minting & Burning in a Hydra Head](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-03-09)
+[2022-03-09 - Minting & Burning in a Hydra Head](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2022-H1#2022-03-09)
 
-[2022-04-13 - Musig2 situation](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-04-13)
+[2022-04-13 - Musig2 situation](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2022-H1#2022-04-13)
 
-[2022-04-27 - Approach auditing the protocol](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-04-27)
+[2022-04-27 - Approach auditing the protocol](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2022-H1#2022-04-27)
 
-[2022-07-13 - Protocl (re-)specification](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-07-13)
+[2022-07-13 - Protocol (re-)specification](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-07-13)
