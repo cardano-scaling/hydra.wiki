@@ -34,6 +34,41 @@ Rules:
 
 # July 2022
 
+## 2022-07-27
+
+### Hydra engineering meeting
+
+- Agenda: Inigo + Gamze join us on the topic of MuSig2 / secp256k1
+
+- Implementation of MuSig2 and a discovery
+  + workgin, but was not "good" in terms of separating contexts
+  + we use it on top of secp256k1 from bitcoin, standardized BIP0340
+  + which seems to be only fine for single signatures
+  + some public keys are not good for aggregation (y coordinate odd?)
+  + we can work around this _when creating signatures_ (checking the aggregate key or the signature)
+
+- We quickly discuss about key aggregation
+  + we should check and be sure that we do NOT need to aggregate keys in plutus
+  + only the signature verification can be done on-chain / in plutus
+
+- On the delay of secp256k1 primitivies
+  + Plutus builtins are directly bindings to c functions
+  + Some of these functions were expecting correct public keys, but the binding/glue code was not checking the input structure
+  + Another delay on vasil hf might make this possible to enable in time
+  + Other users of schnorr signatures are side chains / bridges
+
+- On performance
+  + We do not expect orders of magnitude difference in cost on both verifying / signing
+  + The cost parameters should give a good understanding of Schnorr vs. Ristretto ed25519
+
+- Gamze is also workig on Mithril: stake-based threshold signatures lib / mithril-core
+
+- Open question (other topic):
+  + in the voting use case
+  + instead of using public keys / stake keys use something else to retain privacy
+  + "ring signature schemes" could be relevant
+  + also e-voting cryptographic protocols
+
 ## 2022-07-19
 
 ### SN Solo on too early fanout
