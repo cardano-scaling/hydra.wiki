@@ -41,10 +41,10 @@ Rules:
 - Agenda: Inigo + Gamze join us on the topic of MuSig2 / secp256k1
 
 - Implementation of MuSig2 and a discovery
-  + workgin, but was not "good" in terms of separating contexts
-  + we use it on top of secp256k1 from bitcoin, standardized BIP0340
+  + working, but was not "good" in terms of separating contexts
+  + we use it on top of secp256k1 from bitcoin, and make it compatible with the Schnorr protocol standardised in [BIP0340](https://github.com/bitcoin/bips/blob/master/bip-0340.mediawiki)
   + which seems to be only fine for single signatures
-  + some public keys are not good for aggregation (y coordinate odd?)
+  + we need to do some tweaks to the MuSig2 protocol to be compatible with BIP0340 (only uses even y coordinates)
   + we can work around this _when creating signatures_ (checking the aggregate key or the signature)
 
 - We quickly discuss about key aggregation
