@@ -34,6 +34,30 @@ Rules:
 
 # July 2022
 
+## 2022-07-29
+
+### Vasil testnet maintenance for smoke test
+
+* On a recent run of the smoke test agains the `vasil-dev` testnet, we got an `ErrNotEnoughFunds (ChangeError {inputBalance = Coin 4848000, outputBalance = Coin 7298000})` failure: https://github.com/input-output-hk/hydra-poc/runs/7563153281?check_suite_focus=true
+* Looking at the UTxO of `alice.vk` on `vasil-dev`:
+
+```
+                           TxHash                                 TxIx        Amount
+--------------------------------------------------------------------------------------
+00f5d790c2e8db5d7eca612435722a9d98730c961d58bc9539bc0b87af664fcf     0        50530000 lovelace + TxOutDatumHash ScriptDataInBabbageEra "a654fb60d21c1fed48db2c320aa6df9737ec0204c0ba53b9b94a09fb40e757f3"
+0740b13e2af636435fbf2f476aa21651c5c611c228fd40e700c74f50337dcac8     1        96702000 lovelace + TxOutDatumHash ScriptDataInBabbageEra "a654fb60d21c1fed48db2c320aa6df9737ec0204c0ba53b9b94a09fb40e757f3"
+0b0a5524dd5dcdd356327a1a985d2eefa3691e00c0feba726759c3d4412e9d1b     1        19444000 lovelace + TxOutDatumHash ScriptDataInBabbageEra "a654fb60d21c1fed48db2c320aa6df9737ec0204c0ba53b9b94a09fb40e757f3"
+1fb225ae58f7d90a7813e356b00f579e57a32b95179822e1be6f06ac4239b816     1        4848000 lovelace + TxOutDatumHash ScriptDataInBabbageEra "a654fb60d21c1fed48db2c320aa6df9737ec0204c0ba53b9b94a09fb40e757f3"
+```
+
+* Seems like smoke tests do yield in fuel being left over. (Only failing or all smoke test runs?)
+* To unblock running these tests on the `vasil-dev` testnet, we could employ some maintenance on the testnet.
+* Writing a shell script to "squash fuel utxos" on this testnet.
+  + Despite some bash-fu, `cardano-cli` is a bit of a pain to work with if we don't want to have change outputs.
+  + Just building the tx with less outputs, yielding in a change output, does print the (over)estimated fee to the stdout, which we can use.
+* Now, running `squash-fuel-utxo.sh` does prepare a signature to compact the fuel of a given `.sk` into a single output :cool:
+* Next we should look into these fuel residuals and maybe add a `finally` step to our smoke test run which sends funds back to the faucet?
+
 ## 2022-07-28
 
 * When investigating why the "abort tx using reference scripts" branch is red now, we saw that our script registry roundtrip was red.
