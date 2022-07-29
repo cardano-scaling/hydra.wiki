@@ -34,6 +34,11 @@ Rules:
 
 # July 2022
 
+## 2022-07-28
+
+* When investigating why the "abort tx using reference scripts" branch is red now, we saw that our script registry roundtrip was red.
+  + Turns out, we have been generating invalid ScriptRegistry because of an `import qualified Hydra.Contract.Initial as Commit`
+
 ## 2022-07-27
 
 ### Hydra engineering meeting
