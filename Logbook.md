@@ -40,6 +40,48 @@ Rules:
 
 Their command line tool uses python, so the setup was a bit involved. To get things running (also on NixOS), SN created a repository with a README: https://github.com/ch1bo/snet-demo
 
+### Notes on SNet demo / meeting
+
+- Intro with a scenario overview
+  + AI consumer -> AI developer using a channel for payments
+  + channel getting funded 2 AGIX by consumer (unidirectional)
+  + developer authorization required to withdraw by provider
+  + consumer can withdraw any time
+  + off-chain authorization of 0.1 AGIX (stored in etcd? using protobuf comms?), seen by the daemon
+  + new authorization are not invalidating, but aggregating the amount in later authorizations
+  + nonces incremented on withdrawal by dev (claim) -> stored on chain
+  + fast-paced interactions vs. slow main-chain claim -> work around by pre-authorizing enough
+  + quick discussion on high pre-authorization vs. ability to cheat / withdraw more -> reputation also used
+  + signature over nonce, block number (not too old), amount, sender id, group numer.. service id?
+
+- Hands-on section, steps performed:
+  + deposit
+  + open-init
+  + call - is an API client and does the payment processing as well
+  + claim - also two-stage, need to withdraw later
+
+- Architecture notes
+  + Distributed storage (etcd) to store off-chain state
+    + Any user could join in on the cluster
+    + Usually for state within organisation (not global)
+    + Authenticated using certs
+  + IPFS for organization metadata
+    + Used to lookup orgs and services
+    + This is the "registry" product of SNet
+  + We used infura to connect to & submit Ethereum txs
+  + They were using AWS instances
+  + Signature can be submitted with the call (as Header or part of grpc)
+    + Client is in between user and network
+    + Daemon the same on the server side (sidecar proxy)
+
+- Closing notes
+  + Need to operate a cardano-node and hydra-node is the greatest gap
+    - SNet expects we already think about that and come up with ideas
+    - Question: client-side notifications on withdrawal period right now?
+      + Not really a built-in notification system
+      + This would correspond on the hydra-node needing to be online & responsive
+  + The MPE protocol is very client-biased (Tail would be a better fit?)
+
 ## 2022-07-29
 
 ### Vasil testnet maintenance for smoke test
