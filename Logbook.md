@@ -34,6 +34,12 @@ Rules:
 
 # July 2022
 
+## 2022-08-01
+
+### Preparing for the SNet demo 
+
+Their command line tool uses python, so the setup was a bit involved. To get things running (also on NixOS), SN created a repository with a README: https://github.com/ch1bo/snet-demo
+
 ## 2022-07-29
 
 ### Vasil testnet maintenance for smoke test
