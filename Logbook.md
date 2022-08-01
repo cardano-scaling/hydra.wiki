@@ -46,7 +46,7 @@ Their command line tool uses python, so the setup was a bit involved. To get thi
   + AI consumer -> AI developer using a channel for payments
   + channel getting funded 2 AGIX by consumer (unidirectional)
   + developer authorization required to withdraw by provider
-  + consumer can withdraw any time
+  + consumer can claim refund if the expiration time for the channel is reached. the consumer can extend the expiration at any time
   + off-chain authorization of 0.1 AGIX (stored in etcd? using protobuf comms?), seen by the daemon
   + new authorization are not invalidating, but aggregating the amount in later authorizations
   + nonces incremented on withdrawal by dev (claim) -> stored on chain
