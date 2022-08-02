@@ -55,13 +55,7 @@ Their command line tool uses python, so the setup was a bit involved. To get thi
   + signature over nonce, block number (not too old), amount, sender id, group numer.. service id?
 
 - Hands-on section, steps performed:
-  + deposit
-  + open-init
-  + call - is an API client and does the payment processing as well
-  + claim - also two-stage, need to withdraw later
-
-steps followed:
-- seb
+[seb]
 0. setup
 
 ```
@@ -85,17 +79,17 @@ snet channel open-init snet default_group 0.000001 +25days
 > 1 submitts
 returns channel_id
 
-3. make a call
+3. make a call - is an API client and does the payment processing as well
 ```
 snet client call snet example-service default_group add '{"a":10,"b":32}'
 ```
 > 1 submitts
 returns a value: 42
 
-- deamon
+[deamon]
 0. show unclaimeds
 ```snet trasurer print-unclaimed --endpoint http://example-service.a.singuralirtynet.io:8088/```
-1. claim from chain_id
+1. claim from chain_id - also two-stage, need to withdraw later
 ```snet trasurer claim <chan_id> --endpoint http://example-service.a.singuralirtynet.io:8088/```
 > 1 submit
 
