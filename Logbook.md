@@ -56,13 +56,13 @@ Their command line tool uses python, so the setup was a bit involved. To get thi
 
 - Hands-on section, steps performed:
 
--- **seb**
-+ 0. setup
++ **seb**
+- 0. setup
 ```
 snet account balance && snet identity list
 ```
 
-+ 1. bring amount to the escrow contract (on chain operation)
+- 1. bring amount to the escrow contract (on chain operation)
 ```
 snet account deposit 0.00001
 ```
@@ -72,24 +72,24 @@ snet account balance
 ```
 shows funds
 
-+ 2. create a channel (on chain)
+- 2. create a channel (on chain)
 ```
 snet channel open-init snet default_group 0.000001 +25days
 ```
 > 1 submitts
 returns channel_id
 
-+ 3. make a call - is an API client and does the payment processing as well
+- 3. make a call - is an API client and does the payment processing as well
 ```
 snet client call snet example-service default_group add '{"a":10,"b":32}'
 ```
 > 1 submitts
 returns a value: 42
 
--- **deamon**
-+ 0. show unclaimeds
++ **deamon**
+- 0. show unclaimeds
 ```snet trasurer print-unclaimed --endpoint http://example-service.a.singuralirtynet.io:8088/```
-+ 1. claim from chain_id - also two-stage, need to withdraw later
+- 1. claim from chain_id - also two-stage, need to withdraw later
 ```snet trasurer claim <chan_id> --endpoint http://example-service.a.singuralirtynet.io:8088/```
 > 1 submit
 
