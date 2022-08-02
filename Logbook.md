@@ -60,6 +60,46 @@ Their command line tool uses python, so the setup was a bit involved. To get thi
   + call - is an API client and does the payment processing as well
   + claim - also two-stage, need to withdraw later
 
+steps followed:
+- seb
+0. setup
+
+```
+snet account balance && snet identity list
+```
+
+1. bring amount to the escrow contract (on chain operation)
+```
+snet account deposit 0.00001
+```
+> 2 submitts
+```
+snet account balance 
+```
+shows funds
+
+2. create a channel (on chain)
+```
+snet channel open-init snet default_group 0.000001 +25days
+```
+> 1 submitts
+returns channel_id
+
+3. make a call
+```
+snet client call snet example-service default_group add '{"a":10,"b":32}'
+```
+> 1 submitts
+returns a value: 42
+
+- deamon
+0. show unclaimeds
+```snet trasurer print-unclaimed --endpoint http://example-service.a.singuralirtynet.io:8088/```
+1. claim from chain_id
+```snet trasurer claim <chan_id> --endpoint http://example-service.a.singuralirtynet.io:8088/```
+> 1 submit
+
+
 - Architecture notes
   + Distributed storage (etcd) to store off-chain state
     + Any user could join in on the cluster
@@ -81,6 +121,16 @@ Their command line tool uses python, so the setup was a bit involved. To get thi
       + Not really a built-in notification system
       + This would correspond on the hydra-node needing to be online & responsive
   + The MPE protocol is very client-biased (Tail would be a better fit?)
+  + The deamon is the boss
+    - take care of authorizations
+    - validations
+    - key verifications
+    - manages the mechanics
+    - does not manage the private key of the receipt
+    - follows the "sidecar" proxy pattern.
+
+- Multiparty Escrow Contract
+address: https://etherscan.io/address/0x5e592F9b1d303183d963635f895f0f0C48284f4e#readContract
 
 ## 2022-07-29
 
