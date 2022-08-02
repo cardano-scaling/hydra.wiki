@@ -84,6 +84,18 @@ Their command line tool uses python, so the setup was a bit involved. To get thi
 
 ## 2022-07-29
 
+### Ensemble / Discussing Script Registry
+
+- We've been introducing the concept of "script registry" in order to publish and re-use scripts in input references. This is particularly useful for the abort transaction which gets otherwise too large after 1 participant. 
+
+- So far, our approach from the internal code has been to _infer_ the location of scripts (i.e. output references) from a single transaction id. We then resolve the first `N` UTxO associated with that transaction id and optimistically look for reference scripts in the associated outputs. 
+
+- Regardless of the approach, we now need to provide this extra input to the Hydra node, which sparked a discussion: should this be optional? 
+    - On the one hand, this is clearly needed for the abort transaction. Without that, it isn't possible to abort a _realistic_ Hydra head. 
+    - On the other hand, this makes the user experience quite worse because it now requires user to either publish scripts themselves under the same implicit convention that we're assuming in the code (i.e. in a single tx, within the first `N` outputs) or, it demands that we provide this as configuration upfront. 
+
+  While making it optional sounds doable, it also incurs a cost on testing and maintenance on a mode that we now isn't realistic for production. Thus, rather than making it optional, we seemingly want to ensure that getting that transaction id (or whatever is needed to construct the script registry) is relatively simple; by providing a command-line command to do so, and by providing configuration for each release with pre-published script references.  
+
 ### Vasil testnet maintenance for smoke test
 
 * On a recent run of the smoke test agains the `vasil-dev` testnet, we got an `ErrNotEnoughFunds (ChangeError {inputBalance = Coin 4848000, outputBalance = Coin 7298000})` failure: https://github.com/input-output-hk/hydra-poc/runs/7563153281?check_suite_focus=true
