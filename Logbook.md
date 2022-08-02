@@ -55,9 +55,9 @@ Their command line tool uses python, so the setup was a bit involved. To get thi
   + signature over nonce, block number (not too old), amount, sender id, group numer.. service id?
 
 - Hands-on section, steps performed:
+
 [seb]
 0. setup
-
 ```
 snet account balance && snet identity list
 ```
@@ -93,6 +93,7 @@ returns a value: 42
 ```snet trasurer claim <chan_id> --endpoint http://example-service.a.singuralirtynet.io:8088/```
 > 1 submit
 
+---------------------------------------END OF Hands-on section---------------------------------------
 
 - Architecture notes
   + Distributed storage (etcd) to store off-chain state
