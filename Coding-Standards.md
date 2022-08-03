@@ -746,3 +746,16 @@ genSequenceOfValidTransactions :: Utxo -> Gen [CardanoTx]
 genCardanoTxValidSequence :: Utxo -> Gen [CardanoTx]
 ```
 </details
+
+## [PROPOSAL] Only merge INTO master, rebase otherwise. 
+
+Do not merge `master` into side branches. If needing to include changes from
+`master` into a branch, rebase on top of `master`. 
+
+> **Why?**
+>
+> Keeping branches fast-forward not only make the git history a lot nicer to process, 
+> it also makes conflict resolutions easier. Merging `master` into a branch repeatedly
+> is a good recipe to introduce invalid conflict resolutions and loose track of the 
+> actual changes brought by a the branch. 
+
