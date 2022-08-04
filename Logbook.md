@@ -34,6 +34,36 @@ Rules:
 
 # July 2022
 
+## 2022-08-04
+
+### Some notes from screening the Maladex whitepaper
+
+* Source: https://docs.maladex.com/whitepaper.pdf
+* Goal: find out how Hydra could play a role in their protocol
+* Principles
+  - programmable swaps
+  - decentralized and democratizing
+  
+* Programmable swap
+  - seems to be a configurable trade
+  - commit -> execute || commit -> abort
+  - commits mint tokens
+  - "active frontier" swaps mean that they are ready (all triggers met)
+  - explanation focuses on blocks and a certain block enabling triggers
+
+* This view on Hydra is likely not working that way:
+  - "All EUTxOs present in active frontier can be moved to the hydra head for execution and once executed, back to layer 1 to settle the trades on the base layer"
+  - Only makes sense if commit is already done on L2
+  - Especially if resulting UTxOs get used for many more swaps later
+
+* No AMM, but order-book -> who runs the order matching?
+  - Performance degrades with more and more node operators
+  - If not users, by definition custodial
+  - Decentralization (MAL token?)
+  - Fragmentation of liquidity or circumvent via routing?
+
+* NFT receipts -> needs to be an NFT? Some UTxO with a proof instead?
+
 ## 2022-08-01
 
 ### Preparing for the SNet demo 
