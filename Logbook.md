@@ -36,6 +36,23 @@ Rules:
 
 ## 2022-08-04
 
+### Meeting Maladex
+
+- Their questions:
+  + Cost & complexity of comitting into a Head?
+  + What if operators don't agree on the state?
+  + Whats the throughput?
+  + Can we change the protocol parameters in Hydra Head?
+  + What about network/consensus parameters?
+
+- Incremental commit/decommit they think is very important
+
+- Whats the next step?
+  + We are looking for launch partners
+  + They plan to launch their stuff in Q3/Q4
+  + Demo in Q4 sounds viable to them
+  + Stay in touch (discord / twitter)
+
 ### Some notes from screening the Maladex whitepaper
 
 * Source: https://docs.maladex.com/whitepaper.pdf
