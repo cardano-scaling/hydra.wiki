@@ -81,6 +81,12 @@ Rules:
 
 * NFT receipts -> needs to be an NFT? Some UTxO with a proof instead?
 
+### Ensemble on documenting / splitting Head logic
+
+- It should be good to merge as it is now (modulo some extra proof-reading), important steps and transitions are now properly documented.
+- In another increment, we can give a go at improving either the arguments docstrings or, the arguments themselves by introducing proper types for intermediate functions. All-in-all, the head logic is still very hard to read now and it felt that for some function, we even loose a bit of the context by having those naked arguments.
+- There are some other TODOs left the code or, unclear pieces of logic that could be good to assess in ensemble and see how to address them. 
+
 ## 2022-08-01
 
 ### Preparing for the SNet demo 
