@@ -34,6 +34,18 @@ Rules:
 
 # July 2022
 
+## 2022-08-13 
+
+### Weekly Summary
+
+- Hoping to wrap up the work on using reference scripts today, the demo still needs to be updated to publish scripts ahead of time and there are various TODOs left in the code that we introduced with this work. Some are easy to address (e.g. moving code to the `hydra-cardano-api`) and some may require additional thoughts. I'll address what I can and at least get the branch merged.
+
+- Made progress on getting "dynamically configurable peers" in the system. The network layer has been extended with a `modifyPeer` function which allows to add or remove network peers dynamically, effectively restarting all network connections. This is only allowed before the application has started (since after `Init`, peers are _fixed_), although debatable? 
+
+- We've noticed lately that the user-manual was no longer updated. First, it was due to build failures in the documentation. Then, we inadvertently pushed on the `gh-pages` branch, overriding the history with wrong information. To prevent this to happen in the future, branch protection were added to the `gh-pages` branch which now prevent the CI workflow to push on the branch (as the workflow force-pushes by default) and we're now "stuck" since only Arnaud & Sebastian have admin access rights (needed to change the branch's settings) on the repository and both are on holidays. We can, in all likelihood, try to configure the workflow action publishing to gh-pages in a way that does not require force-push and that'd be compatible with the branch restriction. 
+
+- Meanwhile, we've been working on adding some meta-information to each page of the user-manual to include: (a) the last time a page was updated (linking to the relevant commit), (b) the last time a page was translated (linking to the relevant commit). Ideally, we want to keep both in-sync and having this information visible on each page will not only help us doing so, but it will also inform users about a possible discrepancy in the translated pages. 
+
 ## 2022-08-04
 
 ### Meeting Maladex
