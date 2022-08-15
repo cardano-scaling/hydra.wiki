@@ -15,6 +15,8 @@ Rules:
   - [Graveyard](./Graveyard) for archiving part of Miro board, or actually anything else
   - [Retrospectives](./Retrospectives) for retrospective meetings' minutes
 
+- [August 2022](#august-2022)
+- [July 2022](#july-2022)
 - [June 2022](./Logbook-2022-H1#june-2022)
 - [May 2022](./Logbook-2022-H1#may-2022)
 - [April 2022](./Logbook-2022-H1#april-2022)
@@ -32,19 +34,19 @@ Rules:
 - [April 2021](./Logbook-2021-H1#april-2021)
 - [March 2021](./Logbook-2021-H1#march-2021)
 
-# July 2022
+# August 2022
 
-## 2022-08-13 
+## 2022-08-13
 
 ### Weekly Summary
 
 - Hoping to wrap up the work on using reference scripts today, the demo still needs to be updated to publish scripts ahead of time and there are various TODOs left in the code that we introduced with this work. Some are easy to address (e.g. moving code to the `hydra-cardano-api`) and some may require additional thoughts. I'll address what I can and at least get the branch merged.
 
-- Made progress on getting "dynamically configurable peers" in the system. The network layer has been extended with a `modifyPeer` function which allows to add or remove network peers dynamically, effectively restarting all network connections. This is only allowed before the application has started (since after `Init`, peers are _fixed_), although debatable? 
+- Made progress on getting "dynamically configurable peers" in the system. The network layer has been extended with a `modifyPeer` function which allows to add or remove network peers dynamically, effectively restarting all network connections. This is only allowed before the application has started (since after `Init`, peers are _fixed_), although debatable?
 
-- We've noticed lately that the user-manual was no longer updated. First, it was due to build failures in the documentation. Then, we inadvertently pushed on the `gh-pages` branch, overriding the history with wrong information. To prevent this to happen in the future, branch protection were added to the `gh-pages` branch which now prevent the CI workflow to push on the branch (as the workflow force-pushes by default) and we're now "stuck" since only Arnaud & Sebastian have admin access rights (needed to change the branch's settings) on the repository and both are on holidays. We can, in all likelihood, try to configure the workflow action publishing to gh-pages in a way that does not require force-push and that'd be compatible with the branch restriction. 
+- We've noticed lately that the user-manual was no longer updated. First, it was due to build failures in the documentation. Then, we inadvertently pushed on the `gh-pages` branch, overriding the history with wrong information. To prevent this to happen in the future, branch protection were added to the `gh-pages` branch which now prevent the CI workflow to push on the branch (as the workflow force-pushes by default) and we're now "stuck" since only Arnaud & Sebastian have admin access rights (needed to change the branch's settings) on the repository and both are on holidays. We can, in all likelihood, try to configure the workflow action publishing to gh-pages in a way that does not require force-push and that'd be compatible with the branch restriction.
 
-- Meanwhile, we've been working on adding some meta-information to each page of the user-manual to include: (a) the last time a page was updated (linking to the relevant commit), (b) the last time a page was translated (linking to the relevant commit). Ideally, we want to keep both in-sync and having this information visible on each page will not only help us doing so, but it will also inform users about a possible discrepancy in the translated pages. 
+- Meanwhile, we've been working on adding some meta-information to each page of the user-manual to include: (a) the last time a page was updated (linking to the relevant commit), (b) the last time a page was translated (linking to the relevant commit). Ideally, we want to keep both in-sync and having this information visible on each page will not only help us doing so, but it will also inform users about a possible discrepancy in the translated pages.
 
 ## 2022-08-04
 
@@ -72,7 +74,7 @@ Rules:
 * Principles
   - programmable swaps
   - decentralized and democratizing
-  
+
 * Programmable swap
   - seems to be a configurable trade
   - commit -> execute || commit -> abort
@@ -97,11 +99,11 @@ Rules:
 
 - It should be good to merge as it is now (modulo some extra proof-reading), important steps and transitions are now properly documented.
 - In another increment, we can give a go at improving either the arguments docstrings or, the arguments themselves by introducing proper types for intermediate functions. All-in-all, the head logic is still very hard to read now and it felt that for some function, we even loose a bit of the context by having those naked arguments.
-- There are some other TODOs left the code or, unclear pieces of logic that could be good to assess in ensemble and see how to address them. 
+- There are some other TODOs left the code or, unclear pieces of logic that could be good to assess in ensemble and see how to address them.
 
 ## 2022-08-01
 
-### Preparing for the SNet demo 
+### Preparing for the SNet demo
 
 Their command line tool uses python, so the setup was a bit involved. To get things running (also on NixOS), SN created a repository with a README: https://github.com/ch1bo/snet-demo
 
@@ -133,7 +135,7 @@ Their command line tool uses python, so the setup was a bit involved. To get thi
     ```
     > 2 submitts
     ```
-    snet account balance 
+    snet account balance
     ```
     shows funds
 
@@ -153,9 +155,9 @@ Their command line tool uses python, so the setup was a bit involved. To get thi
 
   + **deamon**
     - 0. show unclaimeds
-    ```snet trasurer print-unclaimed --endpoint http://example-service.a.singuralirtynet.io:8088/```
+    `snet trasurer print-unclaimed --endpoint http://example-service.a.singuralirtynet.io:8088/`
     - 1. claim from chain_id - also two-stage, need to withdraw later
-    ```snet trasurer claim <chan_id> --endpoint http://example-service.a.singuralirtynet.io:8088/```
+    `snet trasurer claim <chan_id> --endpoint http://example-service.a.singuralirtynet.io:8088/`
     > 1 submit
 
 - Architecture notes
@@ -190,19 +192,21 @@ Their command line tool uses python, so the setup was a bit involved. To get thi
 - Multiparty Escrow Contract
 address: https://etherscan.io/address/0x5e592F9b1d303183d963635f895f0f0C48284f4e#readContract
 
+# July 2022
+
 ## 2022-07-29
 
 ### Ensemble / Discussing Script Registry
 
-- We've been introducing the concept of "script registry" in order to publish and re-use scripts in input references. This is particularly useful for the abort transaction which gets otherwise too large after 1 participant. 
+- We've been introducing the concept of "script registry" in order to publish and re-use scripts in input references. This is particularly useful for the abort transaction which gets otherwise too large after 1 participant.
 
-- So far, our approach from the internal code has been to _infer_ the location of scripts (i.e. output references) from a single transaction id. We then resolve the first `N` UTxO associated with that transaction id and optimistically look for reference scripts in the associated outputs. 
+- So far, our approach from the internal code has been to _infer_ the location of scripts (i.e. output references) from a single transaction id. We then resolve the first `N` UTxO associated with that transaction id and optimistically look for reference scripts in the associated outputs.
 
-- Regardless of the approach, we now need to provide this extra input to the Hydra node, which sparked a discussion: should this be optional? 
-    - On the one hand, this is clearly needed for the abort transaction. Without that, it isn't possible to abort a _realistic_ Hydra head. 
-    - On the other hand, this makes the user experience quite worse because it now requires user to either publish scripts themselves under the same implicit convention that we're assuming in the code (i.e. in a single tx, within the first `N` outputs) or, it demands that we provide this as configuration upfront. 
+- Regardless of the approach, we now need to provide this extra input to the Hydra node, which sparked a discussion: should this be optional?
+    - On the one hand, this is clearly needed for the abort transaction. Without that, it isn't possible to abort a _realistic_ Hydra head.
+    - On the other hand, this makes the user experience quite worse because it now requires user to either publish scripts themselves under the same implicit convention that we're assuming in the code (i.e. in a single tx, within the first `N` outputs) or, it demands that we provide this as configuration upfront.
 
-  While making it optional sounds doable, it also incurs a cost on testing and maintenance on a mode that we now isn't realistic for production. Thus, rather than making it optional, we seemingly want to ensure that getting that transaction id (or whatever is needed to construct the script registry) is relatively simple; by providing a command-line command to do so, and by providing configuration for each release with pre-published script references.  
+  While making it optional sounds doable, it also incurs a cost on testing and maintenance on a mode that we now isn't realistic for production. Thus, rather than making it optional, we seemingly want to ensure that getting that transaction id (or whatever is needed to construct the script registry) is relatively simple; by providing a command-line command to do so, and by providing configuration for each release with pre-published script references.
 
 ### Vasil testnet maintenance for smoke test
 
