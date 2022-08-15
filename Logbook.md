@@ -36,6 +36,20 @@ Rules:
 
 # August 2022
 
+## 2022-08-15
+
+#### Pairing Session
+
+* [#455](https://github.com/input-output-hk/hydra-poc/pull/455), addressed some PR comments:
+  * We stuck to using `race_` instaed of `withAsync` + `link` as suggested because it seems this would change the semantics of the code: What we want is to run 2 threads in parallel, stopping both whenever one of them copmlete, which is exactly what `race_` does. As per the hackage docs, [link](https://hackage.haskell.org/package/async-2.2.4/docs/Control-Concurrent-Async.html#v:link) only ensures exceptions get propagated from the spawned thread to its continuation but won't stop the latter in case the spawned thread stops expectedly.
+  * Cleaned up testing code a little by introducing a `noNetwork` fixture that creates a dummy `Network`
+* [#457](https://github.com/input-output-hk/hydra-poc/pull/457): Reviewed comments and discussed what's the best approach should be.
+  * It seems there are actually 2 different levels of metadata we are interested in: Site metadata (commit SHA, last publication time) and Page metadata (last omdification time, possibly author, drift of translation from the core EN...)
+  * Not a big fan of the string interpolation approach which seems repetitive and error prone. Suggested we could handle this in 2 steps:
+    1. Generate a `metadata.json` file containing whatever we want, for each page indexed by their path + site level
+    2. Use that file in a docusaurus component say `PageMetadata` and `SiteMetadata`
+    3. Only modify the global layout so that we don't have to add that information on each page
+
 ## 2022-08-13
 
 ### Weekly Summary
