@@ -36,6 +36,16 @@ Rules:
 
 # August 2022
 
+## 2022-08-24
+
+* Worked together on showing last updated & translated in docs https://github.com/input-output-hk/hydra-poc/pull/457
+* Could improve the rendering and use the docusaurus client API to easily access the `currentLocale`
+* We looked for some ways to include the `<DocumentMetadata />` component on all pages
+  - Maybe we could use a plugin/theme which does extend the standard `plugin-content-docs` / `theme-classic` plugin/theme
+  - There are some examples which translate "```js live" markdown blocks into live editors -> could use that for our `<TerminalWindow />`
+  - The standard `plugin-content-docs` plugin does already determine `lastUpdatedAt` for each page, but throws this info away when converting it's `DocMetadata` to `GlobalData`
+* On the way we also fixed the "Edit this page" links on translated content, was a simple configuration change to the standard plugin
+
 ## 2022-08-15
 
 #### Pairing Session
