@@ -46,6 +46,34 @@ Rules:
   - The standard `plugin-content-docs` plugin does already determine `lastUpdatedAt` for each page, but throws this info away when converting it's `DocMetadata` to `GlobalData`
 * On the way we also fixed the "Edit this page" links on translated content, was a simple configuration change to the standard plugin
 
+Tried to set a better dev environment for the `docs/` stuff on VM with (plain) Emacs.
+* Added  [prettier](https://prettier.io/docs/en/install.html) to the dev tools so that I can have standardised auto-formatting in and out of IDE, with default configuration which is somewhat ugly but at least standard
+* Needed also to add `nodejs` package to `shell.nix` so that ts-ls (typescript-language-server) is happy
+
+#### AB Solo
+
+Tried to start the demo using locally built docker containers and ran into an issue with user id: We use the current user's id to run `hydra-node` container to publish the scripts, but the `cardano-node`'s socket is owned by `root` so the call fails.
+There's apparently a new [1.35.3-new image](https://hub.docker.com/layers/cardano-node/inputoutput/cardano-node/1.35.3-new/images/sha256-0d3b99bc2172650b96f2510ae53707376d02022e696ab4987e91068fd97591d5?context=explore) which allows more customisation through env variables and run the nodes as non-root.
+
+## 2022-08-22
+
+#### Ensemble Session
+
+Working on merging [configurable peers PR](https://github.com/input-output-hk/hydra-poc/pull/455). Slight problem is that this PR was approved 5 days ago and then more commits were added to cope with changes in TUI.
+Rewinding this PR to some previous commit when it was approved, then stacking another PR on top of it -> Using [graphite](https://docs.graphite.dev/getting-started/the-graphite-workflow) would help here!
+
+Having a look at how TUI handles peers information, there's some redundancy between `peers` and `peerStatus`
+
+Testing the existing TUI for configurable peers:
+* Modifying peers on one node is not reflected correctly: When I add a peer on tui-1, I don't see peer connected, or rather I see it disconnected, but it appears as `Peer Connected` on node-2 which is misleading
+* Seems like peer state is a 2-step process: First know the peer, then connect to it
+
+Back to the drawing board to see the state. Talking through the awkwardness of the peer connected in the TUI leads us to realise this might be premature work: This is not wrong, but it's unclear how this would be useful for actual users/Hydra nodes operators -> reminder that we should start from _why_, from the users' experience of the thing we are planning to implement. What's the user journey?
+
+This [Configurable peers](https://github.com/input-output-hk/hydra-poc/issues/240) issue went a bit overboard w.r.t the actual need it was meant to address (eg. easily configure benchmarks) and it's great we realise this by trying to fix the TUI
+
+Today we had our very first [Fika](https://blog.trello.com/team-productivity-fika) meeting today
+
 ## 2022-08-15
 
 #### Pairing Session
