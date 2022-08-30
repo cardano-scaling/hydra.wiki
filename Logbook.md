@@ -79,6 +79,66 @@ Rules:
 
 * Also, after correctly synchronizing the scenario was just killed and a `DiffusionErrored thread killed` in the cardano-log was a red herring -> the hydra-node was not starting up because of the demo containers running in the background.
 
+## 2022-08-26
+
+#### Ensemble Session [#466](https://github.com/input-output-hk/hydra-poc/issues/466)
+
+Updating `Model` code to changes in the q-d API is pretty straightforward -> extract `perform` outside of `State` typeclass and wrap it into a `RunModel` => :tada: Managed to remove 45 lines and simplify the model
+
+Now introducing specific action constructors to be able to have different return types in `Action` and thus improve our `postcondition` to check those. Hitting problem that GADTs don't mix well with record fields syntax: If return type is different then field names must be different. We try to work around  the issue by introducing `PatternSynonyms` but it leads nowhere -> biting the bullet and just pattern-matching
+
+We are hitting an issue trying to get better error from failed property run: There is now `Show a` constraint on the `monitoring` function hence it's not possible to provide information when property fails through `counterexample`. This seems a shortcoming of the model -> add a `Show a` constraint to `StateModel` class?
+
+## 2022-08-25
+
+#### Ensemble Session
+
+Working on upgrading `quickcheck-dynamic` to hackage version -> [#466](https://github.com/input-output-hk/hydra-poc/issues/466)
+Need to upgrade the `index:` field in `cabal.project` to make sure we can resolve q-d
+
+Pulling branch with updated `index` yields the following error when entering the shell:
+```
+$
+direnv: loading ~/hydra-poc/.envrc
+direnv: using nix
+
+
+error: Unknown index-state 2022-08-25T00:00:00Z, the latest index-state I know about is 2022-04-06T00:00:00Z. You may need to update to a newer hackage.nix.
+(use '--show-trace' to show detailed location information)
+direnv: nix-direnv: renewed cache
+direnv: export ~XDG_DATA_DIRS
+```
+
+Seems like we also need to update `haskell.nix` reference because it does not know recent cabal updates, but upgrading haskell.nix puts us in a bad state: In the new shell we start building ghc versions!
+
+Trying to simply update q-d source reference does not work out-of-the-box either, seems like shell is broken in some weird way => resetting to previous situation then using source-repository dependency pointing at the 1.0.0 commit
+
+Turns out version 1.0.0 of quickcheck-dynamic repository has 2 packages so it can't be used directly -> need to a `subdir:` stanza to tell cabal to build the right package
+
+We finally witness the expected error from `Model` file:
+```
+[36 of 39] Compiling Hydra.Model      ( test/Hydra/Model.hs, /home/curry/hydra-poc/dist-newstyle/build/x86_64-linux/ghc-8.10.7/hydra-node-0.7.0/t/tests/build/tests/tests-tmp/Hydra/Model.o )
+
+test/Hydra/Model.hs:250:8: error:
+    ‘ActionMonad’ is not a (visible) associated type of class ‘StateModel’
+    |
+250 |   type ActionMonad (WorldState m) = StateT (Nodes m) m
+    |        ^^^^^^^^^^^
+
+test/Hydra/Model.hs:397:3: error:
+    ‘perform’ is not a (visible) method of class ‘StateModel’
+    |
+397 |   perform _ Seed{seedKeys} _ = seedWorld seedKeys
+    |   ^^^^^^^
+
+test/Hydra/Model.hs:444:3: error:
+    Not in scope: type constructor or class ‘ActionMonad’
+    |
+444 |   ActionMonad (WorldState m) ()
+    |   ^^^^^^^^^^^
+cabal: Failed to build test:tests from hydra-node-0.7.0.
+```
+
 ## 2022-08-24
 
 * Worked together on showing last updated & translated in docs https://github.com/input-output-hk/hydra-poc/pull/457
@@ -130,7 +190,7 @@ Today we had our very first [Fika](https://blog.trello.com/team-productivity-fik
     1. Generate a `metadata.json` file containing whatever we want, for each page indexed by their path + site level
     2. Use that file in a docusaurus component say `PageMetadata` and `SiteMetadata`
     3. Only modify the global layout so that we don't have to add that information on each page
-    
+
 #### Notes on publishing all scripts spike
 
 * Adding `headReference` to the script registry was quite straight-forward. The roundtrip property ensured it can be looked up and generated, while the end-to-end ensures correct publishing as well.
