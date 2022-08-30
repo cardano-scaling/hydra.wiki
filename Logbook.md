@@ -36,6 +36,18 @@ Rules:
 
 # August 2022
 
+## 2022-08-29
+
+#### SN Solo on smoke tests
+
+* Adding `--hydra-scripts-tx-id` to `hydra-cluster` was quite straight forward. Having two mutually exclusive flags, the other being `--publish-scripts` seems intuitive enough.
+
+* When trying things out on `vasil-dev`, I observed weird things: The node would not be synchronizing past a fixed point.. somehow my `db/` was borked as with a new state directory it was fine!?
+  - This was later explained by a temporary fork somehow related to P2P on the vasil-dev testnet over the weekend.
+  - Resolution of this is to use non-p2p config and resync (that's what I did intuitively, see commits).
+
+* Also, after correctly synchronizing the scenario was just killed and a `DiffusionErrored thread killed` in the cardano-log was a red herring -> the hydra-node was not starting up because of the demo containers running in the background.
+
 ## 2022-08-24
 
 * Worked together on showing last updated & translated in docs https://github.com/input-output-hk/hydra-poc/pull/457
@@ -87,6 +99,26 @@ Today we had our very first [Fika](https://blog.trello.com/team-productivity-fik
     1. Generate a `metadata.json` file containing whatever we want, for each page indexed by their path + site level
     2. Use that file in a docusaurus component say `PageMetadata` and `SiteMetadata`
     3. Only modify the global layout so that we don't have to add that information on each page
+    
+#### Notes on publishing all scripts spike
+
+* Adding `headReference` to the script registry was quite straight-forward. The roundtrip property ensured it can be looked up and generated, while the end-to-end ensures correct publishing as well.
+* Most annoying: no internet, working cabal because of a prior `cabal build all`, but forgot to lsp and it tries to fetch `source-repository-packages` now.
+* When also wanting to publish the head script, it fails because of:
+```
+       uncaught exception: SubmitTransactionException
+       SubmitTxValidationError (TxValidationErrorInMode (ShelleyTxValidationError ShelleyBasedEraBabbage (ApplyTxError [UtxowFailure (UtxoFailure (FromAlonzoUtxoFail (MaxTxSizeUTxO 17986 16384)))])) BabbageEraInCardanoMode)
+```
+Of course, all three scripts don't fit in a single transaction (barely)
+* Transaction sizes of e.g. `collectCom` reduces from `14k` to `4k` though and result in `~0.5 ADA` cost improvement.
+* Was a nice experiment nontheless :shrug:
+
+#### Random notes
+
+* Providing funds in vasil-dev to "our faucet" from "the faucet":
+```
+curl -X POST -s "https://faucet.vasil-dev.world.dev.cardano.org/send-money/$(cardano-cli address build --verification-key-file hydra-cluster/config/credentials/faucet.vk --testnet-magic 9)?api_key=oochuyai3ku4Fei4ahth9ooch9ohth7d"
+```
 
 ## 2022-08-13
 
