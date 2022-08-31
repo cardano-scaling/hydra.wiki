@@ -36,6 +36,37 @@ Rules:
 
 # August 2022
 
+## 2022-08-30
+
+#### SN solo refactoring Direct.State
+
+* Refactoring Hydra.Chain.Direct.State, goals:
+  - No semantic changes
+  - Address https://github.com/input-output-hk/hydra-poc/blob/aa32a632df9b3d7148acaa0575ff27ffd64c409e/hydra-node/test/Hydra/Chain/Direct/StateSpec.hs#L427-L429
+  - Make `reifyState` redundant / usage simpler in https://github.com/input-output-hk/hydra-poc/blob/aa32a632df9b3d7148acaa0575ff27ffd64c409e/hydra-node/src/Hydra/Chain/Direct/Handlers.hs#L283, e.g. using `cast`
+  - Not using kinds & type-level stuff -> less fancy https://github.com/input-output-hk/hydra-poc/blob/aa32a632df9b3d7148acaa0575ff27ffd64c409e/hydra-node/src/Hydra/Chain/Direct/State.hs#L189
+  - Find alternatives / not require "unsafe" functions https://github.com/input-output-hk/hydra-poc/blob/aa32a632df9b3d7148acaa0575ff27ffd64c409e/hydra-node/src/Hydra/Chain/Direct/Context.hs#L188
+  - At the very least make them easier to use than https://github.com/input-output-hk/hydra-poc/blob/aa32a632df9b3d7148acaa0575ff27ffd64c409e/hydra-node/src/Hydra/Chain/Direct/Context.hs#L125
+  - Still allow [[https://github.com/input-output-hk/hydra-poc/blob/aa32a632df9b3d7148acaa0575ff27ffd64c409e/hydra-node/test/Hydra/Chain/Direct/StateSpec.hs#L151-L154]["observe all transactions" test]] and [[https://github.com/input-output-hk/hydra-poc/blob/aa32a632df9b3d7148acaa0575ff27ffd64c409e/hydra-node/test/Hydra/Chain/Direct/StateSpec.hs#L536][forAll.. generators]] as litmus test
+  - Instead of the "try all" `observeSomeTx`, we would want to use specific functions and give the UTCTime to only one of them to address this FIXME: https://github.com/input-output-hk/hydra-poc/blob/aa32a632df9b3d7148acaa0575ff27ffd64c409e/hydra-node/src/Hydra/Chain/Direct/Handlers.hs#L237-L238
+* First, I made distinct types and introduced a `ChainContext` instead.
+* When changing the `forAllInit` function in `StateSpec`, things became interesting
+* Looking at the three call sites of `forAllInit`:
+  - `propBelowSizeLimit` does not access the first argument -> ez
+  - `propIsValid` does need to get a `UTxO` from it -> let's create a type class `HasKnownUTxO`
+  - `forAllSt` this is the tricky one as it right now requires all property generators to have an `OnChainHeadState st` -> using type classes here as well
+* I plan to keep the `ObserveTx` type class. To overcome the limitation with providing additional information (besides the state) to some specific transition, an associated type could work well (last bullet on goals).
+* `Chain.Direct.Context` and `StateSpec` modules require a lot of mocking before actually running something -> it's a big overhaul now.
+* Moving the `ChainContext` into the individual state types to not make everything more complex (two arguments).
+  + One example is in ContractSpec where we seemingly want to generate init transactions but do not have a context available besides `SomeOnChainHeadState`.
+  + NB: The source of ^^^ this is debatable! I disagree with the premise that off-chain should deem a transaction invalid (not being an `Observation Init..`) when the on-chain code was okay with it. -> Not bother about this usage now, and suggest to not needing this test / semantics on this in the first place.
+* Got it compile and obviously all tests with mocks fail -> trackling the transaction enumeration and observeSomeTx now.
+* Do we even need `observeSomeTx` if we have the ObserveTx type class?
+* When seeing the `observeAbort` & fixing the `getKnownUTxO` functions for the new types, it becomes very apparent that transaction construction often just needs a way to looup `TxIn -> TxOut`. That is, the relevant observed UTxO set so far.
+* When debugging why some `observeXXX` functions yield Nothing I needed to resort to instrument the actual code often. Instead we should have `Either IgnoredBecause InitObservation` as return value.
+* Failures on `observeSomeTx` is not very descriptive (even the rollback codes is a red herring) -> lets improve its output.
+* When not correctly specifying `transitions` for e.g. `ClosedState`, then `observeSomeTx` does not try to use them and hydra-node tests pass, but only in the end-to-end we realize we do not observe some transaction. -> Is this machinery really worth it?
+
 ## 2022-08-29
 
 #### SN Solo on smoke tests
