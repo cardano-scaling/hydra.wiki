@@ -36,6 +36,25 @@ Rules:
 
 # August 2022
 
+## 2022-09-01
+
+#### SN on full boring Hydra.Chain.Direct.State
+
+* When reviewing / discussin the Direct.State refactor, we realized that we can simply enumerate all the types and define a much less fancy `observeAllTx` (in place of `observeSomeTx` which works with existentials) at the cost of needing to enumerate all possible states in a sum type. This seems like a small cost and we got this working quite fast.. let's see how the tests are going.
+
+* Switching everything from `SomeOnChainHeadState` to `ChainState` was fairly straight forward. In that way, the ADT sum-type behaves very similar to the existential.
+
+* Replacing `forAllSt` with a `genChainStateWithTx :: Gen (ChainState, Tx, ChainTransition)` was also simple (and boring!) with the `data ChainTransition = Init | Commit | Collect | Close | Contest | Fanout` -> this can be an `Enum` and `Bounded` so we can use it for `genericCoverTable` -> nice.
+
+* Now, I could throw all existentials and GADTs out of `Hydra.Chain.Direct.State`. Deleting code :heart:
+
+* The development cycle to finish this off was pure bliss:
+  - Adding the generators to `genChainStateWithTx` -> seeing coverage improve
+  - Adding more -> seeing the test fail because `observeAllTx` still mocked
+  - Fixing it by adding `Open st -> second Closed <$> observeClose st tx` pattern match -> "pattern match on states is redundant" / test passes, but missing coverage on last transition
+  - Adding the last generator -> add alternative of `observeFanout` in `Closed` case of `observeAllTx`
+  - All green! :green_heart:
+
 ## 2022-08-31
 
 #### AB Solo
