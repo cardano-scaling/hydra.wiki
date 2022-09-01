@@ -36,7 +36,123 @@ Rules:
 
 # August 2022
 
+## 2022-08-31
+
+#### AB Solo
+
+Setting up a _working_ local hoogle server on cardano-node repository:
+```
+nix-shell --experimental-features flakes
+cabal haddock all --haddock-hoogle
+hoogle server --local --port 8000
+```
+
+Trying to build local haddock/hoogle for `cardano-node` breaks with:
+```
+src/Cardano/Analysis/Ground.hs:65:5: error:
+    parse error on input ‘-- * is:         {"unBlockNo":1790}’
+   |
+65 |     -- * is:         {"unBlockNo":1790}
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cabal: Failed to build documentation for locli-1.29.
+
+```
+
+:warning: Apparently there's no job in the node's  CI that build haddock documentation and can catch this kind of errors
+
+* Trying to get funds from preview testnet's faucet, requires a proper cardano address but I only have cardano signing key -> need to ruin `cardano-cli` but I don't have it at hand in the test VM
+
+* Deriving address from sk:
+  ```
+  docker run --rm -ti --entrypoint=cardano-cli -v $(pwd):/data -u $(id -u) -w /data inputoutput/cardano-node:latest address build --payment-verification-key-file arnaud.vk
+  export NETWORK_MAGIC=$(jq .networkMagic cardano-configurations/network/preview/genesis/shelley.json)
+  docker run --rm -ti --entrypoint=cardano-cli -v $(pwd):/data -u $(id -u) -w /data inputoutput/cardano-node:latest address build --payment-verification-key-file arnaud.vk --testnet-magic ${NETWORK_MAGIC}
+  ```
+  Needed to go https://docs.cardano.org/cardano-testnet/tools/faucet to request funds. The first address from google search does not work.
+
+* Trying to start hydra-node passing the published scripts address fails:
+  ```
+  cardano-node_1  | [e50a3b7c:cardano.node.ChainDB:Notice:37] [2022-08-31 13:52:50.60 UTC] Chain extended, new tip: e7ee959818a8f7f122f44f0e04d1a8d5b76b276cf91b250ea36728542f4e5df1 at slot 772663
+  hydra-node_1    | hydra-node: MissingScript {scriptName = "\957Initial", scriptHash = "8d73f125395466f1d68570447e4f4b87cd633c6728f3802b2dcfca20", discoveredScripts = fromList []}
+  curry_hydra-node_1 exited with code 1
+  ```
+
+  Scripts id is available here: https://github.com/input-output-hk/hydra-poc/releases/tag/0.7.0 -> adding it to the environment
+
+* Actually it works fine -> need time to catch up with the network. Got a running cardano-node + hydra-node stack on top of preview network, now need to create some fuel UTXO?
+
+* Copy/pasting and adapting the `fuel-testnet.sh` script to be able to run with docker containers
+  Managed to have `fuel-testnet.sh` script work with only docker containers -> I now have a head with fuel UTXO and some other UTXO to commit on preview :tada:
+
+#### Pairing Session  - [#467](https://github.com/input-output-hk/hydra-poc/issues/467)
+
+* Working on Model to complete `performCommit`  such that it outputs the _committed_ UTXO
+* Implemented a reverse lookup function to find who's the committed from a UTxO address, which makes the whole `performCommit` code more complicated than it should be
+
+* Discussed what's really the semantics of this observation process, and whether it makes sense or not -> This lead us to want to see the property failing because of the `postcondition` returning `False`, which was easy enough: Just pass the acting `party` instead of the observed party `pt` in the `HeadLogic`: https://github.com/input-output-hk/hydra-poc/blob/ensemble-upgrade-quickcheck-dynamic-1-0/hydra-node/src/Hydra/HeadLogic.hs#L312
+
+* Trying to define a `DL` based property, currently struggling to define a proper runner
+* Spent time playing type tetris to be able to express a property which works over a DL formula :sweat:
+  we really need to unpack this stuff to understand what's going on, esp. as things get more complicated because of `IOSim s`
+
+Unpacking the conflict-free liveness property from the paper:
+* _network adversary_: Behaviour of the adversary is expected to _not delay indeinitely_ messages => all messages eventually get delivered (and all nodes recover from crashes and disconnections)
+* _conflict-free_ : Property of the submitted transaction: No transaction is in conflict with any other transaction (eg. no 2 parties try to spend the same UTxO)
+
+* We managed to draft a first version of the conflict-free liveness property using DL :tada:
+  This required introduction of 2 new "technical" actions but this all seems to make sense. and something we could generalise into a "test language" later.
+
+#### Engineering Meeting (sort of)
+
+* Discussing specification of current protocol -> realisation that 100% of people want the ability to add/remove funds while the head is opened
+* However, it's not as straightforward as we initially thought: Implementing incremental commits/decommits requires significant changes to the protocol, implementation of MPT (because we need to prove membership of UTxO and participation in the head)...
+* Revisiting "compact" specification in the form of graphical state machine with annotations -> Seems like it could be more useful than detailing/rewriting what's in the paper
+
 ## 2022-08-30
+
+#### Ensemble Session
+
+Discussion about our documentation website publication process. It feels awkward, esp. as we've spent 2-3 days last week trying to add some "minor" information which required us to delve deep into the details of the framework.
+* There's a cost to pay for each framework, and we know that for each of them customisation will be costly and requires understanding of the framework past the "tutorial"
+* [docusaurus](https://docusaurus.io/) is a good framework, even though it feels complicated at time and we're not FE experts. There are quite a few other contenders but it's unclear what the benefits would be.
+* The pain is felt infrequently and it's not clear how to solve it
+
+Updating [#472](https://github.com/input-output-hk/hydra-poc/pull/472) following discussion on logging:
+* Logging `TxId` when posting/receiving transactions from the chain is fine -> we can use it as correlation to look for more information from the chain
+* Could be interesting to log more information from the block (eg. slots)
+* A general principle of logging should be that every "action" (side-effect) should be logged,
+* `ProcessingX/ProcessedX` pairs of logs are valuable to understand the flow and get timing but the naming is confusing and does not stand out when reading the logs -> replace with `BeginXXX/EndXXX` pairs
+
+Discussing issue [#191](https://github.com/input-output-hk/hydra-poc/issues/191)
+* We should at least clarify the various scenarios outlined
+* If any party decides to upgrade a node it impacts all other? => not really, depends on what's touched
+* Changes might or might not be breaking
+* Having long-running Hydra nodes working and doing stuff with them will shed a lot of light on those issues
+
+Discussing [#195](https://github.com/input-output-hk/hydra-poc/issues/195)
+* Seems more important than the previous one because we _know_ Cardano will change
+* There are guarantees on the posting direction: A cardano node is supposed to be backward-compatible (if only beecause it needs to revalidate chain from the origin)
+* Possible solution would be to ensure that one can read old persisted state with new hydra-node
+
+#### AB Solo - [#189](https://github.com/input-output-hk/hydra-poc/issues/189)
+
+* Trying to boot a Hydraw instance remotely on a GCP machine, having trouble uploading keys
+* Need to generate own keys for off and on-chain transactions, but how do I generate Hydra keys?
+  => Writing a simple executable that generates a random Hydra key pair and dumps to some file
+
+* Built a small utility called `hydra-tools` that generate a pair of keys. -> [#474](https://github.com/input-output-hk/hydra-poc/pull/474)
+  Next question is: How do I get the cardano-node config? Seems like the one in the demo is for a block producing node, eg. with KES, VRf, Opcert and what not... I presume it's checked out from cardano-configurations
+* Got a bit confused by the content of `testnets` directory, seems like it's doing some kind of bash/redirection magic which makes things hard to follow. It assumes the `cardano-configurations` directory is checked out as a submodule, which requires a bit of knowledge and could lead to confusing errors.
+* It's relatively easy to run a mithril-client to list available snapshots and retrieve them so I am going to add that in the script:
+
+  ```
+  docker pull ghcr.io/input-output-hk/mithril-client:latest
+  export NETWORK=testnet
+  export AGGREGATOR_ENDPOINT=https://aggregator.api.mithril.network/aggregator
+  docker run -ti -e NETWORK=$NETWORK -e AGGREGATOR_ENDPOINT=$AGGREGATOR_ENDPOINT ghcr.io/input-output-hk/mithril-client:latest list
+  ```
+
+  Still need to ensure the aggregator lives on the preview network otherwise it won't work with our node
 
 #### SN solo refactoring Direct.State
 
