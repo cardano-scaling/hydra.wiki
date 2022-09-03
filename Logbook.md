@@ -36,6 +36,56 @@ Rules:
 
 # August 2022
 
+## 2022-09-03
+
+#### AB Solo
+
+Oups:
+```
+hydraw_1        | src/Hydra/Painter.hs:(34,3)-(41,62): Non-exhaustive patterns in case
+hydraw_1        |
+```
+
+Got a connected hydraw working, but drawing fails
+```
+hydra-node_1    | {"timestamp":"2022-09-03T08:55:46.938578565Z","threadId":101,"namespace":"HydraNode-1","message":{"api":{"receivedInput":{"tag":"GetUTxO"},"tag":"APIInputReceived"},"tag":"APIServer"}}
+hydra-node_1    | {"timestamp":"2022-09-03T08:55:46.938668771Z","threadId":94,"namespace":"HydraNode-1","message":{"node":{"by":{"vkey":"a0c12f92fd4bdaaa62fb4cfb2cc39fdf23f45dab2a06da1d5ebeb77a56053861"},"event":{"clientInput":{"tag":"GetUTxO"},"tag":"ClientEvent"},"tag":"ProcessingEvent"},"tag":"Node"}}
+hydra-node_1    | {"timestamp":"2022-09-03T08:55:46.938676332Z","threadId":94,"namespace":"HydraNode-1","message":{"node":{"by":{"vkey":"a0c12f92fd4bdaaa62fb4cfb2cc39fdf23f45dab2a06da1d5ebeb77a56053861"},"effect":{"serverOutput":{"clientInput":{"tag":"GetUTxO"},"tag":"CommandFailed"},"tag":"ClientEffect"},"tag":"ProcessingEffect"},"tag":"Node"}}
+hydra-node_1    | {"timestamp":"2022-09-03T08:55:46.938678508Z","threadId":94,"namespace":"HydraNode-1","message":{"node":{"by":{"vkey":"a0c12f92fd4bdaaa62fb4cfb2cc39fdf23f45dab2a06da1d5ebeb77a56053861"},"effect":{"serverOutput":{"clientInput":{"tag":"GetUTxO"},"tag":"CommandFailed"},"tag":"ClientEffect"},"tag":"ProcessedEffect"},"tag":"Node"}}
+hydra-node_1    | {"timestamp":"2022-09-03T08:55:46.938679292Z","threadId":94,"namespace":"HydraNode-1","message":{"node":{"by":{"vkey":"a0c12f92fd4bdaaa62fb4cfb2cc39fdf23f45dab2a06da1d5ebeb77a56053861"},"event":{"clientInput":{"tag":"GetUTxO"},"tag":"ClientEvent"},"tag":"ProcessedEvent"},"tag":"Node"}}
+hydra-node_1    | {"timestamp":"2022-09-03T08:55:46.938944435Z","threadId":102,"namespace":"HydraNode-1","message":{"api":{"sentOutput":{"clientInput":{"tag":"GetUTxO"},"tag":"CommandFailed"},"tag":"APIOutputSent"},"tag":"APIServer"}}
+hydra-node_1    | {"timestamp":"2022-09-03T08:55:46.938968315Z","threadId":108,"namespace":"HydraNode-1","message":{"api":{"sentOutput":{"clientInput":{"tag":"GetUTxO"},"tag":"CommandFailed"},"tag":"APIOutputSent"},"tag":"APIServer"}}
+```
+
+Probably becuase the head is not open :facepalm:
+
+Note to self: We should really refine the states of the UI to introduce `XXXXing` states so that user does not retry some action because we are waiting on chain events to appear
+
+Finally managed to get Hydraw running in a single-party Head on top of preview network!
+
+## 2022-09-02
+
+#### AB Solo
+
+A CI build failed https://github.com/input-output-hk/hydra-poc/runs/8140562062?check_suite_focus=true because I pushed local changes that contained _Warnings_. This is once again a reminder that I dislike having local and CI builds different as it's a waste of time: We are humans so we forget things, which means we'll unavoidably push changes that will fail which introduces a delay as we need to rework locally, then push again, then wait for green light, etc.
+
+Duplicating existing `Dockerfile` configuration to build a hydraw image
+
+Making progress, I now have a hydraw image :
+
+```
+$ docker run -ti --entrypoint=hydraw input-output-hk/hydraw
+hydraw: set HYDRA_API_HOST environment variable
+CallStack (from HasCallStack):
+  error, called at src/Relude/Debug.hs:288:11 in relude-1.0.0.1-FnlvBqksJVpBc8Ijn4tdSP:Relude.Debug
+  error, called at app/Main.hs:26:33 in main:Main
+```
+
+Managed to have a hydraw server up and running but it's not very verbose and I don't know why I cannot connect to it! => Need to add some logs...
+* But it is supposed to log something when it starts :thinking:
+* Well, files are supposed to be on the FS served by the executable so that probably explains why it does not work. I would have expected some messages though...
+* finally got the expected 404 ! I can connect to the process
+
 ## 2022-09-01
 
 #### SN on full boring Hydra.Chain.Direct.State
