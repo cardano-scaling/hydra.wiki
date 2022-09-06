@@ -36,6 +36,18 @@ Rules:
 
 # September 2022
 
+## 2022-09-06
+
+#### SN on running hydraw
+
+- Have built & pushed `hydraw` image manually to ghcr today -> until we have versioning & release process for this package we don&rsquo;t want CI push images.
+- NixOS options for `oci-containers` is a straight-forward port of the docker-compose files. BUT, where and how to put the credentials and protocol-parameters?
+- It&rsquo;s weird that we need to provide a shelley genesis file -> I&rsquo;m using the L1 one.
+- Also, the nodeId will need to be unique.. why are we requiring this again?
+- After setting up the hydra-node and the hydra-tui (on demand) it comes to marking fuel / splitting off utxo&rsquo;s conventiently. In the GCP setup this is done on setting up the environment.. but shouldn&rsquo;t this be more on-demand?
+- Instead of adding yet another shell script.. maybe showing L1 funds, marking as fuel, creating committable outputs etc. is a nice addition to the TUI as it is having a CardanoClient anyways? For now, use the instructions from `testnets/README.md`.
+- Got the protocol-parameters wrong at first, we need zero fees! Changing the protocol fees required a restart of hydra-node, which required a `--start-chain-from` -> god, would it be helpful to have some persistence :D
+
 ## 2022-09-03
 
 #### AB Solo
