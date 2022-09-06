@@ -34,7 +34,7 @@ Rules:
 - [April 2021](./Logbook-2021-H1#april-2021)
 - [March 2021](./Logbook-2021-H1#march-2021)
 
-# August 2022
+# September 2022
 
 ## 2022-09-03
 
@@ -104,6 +104,8 @@ Managed to have a hydraw server up and running but it's not very verbose and I d
   - Fixing it by adding `Open st -> second Closed <$> observeClose st tx` pattern match -> "pattern match on states is redundant" / test passes, but missing coverage on last transition
   - Adding the last generator -> add alternative of `observeFanout` in `Closed` case of `observeAllTx`
   - All green! :green_heart:
+
+# August 2022
 
 ## 2022-08-31
 
