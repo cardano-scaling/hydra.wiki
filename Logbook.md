@@ -36,6 +36,33 @@ Rules:
 
 # September 2022
 
+## 2022-09-07
+
+#### Engineering Meeting
+
+- Incremental commit discussion
+  - current limitation on collect/abort
+  - taking a step back, do we even need these?
+  - parallel commit as an optimization which backfired?
+  - or is it too early optimization?
+  - changing the spec too much would result in a delay
+  - seqeuential commits could be a low-hanging fruit -> but is this worth it?
+  - if more participants is the reason, many party sequential commit is also much slower
+  - Manuel: MPTs are not needed for incremental commits, but we will require a new security proof anyhow
+
+- Manuel has been thinking about a fully dynamic Head (add/remove participants)
+  - It will never be the HeadV1 though, so maybe not yet discuss this
+
+- I presented what the spec could be written up (On miro: https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3458764532322623400&cot=14)
+- What are our requirements on the formalism used in the spec?
+- What is the status on the statemachine library stuff in plutus?
+  - Team has been busy with other things
+  - Manuel has been looking into some new things, but nothing final
+
+- Next steps
+  - We realize there are at least four documents in flight on GDrive.
+  - Sandro/Matthias will continue on the spec and consolidate the above by next week
+
 ## 2022-09-06
 
 #### SN on running hydraw
@@ -135,7 +162,7 @@ Trying to build local haddock/hoogle for `cardano-node` breaks with:
 src/Cardano/Analysis/Ground.hs:65:5: error:
     parse error on input ‘-- * is:         {"unBlockNo":1790}’
    |
-65 |     -- * is:         {"unBlockNo":1790}
+65 |   -- * is:         {"unBlockNo":1790}
    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 cabal: Failed to build documentation for locli-1.29.
 
@@ -498,12 +525,12 @@ Their command line tool uses python, so the setup was a bit involved. To get thi
 - Hands-on section, steps performed:
 
   + **seb**
-    - 0. setup
+  - 0. setup
     ```
     snet account balance && snet identity list
     ```
 
-    - 1. bring amount to the escrow contract (on chain operation)
+  - 1. bring amount to the escrow contract (on chain operation)
     ```
     snet account deposit 0.00001
     ```
@@ -513,14 +540,14 @@ Their command line tool uses python, so the setup was a bit involved. To get thi
     ```
     shows funds
 
-    - 2. create a channel (on chain)
+  - 2. create a channel (on chain)
     ```
     snet channel open-init snet default_group 0.000001 +25days
     ```
     > 1 submitts
     returns channel_id
 
-    - 3. make a call - is an API client and does the payment processing as well
+  - 3. make a call - is an API client and does the payment processing as well
     ```
     snet client call snet example-service default_group add '{"a":10,"b":32}'
     ```
@@ -528,9 +555,9 @@ Their command line tool uses python, so the setup was a bit involved. To get thi
     returns a value: 42
 
   + **deamon**
-    - 0. show unclaimeds
+  - 0. show unclaimeds
     `snet trasurer print-unclaimed --endpoint http://example-service.a.singuralirtynet.io:8088/`
-    - 1. claim from chain_id - also two-stage, need to withdraw later
+  - 1. claim from chain_id - also two-stage, need to withdraw later
     `snet trasurer claim <chan_id> --endpoint http://example-service.a.singuralirtynet.io:8088/`
     > 1 submit
 
@@ -550,18 +577,18 @@ Their command line tool uses python, so the setup was a bit involved. To get thi
 
 - Closing notes
   + Need to operate a cardano-node and hydra-node is the greatest gap
-    - SNet expects we already think about that and come up with ideas
-    - Question: client-side notifications on withdrawal period right now?
+  - SNet expects we already think about that and come up with ideas
+  - Question: client-side notifications on withdrawal period right now?
       + Not really a built-in notification system
       + This would correspond on the hydra-node needing to be online & responsive
   + The MPE protocol is very client-biased (Tail would be a better fit?)
   + The deamon is the boss
-    - take care of authorizations
-    - validations
-    - key verifications
-    - manages the mechanics
-    - does not manage the private key of the receipt
-    - follows the "sidecar" proxy pattern.
+  - take care of authorizations
+  - validations
+  - key verifications
+  - manages the mechanics
+  - does not manage the private key of the receipt
+  - follows the "sidecar" proxy pattern.
 
 - Multiparty Escrow Contract
 address: https://etherscan.io/address/0x5e592F9b1d303183d963635f895f0f0C48284f4e#readContract
@@ -577,8 +604,8 @@ address: https://etherscan.io/address/0x5e592F9b1d303183d963635f895f0f0C48284f4e
 - So far, our approach from the internal code has been to _infer_ the location of scripts (i.e. output references) from a single transaction id. We then resolve the first `N` UTxO associated with that transaction id and optimistically look for reference scripts in the associated outputs.
 
 - Regardless of the approach, we now need to provide this extra input to the Hydra node, which sparked a discussion: should this be optional?
-    - On the one hand, this is clearly needed for the abort transaction. Without that, it isn't possible to abort a _realistic_ Hydra head.
-    - On the other hand, this makes the user experience quite worse because it now requires user to either publish scripts themselves under the same implicit convention that we're assuming in the code (i.e. in a single tx, within the first `N` outputs) or, it demands that we provide this as configuration upfront.
+  - On the one hand, this is clearly needed for the abort transaction. Without that, it isn't possible to abort a _realistic_ Hydra head.
+  - On the other hand, this makes the user experience quite worse because it now requires user to either publish scripts themselves under the same implicit convention that we're assuming in the code (i.e. in a single tx, within the first `N` outputs) or, it demands that we provide this as configuration upfront.
 
   While making it optional sounds doable, it also incurs a cost on testing and maintenance on a mode that we now isn't realistic for production. Thus, rather than making it optional, we seemingly want to ensure that getting that transaction id (or whatever is needed to construct the script registry) is relatively simple; by providing a command-line command to do so, and by providing configuration for each release with pre-published script references.
 

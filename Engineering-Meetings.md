@@ -57,3 +57,5 @@ The meeting notes are stored in our logbook, here is an index:
 [2022-04-27 - Approach auditing the protocol](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2022-H1#2022-04-27)
 
 [2022-07-13 - Protocol (re-)specification](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-07-13)
+
+[2022-09-07 - Incremental commits and sync on specification ](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-09-07)
