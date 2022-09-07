@@ -63,6 +63,30 @@ Rules:
   - We realize there are at least four documents in flight on GDrive.
   - Sandro/Matthias will continue on the spec and consolidate the above by next week
 
+#### SN on contestationDeadline FIXMEs
+
+- Back at using `contestationDeadline` instead of `remainingContestationPeriod`.
+  - Starting with changing the `OnCloseTx` to contain the deadline
+  - Should keep the `ServerOutput` similar (direct translation) -> `contestationDeadline` in `HeadIsClosed`, ez.
+  - Delay needs a `NominalDiffTime` not a `UTCTime` -> this is tricky, it&rsquo;s an indicator that we need to &ldquo;wait until a point&rdquo; in the head logic. Two options:
+      - Add another effect or change the `Delay` effect semantics
+      - Drop `Delay` and instead keep track of time in the `State` -> this sounds better, but requires an event to progress time
+          - Could use a wall-clock timer
+          - Could yield blok-chain time as described in [ADR20](https://hydra.family/head-protocol/adr/20)
+- AFter fixing most of the usage sites it&rsquo;s about time to extend the `Chain -> HeadLogic` interface to include the new `Tick UTCTime` chain event
+- Adding a chain tick thread to `simulatedChainAndNetwork` turns out to be tricky as this code has grown to be quite contrived..need to refactor.
+- BehaviorSpec sanity check is not working anymore because of the tick thread as it seems.. how can we convince IOSim that it would wait forever? Can we?
+- The factoring of `ClosedState -> Closed ClosedState` had an impact on serialization (obviously). Maybe I hold off of this for now.. but queue this refactor to be done soon.
+- Similar to the sanity check of BehaviorSpec, the ModelSpec does likely simulate time instead of detecting the deadline -> the timeout triggers?
+- Now.. where do these ticks come from? I would say on each `RollForward` we would convert the slot to the wall clock time and also yield a `Tick` .. let&rsquo;s write that in a test.
+- The `contestationDeadline` in `HeadIsClosed` shall not be used to wait for directly, but more an approximation -> documented it in the Haddock. This should also go into the API -> how to keep it consistent?
+- Converting `SlotNo -> UTCTime` requires the protocol parameters and era history -> query them each time when rolling forward?
+- Tying the knot is not possible and/or cannot re-use `queryTimeHandle` as the `ChainSyncHandler` shall not be defined to run in `IO`
+- Ended up passing a concrete `TimeHandle` to `chainSyncHandler`. Which works, but will use the same params, era history and system start for each run of `hydra-node`.
+- While I could get the handlers unit test to turn green, a new property test on the `TimeHandle` (roundtrip of `slotFromPOSIXTime` and `slotToPOSIXTime`) is still red -> the generator for `TimeHandle` might be wrong?
+- I realize that `slotFromPOSIXTime` is always used with `posixToUTCTime` .. so we could collapse these two.
+- When seeing things fail after switching to `UTCTime`, I realized my implementation of `posixFromUTCTime` was wrong. The property tests helped identify the issue and indeed one of the roundtrips even highlights the fact that `POSIXTime -> UTCTime -> POSIXTime` is losless, while `UTCTime -> POSIXTime -> UTCTime` looses precision.
+
 ## 2022-09-06
 
 #### SN on running hydraw
