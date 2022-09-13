@@ -36,6 +36,60 @@ Rules:
 
 # September 2022
 
+## 2022-09-12
+
+#### Pairing Session
+
+Discussing [#483](https://github.com/input-output-hk/hydra-poc/pull/483#discussion_r967617859)
+
+* When retrieving era history, the last (and current) era description used to be unbounded meaning that computing future time worked whatever this future point in time would be
+* Now, with later version of the node, the current era in history has an upper bound of $2k$ (TBC) => Converting future point in time to/from slots is meaningful only up until that point
+* => You cannot compute a contestation deadline past 2k in the future
+* => We retrieve the history at the start of the node only => when 2k blocks have passed, we cannot convert time to/from slots anymore
+* Solutions:
+  * either assume constant slot length in the future => we know that slot length and active slot coefficient are more or less hardcoded now on mainnet
+  * or refetch history every time we need to compute time
+
+Looking at PR in flights:
+
+* 3 of them are related to [#189](https://github.com/input-output-hk/hydra-poc/issues/189) -> merging SN's PR and we have some homework to do for the other two
+* 1 PR for adding deps [#480](https://github.com/input-output-hk/hydra-poc/pull/480) which we are reluctant to merge because it adds some nix cruft
+* [#483](https://github.com/input-output-hk/hydra-poc/pull/483) about contestation dealine computation which could be merged with some follow-up work on EraHistory computation
+
+#### [#485](https://github.com/input-output-hk/hydra-poc/issues/485)
+
+:rocket: Let's write a test making the problem manifest
+* The problem we are seeing is that 2 transactions gets submitted as `NewTx` and are _both_ deemed valid at this point, which means they are sent as `ReqTx`. The 2 txs are valid against the same snapshot, but actually conflicting: They want to consume the same UTxO and only one of them will ever be part of the next snapshot
+
+Our test should:
+* send 2 conflicting `NewTx`
+* ultimately observes that one becomes part of a confirmed snapshot and the other one is reported as invalid
+
+When submitting 2 conflicting transactions, both are reported as `ValidTx` to the client
+
+When emitting a `ReqSn` as a leader, we should discard in flight transactions that are conflicting with included txs.
+* Which implies that when I receive a `ReqSn` for signing, I need both set of transactions in order to be able to discard my own copy of in-flight txs => `ReqSn` contains the 2 txs list
+
+We also need to remove the `TxValid` message in favor of a `TxAccepted` message -> the tx is only valid when it's part of a confirmed snapshot and post a `TxInvalid` when a snapshot invalidates it
+
+Actually it's not trivial to express the problem in the test because in theory either one of the 2 conflicting txs could be included in the next snapshot and the other one being termed invalid
+* Adding a timeout to the test we wrote as otherwise it spins forever ->
+* We have a failing test complete with logs from the IOSim -> we see the first tx confirmed in a snapshot and the second resubmitted forever
+
+Drilling down into the place where `ReqSn` is emitted -> we use `newSn` function which is a pure function deciding whether or not we should snapshot, and what to snapshot
+* We can add a property expressing the fact that if we decide to snapshot, we should flag conflicting transactions
+
+## 2022-09-12
+
+#### Pairing
+
+* Working on [#189](https://github.com/input-output-hk/hydra-poc/issues/189) to unblock FT running Hydraw instance
+* While restarting Hydraw on one node I noticed that the other node which has not been restarted still display the state of hte head, with colored pixels, even though the head has been closed. We probably want to clean up the screen when we receive a `HeadIsClosed` message
+
+We managed to have 2 nodes connected and got to the point of being able to start Hydraw and interacting with it, until the point where the hydra-node went spinning wheels trying to resubmit the same failed tx again and again. -> [#485](https://github.com/input-output-hk/hydra-poc/issues/485)
+
+Issue with AWS setup was mostly related to permissions of files: When adding a user to a group, the changes are not available until the shell is restarted, eg. user logs out/logs in again. In the case of a non-interactive script this means the changes do not apply to subsequent commands.
+
 ## 2022-09-07
 
 #### Engineering Meeting
