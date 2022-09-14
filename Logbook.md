@@ -36,6 +36,87 @@ Rules:
 
 # September 2022
 
+## 2022-09-14
+
+#### Pairing Session
+
+Discussing [#485](https://github.com/input-output-hk/hydra-poc/issues/485):
+
+* Previous solution we sketched yesterday is not robust enough:
+  * It's complicated because it requires checking each tx every time we want to emit a snapshot and partition them
+  * it does not account for past snapshots or tx that _will_ become applicable in the future (because of network reordering)
+* Adding a TTL to the `ReqTx` seems simpler and safer:
+  * ReqTx is always handled locally and compared with latest seen Utxo
+  * It's simple to decrement a counter every time we handle a ReqTx message
+
+Bonus points: it can be stated as a global property of the off-chain protocol:
+
+> Every submitted tx will eventually:
+> - either be included in a confirmed snapshot
+> - or be flagged as `TxInvalid` on every node
+
+We add a new `ServerOutput` called `TxExpired` to distinguish this situation
+
+We go for adding a `ttl :: TTL` field to the `NetworkEvent`, with a default value set when the `NetworkEffect` is converted into a `NetworkEvent`
+* The TTL of a NetworkEvent is decreased every time we reenqueue it, up until it gets to 0.
+  Note that this is a bit gross because it's only useful for `ReqTx` and we put it at the `NetworkEvent` level.
+
+**Reflect**:
+* Adding `ttl` to the NetworkEvent does not seem right because the _other_ events don't care about it, so we should find another way.
+* what we could do instead is to handle the TTL in the `WaitOnNotApplicableTx` instead so that the expiration is handled within the core event loop, where it should probably be handled? => If we want to notify users we'll need to add the effect in the `stepHydraNode` function which also seems not quite right
+* Other option: Deal with the TTL in the `ReqTx` message itself, but then the reenqueuing logic does not change the event/message so where would we decrease the TTL?
+
+We decide to leave it as it is now and request feedback from teammates.
+
+## 2022-09-13
+
+#### Pairing Session
+
+Discussing https://github.com/input-output-hk/hydra-poc/pull/483#discussion_r967617859
+
+* When retrieving era history, the last (and current) era description used to be unbounded meaning that computing future time worked whatever this future point in time would be
+* Now, with later version of the node, the current era in history has an upper bound of $2k$ (TBC) => Converting future point in time to/from slots is meaningful only up until that point
+  * => You cannot compute a contestation deadline past 2k in the future
+  * => We retrieve the history at the start of the node only => when 2k blocks have passed, we cannot convert time to/from slots anymore
+
+* Solutions:
+  * either assume constant slot length in the future => we know that slot length and active slot coefficient are more or less hardcoded now on mainnet
+  * or refetch history every ...
+
+Looking at PR in flights:
+* 3 of them are related to https://github.com/input-output-hk/hydra-poc/issues/189 -> merging SN's PR and we have some homework to do for the other two
+* 1 PR for adding deps https://github.com/input-output-hk/hydra-poc/pull/480 which we are reluctant to merge because it adds some nix cruft
+* 1 PR about contestation deadline computation which could be merged with some follow-up work on EraHistory computaiton
+  https://github.com/input-output-hk/hydra-poc/pull/483
+
+Starting work on https://github.com/input-output-hk/hydra-poc/issues/485, let's write a test making the problem manifest!
+
+The situation is that we have Two txs submitted at the same time and valid agains the same snapshot, but _competing_ for the current UTxO. We should write a test that:
+* send 2 conflicting `NewTx`
+* ultimately observes that one is valid and the other one invalid
+
+When submitting 2 conflicting transactions, both are currently reported as `ValidTx` to the client
+
+Designing Solution:
+* When emitting a `ReqSn` as a leader, we should discard in flight transactions that are conflicting with included txs
+* Which implies that when I receive a `ReqSn` for signing, I need both set of transactions in order to be able to discard my own copy of in-flight txs
+* Which means => `ReqSn` contains the 2 txs set
+
+Also need to remove the `TxValid` message in favor of a `TxAccepted` message -> the tx is only valid when it's part of a confirmed snapshot
+* And post a `TxInvalid` when a snapshot invalidates it?
+
+Actually it's not trivial to express the problem in the test because in theory either one of the 2 conflicting txs could be included in the next snapshot and the other one being termed invalid, but because we run in `IOSim` enqueueing is deterministic (I think?) so it's fine to assume some ordering
+* Adding a timeout to the test we wrote as otherwise it spins forever -> how do we get the logs out of IOSim run?
+* We have a failing test complete with logs from the IOSim -> we see the first tx confirmed in a snapshot and the second resubmitted forever :tada:
+
+Drilling down into the place where `ReqSn` is emitted -> we use `newSn` function which is a pure function deciding whether or not we should snapshot, and what to snapshot
+* We can add a property expressing the fact that if we decide to snapshot, we should flag conflicting transactions
+
+#### AB Solo
+
+Addressing comments on [#476](https://github.com/input-output-hk/hydra-poc/pull/476)
+* Docker build is failing but "not on my machine", why?
+
 ## 2022-09-12
 
 #### Pairing Session
