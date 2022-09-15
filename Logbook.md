@@ -36,6 +36,44 @@ Rules:
 
 # September 2022
 
+## 2022-09-15
+
+#### Pairing Session
+
+Discussing https://github.com/input-output-hk/hydra-poc/issues/485 We realise the current solution (adding a `TTL` field to the `NetworkEvent`) is not great
+* A better solution would be to handle time bounds in submitted transactions, but seems somewhat involved
+* However it seems we already have a notion of time in the head logic based on the _chain time_ through `Tick` `OnChainEvent`
+
+Looking at how `Tick` is currently handled: It's just used for the `FanOut` otherwise the event is ignored.
+* The `Tick` event is emitted on a `RollForward` from the chain
+* We would need to record the "current time" in the Head state and then compare some TTL, expressed as `UTCTime`, on the `ReqTx` or transactions to this time
+* A problem is that this could be comparing apples and oranges, or 2 sources of time:
+  * One source from the chain, which is even non-monotonic as time could possibly go backward when there's a fork (?)
+  * Another source from the outside world, to add a timestamp to network messages
+
+It seems the work to do is more involved than simply recording the passing of time.
+
+For the moment, we decide to:
+* Test our fix works in our deployed Hydraw setting
+* Merge as it is and tackle a more involved change tomorrow
+
+TIL: Use `--target` argument in `docker build` to selectively build and tag one image in a multi stage build
+
+```
+$ docker build --target hydraw -t abailly/hydraw .
+```
+
+Tyring to recreate a Head with FT using newly build image fixing the reenqueuing problem.
+* Turnaround for docker images creation is terrible, seems like caches reuse is totally absent which means the whole nix context has to be downloaded/rebuilt every time.
+* What happens when synchronising with the chain, is the hydra-node not available for business? -> It shouldn't be as sync happens in the background, looks like it's just a connectivity problem.
+
+We managed to get our hydra nodes connected but having troubles opening the head: I don't have any UTxO to commit apparently!
+* Requested more funds from faucet at my address and it appeared in the TUI :tada: without restarting anything. I can now commmit and the head is open
+
+Having troubles when closing the head: The TUI crashes as the contestation period structure has changed but the docker image is not updated -> lead to crash
+* Could be good to have some versions exchanged when connecting...
+* Will restart the stack with newer versions
+
 ## 2022-09-14
 
 #### Pairing Session
