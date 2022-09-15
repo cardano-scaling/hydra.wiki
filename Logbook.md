@@ -74,6 +74,22 @@ Having troubles when closing the head: The TUI crashes as the contestation perio
 * Could be good to have some versions exchanged when connecting...
 * Will restart the stack with newer versions
 
+#### AB Solo
+
+Addressing [#492](https://github.com/input-output-hk/hydra-poc/issues/492) via [#493](https://github.com/input-output-hk/hydra-poc/pull/493), trying to understand why the `Test.DirectChain` hydra-cluster tests fail regularly on the CI
+
+* Error happens in the chain handlers when we try to post a tx: https://github.com/input-output-hk/hydra-poc/blob/master/hydra-node/src/Hydra/Chain/Direct/Handlers.hs#L129
+  + The internal wallet is trying to resolve an input which [does not exist](https://github.com/input-output-hk/hydra-poc/blob/master/hydra-node/src/Hydra/Chain/Direct/Wallet.hs#L288)
+    + `coverFee` is pure so there's nothing to do there, but `finalizeTx` runs in `STM` so perhaps we could retry? Was it not the case we retried earlier and we removed this?
+* Simply retrying forever does not work as 1/ we have a test for that and it will spin forever, 2/ some transactions will never be valid no matter what
+* Also it's hard to know which transaction actually failed to be posted... :thinking: -> adding the `PostChainTx` transaction to the exception helps
+  Seems like it's consistently failing on Commit: https://github.com/input-output-hk/hydra-poc/actions/runs/3060644334/jobs/4939408392#step:8:311
+  => probably seeding is not there yet?
+
+I could pinpoint the problem of one test failing here: https://github.com/input-output-hk/hydra-poc/blob/abailly-iohk/fix-direct-chain-flakiness/hydra-cluster/test/Test/DirectChainSpec.hs#L113 So I would assume the problem comes from the `seedFromFaucet` function?
+* We `waitForPayment` when running the faucet but that does not mean the UTXO is actually available in the Wallet => it could be the case the block has not yet been processed and the wallet is not updated
+* Adding a `getUTxO` function to the `Chain` handle and waiting to ensure we observe the UTxO we just created before proceeding
+
 ## 2022-09-14
 
 #### Pairing Session
