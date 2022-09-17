@@ -36,6 +36,42 @@ Rules:
 
 # September 2022
 
+## 2022-09-16
+
+#### AB Solo
+
+Recreating dev VM with a new base image. I have added github CLI to the image as I would like to find a way to build a daily digest of what's happening on various repos. Ideally, I would like to generate a one-pager that provides information about changes: commits, issues, PRs mainly.
+Not sure exactly what I am looking for or want to see though...
+
+#### Pairing
+
+Catching-up with FT on [#494](https://github.com/input-output-hk/hydra-poc/pull/494), trying to fix some UI details:
+* Remove the `terms` submenu on the sidebar -> Breaks backlinks when jumping to a term definition but seems acceptable for now
+
+Cannot build locally the documentation doing:
+```
+$ yarn
+$ yarn build
+...
+[ERROR] Error: Cannot find module './static/docs-metadata.json'
+Require stack:
+- /home/curry/hydra-poc/docs/docusaurus.config.js
+- /home/curry/hydra-poc/docs/node_modules/@docusaurus/core/lib/server/config.js
+- /home/curry/hydra-poc/docs/node_modules/@docusaurus/core/lib/server/index.js
+- /home/curry/hydra-poc/docs/node_modules/@docusaurus/core/lib/commands/build.js
+- /home/curry/hydra-poc/docs/node_modules/@docusaurus/core/lib/index.js
+error Command failed with exit code 1.
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.
+error Command failed with exit code 1.
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.
+error Command failed with exit code 1.
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.
+```
+
+Problem was that my directory was pristine from a git clone and there were no metadata generated for the files -> need add the metadata generation step to the build instructions
+
+Completed first round of definitions for glossary.
+
 ## 2022-09-15
 
 #### Pairing Session
