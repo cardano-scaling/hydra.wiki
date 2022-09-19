@@ -36,6 +36,23 @@ Rules:
 
 # September 2022
 
+## 2022-09-19
+
+#### AB Solo
+
+Trying to fix the link-checker failing jobs by ignoring more patterns. My first attempts at naively fixing the pattern for link checker failed, going to test it locally. The action uses  https://github.com/stevenvachon/broken-link-checker so it's easy enough to install and run locally against the hydra.family website
+
+Trying
+```
+$ node_modules/.bin/blc "https://hydra.family/head-protocol/" -r --exclude google --exclude github --exclude 'file://'
+```
+but the `file://` links are still checked :thinking:
+
+* Reported a "bug" upstream as I don't understand how `exclude` works: https://github.com/stevenvachon/broken-link-checker/issues/252
+* Even checking only internal links is wrong, because haddock links exist for packages which are not there
+
+Helping Sasha run his nodes, seems like he might ran into an an ipv4/ipv6 :tada: -> [#500](https://github.com/input-output-hk/hydra-poc/pull/500)
+
 ## 2022-09-16
 
 #### AB Solo
