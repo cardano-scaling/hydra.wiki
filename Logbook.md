@@ -36,6 +36,14 @@ Rules:
 
 # September 2022
 
+## 2022-09-20
+
+#### Ensemble A on [#487](https://github.com/input-output-hk/hydra-poc/issues/487)
+
+- We start by reproducing the problem by lowering k in the end-to-end setup and changing one of the scenarios to wait sufficiently enough before close
+- Even after lowering to k=10 and waiting for like 20 seconds we could not reproduce the close tx failing because of time conversion
+- Of course: the actual problem with a failing `TimeConversionException` bringing down the node could only come from the `Tick` handling code. We will continue tomorrow to write a test exhibiting this.
+
 ## 2022-09-19
 
 #### AB Solo
