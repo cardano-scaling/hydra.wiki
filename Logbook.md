@@ -53,6 +53,95 @@ but the `file://` links are still checked :thinking:
 
 Helping Sasha run his nodes, seems like he might ran into an an ipv4/ipv6 :tada: -> [#500](https://github.com/input-output-hk/hydra-poc/pull/500)
 
+#### PG solo
+
+Taking a look at [CONTRIBUTING](https://github.com/input-output-hk/hydra-poc/blob/master/CONTRIBUTING.md) and checking that everything compile on my machine (mac Intel). I tried running `cabal test all` straight on without nix but that was a bit reckless:
+
+```
+Failed to build secp256k1-haskell-0.6.0. The failure occurred during the
+configure step.
+Build log (
+/Users/pascal/.cabal/logs/ghc-8.10.7/scp256k1-hskll-0.6.0-afebbf99.log ):
+Warning: secp256k1-haskell.cabal:33:3: The field "autogen-modules" is
+available only since the Cabal specification version 2.0. This field will be
+ignored.
+Configuring library for secp256k1-haskell-0.6.0..
+cabal-3.6.2.0: The program 'pkg-config' version >=0.9.0 is required but it
+could not be found.
+
+cabal: Failed to build secp256k1-haskell-0.6.0 (which is required by test:unit
+from plutus-merkle-tree-1.0.0, test:unit from plutus-cbor-1.0.0 and others).
+See the build log above for details.
+```
+
+So I install pkg-build with `brew install pkg-build`. After that, I still get an error for the secp256 compilation:
+
+```
+Failed to build secp256k1-haskell-0.6.0. The failure occurred during the
+configure step.
+Build log (
+/Users/pascal/.cabal/logs/ghc-8.10.7/scp256k1-hskll-0.6.0-afebbf99.log ):
+Warning: secp256k1-haskell.cabal:33:3: The field "autogen-modules" is
+available only since the Cabal specification version 2.0. This field will be
+ignored.
+Configuring library for secp256k1-haskell-0.6.0..
+cabal-3.6.2.0: The pkg-config package 'libsecp256k1' is required but it could
+not be found.
+
+cabal: Failed to build secp256k1-haskell-0.6.0 (which is required by test:unit
+from plutus-merkle-tree-1.0.0, test:unit from plutus-cbor-1.0.0 and others).
+See the build log above for details.
+```
+
+I decided to be kind and go the nix way. So I [installed nix on mac](https://nixos.org/download.html#nix-install-macos) and nix was working ok until I updated my `~/.config/nix/nix.conf` file with the following content, as specified in hydra documentattion:
+
+```
+substituters = https://cache.nixos.org https://iohk.cachix.org https://hydra.iohk.io
+trusted-public-keys = cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY= iohk.cachix.org-1:DpRUyj7h7V830dp/i6Nti+NEO2/nhblbov/8MW7Rqoo= hydra.iohk.io:f/Ea+s+dFdN+3Y/G+FDgSq+a5NEWhJGzdjvKNGv0/EQ=
+```
+
+This led to the following error when using nix:
+```
+warning: ignoring untrusted substituter 'https://iohk.cachix.org'
+warning: ignoring untrusted substituter 'https://hydra.iohk.io'
+```
+
+[Restarting nix-daemon](https://cardano.stackexchange.com/questions/6286/nix-is-building-ghc-during-on-nix-build-command-how-to-fix-the-cache) did not help, neither rebooting the machine.
+
+Thanks to this [nix issue](https://github.com/NixOS/nix/issues/6672), I understant taht this problem is caused by my user not being a _trusted user_ so not allowed to set this parameters. Moving this configuration from `~/.config/nix/nix.conf` to `/etc/nix/nix.conf` I though the issue was solved.
+
+But the first run of nix-shell was taking for ever and recompiling the whole world. So it looks more like the parameter is just ignored.
+
+In the end, I have the following setup:
+
+```
+#> cat /etc/nix/nix.conf 
+
+build-users-group = nixbld
+trusted-users = root pascal
+```
+
+```
+cat ~/.config/nix/nix.conf 
+#substituters = https://cache.nixos.org https://iohk.cachix.org https://hydra.iohk.io
+substituters = https://cache.nixos.org https://iohk.cachix.org https://cache.iog.io https://hydra-node.cachix.org
+trusted-public-keys = cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY= iohk.cachix.org-1:DpRUyj7h7V830dp/i6Nti+NEO2/nhblbov/8MW7Rqoo= hydra.iohk.io:f/Ea+s+dFdN+3Y/G+FDgSq+a5NEWhJGzdjvKNGv0/EQ= hydra-node.cachix.org-1:vK4mOEQDQKl9FTbq76NjOuNaRD4pZLxi1yri31HHmIw=
+experimental-features = nix-command flakes
+```
+
+SN helped me because there is still a problem: It's compiling cardano-node but we're expecting to get it from the cache. We fix cache url in nix.conf but still, it compiles cardano-node... let's call it a day :(
+
+I also installed direnv:
+
+```
+#> brew install direnv`
+#> cat <<EOF >~/.oh-my-zsh/custom/direnv.zsh
+eval "$(direnv hook zsh)"
+EOF
+```
+
+Then I start a new shell and allow direnv in _hydra-poc_: `cd hydra-poc ; direnv allow` (but you don't want to do that while nix is still installing stuff).
+
 ## 2022-09-16
 
 #### AB Solo
