@@ -36,9 +36,19 @@ Rules:
 
 # September 2022
 
+## 2022-09-21
+
+#### Ensemble on [#487](https://github.com/input-output-hk/hydra-poc/issues/487)
+
+- We wondered why the property for Tick was not failing -> it uses an ideal TimeHandle with an `UnsafeIndefiniteSafeZone`
+- Seems like the `epochLength` is actually relevant for how big the &ldquo;safe zone&rdquo; is! Need to check the actual details
+- We got to reproduce the issue in the e2e scenario by just waiting for 20 seconds now. This test is however annoying as it relies on the tuned devnet parameters (which are also used in other places) and it will fail fast, but run long(er) on success.
+- On the HandlersSpec level we motivated the change of `TimeHandle` to a `type GetTimeHandle m = m TimeHandle` and executed that interface change of `chainSyncHandler`. When being forced to provide a `TimeHandle` &ldquo;on demand&rdquo; now, we realize that this level of testing will always either circumvent the logic (by providing a recent time handle) or exhibit the problem (by providing an old time handle). Adding a test for the latter is probably meaningful.
+- The EraHistory with/without a safe zone is still confusing as it seems to only contain relative times/bounds and we would need to learn a bit more to confidently use / mock things here.
+
 ## 2022-09-20
 
-#### Ensemble A on [#487](https://github.com/input-output-hk/hydra-poc/issues/487)
+#### Ensemble on [#487](https://github.com/input-output-hk/hydra-poc/issues/487)
 
 - We start by reproducing the problem by lowering k in the end-to-end setup and changing one of the scenarios to wait sufficiently enough before close
 - Even after lowering to k=10 and waiting for like 20 seconds we could not reproduce the close tx failing because of time conversion
