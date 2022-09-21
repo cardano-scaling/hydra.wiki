@@ -69,6 +69,21 @@ So to summup, nix cache is inefficient for a good reason (not compiled for my ar
 
 We'll see when everything has been compiled if life is simpler.
 
+#### PG solo (update)
+
+cardano-node compilation finished successfully. It took, approximately, 1h30, on my laptop, with another compilation of hydra running in parallel so that's only to use as a broad guestimation of compilation time. But let's say it's _ok_.
+
+hydra-node compilation finished successfully. It took, also aproximately, 1h30.
+
+I try to open a haskell file in vscode to check if hls works.
+haskell extension suggests to install cabal-install for cabal project:
+
+```
+#> cabal install cabal-install
+```
+
+Well... it looks like it's ok so I think I'm going to start working with this setup and see what happens.
+
 ## 2022-09-20
 
 #### Ensemble on [#487](https://github.com/input-output-hk/hydra-poc/issues/487)
