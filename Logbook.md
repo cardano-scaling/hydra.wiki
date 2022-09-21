@@ -46,6 +46,29 @@ Rules:
 - On the HandlersSpec level we motivated the change of `TimeHandle` to a `type GetTimeHandle m = m TimeHandle` and executed that interface change of `chainSyncHandler`. When being forced to provide a `TimeHandle` &ldquo;on demand&rdquo; now, we realize that this level of testing will always either circumvent the logic (by providing a recent time handle) or exhibit the problem (by providing an old time handle). Adding a test for the latter is probably meaningful.
 - The EraHistory with/without a safe zone is still confusing as it seems to only contain relative times/bounds and we would need to learn a bit more to confidently use / mock things here.
 
+#### PG solo
+
+Still struggling with this nix caching issue. SN figured out that it is probably caused by an architecture issue. The cache is populated with binaries built for `x86_64-linux` and I'm using a mac-intel. `nix cache-info` confirms that _my_ derivations are not in cache (note that derivations for `x86_64-linux` have a different path and are in the cache: `/nix/store/wkmj4vf42ws4g6fjis9arxppw9nhc7xs-ghc-shell-for-packages`):
+
+```
+#> nix path-info -r /nix/store/6r42kv2npk1xfzp8yvdi30yphq91kizv-ghc-shell-for-packages.drv --store https://cache.iog.io
+error: path '/nix/store/6r42kv2npk1xfzp8yvdi30yphq91kizv-ghc-shell-for-packages.drv' is not a valid store path
+``` 
+
+So one way to solve this would be to ask the CI to build for darwin architecture. Another is to just accept the overhead of building everything once on my machine. After 12 or 24 hours (I unfortunately did not time it and let the machine run during the night so can't be sure of the time) everything has been built on my machine. I'm expecting the next builds to be faster as everything should not change everytime, hoepfully.
+
+All making nix cache work on his machine and no fun makes PG a dull boy. Let’s take a break and just [install Cardano-node without nix](https://developers.cardano.org/docs/get-started/installing-cardano-node#macos).
+
+This process highlights that there is a special treatment for libsodium and secp256k1 (this last one is the one that posed problem when first compiling hydra outside of nix).
+
+Everything is working smoothly (it's long, of course, but it works). And installing secp256 that way also seems to solve my previous hydra compilation issues so I'm able to compile it out of nix. I'll let the compilation of hydra and cardano-node run in parrallel and see what happens.
+
+So to summup, nix cache is inefficient for a good reason (not compiled for my architecture) but I was able to, in the end, have a working nix-shell. But then I still have some troubles using it:
+* I'm not comfortable with the shell used and I get no history and bad completion
+* I'm having a hard time integrating that with my vscode haskell setup
+
+We'll see when everything has been compiled if life is simpler.
+
 ## 2022-09-20
 
 #### Ensemble on [#487](https://github.com/input-output-hk/hydra-poc/issues/487)
