@@ -14,3 +14,15 @@ This page contains public information about Hydra nodes run by the dev team:
 * Hydra VK (base64 encoded, must be stored as raw bytes):
   `9hbFrOewdExHWUEAGD6ZQrK2qW0UhbD4ZPWqs0/YZTQ=`
 
+## Sebastian
+* Peer: fk.ncoding.at:5001
+* Cardano VK:
+  ```
+  {
+    "type": "PaymentVerificationKeyShelley_ed25519",
+    "description": "Payment Verification Key",
+    "cborHex": "5820b35c9fb66fe460e137e511282c8a3dbb4ed301f7132abefb0fe59966ceb72023"
+  }
+  ```
+* Hydra VK (base64 encoded, must be stored as raw bytes):
+  `echo 42roigR0bp3fnmqoPlDdHo3Ctv9oGIeJM33Kn9QbyM8= | base64 -d > sebastian.hydra.vk`
