@@ -4,7 +4,8 @@ This page contains public information about Hydra nodes run by the dev team:
 
 * Peer: 35.233.17.169:5001
 * Cardano VK: 
-  ```{
+  ```
+  {
     "type": "PaymentVerificationKeyShelley_ed25519",
     "description": "",
     "cborHex": "5820ea295cfdd2914067994eeae8a7a32e9862180596bb88db85d9ee8f3b241f32d6"
