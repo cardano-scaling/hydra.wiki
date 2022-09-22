@@ -34,11 +34,11 @@ This page contains public information about Hydra nodes run by the dev team:
 * Peer: XX.XXX.XX.XXX:5001
 * Cardano VK: 
   ```
- {
+  {
     "type": "PaymentVerificationKeyShelley_ed25519",
     "description": "Payment Verification Key",
     "cborHex": "582030c94b77d5f11a06ba350051103ec2976b673eb94c3d2bfaee8f32613dae442b"
- }
+  }
   ```
 * Hydra VK (base64 encoded, must be stored as raw bytes):
   ```
