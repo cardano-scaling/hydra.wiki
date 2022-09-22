@@ -25,4 +25,6 @@ This page contains public information about Hydra nodes run by the dev team:
   }
   ```
 * Hydra VK (base64 encoded, must be stored as raw bytes):
-  `echo 42roigR0bp3fnmqoPlDdHo3Ctv9oGIeJM33Kn9QbyM8= | base64 -d > sebastian.hydra.vk`
+  ```
+  echo 42roigR0bp3fnmqoPlDdHo3Ctv9oGIeJM33Kn9QbyM8= | base64 -d > sebastian.hydra.vk
+  ```
