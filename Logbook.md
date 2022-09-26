@@ -127,6 +127,158 @@ sys	12m13.210s
 I believe it would help if we shared a binary to the community like what is done with
 [cardano-node](https://developers.cardano.org/docs/get-started/installing-cardano-node).
 
+## 2022-09-22
+
+### PG
+
+Trying [sample configuration for AWS](https://github.com/input-output-hk/hydra-poc/tree/aws_sample_node_configuration/sample-node-config/aws) from a Mac/intel.
+
+I need some stuff on the machine:
+
+```
+brew install aws-cli
+brew install terraform
+```
+
+And know, after having configured terraform credentials, let’s just be plain stupid and run terraform to see what happens:
+
+```
+terraform init
+Terraform plan
+```
+
+And it works! So let make terraform create its stuff:
+
+```
+terraform apply
+```
+
+Invalid key pair... let’s go back to the doc. Ok, setting up a key pair. Now it’s not clear for me what has to be done on my laptop and what must be done on the remote node. Let’s restart from scratch.
+
+1. Generate the hydra signing key file
+
+I’m running it straight from the branch:
+```
+mkdir credentials
+cabal run -- hydra-tools gen-hydra-key --output-file credentials/hydra-key
+```
+
+2. Generate the Cardano key
+
+From my yesterday’s cardano-node compilation:
+```
+~/git/github.com/input-output-hk/cardano-node/dist-newstyle/build/x86_64-osx/ghc-8.10.7/cardano-cli-1.35.3/x/cardano-cli/build/cardano-cli/cardano-cli address key-gen --verification-key-file credentials/cardano.vk --signing-key-file credentials/cardano.sk
+```
+
+Sharing my Cardano and hydra keys on the [wiki](https://github.com/input-output-hk/hydra-poc/wiki/Hydra-Nodes-Directory):
+```
+#> cat credentials/cardano.vk 
+#> cat credentials/hydra-key.vk | base64
+```
+
+Getting the other’s credentials from the wiki. Have to base64 decode hydra keys:
+```
+echo '9hbFrOewdExHWUEAGD6ZQrK2qW0UhbD4ZPWqs0/YZTQ=' | base64 -d > credentials/arnaud-hydra.vk
+```
+
+3. Update testnet.tf
+
+-> seems that it’s actually already ok
+
+4. Update docker file
+
+I think it’s too soon at this stage to do so so let’s try with it as it is.
+
+5. Promtail 
+
+I disconnect prom tail for now as I have no idea how to setup that right now.
+
+6. 
+
+Now I scroll down the doc and configure my Cardano.addr :
+
+```
+~/git/github.com/input-output-hk/cardano-node/dist-newstyle/build/x86_64-osx/ghc-8.10.7/cardano-cli-1.35.3/x/cardano-cli/build/cardano-cli/cardano-cli address build --payment-verification-key-file credentials/cardano.vk --testnet-magic 1 > credentials/cardano.addr
+```
+
+LET’S TERRAFORM APPLY ALL THE THINGS!!!
+
+Oups!
+
+```
+aws_instance.hydra: Provisioning with 'remote-exec'...
+aws_instance.hydra (remote-exec): Connecting to remote host via SSH...
+aws_instance.hydra (remote-exec):   Host: 52.47.119.1
+aws_instance.hydra (remote-exec):   User: ubuntu
+aws_instance.hydra (remote-exec):   Password: false
+aws_instance.hydra (remote-exec):   Private key: true
+aws_instance.hydra (remote-exec):   Certificate: false
+aws_instance.hydra (remote-exec):   SSH Agent: false
+aws_instance.hydra (remote-exec):   Checking Host Key: false
+aws_instance.hydra (remote-exec):   Target Platform: unix
+aws_instance.hydra (remote-exec): Connected!
+aws_instance.hydra (remote-exec): + set -e
+aws_instance.hydra (remote-exec): + '[' 1 -eq 1 ']'
+aws_instance.hydra (remote-exec): + GH_USER=pgrange
+aws_instance.hydra (remote-exec): + echo 'Accepting github.com key'
+aws_instance.hydra (remote-exec): Accepting github.com key
+aws_instance.hydra (remote-exec): + sudo ssh-keyscan github.com
+aws_instance.hydra (remote-exec): # github.com:22 SSH-2.0-babeld-24a5c4c2
+aws_instance.hydra (remote-exec): # github.com:22 SSH-2.0-babeld-24a5c4c2
+aws_instance.hydra (remote-exec): # github.com:22 SSH-2.0-babeld-24a5c4c2
+aws_instance.hydra (remote-exec): # github.com:22 SSH-2.0-babeld-24a5c4c2
+aws_instance.hydra (remote-exec): # github.com:22 SSH-2.0-babeld-24a5c4c2
+aws_instance.hydra (remote-exec): + echo 'Downloading gpg key signing testnet dump'
+aws_instance.hydra (remote-exec): Downloading gpg key signing testnet dump
+aws_instance.hydra (remote-exec): + gpg --import
+aws_instance.hydra (remote-exec): + jq -r '.[] | .raw_key'
+aws_instance.hydra (remote-exec): + curl https://api.github.com/users/pgrange/gpg_keys
+aws_instance.hydra (remote-exec): gpg: directory '/home/ubuntu/.gnupg' created
+aws_instance.hydra (remote-exec): gpg: keybox '/home/ubuntu/.gnupg/pubring.kbx' created
+aws_instance.hydra (remote-exec):   % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+aws_instance.hydra (remote-exec):                                  Dload  Upload   Total   Spent    Left  Speed
+aws_instance.hydra (remote-exec):   0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+aws_instance.hydra (remote-exec): 100     5  100     5    0     0     29      0 --:--:-- --:--:-- --:--:--    28
+aws_instance.hydra (remote-exec): 100     5  100     5    0     0     28      0 --:--:-- --:--:-- --:--:--    28
+aws_instance.hydra (remote-exec): gpg: no valid OpenPGP data found.
+aws_instance.hydra (remote-exec): gpg: Total number processed: 0
+╷
+│ Error: remote-exec provisioner error
+│ 
+│   with aws_instance.hydra,
+│   on testnet.tf line 124, in resource "aws_instance" "hydra":
+│  124:   provisioner "remote-exec" {
+│ 
+│ error executing "/tmp/terraform_1087256527.sh": Process exited with status 2
+╵
+```
+
+
+I just restart the terraform apply blindly an get another error:
+
+```
+aws_instance.hydra (remote-exec): Installing jq
+aws_instance.hydra (remote-exec): + sudo apt-get install jq -y
+aws_instance.hydra (remote-exec): E: Could not get lock /var/lib/dpkg/lock-frontend. It is held by process 1918 (dpkg)
+aws_instance.hydra (remote-exec): N: Be aware that removing the lock file is not a solution and may break your system.
+aws_instance.hydra (remote-exec): E: Unable to acquire the dpkg frontend lock (/var/lib/dpkg/lock-frontend), is another process using it?
+```
+
+I guess some dpkg stuff is still running on the machine so let’s ssh and take a look. I run apt update/upgrade and it works fine so the job has finished. I restart terraform apply.
+
+Of course Sasha and Franco do not suffer from this issue, of course. We have two problems:
+* The daily apt clean and update is running concurrently to my attempt to install jq. Just add wait for lock in apt command solves this
+* The Debian repositories are not up to date and jq is not found. Apt update/upgrade solves this (using apt-get and not apt)
+Well not enough radical
+
+Terraform apply succeeded in 3’36’’
+
+Started at 10am and it’s 4pm. Now we can start some actual hydra stuff
+
+I have ada on my address :moneybag:
+
+Feedbak shared with FT and doc improved :+1:
+
 ## 2022-09-21
 
 #### Ensemble on [#487](https://github.com/input-output-hk/hydra-poc/issues/487)
