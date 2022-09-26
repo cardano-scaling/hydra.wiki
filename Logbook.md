@@ -36,6 +36,76 @@ Rules:
 
 # September 2022
 
+## 2022-09-23
+
+#### PG
+
+To get more familiar with the tooling, I decide to build my own version of a
+[hydra-node docker image](https://github.com/pgrange/hydra_setup) which I plan
+to make _all in one_. That is with a cardano-node and a hydra-node running
+inside the same container.
+
+Installing cardano-node in the image is straightforward using the binary available at https://hydra.iohk.io/build/16338142/download/1/cardano-node-1.35.0-linux.tar.gz
+
+I can compile hydra-node in the image but this takes two hours so I look for a way to cut corners
+and though I could still the binary from the hydra-node docker image.
+Unfortunately it is linked with n a libc stored in `/nix/store/jcb7fny2k03pfbdqk1hcnh12bxgax6vf-glibc-2.33-108/lib/ld-linux-x86-64.so.2`
+I tried a bit to hack with symbolic links in my docker images but I quickly stopped as it really looked too much of a hack and fragile.
+
+So I decided to go the compilation way. I used the [haskell docker image](https://hub.docker.com/_/haskell) with tag 8.10.7
+so that I have the appropriate version of ghc. But it does not compile. This is because of cabal version 3.8.1.0 installed
+in the image. With cabal 3.6.2.0 compilation works fine:
+
+```
+#> cabal --version
+cabal-install version 3.8.1.0
+
+#> ghc --version
+The Glorious Glasgow Haskell Compilation System, version 8.10.7
+
+#> cabal build hydra-node
+…
+Failed to build moo-1.2. The failure occurred during the configure step.
+Build log (
+/root/.cabal/logs/ghc-8.10.7/moo-1.2-6c72b1ec57cdfd93c8ee847bd6ff6030f0e61f1f9da5e35fff72711d30fcfc62.log
+):
+Configuring library for moo-1.2..
+Error: cabal: Duplicate modules in library: Moo.GeneticAlgorithm.Crossover
+
+Error: cabal: Failed to build moo-1.2 (which is required by exe:hydra-node
+from hydra-node-0.7.0). See the build log above for details.
+
+#> cat /root/.cabal/logs/ghc-8.10.7/moo-1.2-6c72b1ec57cdfd93c8ee847bd6ff6030f0e61f1f9da5e35fff72711d30fcfc62.log
+Configuring library for moo-1.2..
+Error: cabal: Duplicate modules in library: Moo.GeneticAlgorithm.Crossover
+```
+
+```
+#> cabal --version
+cabal-install version 3.6.2.0
+compiled using version 3.6.2.0 of the Cabal library 
+
+#> cabal build hydra-node
+... all is fine
+```
+
+I think this is related to this issue: https://github.com/haskell/cabal/issues/8422
+
+So I add to start from scratch and create myself an image that would have the appropriate version of ghc and
+the appropriate version of cabal.
+
+Then I built hydra-node in the image. It takes, more or less, 3 hours on my laptop:
+
+```
+#> time cabal build hydra-node
+real	66m19.769s
+user	184m10.393s
+sys	12m13.210s
+```
+
+I believe it would help if we shared a binary to the community like what is done with
+[cardano-node](https://developers.cardano.org/docs/get-started/installing-cardano-node).
+
 ## 2022-09-21
 
 #### Ensemble on [#487](https://github.com/input-output-hk/hydra-poc/issues/487)
