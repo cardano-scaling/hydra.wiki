@@ -47,8 +47,9 @@ This page contains public information about Hydra nodes run by the dev team:
 
 ## Pascal
 
-13.39.80.222:5001
+IP/port: 13.39.80.222:5001
 
+```bash
 cat << EOF >pascal.cardano.vk
 {
     "type": "PaymentVerificationKeyShelley_ed25519",
@@ -56,12 +57,17 @@ cat << EOF >pascal.cardano.vk
     "cborHex": "582082300ea5e0ad5d9318999c3b8814347453648101aceef9fef8c09d8aeeca60ff"
 }
 EOF
+```
 
+```bash
 cat << EOF >pascal.cardano.addr
 addr_test1vrku3qc3jnm8c9cdjpr55pnng7ck0qtuup8gk6lfj85z3dg2n57j8
 EOF
+```
 
+```bash
 echo 'd9QPt7PgxQoWkJtlcWXI77J9gDdF7Fv/HlGzaasyMlk=' | base64 -d > pascal.hydra.vk
+```
 
 ## Sasha
 * Peer: 35.180.10.126:5001
