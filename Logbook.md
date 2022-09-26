@@ -36,6 +36,27 @@ Rules:
 
 # September 2022
 
+## 2022-09-26
+
+#### PG
+
+I have a full node running.
+I have a [nami](https://chrome.google.com/webstore/detail/nami/lpfcbjknijpeeillifnkikgncikgfhdo) wallet with preview network funds in it.
+I've managed to send funds to my cardano-node and I can see the utxo on it.
+
+I try to mark some of my test Ada as fuel for hydra but I have several errors. It happens that I was using to small amounts to create
+valid transactions.
+
+It looks like we must send at least 100 test Ada to be safe to the cardano-node. Then we should fuel something like 90 000 000 lovelaces.
+These numbers work.
+
+I've decided to restart my node from scratch. I only keep my secrets (so I don't loose funds) but get rid of all the rest and start from
+scratch with my docker image. But then I have problems with hydra crashing. It happens that the image starts the hydra-node _too soon_
+and since we are not in _Babbage_ era, hydra-node just crash as is expected. So I patch the docker startup script so that we wait for
+cardano-node to have reach _Babbage_ era before starting hydra.
+
+My hydra-node is up and running and setup with all informations from my future peers as in  https://github.com/input-output-hk/hydra-poc/wiki/Hydra-Nodes-Directory 
+
 ## 2022-09-23
 
 #### PG
