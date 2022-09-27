@@ -72,17 +72,17 @@ echo 'd9QPt7PgxQoWkJtlcWXI77J9gDdF7Fv/HlGzaasyMlk=' | base64 -d > pascal.hydra.v
 ```
 
 ## Sasha
-* Peer: 35.180.10.126:5001
+* Peer:  13.38.49.252:5001
 * Cardano VK:
   ```
-  {
+ {
     "type": "PaymentVerificationKeyShelley_ed25519",
     "description": "Payment Verification Key",
-    "cborHex": "5820411d89a3cbb4c1abb7e5108dacb15d96a1138318a3f7a7e9e689bac3b668c806"
-  }
+    "cborHex": "5820f4e4d4d2c478420c70b57d38c02514d73537bb58ec651885df45f95c1ea429fe"
+}
 
   ```
 * Hydra VK (base64 encoded, must be stored as raw bytes):
   ```
-  echo wxsLzieAqsmtTexP9Cush5ywvqergYIOzOsK9/5UsGQ= | base64 -d > sasha.hydra.vk
+  echo GKX9qKQlg9I/++se/S1Lk42Qj5no1kBJlgTw03VnHlI= | base64 -d > sasha.hydra.vk
   ```
