@@ -44,12 +44,12 @@ This page contains public information about Hydra nodes run by the dev team:
   EOF
   ```
 
-# 
-```bash
-cat << EOF >franco.cardano.addr
-addr_test1vqj7amhgc9sj9acrk5qe33lnl9f0g9ngnxkarndr9gxaefcvnd3rp
-EOF
-```
+# Cardano Address:
+  ```bash
+  cat << EOF >franco.cardano.addr
+  addr_test1vqj7amhgc9sj9acrk5qe33lnl9f0g9ngnxkarndr9gxaefcvnd3rp
+  EOF
+  ```
 
 * Hydra VK (base64 encoded, must be stored as raw bytes):
   ```bash
