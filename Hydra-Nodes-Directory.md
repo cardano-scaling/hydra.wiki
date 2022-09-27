@@ -33,7 +33,7 @@ This page contains public information about Hydra nodes run by the dev team:
 
 * Peer: XX.XXX.XX.XXX:5001
 * Cardano VK: 
-  ```
+  ```bash
   cat << EOF >franco.cardano.vk
   {
     "type": "PaymentVerificationKeyShelley_ed25519",
@@ -43,9 +43,9 @@ This page contains public information about Hydra nodes run by the dev team:
   EOF
   ```
 * Hydra VK (base64 encoded, must be stored as raw bytes):
-  `
-  i8m3CR0W7qyUpQwtrznNLdyu8MUhq5RcxdTMzkJSs4g=
-  `
+  ```bash
+  echo 'i8m3CR0W7qyUpQwtrznNLdyu8MUhq5RcxdTMzkJSs4g=' | base64 -d > pascal.hydra.vk
+  ```
 
 ## Pascal
 
