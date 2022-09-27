@@ -31,7 +31,7 @@ This page contains public information about Hydra nodes run by the dev team:
 
 ## Franco
 
-* Peer: XX.XXX.XX.XXX:5001
+* Peer: 15.236.144.134:5001
 * Cardano VK: 
   ```bash
   cat << EOF >franco.cardano.vk
