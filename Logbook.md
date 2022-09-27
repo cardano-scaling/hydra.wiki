@@ -36,6 +36,69 @@ Rules:
 
 # September 2022
 
+## 2022-09-27
+
+#### ensemble hydra head
+
+We decide to open a hydra head with all our 5 hydra nodes together.
+
+Each of our hydra node is listening on 0.0.0.0:5001 but it is the key used to identify a node in the
+head so we can only see us connected to one single peer.
+
+We quickly hacked something by each of us listening on a dedicated port so that we appear with a different name.
+(Should we use uuid or something?)
+
+We take quite a lot of time to have everyone onboard and ready at the same time. A bit painful to find each others IPs.
+After 45 minutes or so we are all connected.
+
+Then, we encounter issues related to configuration issues. Despite our node catalog we had on the wiki, we have some
+misconfiguration between our five nodes.
+
+Sasha initiates a head:
+* Pascal sees it immediately
+* Sebastian sees it after a few minutes
+* Franco does not see it at all.
+
+Sebastian initializes a head:
+* Franco sees it immediately
+* Sasha and Pascal do no see it.
+
+Sebastian has the wrong cardano verification for Sasha. He fixes it and restart his node. And then re-initializes a head:
+* Pascal can see it. 
+* Sasha does not
+* Franco does not
+
+We should show the head ID and more information to ease debugging configuration. Also, the hydra node does not only
+pay attention to init transactions with our key but only to init transactions that match all the keys of all the peers.
+Hence the problem with our configuration issues.
+
+When all is ok, we have the following error because it seems that we are too much people in the head.
+
+```
+Error An error has occurred:  User error:\\nThe machine terminated part way through evaluation due to overspending the budg│··············
+et.\\nThe budget when the machine terminated was:\\n({ cpu: 674259628\\n| mem: -5522\\n})\\nNegative numbers indicate the overspent budget; note that this only indicatessthe bu│··············
+dget that was needed for the next step, not to run the program to completion.
+```
+
+So opening a head with five members is too expensive. But now we can't just abort it because aborption too overspends our budget.
+So we just lost some test Ada.
+
+We should add a safeguard to avoid that because we lost our funds in the transaction.
+
+We decide to remove Arnaud from the setup and open a head with only four members.
+
+Of course, some of us forgot to remove Arnaud so they do not observe the init transaction.
+
+Let’s restart again.
+
+When people fix their config, they have to restart the node and can’t see previous transactions unless they had the option that make it start from the past in the chain.
+
+Now Pascal has not enough fuel :( probably an optimistic removal of fees from hydra wallet computation. Let’s restart Pascal hydra node and see what happens.
+
+Now the head is opened :tada: and hydraw is working.
+
+Sasha restart its node for some maintenance. Oops, our head is stuck since there is, for now, no persistent storage of the head state.
+
 ## 2022-09-26
 
 #### PG
