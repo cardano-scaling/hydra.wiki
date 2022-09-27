@@ -44,7 +44,7 @@ This page contains public information about Hydra nodes run by the dev team:
   EOF
   ```
 
-# Cardano Address:
+* Cardano Address:
   ```bash
   cat << EOF >franco.cardano.addr
   addr_test1vqj7amhgc9sj9acrk5qe33lnl9f0g9ngnxkarndr9gxaefcvnd3rp
