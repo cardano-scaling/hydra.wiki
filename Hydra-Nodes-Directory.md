@@ -31,7 +31,7 @@ This page contains public information about Hydra nodes run by the dev team:
 
 ## Franco
 
-* IP/port: 35.181.33.41:5001
+* IP/port: 52.47.155.199:5001
 
 * Cardano VK: 
   ```bash
