@@ -38,7 +38,7 @@ Rules:
 
 ## 2022-09-27
 
-#### ensemble hydra head
+#### Ensemble on opening a hydra head
 
 We decide to open a hydra head with all our 5 hydra nodes together.
 
@@ -69,7 +69,7 @@ Sebastian has the wrong cardano verification for Sasha. He fixes it and restart 
 * Franco does not
 
 We should show the head ID and more information to ease debugging configuration. Also, the hydra node does not only
-pay attention to init transactions with our key but only to init transactions that match all the keys of all the peers.
+pay attention to init transactions with our key but only to init transactions __that match all the keys_ of all the peers.
 Hence the problem with our configuration issues.
 
 When all is ok, we have the following error because it seems that we are too much people in the head.
@@ -98,6 +98,14 @@ Now Pascal has not enough fuel :( probably an optimistic removal of fees from hy
 Now the head is opened :tada: and hydraw is working.
 
 Sasha restart its node for some maintenance. Oops, our head is stuck since there is, for now, no persistent storage of the head state.
+  - We could try to re-create L1 state using `--start-chain-from` and try closing it (using the initial snapshot)
+  - Would expect contestation by other nodes.
+  - We also realize that the `10` second _hard-coded_ (in the tui?) contestation period is too low for testnet -> make it configurable.
+  
+Interesting idea: Asking other nodes for the L2 history of snapshots (signed) to rebuild the HeadState.
+  - More similar to Cardano
+  - Could be an alternative to persistence
+  - Would require peers to keep a history of all snapshots 
 
 ## 2022-09-26
 
