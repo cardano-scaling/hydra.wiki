@@ -38,6 +38,44 @@ Rules:
 
 ## 2022-09-28
 
+#### Hydra Engineering Weekly
+
+* We reviewed the HeadV1 spec together: https://docs.google.com/document/d/1XQ0C7Ko3Ifo5a4TOcW1fDT8gMYryB54PCEgOiFaAwGE/edit?pli=1#heading=h.hrthyvgkkf65
+* We address some of the _red notes_ that are uncertainties or questions. We share questions and simplification suggestions with the idea of keeping specification and code as close as possible to one another.
+
+* "might want to wait a bit if .s_seen > .s_confirmed not to cause ‘honest’ contests"
+
+  - Discussions around the fact that there could still be `AckSn` in flight when we see a _close_ transaction.
+  - Looks like Matthias and Sebastian understand each other ;)
+  - Concluding: We would not accept any `AckSn` after seeing a close and this seems to be an optimization of fewer _contest_ txs -> no need.
+
+* Re: `OnTimeout ClosedOrContest() notifyClient(“ContestPhaseOver)`
+  - Do we need client notifications as part of the specification?
+  - How current code observes the deadline? Event based? Forever loop or what?
+  - We do something like this, but don't use it in the actual behavior / logic of the node.
+  - Conclusion: If it is useful to specify properties and proofs then let’s keep it. Otherwise, we might remove it to simplify the specification.
+
+* About hashes of transactions in `reqSn`
+  - Is it OK if we don’t deal with hashes in the specification? The code does not handle hashes today but sends full transactions. Can we make it simpler to stick to the actual implementation but still optimize later and be ok with the formal proofs?
+  - This raises another question: maybe this simplification paves the way to other simplifications leading to a trivial/very simple specification but preventing lots of optimization in the code in the future?
+  - Anyhow: it's a likely optimization we will make and let's just keep it
+
+* Regarding `reconcileL` and `Txs_block`
+  - When we receive a transaction, we might be lagging behind and see conflicting transactions. 
+  - In the original paper if we can not apply, we just delay the transaction (`wait` or `push`).
+  - Maybe we can just put the tx back in the queue? Anyway, we want to keep the transaction we observe even though we don’t do anything with them, yet.
+  - How long should we keep these _problematic_ transactions in the queue? They might become valid later but how long should we keep them? Without any adversary, we should be able to remove all the transactions eventually. But an adversary could create memory leaks by sending loads of never valid transactions.
+  - Current code implements a timeout for transaction validity to avoid that. We could also have a limited, fixed size queue.
+  - Not sure if it would make sense to add that level of details in the specification. It could be managed through _if you observe something funny, close the head_. That should not impact the safety part of the paper so would be easier without it.
+
+
+* Flushing the queue
+  - This is an odd one, and a bit "meta"
+  - The current implementation is event-based and _ensures_ that all events eventually are processed.
+  - To simplify the spec we decide to just add a note/assumption that the events queue need to Run-To-Completion (RTC)
+
+* We also talk a bit about the decision of when do we have to do a snapshot? It looks like the code agrees with the specification even though we have implemented it weirdly.
+
 #### Completing [#497](https://github.com/input-output-hk/hydra-poc/pull/497)
 
 Found a first issue with the property I check: The `Stop` action moves the state into `Final` with an `empty` confirmed txs set which is undesirable, this action should have no effect and is just there to stop the recursion when generating new txs
