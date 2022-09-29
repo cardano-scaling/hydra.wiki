@@ -64,7 +64,7 @@ Sebastian initializes a head:
 * Sasha and Pascal do no see it.
 
 Sebastian has the wrong cardano verification for Sasha. He fixes it and restart his node. And then re-initializes a head:
-* Pascal can see it. 
+* Pascal can see it.
 * Sasha does not
 * Franco does not
 
@@ -101,11 +101,11 @@ Sasha restart its node for some maintenance. Oops, our head is stuck since there
   - We could try to re-create L1 state using `--start-chain-from` and try closing it (using the initial snapshot)
   - Would expect contestation by other nodes.
   - We also realize that the `10` second _hard-coded_ (in the tui?) contestation period is too low for testnet -> make it configurable.
-  
+
 Interesting idea: Asking other nodes for the L2 history of snapshots (signed) to rebuild the HeadState.
   - More similar to Cardano
   - Could be an alternative to persistence
-  - Would require peers to keep a history of all snapshots 
+  - Would require peers to keep a history of all snapshots
 
 ## 2022-09-26
 
@@ -126,7 +126,7 @@ scratch with my docker image. But then I have problems with hydra crashing. It h
 and since we are not in _Babbage_ era, hydra-node just crash as is expected. So I patch the docker startup script so that we wait for
 cardano-node to have reach _Babbage_ era before starting hydra.
 
-My hydra-node is up and running and setup with all informations from my future peers as in  https://github.com/input-output-hk/hydra-poc/wiki/Hydra-Nodes-Directory 
+My hydra-node is up and running and setup with all informations from my future peers as in  https://github.com/input-output-hk/hydra-poc/wiki/Hydra-Nodes-Directory
 
 ## 2022-09-23
 
@@ -175,7 +175,7 @@ Error: cabal: Duplicate modules in library: Moo.GeneticAlgorithm.Crossover
 ```
 #> cabal --version
 cabal-install version 3.6.2.0
-compiled using version 3.6.2.0 of the Cabal library 
+compiled using version 3.6.2.0 of the Cabal library
 
 #> cabal build hydra-node
 ... all is fine
@@ -243,7 +243,7 @@ From my yesterday’s cardano-node compilation:
 
 Sharing my Cardano and hydra keys on the [wiki](https://github.com/input-output-hk/hydra-poc/wiki/Hydra-Nodes-Directory):
 ```
-#> cat credentials/cardano.vk 
+#> cat credentials/cardano.vk
 #> cat credentials/hydra-key.vk | base64
 ```
 
@@ -260,11 +260,11 @@ echo '9hbFrOewdExHWUEAGD6ZQrK2qW0UhbD4ZPWqs0/YZTQ=' | base64 -d > credentials/ar
 
 I think it’s too soon at this stage to do so so let’s try with it as it is.
 
-5. Promtail 
+5. Promtail
 
 I disconnect prom tail for now as I have no idea how to setup that right now.
 
-6. 
+6.
 
 Now I scroll down the doc and configure my Cardano.addr :
 
@@ -315,11 +315,11 @@ aws_instance.hydra (remote-exec): gpg: no valid OpenPGP data found.
 aws_instance.hydra (remote-exec): gpg: Total number processed: 0
 ╷
 │ Error: remote-exec provisioner error
-│ 
+│
 │   with aws_instance.hydra,
 │   on testnet.tf line 124, in resource "aws_instance" "hydra":
 │  124:   provisioner "remote-exec" {
-│ 
+│
 │ error executing "/tmp/terraform_1087256527.sh": Process exited with status 2
 ╵
 ```
@@ -350,6 +350,32 @@ I have ada on my address :moneybag:
 
 Feedbak shared with FT and doc improved :+1:
 
+## 2022-09-22
+
+#### AB Solo
+
+Resuming work on [#498](https://github.com/input-output-hk/hydra-poc/pull/498)
+
+`lsp-haskell` and treemacs support started behaving oddly:
+```
+▸ hydra-poc 3 /home/curry▸ hydra-poc 3 /home/curry▸ hydra-poc 3 /home/curry▸ hydra-poc 3 /home/curry▸ hydra-poc 3 /home/curry▸ hydra-poc 3 /home/curry▸ hydra-poc 3 /home/curry▸ hydra-poc 3 /home/curry▸ hydra-poc 3 /home/curry▸ hydra-poc 3 /home/curry▸ \
+hydra-poc 3 /home/curry▸ hydra-poc 3 /home/curry▸ hydra-poc 3 /home/curry▸ hydra-poc 3 /home/curry▸ hydra-poc 3 /home/curry▸ hydra-poc 3 /home/curry▸ hydra-poc 3 /home/curry▸ hydra-poc 3 /home/curry▸ hydra-poc 3 /home/curry▸ hydra-poc 3 /home/curry▸ hy\
+dra-poc 3 /home/curry▸
+```
+
+Finally got some interesting output from the conflict-free liveness property test:
+```
+  test/Hydra/ModelSpec.hs:97:3:
+  1) Hydra.Model check conflict-free liveness
+       uncaught exception: ErrorCall
+       genPayment impossible in state: Idle {idleParties = [Party {vkey = HydraVerificationKey (VerKeyEd25519DSIGN "be907b4bac84fee5ce8811db2defc9bf0b2a2a2bbc3d54d8a2257ecd70441962")},Party {vkey = HydraVerificationKey (VerKeyEd25519DSIGN "1466ff5d22d044d8bc0abd20876e78f38792b1932fd9ade681e7bf32a103cccb")},Party {vkey = HydraVerificationKey (VerKeyEd25519DSIGN "a1e3763e8d346ed9ca642700b111f91c7a5f4719db48d12b89a7542357dc21fc")},Party {vkey = HydraVerificationKey (VerKeyEd25519DSIGN "b95f40c18524952d0e3a8855ad602ea70559422ac318f32b3a551a5c5e17d881")},Party {vkey = HydraVerificationKey (VerKeyEd25519DSIGN "a5cb01400dd888b1f32c523e8d1ea9a41ca262ff7a0f7bafa1d76e904ae15d1d")},Party {vkey = HydraVerificationKey (VerKeyEd25519DSIGN "0e111bca97888f85cf1e147247ed9b4bee09523a527423025f89a60861348a58")}], cardanoKeys = ["eb9563330be1d9e180b17eed87deed485b4d652260839d169308066a2e87ee3d","ece45e5faaa3c71b8f13b0c64a00155ab4e3b84ce379b923f86099b625a1b61c","dfab855368927f7b21c9d89eedd9a4143b59a400accfc0d8db6611c8
+```
+
+Obviously we cannot generate payment in an _arbitrary_ state but only in `Open` state -> need to change the property to express that
+* Got another failure, this time with a failed precondition: By default, `precondition` returns `False`
+* Property is now running but it's not making progress, seems like it's entering a loop. Perhaps shrinking?
+* Got a precondition failure on a `NewTx` generation which seems odd, raised an issue in QD repo to discuss why this is failing: https://github.com/input-output-hk/quickcheck-dynamic/issues/19 and schedule a meeting w/ Quviq to troubleshoot the problem
+
 ## 2022-09-21
 
 #### Ensemble on [#487](https://github.com/input-output-hk/hydra-poc/issues/487)
@@ -367,7 +393,7 @@ Still struggling with this nix caching issue. SN figured out that it is probably
 ```
 #> nix path-info -r /nix/store/6r42kv2npk1xfzp8yvdi30yphq91kizv-ghc-shell-for-packages.drv --store https://cache.iog.io
 error: path '/nix/store/6r42kv2npk1xfzp8yvdi30yphq91kizv-ghc-shell-for-packages.drv' is not a valid store path
-``` 
+```
 
 So one way to solve this would be to ask the CI to build for darwin architecture. Another is to just accept the overhead of building everything once on my machine. After 12 or 24 hours (I unfortunately did not time it and let the machine run during the night so can't be sure of the time) everything has been built on my machine. I'm expecting the next builds to be faster as everything should not change everytime, hoepfully.
 
@@ -485,14 +511,14 @@ But the first run of nix-shell was taking for ever and recompiling the whole wor
 In the end, I have the following setup:
 
 ```
-#> cat /etc/nix/nix.conf 
+#> cat /etc/nix/nix.conf
 
 build-users-group = nixbld
 trusted-users = root pascal
 ```
 
 ```
-cat ~/.config/nix/nix.conf 
+cat ~/.config/nix/nix.conf
 #substituters = https://cache.nixos.org https://iohk.cachix.org https://hydra.iohk.io
 substituters = https://cache.nixos.org https://iohk.cachix.org https://cache.iog.io https://hydra-node.cachix.org
 trusted-public-keys = cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY= iohk.cachix.org-1:DpRUyj7h7V830dp/i6Nti+NEO2/nhblbov/8MW7Rqoo= hydra.iohk.io:f/Ea+s+dFdN+3Y/G+FDgSq+a5NEWhJGzdjvKNGv0/EQ= hydra-node.cachix.org-1:vK4mOEQDQKl9FTbq76NjOuNaRD4pZLxi1yri31HHmIw=
