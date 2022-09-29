@@ -36,6 +36,35 @@ Rules:
 
 # September 2022
 
+## 2022-09-28
+
+#### Completing [#497](https://github.com/input-output-hk/hydra-poc/pull/497)
+
+Found a first issue with the property I check: The `Stop` action moves the state into `Final` with an `empty` confirmed txs set which is undesirable, this action should have no effect and is just there to stop the recursion when generating new txs
+
+I got a `BadPrecondition` error on the tx that's generated which is odd
+
+First error I see is that the `ObserveConfirmedTx` action fails in the perform, raising an error as it's not able to find the expected UTxO
+* Perhaps it would be cleaner to add a `postcondition` :thinking: but it's nevertheless a genuine problem
+* The problem is that I reuse the same function, `waitForUTxOToSpend` to check that a UTxO is available for spending in a Tx and to check a UTxO _has been_ spent :facepalm:
+* The `ObserveConfirmedTx` should check the UTxo for the _recipient_ exists instead!
+
+It's not clear at which point the error happens: Could be when trying to apply `NewTx` or when trying to observe it -> distinguishing the error by returning an `Either` instead of raising `error`
+* So the test fails when trying to execute the `NewTx` action which is normal because I checked the `to` part of `tx` and not the `from` re-:facepalm:
+
+The property now consistently fails with `BadPrecondition` when applying the supposedly non conflicting transaction
+* The `Stop` action is useless as it does not change the `WorldState` so more `NewTx` can be generated depending on the size parameter
+
+I generate `anyActions` before invoking the `ObserveConfirmedTx` so there might be interleaved transactions that consume the UTxO I expect to find
+* Removing it gets me back to the `BadPrecondition` state
+* Would be nice to improve `BadPrecondition` output -> it's not clear why it happens, or rather one has to know the structure of the object to decode its output -> add named fields ? -> Issue [#19](https://github.com/input-output-hk/quickcheck-dynamic/issues/19) in q-d
+
+We got the property to pass :tada: with the following changes:
+* We made the UTXO representation closer to the `Payment` representation so that troubleshooting errors is (slightly) more straightforward -> one can lookup the UTxO for a Payment directly into the `confirmedUTxOs` instead of having to do the mental transformation
+* We fixed the real issue: The `precondition` for `NewTx` assumed there was only _one_ UTxO available for a given address :facepalm:
+
+:lightbulb: What if we committed not a UTxO but a signature (mithril based) of some state that's replicated inside the Head and head parties would recreate some state back, wiht a multisignature, prooving that there's a transition from initial to end state
+
 ## 2022-09-27
 
 #### Ensemble on opening a hydra head
@@ -349,8 +378,6 @@ Started at 10am and it’s 4pm. Now we can start some actual hydra stuff
 I have ada on my address :moneybag:
 
 Feedbak shared with FT and doc improved :+1:
-
-## 2022-09-22
 
 #### AB Solo
 
