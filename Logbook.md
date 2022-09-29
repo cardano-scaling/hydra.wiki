@@ -36,71 +36,6 @@ Rules:
 
 # September 2022
 
-## 2022-09-29
-
-
-#### Bart Frenk
-
-Consensus team, joined 3 months ago
-
-* Issue [#4014](https://github.com/input-output-hk/ouroboros-network/pull/4014)
-  Nick added some command to the db-analyser to break out stuff from the ledger
-  What's the goal? -> need to talk to Damian to get some context
-* run `db-analyser --benchmark-ledger-ops` -> produce data -> produce plots
-* got confused by the PR which is tryign to merge one branch from NF into _another_ branch from NF :thinking: -> was buildingthe wrong branch
-* error with config file YAML vs JSON
-* the command is looking for a starting point which does not exist -> seems like the command constructs a file name which is expected to exist and might be produced elsewhere?
-  this file is actually a copy of the ledger state with a special `_db-analyser` prefix -> why not use the slot number? it's misleading and not obvious, even though it's mentioned in the `Documentation.md`
-* the command finally works but takes a while -> it's analysing block by block
-* trying to understand the numbers output by the analysis -> would be easier if the format was documented :rolling_eyes:
-  -> 2 graphs, one for RTS/gc timings, the other one for various ops in the ledger
-  -> could help to have same scales and representation on both graphs
-  -> could also help to have log scales + histograms
-* discussion about [notebooks](https://jupyter.org/) -> could be nice to have these analysis available/exposed
-* next steps -> can reproduce the data/graph -> what's the purpose of this effort?
-
-#### Joosep Jaager
-
-* PParams -> type class for each field -> EraPParams typeclass
-  one typeclass per Era
-* base class contains lenses for each parameter
-  ProtVerAtMost -> constrain the use of some accessors
-* previously used `HasFields` constraint -> can only get with it
-* `HKD f` is used for pprams update
-  `Updatable` class is used to apply changes generically
-* Each new Era inherits constraint from the previous era
-* Struggling to get the constraints right in the generators -> need to add some `~` constraint to fix the instance of `PParams`
-* [#2927](https://github.com/input-output-hk/cardano-ledger/issues/2927)
-  Unify ledger codebase around lens -> use [microlens]()
-
-* why do we have to repeat `ProtVerAtMost x, ProtVerAtMost y` for some `x <= y`?
-  this type family depends on some type-level arithmetics in GHC core packages using `<=?`
-
-#### GitHub Security Lab Intro
-
-* Madison Oliver -> Manager of DB
-* John -> Curator of the data
-  conversation w/ Haskell Foundation -> stalled
-  Own advisory DB => onboard in GH + sharing data
-* DB is based on package registries -> solves namespace collision
-  linux distro -> security packages
-  hackage is easy to onboard -> need some tooling
-
-* Community contribution repo -> https://github.com/github/advisory-database/issues
-  integration in advisory DB ~6 months
-  dependabot will take longer
-
-* https://docs.github.com/en/code-security/dependabot/dependabot-alerts/editing-security-advisories-in-the-github-advisory-database#editing-advisories-in-the-github-advisory-database
-* https://docs.github.com/en/code-security/repository-security-advisories/about-github-security-advisories-for-repositories
-
-1. Post an issue on the community db requesting support for hackage
-2. Provide some tooling to check the DB given a .cabal file or cabal.project
-3. Integrate this tooling into Cabal proper
-4. Have dependabot aware of haskell packages
-5. Tooling around publishing advisories
-
-* What about issues in RTS? -> we'll see on a case by case basis, harder to track?
-
 ## 2022-09-28
 
 #### Hydra Engineering Weekly
@@ -126,7 +61,7 @@ Consensus team, joined 3 months ago
   - Anyhow: it's a likely optimization we will make and let's just keep it
 
 * Regarding `reconcileL` and `Txs_block`
-  - When we receive a transaction, we might be lagging behind and see conflicting transactions. 
+  - When we receive a transaction, we might be lagging behind and see conflicting transactions.
   - In the original paper if we can not apply, we just delay the transaction (`wait` or `push`).
   - Maybe we can just put the tx back in the queue? Anyway, we want to keep the transaction we observe even though we don’t do anything with them, yet.
   - How long should we keep these _problematic_ transactions in the queue? They might become valid later but how long should we keep them? Without any adversary, we should be able to remove all the transactions eventually. But an adversary could create memory leaks by sending loads of never valid transactions.
