@@ -53,7 +53,7 @@ This page contains public information about Hydra nodes run by the dev team:
 
 * Hydra VK (base64 encoded, must be stored as raw bytes):
   ```bash
-  echo 'i8m3CR0W7qyUpQwtrznNLdyu8MUhq5RcxdTMzkJSs4g=' | base64 -d > franco.hydra.vk
+  echo 'vFxs9Ahf36ChJ6d1KKCb2UAiW8fCKMEHNxENYF9tr4M=' | base64 -d > franco.hydra.vk
   ```
 
 ## Pascal
