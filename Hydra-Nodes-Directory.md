@@ -39,7 +39,7 @@ This page contains public information about Hydra nodes run by the dev team:
   {
     "type": "PaymentVerificationKeyShelley_ed25519",
     "description": "Payment Verification Key",
-    "cborHex": "582030c94b77d5f11a06ba350051103ec2976b673eb94c3d2bfaee8f32613dae442b"
+    "cborHex": "5820a5eaaf8b0d7cda349aae162428a419aa2ba128d11d5cf9b0dd9d6cd9b31d85b7"
   }
   EOF
   ```
@@ -47,13 +47,13 @@ This page contains public information about Hydra nodes run by the dev team:
 * Cardano Address:
   ```bash
   cat << EOF >franco.cardano.addr
-  addr_test1vqj7amhgc9sj9acrk5qe33lnl9f0g9ngnxkarndr9gxaefcvnd3rp
+  addr_test1vrgxw5dfjk4khlep3auxrw7tp233jqsezagjusj6fsf6myq32u949
   EOF
   ```
 
 * Hydra VK (base64 encoded, must be stored as raw bytes):
   ```bash
-  echo 'vFxs9Ahf36ChJ6d1KKCb2UAiW8fCKMEHNxENYF9tr4M=' | base64 -d > franco.hydra.vk
+  echo 'NPn52Au7ojb/Cya8SdX31DgmwtKtXZUJwPuQQkUwF3c=' | base64 -d > franco.hydra.vk
   ```
 
 ## Pascal
