@@ -36,6 +36,16 @@ Rules:
 
 # September 2022
 
+## 2022-10-03
+
+#### Ensemble
+
+We explore once again our flaky tests issues together. A transaction has appeared on our cardano-node but the next hydra step will fail.
+
+It happens that the cardano-node has seen the transaction and it has been validated in a black but the hydra-node is lagging behind and did not see this block yet when we ask it to do something with it.
+
+It raises the question: should we expose a way to get hydra-node view of one's assets so that they wait for the hydra-node to have seen it before performing any operation or should we just let the user try to perform the operation and fail with useful information so that they can figure out why it failed?
+
 ## 2022-09-28
 
 #### Hydra Engineering Weekly
