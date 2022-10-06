@@ -37,6 +37,26 @@ Rules:
 
 # October 2022
 
+## 2022-10-06
+
+#### Pascal code formatting troubles
+
+My code is not formatted as it should be. I need fourmolu to work from inside vscode.
+
+Looking at it, I notice that some code has not been formatted as expected. I open a [P.R.](https://github.com/input-output-hk/hydra-poc/pull/539) to reformat all the things.
+
+I activate fourmolu in Haskell vscode extension and format on save. It looks like it’s not using fourmolu.yaml configuration :(
+
+But maybe it’s not that? It might actually be a fourmolu version discrepancy inside vscode? I open an [issue to ask for more information](https://github.com/haskell/vscode-haskell/issues/730) about it because I don’t know which fourmolu it’s using.
+
+OK… I’ve installed fourmolu 0.6.0 but the project uses 0.4.0 and 0.5.0 introduced a breaking change in some haddock formatting. So my P.R. will just put a mess with everybody’s formatting in the team. And it seems that it’s a bit complicated to update right now because of cabal version dependencies.
+
+So long for the nice and quick brew installation of fourmolu, and back to the long compilation:
+
+```
+time cabal install fourmolu --constraint 'fourmolu == 0.4.0.0'
+```
+
 ## 2022-10-05
 
 #### Hydra-the-CI Problem
