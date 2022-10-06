@@ -15,6 +15,7 @@ Rules:
   - [Graveyard](./Graveyard) for archiving part of Miro board, or actually anything else
   - [Retrospectives](./Retrospectives) for retrospective meetings' minutes
 
+- [September 2022](#september-2022)
 - [August 2022](#august-2022)
 - [July 2022](#july-2022)
 - [June 2022](./Logbook-2022-H1#june-2022)
@@ -34,7 +35,7 @@ Rules:
 - [April 2021](./Logbook-2021-H1#april-2021)
 - [March 2021](./Logbook-2021-H1#march-2021)
 
-# September 2022
+# October 2022
 
 ## 2022-10-05
 
@@ -68,6 +69,8 @@ We explore once again our flaky tests issues together. A transaction has appeare
 It happens that the cardano-node has seen the transaction and it has been validated in a black but the hydra-node is lagging behind and did not see this block yet when we ask it to do something with it.
 
 It raises the question: should we expose a way to get hydra-node view of one's assets so that they wait for the hydra-node to have seen it before performing any operation or should we just let the user try to perform the operation and fail with useful information so that they can figure out why it failed?
+
+# September 2022
 
 ## 2022-09-28
 
