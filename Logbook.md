@@ -36,6 +36,29 @@ Rules:
 
 # September 2022
 
+## 2022-10-05
+
+#### Hydra-the-CI Problem
+
+Tackling an "interesting" problem with Hydra CI leading to this PR: https://github.com/input-output-hk/hydra-poc/pull/536
+
+It took a while to attract some attention but we ultimately get to the bottom of it and it turns out that:
+
+1. Hydra-the-CI was configured for Hydra-the-layer-2 here: https://github.com/input-output-hk/ci-ops/blob/master/modules/hydra-master-main.nix#L47-L81
+2. Hydra notifications reportedly errored on the Hydra side and Devops did not know why
+3. `devops` group was recently added as an admin for _ALL_ IOHK repositories because
+   > "Base level escalation access to IOG repos"
+4. This caused the notification to on the Hydra-the-CI side to succeed but it then reported a failure because there were no required builds in the release.nix configuration
+
+#### [#533](https://github.com/input-output-hk/hydra-poc/pull/533)
+
+Pairing w/ Pascal on refactoring snapshot, working our way in some test failures on the JSON schema validation, improving the error messages from the test failure when the process does not exist:
+* Requires patttern matching on the obscure `OtherError` `IOErrorType` constructor which is not yet in `System.IO.Error` in our base version
+* Version check on `jsonschema` is too stringent -> we had the version provided by `brew install jsonschema` as of now but it's kind of silly. What we probably want is a lower bound
+
+Got failure from CI reproduced -> :tada:
+* We should not forget to update the `CHANGELOG` as we need to change the logs and that's a breaking change
+
 ## 2022-10-03
 
 #### Ensemble
