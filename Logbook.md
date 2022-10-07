@@ -39,6 +39,16 @@ Rules:
 
 ## 2022-10-06
 
+#### Ensemble on Not discard InitObservation #529
+
+* Franco prepared the implementation where we do only check whether our key is present, but the e2e behavior seemed weird.
+* We discussed the behavior of the e2e test where Alice and Bob have only partly overlapping configurations. Especially the case where Alice has nothing configured and "gets pulled in" a head with Bob feels off.
+* Indeed, simply beeing more lax on the observation yields situations where Alice would be seeing a Head initialization (commit and abort on it), where they (e.g. Alice + Bob) could open a head, but will be stuck once open.
+* We decided to sharpen the purpose of [#529](https://github.com/input-output-hk/hydra-poc/issues/529) and instead want to be warned about non alignment of configured keys and observed parties/keys in a Head
+* Problem: There is no notion of Cardano/Chain keys in the Head Logic
+* Even grander problem: The chain layer needs to decide whether it wants to do a state transition or not before yielding control to the logic layer!
+  - Maybe ADR18 could fix this as there won't be a separate state and the head logic can decide on a transition / or to inform the user only.
+
 #### Pascal code formatting troubles
 
 My code is not formatted as it should be. I need fourmolu to work from inside vscode.
