@@ -37,6 +37,19 @@ Rules:
 
 # October 2022
 
+## 2022-10-07
+
+#### Ensemble on implementing ADR18
+
+- First step: Change `postTx` to take a `ChainState` (via a type family)
+- Throw out rollback logic right away? Let&rsquo;s keep it / disable it for later
+- Is there an alternative now for where to put the continuation -> into `Observation`? Not really, as it won&rsquo;t make it showable / serializable.
+- Second step: Update `ChainCallback` and its usage in `Chain.Direct.Handlers`
+- Call to `observeSomeTx` feels great.. everything falls into place!
+- Third step: Add `chainState` to `OnChainEffect` and wire up `chainState` everywhere in `HeadLogic`
+- Where is the initial `chainState` coming from? 1) Part of `Chain tx m` or 2) as a second argument on the callback of `withDirectChain`?
+- We had to do a lot of constraint juggling on `deriving instances` -> maybe add `ChainStateType` to `IsTx` as well?
+
 ## 2022-10-06
 
 #### Ensemble on Not discard InitObservation #529
@@ -441,9 +454,9 @@ aws_instance.hydra (remote-exec): gpg: directory '/home/ubuntu/.gnupg' created
 aws_instance.hydra (remote-exec): gpg: keybox '/home/ubuntu/.gnupg/pubring.kbx' created
 aws_instance.hydra (remote-exec):   % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
 aws_instance.hydra (remote-exec):                                  Dload  Upload   Total   Spent    Left  Speed
-aws_instance.hydra (remote-exec):   0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
-aws_instance.hydra (remote-exec): 100     5  100     5    0     0     29      0 --:--:-- --:--:-- --:--:--    28
-aws_instance.hydra (remote-exec): 100     5  100     5    0     0     28      0 --:--:-- --:--:-- --:--:--    28
+aws_instance.hydra (remote-exec):   0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--   0
+aws_instance.hydra (remote-exec): 100     5  100     5    0     0     29      0 --:--:-- --:--:-- --:--:--  28
+aws_instance.hydra (remote-exec): 100     5  100     5    0     0     28      0 --:--:-- --:--:-- --:--:--  28
 aws_instance.hydra (remote-exec): gpg: no valid OpenPGP data found.
 aws_instance.hydra (remote-exec): gpg: Total number processed: 0
 ╷
