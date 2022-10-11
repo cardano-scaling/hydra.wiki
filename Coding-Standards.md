@@ -49,17 +49,41 @@ commit messages:
 > way it was changed. So we better make the readable, concise and detailed (when
 > required).
 
-## [PROPOSAL] Only merge INTO master, rebase otherwise. 
+## Only merge INTO master, rebase otherwise. 
 
 Do not merge `master` into side branches. If needing to include changes from
 `master` into a branch, rebase on top of `master`. 
 
 > **Why?**
 >
-> Keeping branches fast-forward not only make the git history a lot nicer to process, 
+> Keeping branches ahead of master not only make the git history a lot nicer to process, 
 > it also makes conflict resolutions easier. Merging `master` into a branch repeatedly
 > is a good recipe to introduce invalid conflict resolutions and loose track of the 
-> actual changes brought by a the branch. 
+> actual changes brought by a the branch.
+
+**Tip**: Use Github's rebase button in PRs to rebase feature branches (**NOT** update via merge :))
+<details>
+  <summary>Update/rebase branch button</summary>
+
+![image](https://user-images.githubusercontent.com/2621189/195037631-769e0efc-fc68-4eae-8df0-b0e2e366acff.png)
+
+</details>
+ 
+<details>
+  <summary>Examples</summary>
+GOOD
+
+![image](https://user-images.githubusercontent.com/2621189/195036033-677e4cad-633b-48bc-a21f-73fc9e3e6572.png)
+
+BAD (unclear it was a branch)
+
+![image](https://user-images.githubusercontent.com/2621189/195036195-52d2de07-3c0c-4a50-8ea3-ac4450267286.png)
+
+BAD (messier than necessary history because of merge into feature branch)
+
+![image](https://user-images.githubusercontent.com/2621189/195036495-c3abab46-bc46-46c2-a79a-c352579e9725.png)
+
+</details>
 
 # Haskell
 
