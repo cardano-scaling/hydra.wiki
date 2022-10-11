@@ -49,10 +49,10 @@ commit messages:
 > way it was changed. So we better make the readable, concise and detailed (when
 > required).
 
-## Only merge INTO master, rebase otherwise. 
+## Merge PRs with merge commits and rebase branches on top of master
 
-Do not merge `master` into side branches. If needing to include changes from
-`master` into a branch, rebase on top of `master`. Use merge commits when closing branches (PRs).
+When closing branches / PRs use merge commits, so we have a history of PRs also in the git history.
+Do not merge `master` into side branches, instead rebase them on top of `master`. Try to keep branches up-to-date with master (not strict requirement though).
 
 > **Why?**
 >
@@ -61,7 +61,15 @@ Do not merge `master` into side branches. If needing to include changes from
 > is a good recipe to introduce invalid conflict resolutions and loose track of the 
 > actual changes brought by a the branch.
 
-**Tip**: Use Github's rebase button in PRs to rebase feature branches (**NOT** update via merge :))
+**Tip**: Use Github's merge button in PRs to merge with commit. If a branch is outdated, use the rebase button in PRs to rebase feature branches (**NOT** update via merge)
+
+<details>
+  <summary>Merge PR button</summary>
+
+![image](https://user-images.githubusercontent.com/2621189/195100752-3e5c549e-ec8c-49f4-8387-748e9c492462.png)
+
+</details>
+
 <details>
   <summary>Update/rebase branch button</summary>
 
