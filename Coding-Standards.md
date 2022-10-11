@@ -52,7 +52,7 @@ commit messages:
 ## Only merge INTO master, rebase otherwise. 
 
 Do not merge `master` into side branches. If needing to include changes from
-`master` into a branch, rebase on top of `master`. 
+`master` into a branch, rebase on top of `master`. Use merge commits when closing branches (PRs).
 
 > **Why?**
 >
