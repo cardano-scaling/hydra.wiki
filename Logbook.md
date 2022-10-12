@@ -37,6 +37,39 @@ Rules:
 
 # October 2022
 
+## 2022-10-12
+
+#### Pairing on [#535](https://github.com/input-output-hk/hydra-poc/issues/535)
+
+I would like to write a small script to generate a graph out of the execution trace, to ease the understanding of the flow of actions
+
+We have 2 problems:
+* In the state model, we have a UTxO with _no value_ which does not really make sense -> we need to _remove_ a fully consumed UTxO
+* In the `NewTx` generator, we generate a tx with 0 value which does not make sense either
+* The state model is not really faithful to the eUTxO model: A UTxO should just be "consumed" and not "updated"
+
+:warning: This test passes!
+
+```
+  it "removes assets with 0 amount from Value when mappending" $ do
+    let zeroADA = lovelaceToValue 0
+        noValue = mempty
+    zeroADA <> zeroADA `shouldBe` noValue
+```
+
+We realise that `genAdaValue` produces 0 ADA `Value` which is problematic because:
+* When `mappend`ing 2 `Value`, there is a normalisation process that _removes_  entries with a 0 amount
+* In the ledger rules, there's a minimum ada value requirement: Check https://github.com/input-output-hk/cardano-ledger/blob/master/doc/explanations/min-utxo-mary.rst which implies there cannot be a UTxO with no ADAs anyway
+
+What do we do?
+* Easy: Fix the generator to ensure it does not generate 0 ADA values
+  * fix `genAdaValue`?
+  * fix the call site -> Commit generator in the `Model`
+* less easy: handle this problem at the Model levle? eg. raise an observable error if someone crafts a 0 UTxO?
+  but this should not be possible at all :thinking:
+
+In https://github.com/input-output-hk/cardano-ledger/blob/master/eras/shelley-ma/test-suite/src/Test/Cardano/Ledger/ShelleyMA/Serialisation/Generators.hs#L174 we actually can generate 0-valued multi assets.
+
 ## 2022-10-11
 
 #### AB on Markdown Formatter
