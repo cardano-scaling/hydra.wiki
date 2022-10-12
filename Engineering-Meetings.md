@@ -61,3 +61,5 @@ The meeting notes are stored in our logbook, here is an index:
 [2022-09-07 - Incremental commits and sync on specification ](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-09-07)
 
 [2022-09-28 - Hydra HeadV1 spec review](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-09-28)
+
+[2022-10-12 - Spec & Rollbacks](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-10-12)

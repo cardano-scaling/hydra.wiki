@@ -39,6 +39,32 @@ Rules:
 
 ## 2022-10-12
 
+#### Engineering weekly meeting
+
+* We mostly discussed rollbacks and how they are handled in the protocol
+* Originating comment triggering this discussion: "wait sufficiently long with first off-chain tx so no rollback will happen below open"
+* First scenario:
+  - Head is opened with a `collectCom` transaction with some `u0`, recorded as some `η0` (typically a hash of `u0`)
+  - Some off-chain transactions happen leading to a `u1` and snapshot signature `ξ1`
+  - A rollback happens where `collectCom` and one party's `commit` is not included in the chain anymore
+  - The affected party does `commit` a **different** UTxO into the head and opens the head again with `collectCom`
+  - Now, the head could be closed with a proof `ξ1` of `u1`, although it does not apply to `u0`
+* Solution:
+  - Incorporate `η0` into any `ξ`, so snapshot signatures will need to be about the new `u`, but also about `u0`
+  - That way, any head opened with different UTxOs will require different signatures
+* We also consider to include the `HeadId` into the signature to be clear that `ξ` is about a single, unique head instance
+
+* Second scenario:
+  - Head gets closed with a `close`, leading to a contestation deadline `DL`
+  - Some party does `contest` correctly before `DL`, but that transaction gets rolled back just before the deadline
+  - Now this party has no chance in `contest` in time
+* This would also happen with very small contestation periods.
+* The discussion went around that it would not be a problem on the theoretical `ouroboros`, but is one on `cardano` -> not super conclusive.
+
+* We *think* we are okay with the fact that a participant in the Head protocol
+  would know the network security parameter and hence how risky some
+  contestation period is.
+
 #### Pairing on [#535](https://github.com/input-output-hk/hydra-poc/issues/535)
 
 I would like to write a small script to generate a graph out of the execution trace, to ease the understanding of the flow of actions
