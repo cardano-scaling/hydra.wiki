@@ -37,6 +37,90 @@ Rules:
 
 # October 2022
 
+## 2022-10-11
+
+#### AB on Markdown Formatter
+
+Got a weird error in CI when it tries to generate documentation (https://github.com/input-output-hk/hydra-poc/actions/runs/3223955249/jobs/5274722994#step:6:110):
+
+```
+Error:  Client bundle compiled with errors therefore further build is impossible.
+
+SyntaxError: /home/runner/work/hydra-poc/hydra-poc/docs/benchmarks/tests/hydra-node/hspec-results.md: Expected corresponding JSX closing tag for <port>. (49:66)
+  47 | <li parentName="ul">{`parses --host option given valid IPv4 and IPv6 addresses`}</li>
+  48 | <li parentName="ul">{`parses --port option given valid port number`}</li>
+> 49 | <li parentName="ul">{`parses --peer `}<host>{`:`}<port>{` option`}</li>
+     |                                                                   ^
+  50 | <li parentName="ul">{`does parse --peer given ipv6 addresses`}</li>
+  51 | <li parentName="ul">{`parses --monitoring-port option given valid port number`}</li>
+  52 | <li parentName="ul">{`parses --version flag as a parse error`}</li>
+error Command failed with exit code 1.
+```
+
+It seems angle brackets in markdown are not properly escaped !!?? :open_mouth:
+
+Managed to get markdown pages generated properly for tests and copied to docs/ directory
+Turns out there's no need for a dedicated index page, the subdirectory `tests/` will automatically be added as a card on the `benchmarks` page and the item structure will appear on the side. However, the structure is not quite right:
+* The page's title is the first level 1 item of the page which is not what I want
+* The top-level directory is named after the directory's name which is ugly: I would like to replace `tests` with `Test Results`
+
+Adding a title to each test results page is straightforward: Just demote each grouping by one level and pass a `title` string to be used at level 1 for the page.
+
+Managed to change the displayed `label` for tests but there's still one issue: It generates a page for it which does not really make sense -> skip the sidebars?
+* Ok, that was easy: I have previously added an `index.md` page in the `tests` directory which generated a page
+
+## 2022-10-10
+
+#### AB on Markdown Test Formatter
+
+Started working on a Markdown formatter for hspec tests execution.
+* The goal is to be able to generate a page replicating the sturcture of the test tree in markdown for inclusion in the doc website during CI run
+* The purpose is to ensure that, by making tests more visible, we provide an accurate representation of what's tested, refining names and labels to make our test suite more expressive, possibly helping identify blind spots
+
+It was surprisingly painful to scaffold the whole test thingy into the `hydra-test-utils` project:
+* Add the `test` entry in the `.cabal` file with some basic info, trimming down dependencies
+* Add a `Main.hs` and `HydraTestUtilsSpec.hs` file under `test/` tree
+* Get basic content, module names, cabal configuration... right
+* before seeing the failure
+
+=> need some way to scaffold this kind of stuff ?
+
+Getting to first test still takes about 20 lines of code: I want to test running a `Spec` with markdown generator on produces some specific content in a given file
+* Need to add some dependencies to manipulate files, create a temporary directoy
+* Took inspiration from https://github.com/freckle/hspec-junit-formatter/blob/main/library/Test/Hspec/JUnit.hs#L84 which provides the basic structure to react to events issued but hspec when traversing a tree
+
+Tests to write:
+* [X] ensure `describe` are mapped to headers
+* [X] `it` or `specify` are mapped to list items
+* [ ] succesful test result shown as :white_check_mark: or :red_circle:  or :warning: (pending)
+* [ ] summarize execution time
+* [ ] provide execution time for each test/group
+
+`markdownFormatter` function is actually quite large, as large as the unit tests -> move it to own module in src/
+
+Trying to implement a naive tree walker and output stuff to the file on the go
+* This is inefficient (opening/closing file all the time) but good enough to get a grasp of how the formatting process works
+* It does not work as I expect though :) -> text is not appended to the file
+
+There are 2 versions of formatters, one that lives in a `FormatM` monad where one implements functions in a data structure representing the various events
+* I am implementign the simple one, just using a `Format :: Event -> IO ()` function that reacts to each `Event`
+* I can see the `started`  and `done` events are emitted but not the other ones!
+
+There is a [PR](https://github.com/hspec/hspec/pull/723) on hspec describing how to write a custom formatter but it says it requires 2.10.5!
+* Could it be the case that the event's based thing is not really available in 2.9.7? And then I need to walk the paths...
+* So I am stuck right now, it seems I cannot go down the easy path of using `Event -> IO ()` function :thinking:
+* I will have to resort to reconstructing the tree from `paths :: [(([String], String), Item)]` which is deeply _annoying_
+* Truth is, having notification for each group/item would be problematic when executing in parallel
+
+Working my way on transforming a list of paths into a tree. Seems like something I have already done in the past, and something quite common, so it's somewhat frustrating I have to do it by hand. Isn't there something in `Data.Tree` from containers? => :no:
+* I am probably trying to make too big a step by writing the algorithm all at once....
+
+I think it would make sense to go down the property route here:
+* Generate a tree of tests, and make sure it's properly rendered
+* Seems a bit redundant?
+* Needed to fiddle a bit with `monadic` `monadicIO` `prop` `property` to find the right combination: Turns out `prop` returns a `Spec` but I need a `SpecWith FilePath` in order to pass the temporary work directory created in an `around` decorator so I just used `property . monadicIO` to turn the check into a property
+* I want to generate an `Arbitrary` tree of tests but it's not possible to do it directly, eg. generate a `Spec` because QC requires the `a` in `Gen a` to be `Show` and `Eq` => need an intermediate data structure that mimicks the structure of a hspec test and then transform it to `Spec`. Sounds like a job for an algebra :)
+
 ## 2022-10-07
 
 #### Ensemble on implementing ADR18
