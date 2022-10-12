@@ -57,6 +57,25 @@ We have 2 problems:
     zeroADA <> zeroADA `shouldBe` noValue
 ```
 
+but this property fails
+
+```
+   forAll genAdaValue $ \val -> do
+      let zeroADA = lovelaceToValue 0
+      zeroADA <> val == val
+        && val <> zeroADA == val
+```
+
+with the following error:
+
+```
+  test/Hydra/ModelSpec.hs:104:3:
+  1) Hydra.Model ADA Value respects monoid laws
+       Falsified (after 3 tests):
+         valueFromList [(AdaAssetId,0)]
+
+```
+
 We realise that `genAdaValue` produces 0 ADA `Value` which is problematic because:
 * When `mappend`ing 2 `Value`, there is a normalisation process that _removes_  entries with a 0 amount
 * In the ledger rules, there's a minimum ada value requirement: Check https://github.com/input-output-hk/cardano-ledger/blob/master/doc/explanations/min-utxo-mary.rst which implies there cannot be a UTxO with no ADAs anyway
