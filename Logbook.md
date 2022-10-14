@@ -79,8 +79,6 @@ Second, try to reproduce an error using the TUI:
 
 The xterm error is due to the static binary of the tui depending, at runtime, to some terminal profile. Adding this to the docker image and setting TERMINFO env variable appropriately solved the issue.
 
-
-
 ## 2022-10-17
 
 #### PG node is down
@@ -114,6 +112,19 @@ Trying to figure out where the problem was in the code I had two issues:
 On my running version, the excepetion is thrown in CardanoClient.hs:294]([https://github.com/input-output-hk/hydra-poc/blob/979a5610eed0372f2826b094419245435ddaa22c/hydra-node/src/Hydra/Chain/CardanoClient.hs#L294)
 Which would correspond to [CardanoClient:295](https://github.com/input-output-hk/hydra-poc/blob/52d81743e09556a277666699c12a8fcf77558ca2/hydra-node/src/Hydra/Chain/CardanoClient.hs#L295) in current version of the code.
 
+## 2022-10-13
+
+#### Ensemble on ADR 18
+
+- How do express the rollback tests? One idea: add slot to all server outputs, then we can create `Rollback` events easily
+- Problem: it&rsquo;s a big change and it feels like leaking internal information to the client
+- Alternative: Add a `rollback` method to the simulated chain, taking a number of &ldquo;steps&rdquo; again.
+- We encounter the problem: `simulatedChainAndNetwork` needs to be abstract over `tx` and so it&rsquo;s quite tricky to keep a chain state
+- We worked around it by adding a `advanceSlot` to `IsChainState`, that way we can increase slots without knowing whether it&rsquo;s a `SimpleTx` or `Tx` chain state
+- Things are becoming quite messy here and there and we discuss & reflect a bit:
+  - Having the `ChainSlot` inside the `ChainStateType tx` is maybe more complicated than necessary
+  - Why do all chain events have a `chainState` in the first place?
+  - It would be much clearer if each `ChainEvent` has a slot, but only `Observation` may result in a new `chainState`
 
 ## 2022-10-12
 
