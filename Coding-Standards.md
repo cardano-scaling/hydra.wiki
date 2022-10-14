@@ -602,7 +602,7 @@ import Data.Text(pack, unpack)
 ```
 </details>
 
-## [PROPOSAL] Use hspec describe for context
+## Use hspec describe for context
 
 Use `hspec`'s `describe` and `it` to
 
