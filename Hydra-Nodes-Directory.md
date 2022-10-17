@@ -92,7 +92,12 @@ echo 'd9QPt7PgxQoWkJtlcWXI77J9gDdF7Fv/HlGzaasyMlk=' | base64 -d > pascal.hydra.v
   }
 ```
 
-* Hydra VK (base64 encoded, must be stored as raw bytes):
+* Hydra VK:
   ```
-  echo GKX9qKQlg9I/++se/S1Lk42Qj5no1kBJlgTw03VnHlI= | base64 -d > sasha.hydra.vk
+  {
+    "type": "HydraVerificationKey_ed25519",
+    "description": "",
+    "cborHex": "5820a65dd1af5d938e394b05198b97870a33343d3dd2ec8feb8906a2cbbd2cc0ac96"
+  }
+
   ```
