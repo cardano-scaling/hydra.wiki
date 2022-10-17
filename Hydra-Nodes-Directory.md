@@ -12,7 +12,13 @@ This page contains public information about Hydra nodes run by the dev team:
   }
   ```
 * Hydra VK (base64 encoded, must be stored as raw bytes):
-  `9hbFrOewdExHWUEAGD6ZQrK2qW0UhbD4ZPWqs0/YZTQ=`
+  ```
+  {
+    "type": "HydraVerificationKey_ed25519",
+    "description": "",
+    "cborHex": "5820286b3cbf98f62a4f9f3368dc7ddbc02001b2580ee5e3720cb7619e2492d1bb77"
+  }
+  ```
 
 ## Sebastian
 * Peer: fk.ncoding.at:5001
