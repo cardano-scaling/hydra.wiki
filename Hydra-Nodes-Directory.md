@@ -83,7 +83,12 @@ EOF
 ```
 
 ```bash
-echo 'd9QPt7PgxQoWkJtlcWXI77J9gDdF7Fv/HlGzaasyMlk=' | base64 -d > pascal.hydra.vk
+cat << EOF > pascal.hydra.vk
+{
+    "type": "HydraVerificationKey_ed25519",
+    "description": "",
+    "cborHex": "5820737b232d388e9666af437440f4962eda30e42bfff826906145c1816249a91340"
+}
 ```
 
 ## Sasha
