@@ -37,6 +37,20 @@ Rules:
 
 # October 2022
 
+## 2022-10-28
+
+#### ensemble Improve error display
+
+First step, clarify: do we want to improve how we display errors in the TUI, like the size of the error window, scrolling capability, etc.? Or do we want to improve the meaning of the message?
+
+Second, try to reproduce an error using the TUI:
+1. tried to upgrade a node but has problems with the nodeId parameter format... probably a version error
+2. tried to FIX xterm error Sasha has observed on his node
+
+The xterm error is due to the static binary of the tui depending, at runtime, to some terminal profile. Adding this to the docker image and setting TERMINFO env variable appropriately solved the issue.
+
+
+
 ## 2022-10-17
 
 #### PG node is down
