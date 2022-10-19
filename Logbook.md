@@ -37,7 +37,30 @@ Rules:
 
 # October 2022
 
-## 2022-10-28
+## 2022-10-19
+
+#### ensemble initialize a new head
+
+Problem with the tui because of the way the docker image handles parameters (add _--_). #567
+
+Problem with peers _blinking_. They connect/disconnect in a loop. We see deserialization errors in the logs. It happens we don't use the exact same latest version. Some docker build github action did not use the latest latest image but a not so latest one. Anyway, we should add some tag to our images to be sure about which version is running. See #568
+
+Also, it is hard to read through the logs as there are quite some noise there. Since it's json stuff we should explore how to help filter out interesting logs more easily. See #569
+
+Pascal is unable to initiate a head. Not enough funds error but he has the funds. Maybe the problem comes from the fact that he has two UTxO marked as fuel. One is too small, the other one is OK. Is there a problem with UTxO selection in our code? See #570
+
+```
+                           TxHash                                 TxIx        Amount
+--------------------------------------------------------------------------------------
+043b9fcb61006b42967714135607b632a9f0d50efbf710822365d214b237a504     0        89832651 lovelace + TxOutDatumNone
+043b9fcb61006b42967714135607b632a9f0d50efbf710822365d214b237a504     1        10000000 lovelace + TxOutDatumHash ScriptDataInBabbageEra "a654fb60d21c1fed48db2c320aa6df9737ec0204c0ba53b9b94a09fb40e757f3"
+13400285bb2db7179ac470f525fe341b0b2f91f579da265a350fa1db6829bf7f     0        10000000 lovelace + TxOutDatumNone
+e9c45dd07cdafd96a399b52c9c73f5d9886bbd283b09b7eae054092e5b926b58     1        3654400 lovelace + TxOutDatumHash ScriptDataInBabbageEra "a654fb60d21c1fed48db2c320aa6df9737ec0204c0ba53b9b94a09fb40e757f3"
+```
+
+Sebastian initializes a head but nobody can see it. Same with Franco and same with Sasha. We discover that some of us still have Arnaud in their setup so it might be the case that the init transaction, including Arnaud, is ignore by other peers that don't know Arnaud. We fix the configurations but we still can't initialize the head. We have to investigate more.
+
+## 2022-10-18
 
 #### ensemble Improve error display
 
