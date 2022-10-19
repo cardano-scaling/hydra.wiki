@@ -62,9 +62,15 @@ Updated at: 2022-10-19
   EOF
   ```
 
-* Hydra VK (base64 encoded, must be stored as raw bytes):
+* Hydra VK: 
   ```bash
-  echo 'NPn52Au7ojb/Cya8SdX31DgmwtKtXZUJwPuQQkUwF3c=' | base64 -d > franco.hydra.vk
+  cat << EOF >franco.hydra.vk
+  {
+    "type": "HydraVerificationKey_ed25519",
+    "description": "",
+    "cborHex": "5820a5eaaf8b0d7cda349aae162428a419aa2ba128d11d5cf9b0dd9d6cd9b31d85b7"
+  }
+  EOF
   ```
 
 ## Pascal
