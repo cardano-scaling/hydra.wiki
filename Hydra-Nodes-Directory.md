@@ -21,6 +21,7 @@ This page contains public information about Hydra nodes run by the dev team:
   ```
 
 ## Sebastian
+Updated at: 2022-10-19
 * Peer: fk.ncoding.at:5001
 * Cardano VK:
   ```
@@ -30,9 +31,13 @@ This page contains public information about Hydra nodes run by the dev team:
     "cborHex": "5820b35c9fb66fe460e137e511282c8a3dbb4ed301f7132abefb0fe59966ceb72023"
   }
   ```
-* Hydra VK (base64 encoded, must be stored as raw bytes):
+* Hydra VK:
   ```
-  echo 42roigR0bp3fnmqoPlDdHo3Ctv9oGIeJM33Kn9QbyM8= | base64 -d > sebastian.hydra.vk
+  {
+    "type": "HydraVerificationKey_ed25519",
+    "description": "",
+    "cborHex": "582043d8ac3fb8e39b355005ed546c8fc9cd80e4909cb254835513a542b1c9a2e3ad"
+  }
   ```
 
 ## Franco
