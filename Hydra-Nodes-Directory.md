@@ -68,7 +68,7 @@ Updated at: 2022-10-19
   {
     "type": "HydraVerificationKey_ed25519",
     "description": "",
-    "cborHex": "5820a5eaaf8b0d7cda349aae162428a419aa2ba128d11d5cf9b0dd9d6cd9b31d85b7"
+    "cborHex": "5820935df47d312772df391cc7a934702e13e9f4263c611cc275b93f76ec6d31d02c"
   }
   EOF
   ```
