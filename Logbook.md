@@ -37,6 +37,13 @@ Rules:
 
 # October 2022
 
+## 2022-10-20
+
+#### ensemble initialize a head
+
+After further investigation, we discover that, once again, one of of us had the wrong keys for another node.
+Fixing configuration solved the problem.
+
 ## 2022-10-19
 
 #### ensemble initialize a new head
