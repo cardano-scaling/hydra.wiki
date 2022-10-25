@@ -37,6 +37,40 @@ Rules:
 
 # October 2022
 
+## 2022-10-25
+
+### SN on implementing ADR18
+
+* Debugging EndToEnd: I see a `ToPost` for `CollectComTx`, but an `OnChainEvent` of `OnCommitTx` after it. Does it try to collect too early? Is there a state update "race" condition?
+* Helpful jq filter: `jq 'del(.message.node.event.chainEvent.newChainState.chainState.contents)'` to not render `chainState` contents
+* Oh no.. I think there is a problem with this approach:
+  - Commits happen concurrently, but the chain state is updated in isolation
+  - For example, in a three party Head we will see three commits
+  - Two threads will be reading/updating the state
+  - Receiving transactions will `callback`, the `HydraNodeState` provides the latest `chainState` to the continuation:
+    + The continuation will evolve that chain state into a `cs'` and put it as a `newChainState` into the queue
+  - The main thread processes events in the `HydraNode` queue:
+    + Processing the `Observation` event for a commit tx will put it's `cs'` as the latest `chainState`
+  - So it's a race condition between when we get callbacks (query the state) and process events (update the state).
+* Maybe using `modifyHeadState` in the `chainCallback` is not such a dirty hack? We could avoid dealing with updating `chainState` in the head logic, but this is really increasing complexity of data flow.
+
+## 2022-10-24
+
+### SN on implementing ADR18
+
+* When threading through the `chainState` in `HeadLogic`: The field access and huge amount of arguments in `HeadLogic` really needs refactoring. Individual state types should help here.
+* When debugging, I realize that the `ChainContext` is always in the Hydra node logs (as JSON) and it's HUGE.. need to move this out of `ChainState` or somehow switch it's JSON instance depending on log/persistence.
+* After encountering the bug in the head logic, I had the idea of checking chain states in the `simulatedChain` test driver. However, the `chainStateVar` is shared between nodes and this messes things up.
+* This will be even a bigger problem with the `Model` using the real `ChainStateType Tx`. The simulation needs to keep track of a chain state per `HydraNode`.
+
+## 2022-10-21
+
+### SN on implementing ADR18
+
+* Starting a fresh adr18 branch as it's a PITA to rebase on top of persistence now.
+* Start this time with all the types as we had them last time. e.g. that `Observation` only contains a new chain state
+* E2E tests with new `ChainCallback` are interesting.. shall we really do the chain state book-keeping in the tests?
+
 ## 2022-10-20
 
 #### ensemble initialize a head
@@ -136,7 +170,7 @@ Which would correspond to [CardanoClient:295](https://github.com/input-output-hk
   - Head is opened with a `collectCom` transaction with some `u0`, recorded as some `η0` (typically a hash of `u0`)
   - Some off-chain transactions happen leading to a `u1` and snapshot signature `ξ1`
   - A rollback happens where `collectCom` and one party's `commit` is not included in the chain anymore
-  - The affected party does `commit` a **different** UTxO into the head and opens the head again with `collectCom`
+  - The affected party does `commit` a **different* UTxO into the head and opens the head again with `collectCom`
   - Now, the head could be closed with a proof `ξ1` of `u1`, although it does not apply to `u0`
 * Solution:
   - Incorporate `η0` into any `ξ`, so snapshot signatures will need to be about the new `u`, but also about `u0`
