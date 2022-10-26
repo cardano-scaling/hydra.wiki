@@ -37,6 +37,98 @@ Rules:
 
 # October 2022
 
+## 2022-10-26
+
+#### Head V1 Specification
+
+Trying to make sense of Hydra V1 specification document, seems weird to me this whole discussion happens in Word!
+Here is an attempt at formalising in Haskell one of the validators, namely `initial`. There are lot of things to define of course but it's possible to massage the code in such a way that it looks very close to what's in the paper...
+
+```haskell
+initial ("context") = do
+  -- First option: spent by Commit Tx
+  (pid, val, pkh, val', nu', pid', eta', oMega) <- parse $ do
+    pid <- omega_ctx & delta
+    val <- omega_ctx & value
+    pkh <- [pkh | (p, pkh, 1) <- val, pid == p] !! 1
+    [(val', nu', (pid', eta'))] <- o !! 1
+
+    ci <- rho_ctx -- List of outRefs pointing to committed inputs
+    -- Needed to tell committed inputs apart from fee inputs
+
+    -- Omega is a list of all committed (val,nu,delta)
+    -- The ordering in Omega corresponds to the ordering in CI
+    -- (which is assumed implicitly in the next line)
+    oMega <- [omega | (i_j, omega) <- i, (i_j & outRef) `elem` ci]
+    return (pid, val, pkh, val', nu', pid', eta', oMega)
+  check
+    [ -- PT is there
+      (pid, pkh, 1) `elem` val'
+    , -- Committed value in output
+      val' - (pid, pkh, 1) == val + sum [omega & value | omega <- oMega]
+    , -- Correct script
+      nu' == nu_commit
+    , -- Correct PID
+      pid' == pid
+    , -- Committed UTxOs recorded correctly
+      eta' == recordOutputs (oMega)
+    , -- Authorization
+      pks == [pkh]
+    , -- No forge/burn
+      mint == 0
+    ]
+```
+
+Just thinking this might be even closer in Python
+
+Going through various comments in the [paper](https://docs.google.com/document/d/1XQ0C7Ko3Ifo5a4TOcW1fDT8gMYryB54PCEgOiFaAwGE/edit#):
+* Kept the idea of having `I` being the set of all inputs _but_ the one providing context for the validator, even though it's not technically always the case we do implement this separation
+* Accepted most comments from SN
+* There's no need to check burning in the minting policy as it's checked in the Abort and Fanout
+* we dropped the subscript `_SM` on `I_SM` and `O_SM` because they appeared confusing, expressing the opposite of what other similarly subscripted symbols meant
+* We had an inconclusive discussion over the ordering of committed UTxO: Sandro has written the `ν_initial` validator for hte general case of multiple UTxO committed off-chain, which means the `collectCom` will generate a hash of list of (ordered) UTxO hashes, not of the list of actual UTxO. This might be a problem and a gap to address.
+
+#### 16:59 ()
+
+Marcin Szamotulski
+
+* Next to release 1.35.5
+* Introduced couple of bugs/issues in the past week
+  * Function that checks the status of a peer -> need to add some information from mini-protocols
+  * use `X orElse throwSTM e`
+
+* What to do?
+  * Mithril?
+  * logs? -> simulated network, through diffusion layer
+    * implement a test that needs to verify something
+    * ∃ misconfiguration in simulatino => kill connection after 60s
+      (warm protoocol)
+    * very obvious thanks to io-sim
+
+* pushing libraries -> hackage
+  * be vocal, write papers, blogs, go to conference
+  * CH is interested in having more visibility
+  * need to track this -> ask people to do stuff
+
+* Mithril in network stack?
+* stressing the overall system too much
+  * extra mini-protocol to transfer bits of information
+  * use diffusion layer to "broadcast" info
+
+* batch signatures, spread evenly across the signing period
+  * use something similar to txs diffusion
+  * no problem if an "evil" node does not produce a signature
+* should we kill connection to a peer that's misbehaving on mithril but behaving ok for block/txs
+  * => very strict for now
+  * there's not much we can do beside cuttiong connectio, but nodes can come back w/ different identities
+  * what if there's bug in Mithril that could disconnect all the nodes?
+  * => sherry on the topping :)
+
+* incentive for SPOs -> provide a service for the people that are staking you :)
+  * it costs to run mithril
+  * increases pressure on SPOs but also provide better service -> let the market decide, tradeoff b/w rewards/SLA
+  * TODO: talk to Neil and Peter about the cost model/numbers
+
 ## 2022-10-25
 
 ### SN on implementing ADR18
