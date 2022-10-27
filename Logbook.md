@@ -37,6 +37,53 @@ Rules:
 
 # October 2022
 
+SB 27 Oct 2022
+
+Ramblings about hydra code
+
+Going through the code to gain more domain knowledge. The code is written pretty nicely, I can follow along everything
+I see so it is just a matter of _learning_ how things operate together. Miro graphs are quite helpful there too.
+I started from a Chain module in hydra-node since this is something I had mostly seen before.
+One type alias is maybe not needed but I decided not to touch it for now
+
+```
+type ChainCallback tx m = ChainEvent tx -> m ()
+
+```
+
+Reading through I though that the chain handle should reflect that in the type name so decided to
+change the `Chain` to `ChainHandle`. In general seeing a lot of words like chain throws me off a bit
+since I am a visual guy.
+
+In order to learn more about how things work I am going from the `Main` module and working my way down
+in order to understand the flows. Sometimes I get confused when we use the work callback many times when talking
+about different code. In the chain scenario and `withChain/withDirectChain` functions the callback means we just put some chain event
+into the queue. Quite simple. The action here is that we want to post a tx _on-chain_ where on-chain is the L1 chain.
+This _action_ is the actual content of our friend ChainHandle, namely `postTx` which is there - you guessed it - to post a tx
+on a L1 chain (and perhaps fail and throw since it has a MonadThrow constraint).
+
+We define what kind of txs can the `ChainHandle` post in `PostChainTx` type which is also defined in the `Chain.hs` module. 
+These can be any of `Init`, `Commit`, `Close`, Contest, Fanout and the last but not the least CollectCom. Of course this is all
+inline with what I read in the paper.
+
+Ok going back to the `withDirectChain` - jumping to the `Direct.hs` module.
+`withDirectChain` takes in many params and one of the capabilities is that we are able to run the main chain from pre-defined 
+`ChainPoint` (defined in cardano api) which is neat.  
+
+Here is also where we construct our internal wallet `TinyWallet` whose address is derived from our loaded verification key.
+I am tempted to rename the `TinyWallet` to `TinyWalletHandle` but I know that the plan is to allow using external wallets so
+I will leave it be since it will go away soon anyway. This _wallet_ has capabilities to get its utxos, sign txs and apparently
+manage its own internal state which is just a set of wallet utxos. We can update this utxo set when we apply a new block which 
+contains a tx that modifies our wallet utxo set. I think I'll know more about when exactly this happens after going through a bit
+more code.
+
+Ok digging further I discover that we actually use the chain sync ouroboros protocol to tie in this wallet update on a new block.
+I should mention we are interested in roll forward and backward which is defined in the appropriate `ChainSyncHandler` 
+
+Maybe I shouldn't get into details but this is how I memorize the best. 
+
+
+
 ## 2022-10-26
 
 #### Head V1 Specification
