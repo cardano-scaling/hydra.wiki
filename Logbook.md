@@ -35,11 +35,41 @@ Rules:
 - [April 2021](./Logbook-2021-H1#april-2021)
 - [March 2021](./Logbook-2021-H1#march-2021)
 
+# November 2022
+
+## 2022-11-02 Engineering weekly
+
+* Properties / proofs in updated HeadV1 spec
+  - maybe not all needed, definitely need to redo them
+  - would be good to have them to refer from code / tests
+  - we will start work as the current state of the spec is good -> done by 30th of Nov
+
+* React on mainchain (L1) protocol changes
+  - should: not only react, but involve in changes on early stages
+  - in general: not expect drastic changes, rather gradual
+  - besides hard-forks and protocol updates: desaster recovery plan exists, but highly unlikely and special handling required
+  - also: changes to the cardano-node / interfaces (similar to [#191](https://github.com/input-output-hk/hydra-poc/issues/191))
+  - make dependencies clear upstream -> as an artifact
+  
+* Hard-forks:
+  - definition: incompatible changes in cardano concensus / ledger rules
+  - scope is case-by-case, not necessarily tx format changes
+  - usually backward compatible, but not necessarily
+  - not as often, likely maintenance required always
+  - Next: SECP-features 
+  - Concrete artifact: write-up process (also mention rough 6 months lead time)
+  
+* Protocol parameters:
+  - to balance block production time budgets (sizes, limits, cost models), e.g. `maxTxExecutionUnits` 
+  - security paramaters to keep ledger state memory in check, e.g. `utxoCostPerByte`
+  - sizes likely never decrease again (many applications depend on them)
+  - collateral should be fine
+  - cost models updates are tricky -> they will affect costs / possibility of spending script UTxOs
+  - Idea: just identify if L1 params are more restrictive than L2 and inform user on changes
+
 # October 2022
 
-SB 27 Oct 2022
-
-Ramblings about hydra code
+## 2022-10-27 SB Ramblings about hydra code
 
 Going through the code to gain more domain knowledge. The code is written pretty nicely, I can follow along everything
 I see so it is just a matter of _learning_ how things operate together. Miro graphs are quite helpful there too.
@@ -81,8 +111,6 @@ Ok digging further I discover that we actually use the chain sync ouroboros prot
 I should mention we are interested in roll forward and backward which is defined in the appropriate `ChainSyncHandler` 
 
 Maybe I shouldn't get into details but this is how I memorize the best. 
-
-
 
 ## 2022-10-26
 
