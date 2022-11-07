@@ -37,6 +37,20 @@ Rules:
 
 # November 2022
 
+## 2022-11-07 PG upgrading his node
+
+* Upgrade with last version 0.8.0
+* Manage persistent storage
+* Restart the node
+  * Had to deal with the preview respin
+    * Upgrade cardano node
+    * whipe cardano database
+    * Upgrade node configuration
+      * configuration was [not fully synced](https://github.com/input-output-hk/cardano-configurations/pull/4)
+    * re-publish the scripts (had to wait for preview upgrade)
+    * re-send funds to my node
+    * mark funds as fuel
+
 ## 2022-11-02 Engineering weekly
 
 * Properties / proofs in updated HeadV1 spec
