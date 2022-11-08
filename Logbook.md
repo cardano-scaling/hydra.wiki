@@ -37,6 +37,23 @@ Rules:
 
 # November 2022
 
+## 2022-11-08 SN on refactoring ChainContext
+
+- Moving `ChainContext` out of `ChainState`: Makes state smaller and it&rsquo;s all configured anyways. (Later goal: state is just some UTxOs)
+- `genChainStateWithTx` is a bit tricky.. if we want to remove the context from `ChainState` we need to use big tuples and lots of passing around.
+- The block generation in `HandlersSpec` is indicating nicely how contexts / states can be treated separately and maybe merged later?
+```hs
+stepCommits ::
+   -- | The init transaction
+   Tx ->
+   [ChainContext] ->
+   StateT [Block] Gen [InitialState]
+```
+- Even after making all `hydra-node` tests pass, I got `hydra-cluster` errors indicating that the `Wallet` does not know UTxOs. Maybe our test coverage is lacking there (now)?
+```
+{..., "reason":"ErrTranslationError (TranslationLogicMissingInput (TxIn (TxId {_unTxId = SafeHash \"12f387e5b49b3c86af215ee1eef5a25b2e31699c0f629d161219d5975819f0ac\"}) (TxIx 1)))","tag":"InternalWalletError"}
+```
+
 ## 2022-11-07 PG upgrading his node
 
 * Upgrade with last version 0.8.0
@@ -920,7 +937,7 @@ aws_instance.hydra (remote-exec): gpg: directory '/home/ubuntu/.gnupg' created
 aws_instance.hydra (remote-exec): gpg: keybox '/home/ubuntu/.gnupg/pubring.kbx' created
 aws_instance.hydra (remote-exec):   % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
 aws_instance.hydra (remote-exec):                                  Dload  Upload   Total   Spent    Left  Speed
-aws_instance.hydra (remote-exec):   0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--   0
+aws_instance.hydra (remote-exec):   0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:-- 0
 aws_instance.hydra (remote-exec): 100     5  100     5    0     0     29      0 --:--:-- --:--:-- --:--:--  28
 aws_instance.hydra (remote-exec): 100     5  100     5    0     0     28      0 --:--:-- --:--:-- --:--:--  28
 aws_instance.hydra (remote-exec): gpg: no valid OpenPGP data found.
