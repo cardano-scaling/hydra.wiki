@@ -15,6 +15,7 @@ Rules:
   - [Graveyard](./Graveyard) for archiving part of Miro board, or actually anything else
   - [Retrospectives](./Retrospectives) for retrospective meetings' minutes
 
+- [October 2022](#october-2022)
 - [September 2022](#september-2022)
 - [August 2022](#august-2022)
 - [July 2022](#july-2022)
@@ -37,7 +38,9 @@ Rules:
 
 # November 2022
 
-## 2022-11-08 SN on refactoring ChainContext
+## 2022-11-08
+
+#### SN on refactoring ChainContext
 
 - Moving `ChainContext` out of `ChainState`: Makes state smaller and it&rsquo;s all configured anyways. (Later goal: state is just some UTxOs)
 - `genChainStateWithTx` is a bit tricky.. if we want to remove the context from `ChainState` we need to use big tuples and lots of passing around.
@@ -54,7 +57,24 @@ stepCommits ::
 {..., "reason":"ErrTranslationError (TranslationLogicMissingInput (TxIn (TxId {_unTxId = SafeHash \"12f387e5b49b3c86af215ee1eef5a25b2e31699c0f629d161219d5975819f0ac\"}) (TxIx 1)))","tag":"InternalWalletError"}
 ```
 
-## 2022-11-07 PG upgrading his node
+#### AB on [#410](https://github.com/input-output-hk/hydra-poc/issues/410)
+
+* Working on making a (dummy) block out of a single ledger tx, as we do in the `WalletSpec`, Managed to have the `Model` run, connecting all the parts together along with a wallet and dummy state
+
+I can now run `ModelSpec` with direct chain wired in but it deadlocks on the first commit, I need the logs but I don't have them if I timeout using the `within` function from QC.
+* Suggestion from Ulf: Add an internal "kill switch", something like a thread with a timeout when seeding?
+* Added a tracer that uses `Debug.trace`... -> Got a first answer: Seems like the `Tick` threaded is flooding the event queues
+
+  Got an error trying to post a transaction:
+  ```
+   postTxError = NoSeedInput
+  ```
+
+  which obviously makes sense! Need to provide the seed input from the wallet?
+
+## 2022-11-07
+
+#### PG upgrading his node
 
 * Upgrade with last version 0.8.0
 * Manage persistent storage
@@ -67,6 +87,12 @@ stepCommits ::
     * re-publish the scripts (had to wait for preview upgrade)
     * re-send funds to my node
     * mark funds as fuel
+
+#### AB on [#410](https://github.com/input-output-hk/hydra-poc/issues/410)
+
+Trying to tie up the knot in the `Model` to dispatch transactions to the nodes
+* My idea was to `flushTQueue` for all txs in between 2 ticks and put them all in a block but this function has only been recently added to the `io-sim` pckalge: https://github.com/input-output-hk/io-sim/commit/051d04f1fb1823837c2600abe1a739c7f8dbb1bc
+* going to do something much more more simple and simply put each transaction in one block
 
 ## 2022-11-02 Engineering weekly
 
@@ -81,17 +107,17 @@ stepCommits ::
   - besides hard-forks and protocol updates: desaster recovery plan exists, but highly unlikely and special handling required
   - also: changes to the cardano-node / interfaces (similar to [#191](https://github.com/input-output-hk/hydra-poc/issues/191))
   - make dependencies clear upstream -> as an artifact
-  
+
 * Hard-forks:
   - definition: incompatible changes in cardano concensus / ledger rules
   - scope is case-by-case, not necessarily tx format changes
   - usually backward compatible, but not necessarily
   - not as often, likely maintenance required always
-  - Next: SECP-features 
+  - Next: SECP-features
   - Concrete artifact: write-up process (also mention rough 6 months lead time)
-  
+
 * Protocol parameters:
-  - to balance block production time budgets (sizes, limits, cost models), e.g. `maxTxExecutionUnits` 
+  - to balance block production time budgets (sizes, limits, cost models), e.g. `maxTxExecutionUnits`
   - security paramaters to keep ledger state memory in check, e.g. `utxoCostPerByte`
   - sizes likely never decrease again (many applications depend on them)
   - collateral should be fine
@@ -123,25 +149,25 @@ into the queue. Quite simple. The action here is that we want to post a tx _on-c
 This _action_ is the actual content of our friend ChainHandle, namely `postTx` which is there - you guessed it - to post a tx
 on a L1 chain (and perhaps fail and throw since it has a MonadThrow constraint).
 
-We define what kind of txs can the `ChainHandle` post in `PostChainTx` type which is also defined in the `Chain.hs` module. 
+We define what kind of txs can the `ChainHandle` post in `PostChainTx` type which is also defined in the `Chain.hs` module.
 These can be any of `Init`, `Commit`, `Close`, Contest, Fanout and the last but not the least CollectCom. Of course this is all
 inline with what I read in the paper.
 
 Ok going back to the `withDirectChain` - jumping to the `Direct.hs` module.
-`withDirectChain` takes in many params and one of the capabilities is that we are able to run the main chain from pre-defined 
-`ChainPoint` (defined in cardano api) which is neat.  
+`withDirectChain` takes in many params and one of the capabilities is that we are able to run the main chain from pre-defined
+`ChainPoint` (defined in cardano api) which is neat.
 
 Here is also where we construct our internal wallet `TinyWallet` whose address is derived from our loaded verification key.
 I am tempted to rename the `TinyWallet` to `TinyWalletHandle` but I know that the plan is to allow using external wallets so
 I will leave it be since it will go away soon anyway. This _wallet_ has capabilities to get its utxos, sign txs and apparently
-manage its own internal state which is just a set of wallet utxos. We can update this utxo set when we apply a new block which 
+manage its own internal state which is just a set of wallet utxos. We can update this utxo set when we apply a new block which
 contains a tx that modifies our wallet utxo set. I think I'll know more about when exactly this happens after going through a bit
 more code.
 
 Ok digging further I discover that we actually use the chain sync ouroboros protocol to tie in this wallet update on a new block.
-I should mention we are interested in roll forward and backward which is defined in the appropriate `ChainSyncHandler` 
+I should mention we are interested in roll forward and backward which is defined in the appropriate `ChainSyncHandler`
 
-Maybe I shouldn't get into details but this is how I memorize the best. 
+Maybe I shouldn't get into details but this is how I memorize the best.
 
 ## 2022-10-26
 
@@ -193,47 +219,6 @@ Going through various comments in the [paper](https://docs.google.com/document/d
 * There's no need to check burning in the minting policy as it's checked in the Abort and Fanout
 * we dropped the subscript `_SM` on `I_SM` and `O_SM` because they appeared confusing, expressing the opposite of what other similarly subscripted symbols meant
 * We had an inconclusive discussion over the ordering of committed UTxO: Sandro has written the `ν_initial` validator for hte general case of multiple UTxO committed off-chain, which means the `collectCom` will generate a hash of list of (ordered) UTxO hashes, not of the list of actual UTxO. This might be a problem and a gap to address.
-
-#### 16:59 ()
-
-Marcin Szamotulski
-
-* Next to release 1.35.5
-* Introduced couple of bugs/issues in the past week
-  * Function that checks the status of a peer -> need to add some information from mini-protocols
-  * use `X orElse throwSTM e`
-
-* What to do?
-  * Mithril?
-  * logs? -> simulated network, through diffusion layer
-    * implement a test that needs to verify something
-    * ∃ misconfiguration in simulatino => kill connection after 60s
-      (warm protoocol)
-    * very obvious thanks to io-sim
-
-* pushing libraries -> hackage
-  * be vocal, write papers, blogs, go to conference
-  * CH is interested in having more visibility
-  * need to track this -> ask people to do stuff
-
-* Mithril in network stack?
-* stressing the overall system too much
-  * extra mini-protocol to transfer bits of information
-  * use diffusion layer to "broadcast" info
-
-* batch signatures, spread evenly across the signing period
-  * use something similar to txs diffusion
-  * no problem if an "evil" node does not produce a signature
-* should we kill connection to a peer that's misbehaving on mithril but behaving ok for block/txs
-  * => very strict for now
-  * there's not much we can do beside cuttiong connectio, but nodes can come back w/ different identities
-  * what if there's bug in Mithril that could disconnect all the nodes?
-  * => sherry on the topping :)
-
-* incentive for SPOs -> provide a service for the people that are staking you :)
-  * it costs to run mithril
-  * increases pressure on SPOs but also provide better service -> let the market decide, tradeoff b/w rewards/SLA
-  * TODO: talk to Neil and Peter about the cost model/numbers
 
 ## 2022-10-25
 
