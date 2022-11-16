@@ -38,6 +38,28 @@ Rules:
 
 # November 2022
 
+## 2022-11-16
+
+#### Engineering weekly - Discussion on seen ledger
+
+- Discussing seen / confirmed ledger situation https://github.com/input-output-hk/hydra-poc/issues/612
+- Not fully stuck: other transactions could proceed
+- ModelSpec would catch this quite easily with a non-perfect model
+- Why do we keep a local / seen ledger in the first place (if we wait for finaly / confirmed transactions anyways)?
+- We walk through our ledger state update diagrams on miro
+- Weird situation:
+  + Use the confirmed ledger to validate NewTx and also answer GetUTxO
+  + Use & update the seen ledger when we do validate ReqTx
+- The simple without conflict resolution is incomplete in this regards (of course)
+- With conflict resolution, we would update the seen ledger with the actually snapshotted ledger state
+- We still need a seen state
+  + To know which transactions can be requested as snapshot
+  + At least on the next snapshot leader
+  + But then this would be more complicated
+- We drew an updated trace of ledger states and messages in oure miro:
+  https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3458764538771279527&cot=14
+- We really need to get a model up, which could produce counter examples like the one we drew
+
 ## 2022-11-08
 
 #### SN on refactoring ChainContext

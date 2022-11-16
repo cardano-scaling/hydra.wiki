@@ -65,3 +65,5 @@ The meeting notes are stored in our logbook, here is an index:
 [2022-10-12 - Spec & Rollbacks](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-10-12)
 
 [2022-11-02 - React on L1 changes](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-11-02)
+
+[2022-11-16 - Seen ledger discussion](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-11-16)
