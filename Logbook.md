@@ -60,6 +60,13 @@ Rules:
   https://miro.com/app/board/o9J_lRyWcSY=/?moveToWidget=3458764538771279527&cot=14
 - We really need to get a model up, which could produce counter examples like the one we drew
 
+### ensemble on replay events
+
+Adding a test to check that all the clients receive all the events after a restart
+- the test fail
+- because history is stored on disk in the reverse order as how it stored in memory
+- fixing that
+
 ## 2022-11-08
 
 #### SN on refactoring ChainContext
