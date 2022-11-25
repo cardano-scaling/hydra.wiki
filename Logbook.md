@@ -38,6 +38,116 @@ Rules:
 
 # November 2022
 
+## 2022-11-25
+
+#### AB on [#410](https://github.com/input-output-hk/hydra/issues/410)
+
+So the problem definitely lies in the way we are looking for a UTxO when either we want to create a new payment or when we wait for the tx to be observed later on. I have tried to rewrite the `waitForUTxOToSpend` function and it fails/deadlocks earlier, at a new payment. So it's really surprising it succeeds to post tx in the synchronous case but fails to observe later on the Utxo
+* Putting back the blocking `waitForNext` call in the `waitForUTxOToSpend` function
+
+It now blocks again while waiting to observe the last transaction posted.
+* Adding a `timeout` around `waitForNext` to ensure we retry `GetUTxO`, I now have a deadlock when posting and `AbortTx` :(
+
+It's possible the arbitrary `TimeHandle` generated produces some invalid value that raises an exception?
+* Adding a trace _after_ we query `currentPointInTime` to see if we can always post a tx
+* Normally it should raise an exception if there is a problem but does it?
+* The postTx happens so it seems blocked after that...
+
+Is it possible some exception never make its way up the stack and a thread gets stuck?
+
+Using seed 889788874 to ensure I retest the same trace as there apparently are 2 problems:
+1. when waiting to observe the last posted tx
+2. when aborting
+
+So it seems the node is receiving correctly the response after retrieving a few unrelated outputs
+* But then the test hangs, and I don't see the trace saying the utxo has been observed. Trying to increase the timeout to see if that changes anything, to no avail
+* Could this have to do with some RTS issue? Or am I not observing what I think I am observing, eg. some traces get swallowed and never output?
+
+Adding a trace to check whether the UTxO is really found or not:
+* So the UTxO is found! What should happen next is a trace about `observed ...` but it's not.
+* Oddly enough this trace is also not shown for the previous node so perhaps this is just an artifact of Haskell's lazy IO?
+
+Trying to get some low-level (OS thread sampling) information to see if it helps:
+* Going to try https://www.brendangregg.com/blog/2014-06-22/perf-cpu-sample.html
+* Got a sample of the process on Mac OS usign the `Activity Monitor`.
+* I tried to use `perf` but it requires `sudo` which breaks `cabal` because now all the paths are wrong. I should of course switch the user after running `sudo` but I was lazy and thought it would work just as fine on a Mac.
+* There's really nothing that stands out in the process dump: Threads are waiting, and that's it.
+
+Next attempt: Getting a dump of IOSim events' trace
+* It does not show anything significant: The `main` thread is stopped but some threads appear to be blocked?
+
+Adding labels to some `TVar` and `TQueue` we are using here and there, and it appears the nodes are blocked on the `event-queue`. Could it just be the case that the node's threads keep running forever because they are not linked to the main thread? And perhaps I am lucky in other test runs?
+* Ensuring all the node's threads are also `cancel`led does not solve the issue, but the trace is more explicit at least
+
+All threads now properly terminated:
+
+```
+Time 380.1s - ThreadId [1]  chain         - EventThrow AsyncCancelled
+Time 380.1s - ThreadId [1]  chain         - EventMask MaskedInterruptible
+Time 380.1s - ThreadId [1]  chain         - EventMask MaskedInterruptible
+Time 380.1s - ThreadId [1]  chain         - EventDeschedule Interruptable
+Time 380.1s - ThreadId [1]  chain         - EventTxCommitted [Labelled (TVarId 2) (Just "async-ThreadId [1]")] [] Nothing
+Time 380.1s - ThreadId []   main          - EventTxWakeup [Labelled (TVarId 2) (Just "async-ThreadId [1]")]
+Time 380.1s - ThreadId [1]  chain         - EventUnblocked [ThreadId []]
+Time 380.1s - ThreadId [1]  chain         - EventDeschedule Yield
+Time 380.1s - ThreadId []   main          - EventTxCommitted [] [] Nothing
+Time 380.1s - ThreadId []   main          - EventUnblocked []
+Time 380.1s - ThreadId []   main          - EventDeschedule Yield
+Time 380.1s - ThreadId [1]  chain         - EventThreadFinished
+Time 380.1s - ThreadId [1]  chain         - EventDeschedule Terminated
+Time 380.1s - ThreadId []   main          - EventThrowTo AsyncCancelled (ThreadId [2])
+Time 380.1s - ThreadId []   main          - EventTxBlocked [Labelled (TVarId 11) (Just "async-ThreadId [2]")] Nothing
+Time 380.1s - ThreadId []   main          - EventDeschedule Blocked
+Time 380.1s - ThreadId [2]  node-17f477f5 - EventThrow AsyncCancelled
+Time 380.1s - ThreadId [2]  node-17f477f5 - EventMask MaskedInterruptible
+Time 380.1s - ThreadId [2]  node-17f477f5 - EventMask MaskedInterruptible
+Time 380.1s - ThreadId [2]  node-17f477f5 - EventDeschedule Interruptable
+Time 380.1s - ThreadId [2]  node-17f477f5 - EventTxCommitted [Labelled (TVarId 11) (Just "async-ThreadId [2]")] [] Nothing
+Time 380.1s - ThreadId []   main          - EventTxWakeup [Labelled (TVarId 11) (Just "async-ThreadId [2]")]
+Time 380.1s - ThreadId [2]  node-17f477f5 - EventUnblocked [ThreadId []]
+Time 380.1s - ThreadId [2]  node-17f477f5 - EventDeschedule Yield
+Time 380.1s - ThreadId []   main          - EventTxCommitted [] [] Nothing
+Time 380.1s - ThreadId []   main          - EventUnblocked []
+Time 380.1s - ThreadId []   main          - EventDeschedule Yield
+Time 380.1s - ThreadId [2]  node-17f477f5 - EventThreadFinished
+Time 380.1s - ThreadId [2]  node-17f477f5 - EventDeschedule Terminated
+Time 380.1s - ThreadId []   main          - EventThrowTo AsyncCancelled (ThreadId [3])
+Time 380.1s - ThreadId []   main          - EventTxBlocked [Labelled (TVarId 18) (Just "async-ThreadId [3]")] Nothing
+Time 380.1s - ThreadId []   main          - EventDeschedule Blocked
+Time 380.1s - ThreadId [3]  node-ae3f4619 - EventThrow AsyncCancelled
+Time 380.1s - ThreadId [3]  node-ae3f4619 - EventMask MaskedInterruptible
+Time 380.1s - ThreadId [3]  node-ae3f4619 - EventMask MaskedInterruptible
+Time 380.1s - ThreadId [3]  node-ae3f4619 - EventDeschedule Interruptable
+Time 380.1s - ThreadId [3]  node-ae3f4619 - EventTxCommitted [Labelled (TVarId 18) (Just "async-ThreadId [3]")] [] Nothing
+Time 380.1s - ThreadId []   main          - EventTxWakeup [Labelled (TVarId 18) (Just "async-ThreadId [3]")]
+Time 380.1s - ThreadId [3]  node-ae3f4619 - EventUnblocked [ThreadId []]
+Time 380.1s - ThreadId [3]  node-ae3f4619 - EventDeschedule Yield
+Time 380.1s - ThreadId []   main          - EventTxCommitted [] [] Nothing
+Time 380.1s - ThreadId []   main          - EventUnblocked []
+Time 380.1s - ThreadId []   main          - EventDeschedule Yield
+Time 380.1s - ThreadId [3]  node-ae3f4619 - EventThreadFinished
+Time 380.1s - ThreadId [3]  node-ae3f4619 - EventDeschedule Terminated
+Time 380.1s - ThreadId []   main          - EventThrowTo AsyncCancelled (ThreadId [4])
+Time 380.1s - ThreadId []   main          - EventTxBlocked [Labelled (TVarId 25) (Just "async-ThreadId [4]")] Nothing
+Time 380.1s - ThreadId []   main          - EventDeschedule Blocked
+Time 380.1s - ThreadId [4]  node-94455e3e - EventThrow AsyncCancelled
+Time 380.1s - ThreadId [4]  node-94455e3e - EventMask MaskedInterruptible
+Time 380.1s - ThreadId [4]  node-94455e3e - EventMask MaskedInterruptible
+Time 380.1s - ThreadId [4]  node-94455e3e - EventDeschedule Interruptable
+Time 380.1s - ThreadId [4]  node-94455e3e - EventTxCommitted [Labelled (TVarId 25) (Just "async-ThreadId [4]")] [] Nothing
+Time 380.1s - ThreadId []   main          - EventTxWakeup [Labelled (TVarId 25) (Just "async-ThreadId [4]")]
+Time 380.1s - ThreadId [4]  node-94455e3e - EventUnblocked [ThreadId []]
+Time 380.1s - ThreadId [4]  node-94455e3e - EventDeschedule Yield
+Time 380.1s - ThreadId []   main          - EventTxCommitted [] [] Nothing
+Time 380.1s - ThreadId []   main          - EventUnblocked []
+Time 380.1s - ThreadId []   main          - EventDeschedule Yield
+Time 380.1s - ThreadId [4]  node-94455e3e - EventThreadFinished
+Time 380.1s - ThreadId [4]  node-94455e3e - EventDeschedule Terminated
+Time 380.1s - ThreadId []   main          - EventThreadFinished
+```
+
+yet test still blocks...
+
 ## 2022-11-16
 
 #### Engineering weekly - Discussion on seen ledger
