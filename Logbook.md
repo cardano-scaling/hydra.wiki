@@ -160,6 +160,22 @@ Time 380.1s - ThreadId []   main          - EventThreadFinished
 
 yet test still blocks...
 
+## 2022-11-19
+
+#### SN on AcquirePointFailures
+
+- Try to figure out `AcquirePointNotOnChain` crashes. Looking at logs from @pgrange
+- cardano-node logged `Switched to a fork, new tip`, looking for that in the logs
+- Seems like the consensus does update it&rsquo;s &ldquo;followers&rdquo; of a switch to a fork in `Follower.switchFork`. Not really learning much here though. Likely we will see a rollback to the intersection point. Let&rsquo;s see where we acquire in the `hydra-node`. (see `ouroboros-consensus/src/Ouroboros/Consensus/Storage/ChainDB/Impl/Follower.hs`)
+- Try to move the traces for roll forward / backward even closer into the chain sync handler.
+- It&rsquo;s not clear whether we get a rollback or forward with the `AcquirePointNotOnChain` problem. Switching focus to tackle the `AcquirePointTooOld` problem.
+- `AcquireFailurePointTooOld` is returned when requested `point < immutablePoint`. What is `immutablePoint`? (see `ouroboros-consensus/src/Ouroboros/Consensus/MiniProtocol/LocalStateQuery/Server.hs`)
+- It&rsquo;s the `anchorPoint` of the chain db (see `ouroboros-consensus/src/Ouroboros/Consensus/Network/NodeToClient.hs`, `castPoint . AF.anchorPoint <$> ChainDB.getCurrentChain getChainDB`)
+- Can&rsquo;t reproduce the `AcquireFailedPointTooOld` :(
+- Seems like the devnet is not writing to `db/immutable`, but ony to `db/volatile`. Because blocks are empty?
+- Wallet initialization is definitely problematic. How can we efficiently initialize it without trying to `Acquire` the possibly far in the past `ChainPoint`?
+- Finally something I can fix: by not querying the tip in the wallet we see an `IntersectionNotFound` error when starting the direct chain on an unknown point. This is what we want!
+
 ## 2022-11-16
 
 #### Engineering weekly - Discussion on seen ledger
