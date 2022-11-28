@@ -38,6 +38,18 @@ Rules:
 
 # November 2022
 
+## 2022-11-28
+
+#### AB on [#410](https://github.com/input-output-hk/hydra/issues/410)
+
+:tada: Finally got to the bottom of things: Turns out the culprit was our `genPayment` function and more precisely the use of `suchThat` combinator from QuickCheck which retries a generator if some predicate is false. To find the issue I have added traces to quickcheck-dynamic functions in order to zoom in on the function, retrying with the same seed over and over until I can locate the function livelocking.
+
+Created [PR](https://github.com/input-output-hk/hydra/pull/626).
+
+Things to do, assuming we merge this PR, in order to :
+* [ ] Actually validate L1 transactions against a ledger hosted by the mock chain, so that the `ModelSpec` properties can actually run contracts' code
+* [ ] Run clients in multiple threads in order to emulate more faithfully what happens IRL
+
 ## 2022-11-25
 
 #### AB on [#410](https://github.com/input-output-hk/hydra/issues/410)
