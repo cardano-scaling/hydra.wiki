@@ -75,7 +75,7 @@ Updated at: 2022-10-19
 
 ## Pascal
 
-IP/port: 13.39.107.55:5001
+IP/port: 13.37.15.211:5001
 
 ```bash
 cat << EOF >pascal.cardano.vk
