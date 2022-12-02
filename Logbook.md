@@ -15,6 +15,7 @@ Rules:
   - [Graveyard](./Graveyard) for archiving part of Miro board, or actually anything else
   - [Retrospectives](./Retrospectives) for retrospective meetings' minutes
 
+- [November 2022](#november-2022)
 - [October 2022](#october-2022)
 - [September 2022](#september-2022)
 - [August 2022](#august-2022)
@@ -36,9 +37,9 @@ Rules:
 - [April 2021](./Logbook-2021-H1#april-2021)
 - [March 2021](./Logbook-2021-H1#march-2021)
 
-# November 2022
-
 ## 2022-12-02
+
+* Exporting confluence pages to markdown. The node module + pandoc worked, probably pandoc alone would be good enough: https://community.atlassian.com/t5/Confluence-questions/Does-anyone-know-of-a-way-to-export-from-confluence-to-MarkDown/qaq-p/921126
 
 #### PG updating its hydra node
 
@@ -50,6 +51,8 @@ Static binary for cardano-node is not available anymore. I opened the following 
 
 In the meantime, I happened to still have a static binary for cardano-node 1.35.4 available locally on my machine :sweat_smile: so I decided to move forward with
 a locally built docker image straight on my hydra node.
+
+# November 2022
 
 ## 2022-11-30
 
