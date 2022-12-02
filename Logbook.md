@@ -38,6 +38,19 @@ Rules:
 
 # November 2022
 
+## 2022-12-02
+
+#### PG updating its hydra node
+
+When updating my hydra node to use the unstable version, The CI building my beloved hydra_setup image [failed](https://github.com/pgrange/hydra_setup/actions/runs/3600320741).
+
+Static binary for cardano-node is not available anymore. I opened the following issues to make dev portal and cardano-node maintainers to know about it:
+* https://github.com/cardano-foundation/developer-portal/issues/871
+* https://github.com/input-output-hk/cardano-node/issues/4688
+
+In the meantime, I happened to still have a static binary for cardano-node 1.35.4 available locally on my machine :sweat_smile: so I decided to move forward with
+a locally built docker image straight on my hydra node.
+
 ## 2022-11-30
 
 #### PG crashing EC2
