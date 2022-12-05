@@ -52,6 +52,19 @@ Static binary for cardano-node is not available anymore. I opened the following 
 In the meantime, I happened to still have a static binary for cardano-node 1.35.4 available locally on my machine :sweat_smile: so I decided to move forward with
 a locally built docker image straight on my hydra node.
 
+# December 2022
+
+## 2022-12-05
+
+#### ensemble/ADR 21
+
+* We add a contestation-period CLI flag
+* We use the contestation-period to open a head (instead of the API param)
+ * Use the contestation period from the environment instead of the API param
+ * populate the environment with the CLI flag value
+
+Then we're stuck with some obscure ambiguous arbitrary definition for Natural :(
+
 # November 2022
 
 ## 2022-11-30
