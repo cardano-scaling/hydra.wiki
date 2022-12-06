@@ -37,6 +37,60 @@ Rules:
 - [April 2021](./Logbook-2021-H1#april-2021)
 - [March 2021](./Logbook-2021-H1#march-2021)
 
+## 2022-12-06
+
+SB on ADR21:
+
+Starting from a failing test in hydra-cluster (_two heads on the same network do not conflict_) - we don't want to just fix it
+  - we want to really understand what is happening.
+
+We see the error message related to PastHorizon:
+
+```
+  user error (PastHorizon {pastHorizonCallStack =
+    ... 
+
+    ,("interpretQuery",SrcLoc {srcLocPackage = "hydra-node-0.9.0-inplace", srcLocModule = "Hydra.Chain.Direct.TimeHandle"
+    , srcLocFile = "src/Hydra/Chain/Direct/TimeHandle.hs", srcLocStartLine = 91
+
+    ...
+
+```
+and line related to TimeHandle looks interesting since it points to a place in our code. Namely a function to convert time to slot number `slotFromUTCTime`.
+Ok, so it must be we are handling time incorrectly since we know that we introduced lower tx bound when working on this ADR.
+
+Let's introduce some traces in code to see what do the slots look like when we submit a close tx.
+
+Function name `fromPostChainTx` doesn't sound
+like a good name for it since what we do here is create a tx that will be posted a bit later on after `finalizeTx` in the `submitTx`. I am renaming
+it to `prepareTxToPost`.
+
+Traces don't get printed from running the tests in the ghci so let's juse use cabal.
+
+Ok, that was not the issue - prints are still not shown. Let's use `error` to stop and determine if we are in the right code path.
+
+At this point it is pretty obvoius that constructing a close tx is not erroring out but we know that PastHorizon is happening
+when we try to convert time to slots. In the (renamed) function `prepareTxToPost` we are actually invoking `currentPointInTime` function so
+let's see if that is what is failing here. Bingo! We are correct. This means that the time conversion is failing.
+
+Lets reduce the `defaultContestationPeriod`
+to 10 slots instead of 100 and see what happens. Oh nice, the tests do pass now! But how is this actually related to our tests? My take is we already
+plugged in our node's contestationPeriod in the init transaction instead of relying on the client so each time we change this value it needs to
+be in sync with the network we are currently in. 100 slots seems to be too much for devnet.
+
+Let's run the hydra-node tests and see if they are green still. It is expected to see json schema missmatches since we introduced a new `--contestation-period`
+param to hydra-node executable. Vast majority of tests are still green but let's wait until the end. Three failing tests - not so bad. Let's inspect.
+
+These are the failing ones:
+  1) Hydra.Node notifies client when postTx throws PostTxError
+  2) Hydra.Options, Hydra Node RunOptions, JSON encoding of RunOptions, produces the same JSON as is found in golden/RunOptions.json
+  3) Hydra.Options, Hydra Node RunOptions, roundtrip parsing & printing
+
+Nice to not see any time failure. We can quickly fix these, that should not be hard.
+The fix involves introducing `--contestation-period` flag into the test cases and fixing the expected json for running options.
+Now we are able to proceed further down the rabbit hole and we can actually see our validator failing which is great! We will be able to fix it now.
+
+
 ## 2022-12-02
 
 * Exporting confluence pages to markdown. The node module + pandoc worked, probably pandoc alone would be good enough: https://community.atlassian.com/t5/Confluence-questions/Does-anyone-know-of-a-way-to-export-from-confluence-to-MarkDown/qaq-p/921126
