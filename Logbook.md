@@ -39,7 +39,7 @@ Rules:
 
 ## 2022-12-06
 
-SB on ADR21:
+#### SB on ADR21:
 
 Starting from a failing test in hydra-cluster (_two heads on the same network do not conflict_) - we don't want to just fix it
   - we want to really understand what is happening.
@@ -91,6 +91,19 @@ The fix involves introducing `--contestation-period` flag into the test cases an
 Now we are able to proceed further down the rabbit hole and we can actually see our validator failing which is great! We will be able to fix it now.
 
 
+# December 2022
+
+## 2022-12-05
+
+#### ensemble/ADR 21
+
+* We add a contestation-period CLI flag
+* We use the contestation-period to open a head (instead of the API param)
+ * Use the contestation period from the environment instead of the API param
+ * populate the environment with the CLI flag value
+
+Then we're stuck with some obscure ambiguous arbitrary definition for Natural :(
+
 ## 2022-12-02
 
 * Exporting confluence pages to markdown. The node module + pandoc worked, probably pandoc alone would be good enough: https://community.atlassian.com/t5/Confluence-questions/Does-anyone-know-of-a-way-to-export-from-confluence-to-MarkDown/qaq-p/921126
@@ -105,19 +118,6 @@ Static binary for cardano-node is not available anymore. I opened the following 
 
 In the meantime, I happened to still have a static binary for cardano-node 1.35.4 available locally on my machine :sweat_smile: so I decided to move forward with
 a locally built docker image straight on my hydra node.
-
-# December 2022
-
-## 2022-12-05
-
-#### ensemble/ADR 21
-
-* We add a contestation-period CLI flag
-* We use the contestation-period to open a head (instead of the API param)
- * Use the contestation period from the environment instead of the API param
- * populate the environment with the CLI flag value
-
-Then we're stuck with some obscure ambiguous arbitrary definition for Natural :(
 
 # November 2022
 
