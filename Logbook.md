@@ -37,6 +37,18 @@ Rules:
 - [April 2021](./Logbook-2021-H1#april-2021)
 - [March 2021](./Logbook-2021-H1#march-2021)
 
+## 2022-12-07
+
+#### ensemble on ADR 21
+
+We manage to make existing tests pass by fixing how the start validity time of a close transaction in computed.
+
+Then we use the contestation period as a close grace time replacement for close transactions.
+
+Now that the contestation period has been added as a CLI parameter, we remove it from the API to have something coherent. That means updating all the end to end tests to set the contestation perdiod when starting the node under test instead of on API calls.
+
+Next step is to use the contestation period to filter out head init transaction that we want to be part of. It can be discussed at which level we should do that. However, we already do that kind of stuff for filtering out head init transaction for which we do not agree with the list of members. So we decide to add that in the same part of the code.
+
 ## 2022-12-06
 
 #### SB on ADR21:
