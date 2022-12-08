@@ -37,6 +37,46 @@ Rules:
 - [April 2021](./Logbook-2021-H1#april-2021)
 - [March 2021](./Logbook-2021-H1#march-2021)
 
+## 08.12.2022
+
+SB on ADR21:
+
+- Started with running the hydra cluster tests - I observe `OutsideValidityIntervalUTxO` error when running the _single party hydra head_ test.
+
+- I am suspecting the contestation period value is 1 is causing this based on the log output.
+  Seems like tx validity lower/upper bounds are 18/19 and the network is at slot 19 already so the tx is expired.
+  When changing the contestation period to just 2 the test is passing. I suspected that wait command in the test was causing this so
+  reducing the wait from 600 to 10 and then adding back the contestation period to its original value 1 is also working.
+  
+- Let's run the hydra-cluster and hydra-node tests again to see if there are still issues.
+  All green! We are good to commit and continue. `e4a30f2`
+
+- It is time to tackle the next issue. We want to ignore Init transactions that specify invalid contestation period. And by invalid 
+  we consider any contestation period that is different to what we have set when starting up our hydra-node. 
+  Ideally we would like to have the log output and/or error out in this case but it seems our architecture is not so flexible to implement this easily. This is one point we would like to address in the future (not the scope of this work here).
+  
+- When observing txs we are already checking if parties/peers match to our node config and all needed PTs exist. 
+  I am noticing the readme that hints that this function `observeInitTx` should perhaps return an `Either` 
+  so we can have some logging in place with the appropriate error message instead of just getting back `Nothing` value.
+  
+  Seems this affect a bit bigger piece of code so need to decide if this is a job for a separate PR.
+  
+  I passed the contestation period coming in from `ChainContext` to `observeInitTx` and used `guard` to prevent the rest of the 
+  code from running in case CP is not matched. Also added a quick test to make sure this is checked (_Ignore InitTx with wrong contestation period_). `f5ef94b`
+
+- Now it looks like we got green in all of the tests. Time to see how we can make this code better/remove redundant things we perhaps 
+  don't need anymore as the outcome of Init not containing the contestation period. My main suspect is the TUI.hs module and I think we 
+  may be able to improve things in there. Or maybe I am just crazy since I didn't find anywhere. Ok, the code I was reffering to is in the 
+  MBT (Model Based Testing) framework. I made the changes so that we generate contestation period in the _seeding_ phase instead as
+  part of the `Init` constructor. 
+  
+  I made sure all of the places in test code do not use any hardcoded value for the contestation period but re-use the value we have in the 
+  underlying _context_ (`ChainContext`, `HydraContext` or `Environment` types)
+  
+  Added the autors option to docusaurus and the actual ADR21 with appropriate avatars.
+  
+  Now ADR21 is ready to be reviewed!
+
 ## 2022-12-07
 
 #### ensemble on ADR 21
@@ -48,6 +88,7 @@ Then we use the contestation period as a close grace time replacement for close 
 Now that the contestation period has been added as a CLI parameter, we remove it from the API to have something coherent. That means updating all the end to end tests to set the contestation perdiod when starting the node under test instead of on API calls.
 
 Next step is to use the contestation period to filter out head init transaction that we want to be part of. It can be discussed at which level we should do that. However, we already do that kind of stuff for filtering out head init transaction for which we do not agree with the list of members. So we decide to add that in the same part of the code.
+
 
 ## 2022-12-06
 
