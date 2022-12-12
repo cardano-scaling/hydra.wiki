@@ -39,7 +39,7 @@ Rules:
 
 ## 08.12.2022
 
-SB on ADR21:
+### SB on ADR21:
 
 - Started with running the hydra cluster tests - I observe `OutsideValidityIntervalUTxO` error when running the _single party hydra head_ test.
 
@@ -76,6 +76,25 @@ SB on ADR21:
   Added the autors option to docusaurus and the actual ADR21 with appropriate avatars.
 
   Now ADR21 is ready to be reviewed!
+
+#### faster test execution
+
+hydra-node test take 5 minutes to run (excluding compilation time).
+This makes it painful to run them everytime we change something and
+it has subtle producitvity impact on the team.
+
+As a first objective, I'd like this tests to take less than a minute.
+We have 26 test files, that leaves 2.3 seconds per test file.
+
+Time per test file:
+* Hydra.Options: 0.1050 seconds
+* Hydra.Crypto: 0.0062 seconds
+* Hydra.SnapshotStrategy: 0.0655 seconds
+
+* Hydra.Model: 33.8062 seconds 
+* Hydra.Network: 10.2711 seconds
+
+-> Trying to improve Hydra.Network before exploring more
 
 ## 2022-12-07
 
