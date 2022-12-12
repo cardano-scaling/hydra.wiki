@@ -94,7 +94,7 @@ Time per test file:
 * Hydra.Model: 33.8062 seconds 
 * Hydra.Network: 10.2711 seconds
 
--> Trying to improve Hydra.Network before exploring more
+-> Trying to [improve Hydra.Network](https://github.com/input-output-hk/hydra/pull/651) before exploring more
 
 ## 2022-12-07
 
