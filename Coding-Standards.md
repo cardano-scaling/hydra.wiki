@@ -56,9 +56,9 @@ Do not merge `master` into side branches, instead rebase them on top of `master`
 
 > **Why?**
 >
-> Keeping branches ahead of master not only make the git history a lot nicer to process, 
+> Keeping branches ahead of master not only make the git history a lot nicer to process,
 > it also makes conflict resolutions easier. Merging `master` into a branch repeatedly
-> is a good recipe to introduce invalid conflict resolutions and loose track of the 
+> is a good recipe to introduce invalid conflict resolutions and loose track of the
 > actual changes brought by a the branch.
 
 **Tip**: Use Github's merge button in PRs to merge with commit. If a branch is outdated, use the rebase button in PRs to rebase feature branches (**NOT** update via merge)
@@ -76,7 +76,7 @@ Do not merge `master` into side branches, instead rebase them on top of `master`
 ![image](https://user-images.githubusercontent.com/2621189/195037631-769e0efc-fc68-4eae-8df0-b0e2e366acff.png)
 
 </details>
- 
+
 <details>
   <summary>Examples</summary>
 GOOD
@@ -698,7 +698,7 @@ foo :: ...
 foo arg1 arg2 =
   computeResult bar arg1
  where
-  bar = someConstructor part1 part2 
+  bar = someConstructor part1 part2
    where
     part1 = anotherConstructor 123
     part2 = baz arg2 "something much more complex"
@@ -710,7 +710,7 @@ foo arg1 arg2 =
   let bar =
       let part1 = anotherConstructor 123
           part2 = baz arg2 "something much more complex"
-       in someConstructor part1 part2 
+       in someConstructor part1 part2
    in computeResult bar arg1
 
 -- BAD: mixing where and let
@@ -722,7 +722,7 @@ foo arg1 arg2 =
   bar =
     let part1 = anotherConstructor 123
         part2 = baz arg2 "something much more complex"
-     in someConstructor part1 part2 
+     in someConstructor part1 part2
 
 -- BAD: bottom-up with let (acceptable when more readable though)
 -- | Documented top-level function.
@@ -730,7 +730,7 @@ foo :: ...
 foo arg1 arg2 =
   let part1 = anotherConstructor 123
       part2 = baz arg2 "something much more complex"
-      bar = someConstructor part1 part2 
+      bar = someConstructor part1 part2
    in computeResult bar arg1
 
 -- GOOD: top-down with where
@@ -739,7 +739,7 @@ foo :: ...
 foo arg1 arg2 =
   computeResult bar arg1
  where
-  bar = someConstructor part1 part2 
+  bar = someConstructor part1 part2
 
   part1 = anotherConstructor 123
 
@@ -766,7 +766,7 @@ part2 arg2 = baz arg2 "something much more complex"
 ## [PROPOSAL] Naming generators
 Quickcheck generators for should be named `genThingQualifier :: Gen Thing` where `Thing` is the type of the generated value and `Qualifier` is an optional qualifier to this particular generator.
 
-Note that the single, blessed `genThing :: Gen Thing` is expected to be also be used in `Arbitrary Thing` instances. 
+Note that the single, blessed `genThing :: Gen Thing` is expected to be also be used in `Arbitrary Thing` instances.
 
 <details>
 <summary>Rationale</summary>
@@ -790,4 +790,31 @@ genSequenceOfValidTransactions :: Utxo -> Gen [CardanoTx]
 -- GOOD
 genCardanoTxValidSequence :: Utxo -> Gen [CardanoTx]
 ```
-</details
+</details>
+
+## [PROPOSAL] Naming Concurrency Structures
+
+Label all `TVar`, `TQueue`, `Async`... data structures using the appropriate `labelXXX` functions, eg.
+
+<details>
+<summary>Rationale</summary>
+Concurrency in Hydra is expressed using the type-classes provided by [io-sim-classes](https://github.com/input-output-hk/io-sim/tree/main/io-classes).
+This allows us to benefit from speed-up and determinism on gets by running test code in the `IOSim s` monad
+`io-sim` can also provide a wealth of information on the actual behaviour of multithreaded code and potentially help detecting race conditions, deadlocks, livelocks, and other typical issues on encounter when writing concurrent code. This information is typically available through the [SimTrace](https://github.com/input-output-hk/io-sim/blob/main/io-sim/src/Control/Monad/IOSim/Types.hs#L689) result from `runSimTrace` which records all scheduling events
+However, this information can be hard to understand as the threads and variables are labelled using arbitrary numbers
+
+When pretty-printing a `SimTrace` using `(fmap ppEvents) . traceEvents`, one can easily identifies which thread does what and which variables are read/written
+</details>
+
+<details>
+<summary>Examples</summary>
+-- Threads
+nodeThread <- async $ labelThisThread ("node-" <> shortLabel hsk) >> runHydraNode (contramap Node tr) node
+
+-- TVar
+labelTVarIO numThreads "num-threads"
+
+-- TQueue
+labelTQueueIO q "event-queue"
+
+ </details>
