@@ -39,6 +39,19 @@ Rules:
 - [April 2021](./Logbook-2021-H1#april-2021)
 - [March 2021](./Logbook-2021-H1#march-2021)
 
+## 2022-12-14
+
+#### SN looking into `PPViewHashesDontMatch`
+
+- Quickly looking into the `PPViewHashesDontMatch` error we receive on the &ldquo;commitTx using reference scripts&rdquo; work
+- The error comes from the `cardano-ledger` and is raised if the script integrity hash of a given tx body does not match the one the ledger (in the `cardano-node`) computes.
+- We checked the protocol parameters used yesterday, they are the same.
+- What is left are datums, redeemers and the scripts which are converted to &ldquo;language views&rdquo;. Are reference scripts also part of the hash? Shouldn&rsquo;t they be?
+- The `cardano-ledger` passes (and computes) the integrity hash with `sNeeded` scripts.
+- It ultimately uses function `scriptsNeededFromBody` for this and it seems it would pick up the `spend` scripts from `inputsTxBodyL`! Which would \***\*NOT\*\*** include reference scrips.
+- Our wallet code, however, is using the `txscripts` of the witness set, hence would include the reference script!
+- Let&rsquo;s continue this in an ensemble later today.
+
 ## 2022-12-09
 
 #### Profiling Hydra
