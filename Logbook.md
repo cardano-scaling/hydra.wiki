@@ -127,6 +127,7 @@ SB had the same problem so we have also change his machine settings but differen
 - It ultimately uses function `scriptsNeededFromBody` for this and it seems it would pick up the `spend` scripts from `inputsTxBodyL`. While this not includes reference inputs, it would still resolve to `v_initial` in our case. i.e. this is fine.
 - We double checked the `PlutusV2` cost model in the protocol parameters again.
 - Our wallet code, however, is using the `txscripts` of the witness set .. is this different?
+- We realized that the `langs` in the Wallet's `scriptIntegrityHash` computation is empty, hard-coding it to only `PlutusV2` makes the test pass. Case closed.
 
 ## 2022-12-09
 
