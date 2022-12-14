@@ -61,14 +61,14 @@ Rules:
 - We checked the protocol parameters used yesterday, they are the same.
 - What is left are datums, redeemers and the scripts which are converted to &ldquo;language views&rdquo;. Are reference scripts also part of the hash? Shouldn&rsquo;t they be?
 - The `cardano-ledger` passes (and computes) the integrity hash with `sNeeded` scripts.
-- It ultimately uses function `scriptsNeededFromBody` for this and it seems it would pick up the `spend` scripts from `inputsTxBodyL`! Which would \***\*NOT\*\*** include reference scrips.
-- Our wallet code, however, is using the `txscripts` of the witness set, hence would include the reference script!
-- Let&rsquo;s continue this in an ensemble later today.
 
 (Ensemble continued)
 
 - `languages` is used to lookup languages for `getLanguageView` and is coming from `Alonzo.TxInfo`! This is a strong indicator, that this function does not take into account reference scripts! Furthermore the return value is `Set Language`, which would explain why it works for other transactions (`abort`), but now starts failing for `commit`.
 - `txscripts` is actually fine as it is defined for `BabbageEra` and would consider reference scripts. But only `Map.restrictKeys` the passed `sNeeded` -> where is this coming from.
+- It ultimately uses function `scriptsNeededFromBody` for this and it seems it would pick up the `spend` scripts from `inputsTxBodyL`. While this not includes reference inputs, it would still resolve to `v_initial` in our case. i.e. this is fine.
+- We double checked the `PlutusV2` cost model in the protocol parameters again.
+- Our wallet code, however, is using the `txscripts` of the witness set .. is this different?
 
 ## 2022-12-09
 
