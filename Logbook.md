@@ -54,6 +54,36 @@ Rules:
 - Checked the working copy and there is a `hydra-cluster/config/cardano-configurations/network/preprod/cardano-node/config.json` file checked out
 - This workflow feels annoying and lengthy (nix build in a docker image build). Maybe using `nix` to build the image will be better: https://nixos.org/guides/building-and-running-docker-images.html
 
+#### PG EC2 crashed
+
+My hydra-node is not respoinding since, approximately, december the 13th at 2am.
+
+When trying to ssh into the EC2 hosting it, I get timeout errors.
+
+When looking at the AWS consoleI see that:
+* all the checks for the EC2 are ok (2/2 checks passed);
+* the CPU utilization, is stuck at, approximately 11% since december the 13th at 2am UTC;
+* the CPU Credit Balance is down to 0 since the same time, more or less.
+
+I understand that:
+* december the 11th at 15:06 the EC2 starts consuming the CPU burst credit
+* december the 11th at 17:19 the EC2 stops consuming the CPU burst credit and start regaining credits
+* december the 12th at 10:31 the EC2 starts consuming the CPU burst credit again
+* december the 12th at 12:48 CPU burst credit is down to 0
+
+Then we see some CPU burst credit regained but that's marginal, the machine is mainly at 0 CPU burst.
+
+So this EC2 is eating more CPU than it can. I don't know what is consuming the CPU. The burst mode of this instance
+is set to _standard_ so it can't use more than the daily burst credit. I switch to _unlimited_ to see what happens.
+
+I can see that the machine is now eating as much CPU as it wants. However I'm still not able to connect with ssh.
+I reboot the machine and now it's ok. I'll let it run and see what happens.
+
+SB had the same problem so we have also change his machine settings but differently so we can compare:
+* PG: t2.micro with unlimited credit
+* SB: t2.xlarge with standard credit
+
+
 #### SN looking into `PPViewHashesDontMatch`
 
 - Quickly looking into the `PPViewHashesDontMatch` error we receive on the &ldquo;commitTx using reference scripts&rdquo; work
