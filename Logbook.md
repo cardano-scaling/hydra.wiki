@@ -39,7 +39,9 @@ Rules:
 - [April 2021](./Logbook-2021-H1#april-2021)
 - [March 2021](./Logbook-2021-H1#march-2021)
 
-## 2022-12-14 SB on ADR21
+## 2022-12-14
+
+#### SB on ADR21
 
 - Implementing PR review comments I am noticing a failing test on hydra-node related to MBT. The test in question is _implementation matches model_ 
 and the problem is that test never finishes in time. After adding `traceDebug` in `runIOSimProp` I noticed there is a `CommandFailed` log message printed
@@ -58,8 +60,6 @@ values and found in the `mockChainAndNetwork` that we are using the default valu
 `Seed` at hand. All great so far, I am really great to be able to find out the cause of this since I am not that familiar with MBT. Anyway, all tests are 
 green on `hydra-node` so I can proceed doing the PR review changes.
 
-## 2022-12-14
-
 #### SN on flake.nix builds
 
 - After getting everything to build in Github actions and (likely still) via Cicero, the docker build is still failing:
@@ -72,6 +72,17 @@ green on `hydra-node` so I can proceed doing the PR review changes.
 
 - Checked the working copy and there is a `hydra-cluster/config/cardano-configurations/network/preprod/cardano-node/config.json` file checked out
 - This workflow feels annoying and lengthy (nix build in a docker image build). Maybe using `nix` to build the image will be better: https://nixos.org/guides/building-and-running-docker-images.html
+- After switching to nix build for images I run into the same problem again:
+    
+        > installing
+        > Error: Setup: filepath wildcard
+        > 'config/cardano-configurations/network/preprod/cardano-node/config.json' does
+        > not match any files.
+    
+    -> Is it cabal not knowing these files? When looking at the nix store path with the source it&rsquo;s missing the submodule files.
+- The store path in question is `/nix/store/fcd86pgvs6mddwyvyp5mhxfwsi63g873-hydra-root-hydra-cluster-lib-hydra-cluster-root/hydra-cluster/config`
+- It might be because haskell.nix filters too much files out (see <https://input-output-hk.github.io/haskell.nix/tutorials/clean-git.html?highlight=cleangit#cleangit>)
+
 
 #### PG EC2 crashed
 
