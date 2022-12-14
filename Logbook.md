@@ -41,6 +41,19 @@ Rules:
 
 ## 2022-12-14
 
+#### SN on flake.nix builds
+
+- After getting everything to build in Github actions and (likely still) via Cicero, the docker build is still failing:
+
+```
+ #14 767.2        > Error: Setup: filepath wildcard
+#14 767.2        > 'config/cardano-configurations/network/preprod/cardano-node/config.json' does
+#14 767.2        > not match any files.
+```
+
+- Checked the working copy and there is a `hydra-cluster/config/cardano-configurations/network/preprod/cardano-node/config.json` file checked out
+- This workflow feels annoying and lengthy (nix build in a docker image build). Maybe using `nix` to build the image will be better: https://nixos.org/guides/building-and-running-docker-images.html
+
 #### SN looking into `PPViewHashesDontMatch`
 
 - Quickly looking into the `PPViewHashesDontMatch` error we receive on the &ldquo;commitTx using reference scripts&rdquo; work
