@@ -58,12 +58,17 @@ Rules:
 
 My hydra-node is not respoinding since, approximately, december the 13th at 2am.
 
+![](./ec2_crashed/down.png)
+
 When trying to ssh into the EC2 hosting it, I get timeout errors.
 
 When looking at the AWS consoleI see that:
 * all the checks for the EC2 are ok (2/2 checks passed);
 * the CPU utilization, is stuck at, approximately 11% since december the 13th at 2am UTC;
 * the CPU Credit Balance is down to 0 since the same time, more or less.
+
+![](./ec2_crashed/cpu.png)
+![](./ec2_crashed/credit.png)
 
 I understand that:
 * december the 11th at 15:06 the EC2 starts consuming the CPU burst credit
@@ -76,8 +81,12 @@ Then we see some CPU burst credit regained but that's marginal, the machine is m
 So this EC2 is eating more CPU than it can. I don't know what is consuming the CPU. The burst mode of this instance
 is set to _standard_ so it can't use more than the daily burst credit. I switch to _unlimited_ to see what happens.
 
+![](./ec2_crashed/unlimited.png)
+
 I can see that the machine is now eating as much CPU as it wants. However I'm still not able to connect with ssh.
 I reboot the machine and now it's ok. I'll let it run and see what happens.
+
+![](./ec2_crashed/cpu_unlimited.png)
 
 SB had the same problem so we have also change his machine settings but differently so we can compare:
 * PG: t2.micro with unlimited credit
