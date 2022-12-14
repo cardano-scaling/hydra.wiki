@@ -39,7 +39,86 @@ Rules:
 - [April 2021](./Logbook-2021-H1#april-2021)
 - [March 2021](./Logbook-2021-H1#march-2021)
 
-## 08.12.2022
+## 2022-12-09
+
+#### Profiling Hydra
+
+How to build a profiled version of hydra packages:
+
+Enter a nix-shell without haskell.nix (It seems haskell.nix requires some more configuration which I was not able to figure out):
+
+```
+nix-shell -A cabalOnly
+```
+
+Configure the following flag in the `cabal.project.local`
+
+```
+package plutus-core
+  ghc-options: -fexternal-interpreter
+```
+
+then just run `cabal build all --enable-profiling` :tada: Of course it will take ages but then one should be able to run tests and hydra-node with profiling enabled.
+
+I was able to produce a profile report for a single test (the conflict-free liveness property):
+
+```
+        Fri Dec  9 13:26 2022 Time and Allocation Profiling Report  (Final)
+
+           tests +RTS -N -p -RTS -m liveness
+
+        total time  =        1.44 secs   (5767 ticks @ 1000 us, 4 processors)
+        total alloc = 5,175,508,264 bytes  (excludes profiling overheads)
+
+COST CENTRE                 MODULE                               SRC                                                                               %time %alloc
+
+psbUseAsSizedPtr            Cardano.Crypto.PinnedSizedBytes      src/Cardano/Crypto/PinnedSizedBytes.hs:(211,1)-(213,17)                            17.5    0.0
+execAtomically.go.WriteTVar Control.Monad.IOSim.Internal         src/Control/Monad/IOSim/Internal.hs:(982,55)-(986,79)                               9.7   10.0
+execAtomically.go.ReadTVar  Control.Monad.IOSim.Internal         src/Control/Monad/IOSim/Internal.hs:(971,54)-(974,68)                               3.3    2.5
+foldF                       Control.Monad.Free.Church            src/Control/Monad/Free/Church.hs:194:1-41                                           2.4    2.2
+reschedule.Nothing          Control.Monad.IOSim.Internal         src/Control/Monad/IOSim/Internal.hs:(690,5)-(715,25)                                2.4    1.4
+psbToBytes                  Cardano.Crypto.PinnedSizedBytes      src/Cardano/Crypto/PinnedSizedBytes.hs:140:1-46                                     2.3   11.5
+applyRuleInternal           Control.State.Transition.Extended    src/Control/State/Transition/Extended.hs:(586,1)-(633,34)                           2.1    2.5
+encodeTerm                  UntypedPlutusCore.Core.Instance.Flat untyped-plutus-core/src/UntypedPlutusCore/Core/Instance/Flat.hs:(108,1)-(116,67)    2.0    3.3
+psbCreate                   Cardano.Crypto.PinnedSizedBytes      src/Cardano/Crypto/PinnedSizedBytes.hs:(216,1)-(222,20)                             1.6    0.0
+schedule.NewTimeout.2       Control.Monad.IOSim.Internal         src/Control/Monad/IOSim/Internal.hs:(340,43)-(354,87)                               1.5    0.9
+blake2b_libsodium           Cardano.Crypto.Hash.Blake2b          src/Cardano/Crypto/Hash/Blake2b.hs:(37,1)-(43,104)                                  1.4    1.4
+toBuilder                   Codec.CBOR.Write                     src/Codec/CBOR/Write.hs:(102,1)-(103,57)                                            1.4    1.7
+serialise                   Codec.Serialise                      src/Codec/Serialise.hs:109:1-48                                                     1.4    2.6
+liftF                       Control.Monad.Free.Class             src/Control/Monad/Free/Class.hs:163:1-26                                            1.2    1.0
+stepHydraNode               Hydra.Node                           src/Hydra/Node.hs:(131,1)-(159,51)                                                  1.2    0.7
+reschedule.Just             Control.Monad.IOSim.Internal         src/Control/Monad/IOSim/Internal.hs:(680,5)-(684,66)                                1.2    1.5
+psbToByteString             Cardano.Crypto.PinnedSizedBytes      src/Cardano/Crypto/PinnedSizedBytes.hs:143:1-38                                     1.1    0.4
+getSize                     Flat.Class                           src/Flat/Class.hs:51:1-20                                                           1.1    0.6
+hashWith                    Cardano.Crypto.Hash.Class            src/Cardano/Crypto/Hash/Class.hs:(125,1)-(129,13)                                   0.9    1.3
+.                           PlutusTx.Base                        src/PlutusTx/Base.hs:48:1-23                                                        0.9    1.1
+toLazyByteString            Codec.CBOR.Write                     src/Codec/CBOR/Write.hs:86:1-49                                                     0.7    8.5
+schedule.Output             Control.Monad.IOSim.Internal         src/Control/Monad/IOSim/Internal.hs:(282,37)-(285,56)                               0.7    1.3
+getDefTypeCheckConfig       PlutusCore.TypeCheck                 plutus-core/src/PlutusCore/TypeCheck.hs:56:1-74                                     0.7    1.0
+schedule.Atomically         Control.Monad.IOSim.Internal         src/Control/Monad/IOSim/Internal.hs:(430,41)-(478,24)                               0.7    1.6
+serialiseAddr               Cardano.Ledger.Address               src/Cardano/Ledger/Address.hs:146:1-49                                              0.5    7.2
+typeOfBuiltinFunction       PlutusCore.Builtin.Meaning           plutus-core/src/PlutusCore/Builtin/Meaning.hs:(78,1)-(79,50)                        0.4    2.0
+```
+
+Running integration tsets with profiling on gives the following hotspots:
+
+```
+fromList                  Data.Aeson.KeyMap                                src/Data/Aeson/KeyMap.hs:236:1-30                                              16.2   20.9
+unsafeInsert              Data.HashMap.Internal                            Data/HashMap/Internal.hs:(888,1)-(918,76)                                       8.4   10.0
+toHashMapText             Data.Aeson.KeyMap                                src/Data/Aeson/KeyMap.hs:540:1-62                                               6.2   11.9
+camelTo2                  Data.Aeson.Types.Internal                        src/Data/Aeson/Types/Internal.hs:(836,1)-(842,33)                               4.6    6.4
+fromHashMapText           Data.Aeson.KeyMap                                src/Data/Aeson/KeyMap.hs:544:1-66                                               4.2    8.4
+hashByteArrayWithSalt     Data.Hashable.LowLevel                           src/Data/Hashable/LowLevel.hs:(109,1)-(111,20)                                  2.7    0.0
+toList                    Data.Aeson.KeyMap                                src/Data/Aeson/KeyMap.hs:242:1-28                                               2.4    5.0
+fromList                  Data.HashMap.Internal.Strict                     Data/HashMap/Internal/Strict.hs:638:1-70                                        2.3    0.0
+genericToJSON             Data.Aeson.Types.ToJSON                          src/Data/Aeson/Types/ToJSON.hs:185:1-49                                         2.3    1.1
+flattenObject             Data.Aeson.Flatten                               plutus-core/src/Data/Aeson/Flatten.hs:(37,1)-(46,54)                            2.0    2.8
+applyCostModelParams      PlutusCore.Evaluation.Machine.CostModelInterface plutus-core/src/PlutusCore/Evaluation/Machine/CostModelInterface.hs:191:1-70    1.7    1.6
+```
+
+It seems generating JSON (probably for writing logs?) is the most costly activity that's happening inside the hydra-node.
+
+## 2022-12-08
 
 ### SB on ADR21:
 
@@ -167,88 +246,11 @@ Nice to not see any time failure. We can quickly fix these, that should not be h
 The fix involves introducing `--contestation-period` flag into the test cases and fixing the expected json for running options.
 Now we are able to proceed further down the rabbit hole and we can actually see our validator failing which is great! We will be able to fix it now.
 
-# December 2022
-
-## 2022-12-09
-
-#### Profiling Hydra
-
-How to build a profiled version of hydra packages:
-
-Enter a nix-shell without haskell.nix (It seems haskell.nix requires some more configuration which I was not able to figure out):
-
-```
-nix-shell -A cabalOnly
-```
-
-Configure the following flag in the `cabal.project.local`
-
-```
-package plutus-core
-  ghc-options: -fexternal-interpreter
-```
-
-then just run `cabal build all --enable-profiling` :tada: Of course it will take ages but then one should be able to run tests and hydra-node with profiling enabled.
-
-I was able to produce a profile report for a single test (the conflict-free liveness property):
-
-```
-        Fri Dec  9 13:26 2022 Time and Allocation Profiling Report  (Final)
-
-           tests +RTS -N -p -RTS -m liveness
-
-        total time  =        1.44 secs   (5767 ticks @ 1000 us, 4 processors)
-        total alloc = 5,175,508,264 bytes  (excludes profiling overheads)
-
-COST CENTRE                 MODULE                               SRC                                                                               %time %alloc
-
-psbUseAsSizedPtr            Cardano.Crypto.PinnedSizedBytes      src/Cardano/Crypto/PinnedSizedBytes.hs:(211,1)-(213,17)                            17.5    0.0
-execAtomically.go.WriteTVar Control.Monad.IOSim.Internal         src/Control/Monad/IOSim/Internal.hs:(982,55)-(986,79)                               9.7   10.0
-execAtomically.go.ReadTVar  Control.Monad.IOSim.Internal         src/Control/Monad/IOSim/Internal.hs:(971,54)-(974,68)                               3.3    2.5
-foldF                       Control.Monad.Free.Church            src/Control/Monad/Free/Church.hs:194:1-41                                           2.4    2.2
-reschedule.Nothing          Control.Monad.IOSim.Internal         src/Control/Monad/IOSim/Internal.hs:(690,5)-(715,25)                                2.4    1.4
-psbToBytes                  Cardano.Crypto.PinnedSizedBytes      src/Cardano/Crypto/PinnedSizedBytes.hs:140:1-46                                     2.3   11.5
-applyRuleInternal           Control.State.Transition.Extended    src/Control/State/Transition/Extended.hs:(586,1)-(633,34)                           2.1    2.5
-encodeTerm                  UntypedPlutusCore.Core.Instance.Flat untyped-plutus-core/src/UntypedPlutusCore/Core/Instance/Flat.hs:(108,1)-(116,67)    2.0    3.3
-psbCreate                   Cardano.Crypto.PinnedSizedBytes      src/Cardano/Crypto/PinnedSizedBytes.hs:(216,1)-(222,20)                             1.6    0.0
-schedule.NewTimeout.2       Control.Monad.IOSim.Internal         src/Control/Monad/IOSim/Internal.hs:(340,43)-(354,87)                               1.5    0.9
-blake2b_libsodium           Cardano.Crypto.Hash.Blake2b          src/Cardano/Crypto/Hash/Blake2b.hs:(37,1)-(43,104)                                  1.4    1.4
-toBuilder                   Codec.CBOR.Write                     src/Codec/CBOR/Write.hs:(102,1)-(103,57)                                            1.4    1.7
-serialise                   Codec.Serialise                      src/Codec/Serialise.hs:109:1-48                                                     1.4    2.6
-liftF                       Control.Monad.Free.Class             src/Control/Monad/Free/Class.hs:163:1-26                                            1.2    1.0
-stepHydraNode               Hydra.Node                           src/Hydra/Node.hs:(131,1)-(159,51)                                                  1.2    0.7
-reschedule.Just             Control.Monad.IOSim.Internal         src/Control/Monad/IOSim/Internal.hs:(680,5)-(684,66)                                1.2    1.5
-psbToByteString             Cardano.Crypto.PinnedSizedBytes      src/Cardano/Crypto/PinnedSizedBytes.hs:143:1-38                                     1.1    0.4
-getSize                     Flat.Class                           src/Flat/Class.hs:51:1-20                                                           1.1    0.6
-hashWith                    Cardano.Crypto.Hash.Class            src/Cardano/Crypto/Hash/Class.hs:(125,1)-(129,13)                                   0.9    1.3
-.                           PlutusTx.Base                        src/PlutusTx/Base.hs:48:1-23                                                        0.9    1.1
-toLazyByteString            Codec.CBOR.Write                     src/Codec/CBOR/Write.hs:86:1-49                                                     0.7    8.5
-schedule.Output             Control.Monad.IOSim.Internal         src/Control/Monad/IOSim/Internal.hs:(282,37)-(285,56)                               0.7    1.3
-getDefTypeCheckConfig       PlutusCore.TypeCheck                 plutus-core/src/PlutusCore/TypeCheck.hs:56:1-74                                     0.7    1.0
-schedule.Atomically         Control.Monad.IOSim.Internal         src/Control/Monad/IOSim/Internal.hs:(430,41)-(478,24)                               0.7    1.6
-serialiseAddr               Cardano.Ledger.Address               src/Cardano/Ledger/Address.hs:146:1-49                                              0.5    7.2
-typeOfBuiltinFunction       PlutusCore.Builtin.Meaning           plutus-core/src/PlutusCore/Builtin/Meaning.hs:(78,1)-(79,50)                        0.4    2.0
-```
-
-Running integration tsets with profiling on gives the following hotspots:
-
-```
-fromList                  Data.Aeson.KeyMap                                src/Data/Aeson/KeyMap.hs:236:1-30                                              16.2   20.9
-unsafeInsert              Data.HashMap.Internal                            Data/HashMap/Internal.hs:(888,1)-(918,76)                                       8.4   10.0
-toHashMapText             Data.Aeson.KeyMap                                src/Data/Aeson/KeyMap.hs:540:1-62                                               6.2   11.9
-camelTo2                  Data.Aeson.Types.Internal                        src/Data/Aeson/Types/Internal.hs:(836,1)-(842,33)                               4.6    6.4
-fromHashMapText           Data.Aeson.KeyMap                                src/Data/Aeson/KeyMap.hs:544:1-66                                               4.2    8.4
-hashByteArrayWithSalt     Data.Hashable.LowLevel                           src/Data/Hashable/LowLevel.hs:(109,1)-(111,20)                                  2.7    0.0
-toList                    Data.Aeson.KeyMap                                src/Data/Aeson/KeyMap.hs:242:1-28                                               2.4    5.0
-fromList                  Data.HashMap.Internal.Strict                     Data/HashMap/Internal/Strict.hs:638:1-70                                        2.3    0.0
-genericToJSON             Data.Aeson.Types.ToJSON                          src/Data/Aeson/Types/ToJSON.hs:185:1-49                                         2.3    1.1
-flattenObject             Data.Aeson.Flatten                               plutus-core/src/Data/Aeson/Flatten.hs:(37,1)-(46,54)                            2.0    2.8
-applyCostModelParams      PlutusCore.Evaluation.Machine.CostModelInterface plutus-core/src/PlutusCore/Evaluation/Machine/CostModelInterface.hs:191:1-70    1.7    1.6
-```
-
-It seems generating JSON (probably for writing logs?) is the most costly activity that's happening inside the hydra-node.
-
 ## 2022-12-05
+
+#### SN on nix (std/tullia)
+
+- When looking into the `std` PR, it seems that the normal `nix-shell` / `nix-build` is not picking up the overlays correctly anymore. Trying to get the project built via `haskell.nix` from the `flake.nix` to resolve it.
 
 #### ensemble/ADR 21
 
