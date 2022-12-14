@@ -65,6 +65,11 @@ Rules:
 - Our wallet code, however, is using the `txscripts` of the witness set, hence would include the reference script!
 - Let&rsquo;s continue this in an ensemble later today.
 
+(Ensemble continued)
+
+- `languages` is used to lookup languages for `getLanguageView` and is coming from `Alonzo.TxInfo`! This is a strong indicator, that this function does not take into account reference scripts! Furthermore the return value is `Set Language`, which would explain why it works for other transactions (`abort`), but now starts failing for `commit`.
+- `txscripts` is actually fine as it is defined for `BabbageEra` and would consider reference scripts. But only `Map.restrictKeys` the passed `sNeeded` -> where is this coming from.
+
 ## 2022-12-09
 
 #### Profiling Hydra
