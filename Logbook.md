@@ -39,6 +39,25 @@ Rules:
 - [April 2021](./Logbook-2021-H1#april-2021)
 - [March 2021](./Logbook-2021-H1#march-2021)
 
+## 2022-12-14 SB on ADR21
+
+- Implementing PR review comments I am noticing a failing test on hydra-node related to MBT. The test in question is _implementation matches model_ 
+and the problem is that test never finishes in time. After adding `traceDebug` in `runIOSimProp` I noticed there is a `CommandFailed` log message printed
+but no errors.
+
+- Sprinkled some `trace` to appropriate places where `CommandFailed` (in the `HeadLogic`) and also printed the head state when this happens. Turns out 
+head state is in `IdleState` which is weird since we are trying to do some actions in the test so head must be opened. Also we are trying to `Commit` right 
+before so might be related. And the `contents` field contains this kind of utc time `1970-01-01T00:00:16.215388918983Z` so might be that changes in the 
+`TimeHandle` are related...
+
+- Back to `Model` to try to find the culprit. Looks to me like the Init tx didn't do what it is supposed to do so we are stuck at this state...
+- Intuition tells me this has to do with changes in the contestation period (now it is part of the `Seed` phase in MBT) so I inspected where did we set the 
+values and found in the `mockChainAndNetwork` that we are using the default value for it! Hardcoding it to 1 made the tests pass! 
+
+- Turns out it is quite easy to fix this just by introducing the new parameter to `mockChainAndNetwork` since we already have the CP coming in from the 
+`Seed` at hand. All great so far, I am really great to be able to find out the cause of this since I am not that familiar with MBT. Anyway, all tests are 
+green on `hydra-node` so I can proceed doing the PR review changes.
+
 ## 2022-12-14
 
 #### SN on flake.nix builds
