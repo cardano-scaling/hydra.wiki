@@ -39,6 +39,19 @@ Rules:
 - [April 2021](./Logbook-2021-H1#april-2021)
 - [March 2021](./Logbook-2021-H1#march-2021)
 
+## 2022-12-21
+
+#### Publishing scripts of unstable
+
+* When we wanted to open a head from the `hydra-node:unstable` image, we realised the last released `--hydra-script-tx-id` is not holding the right hydra scripts (as they changed on `master`)
+  - We also thought that a cross-check could be helpful here. i.e. the `hydra-node` erroring if the found scripts are not what was compiled into it. Is it not doing this already?
+* SN published the scripts onto `preview` testnet using `hydra-node` from revision `03f64a7dc8f5e6d3a6144f086f70563461d63036` with the command
+```
+docker run --rm -it -v /data:/data ghcr.io/input-output-hk/hydra-node:unstable publish-scripts --network-id 2 --node-socket /data/cardano-node/node.socket --cardano-signing-key /data/credentials/sebastian.cardano.sk
+```
+(adapt as necessary to paths of volumes, sockets and credentials)
+* A `--hydra-scripts-tx-id` for revision `03f64a7dc8f5e6d3a6144f086f70563461d63036` is: `9a078cf71042241734a2d37024e302c2badcf319f47db9641d8cb8cc506522e1`
+
 ## 2022-12-14
 
 #### SB on ADR21
