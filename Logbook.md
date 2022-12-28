@@ -39,6 +39,16 @@ Rules:
 - [April 2021](./Logbook-2021-H1#april-2021)
 - [March 2021](./Logbook-2021-H1#march-2021)
 
+## 2022-12-28 SB
+
+#### SB on ST in output not checked
+
+- Already worked with Arnaud on this and we had a great pairing session before Christmas, go Hydra!
+- Each head script datum now contains the head policy id 
+- Need to make sure every validator checks for presence and correctness of the ST token
+- With the new changes the tx size for the fanout tx exceeds 16kb which is a new thing
+- Fanout tx doesn't use reference scripts so this looks lika a way forward
+
 ## 2022-12-21
 
 #### Publishing scripts of unstable
