@@ -50,7 +50,11 @@ Rules:
 - Fanout tx doesn't use reference inputs so this looks lika a way forward
 - Adding ref inputs didn't work out the way I thought it would. Decided to concentrate on CollectCom tx being too big instead.
 - Fixed the collectCom mutation test by adding the logic to check if head id was not manipulated
-- Fixed fanout tx size by reducing the number of outputs from 70 to 60. This needs investigating.
+- Fixed fanout tx size by reducing the number of outputs from 70 to 60. This needs investigating. Tx size is expected to grow bigger
+  since I added some hew values in the head `State` but it would be good to start reducing script sizes since we are at point where we 
+  are dealing with the on-chain part of the code more so ideally we will get some time to optimize scripts.
+- Let's check how much we can reduce script size just by removing traces. We got 16399 for fanout tx in the previous test run and now
+  after removing traces the tx size is below 16kb. Nice! But unfortunatelly I'd like to keep traces around so let's see what other tricks we can utilize. 
 
 ## 2022-12-21
 
