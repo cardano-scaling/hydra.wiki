@@ -47,7 +47,10 @@ Rules:
 - Each head script datum now contains the head policy id 
 - Need to make sure every validator checks for presence and correctness of the ST token
 - With the new changes the tx size for the fanout tx exceeds 16kb which is a new thing
-- Fanout tx doesn't use reference scripts so this looks lika a way forward
+- Fanout tx doesn't use reference inputs so this looks lika a way forward
+- Adding ref inputs didn't work out the way I thought it would. Decided to concentrate on CollectCom tx being too big instead.
+- Fixed the collectCom mutation test by adding the logic to check if head id was not manipulated
+- Fixed fanout tx size by reducing the number of outputs from 70 to 60. This needs investigating.
 
 ## 2022-12-21
 
