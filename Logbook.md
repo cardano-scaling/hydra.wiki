@@ -68,7 +68,9 @@ Rules:
    59	16226	98.49	55.49	2.06
 ```
 
-So we can see the drop in the tx size for around 750 to around 800 bytes. I'll leave the traces out for now and consult with the team if they think we should still keep them around while working on smart contracts.
+So we can see the drop in the tx size around 750/800 bytes. I'll leave the traces out for now and consult with the team if they think we should still keep them around while working on smart contracts.
+
+- Refactoring the code and preparing it for a review.
 
 #### SB on ST in output not checked
 
