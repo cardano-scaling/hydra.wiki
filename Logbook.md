@@ -42,6 +42,35 @@ Rules:
 ## 2022-12-28 SB
 
 #### SB on ST in output not checked
+ - Continuing with the ST token checks in the head validators
+ - After removing traces tx sizes went down for around 1kb. Decided to leave the traces out.
+ - Let's see how much the tx size is reduced by removing traces from initial and commit validators and if they drop significantly
+   I'll remove them.
+ - Results for the fanout tx, top ones are new and the bottom ones are from the previous commit:
+```
+   
+   UTxO	Tx size	% max Mem	% max CPU	Min fee ₳
+   1	13459	10.90	4.72	0.86
+   2	13430	11.79	5.34	0.88
+   3	13531	13.69	6.37	0.90
+   5	13603	16.98	8.23	0.95
+   10	13718	23.96	12.38	1.04
+   50	15157	85.19	47.72	1.85
+   59	15477	99.16	55.76	2.03
+   
+   UTxO	Tx size	% max Mem	% max CPU	Min fee ₳
+   1	14272	10.91	4.72	0.90
+   2	14309	12.18	5.50	0.92
+   3	14213	12.95	6.08	0.92
+   5	14350	16.66	8.11	0.97
+   10	14595	24.36	12.53	1.08
+   50	15972	84.90	47.61	1.88
+   59	16226	98.49	55.49	2.06
+```
+
+So we can see the drop in the tx size for around 750 to around 800 bytes. I'll leave the traces out for now and consult with the team if they think we should still keep them around while working on smart contracts.
+
+#### SB on ST in output not checked
 
 - Already worked with Arnaud on this and we had a great pairing session before Christmas, go Hydra!
 - Each head script datum now contains the head policy id 
