@@ -41,6 +41,20 @@ Rules:
 
 ## 2022-12-28 SB
 
+#### SB on Tx traces and SC in general 
+
+- Today I'll go through the tx traces and related code to alter the graph so we can publish it on the website.
+- While looking at the code for the token minting I am noticing a FIXME which sounds like fun:
+   ```
+   -- FIXME: This doesn't verify that:
+   --
+   -- (a) A ST is minted with the right 'HydraHeadV1' name
+   -- (b) PTs's name have the right shape (i.e. 28 bytes long)
+   ``` 
+- Let's do this real quick so we get rid of this FIXME. I am using `lengthOfBytestring` to check the length of PT tokens
+- It is a bit awkward that we are not separating PT's and ST and do a separate check but it also works if we check while folding that the token is EITHER of length 28 (for PT's) OR that it has the name "HydraHeadV1" for ST token.
+- Ok submitted a PR so now we can move on with the tx traces.
+
 #### SB on ST in output not checked
  - Continuing with the ST token checks in the head validators
  - After removing traces tx sizes went down for around 1kb. Decided to leave the traces out.
