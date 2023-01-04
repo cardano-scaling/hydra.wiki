@@ -39,6 +39,14 @@ Rules:
 - [April 2021](./Logbook-2021-H1#april-2021)
 - [March 2021](./Logbook-2021-H1#march-2021)
 
+## 2022-01-04
+
+#### PG/SB on tx traces
+
+Looking on the tx traces about the abort scenario, we compare the traces with the code and figure out
+that we may miss some checks in the initial validator for the abort case. Adding that in the gaps
+identified in #452.
+
 ## 2022-12-28 SB
 
 #### SB on Tx traces and SC in general 
