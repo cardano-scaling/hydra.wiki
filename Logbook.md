@@ -39,6 +39,17 @@ Rules:
 - [April 2021](./Logbook-2021-H1#april-2021)
 - [March 2021](./Logbook-2021-H1#march-2021)
 
+## 2022-01-09
+
+#### ensemble/nu-head commit checks
+
+The branch has some tests which are [failing](https://github.com/input-output-hk/hydra/actions/runs/3847980509/jobs/6555146051). It happens that the validator was checking the output instead of the inputs to find the commits.
+
+Fixing that, led to the normal abort test case to [fail](https://github.com/input-output-hk/hydra/actions/runs/3872839151/jobs/6602162091). That is because we only match of inputs to spend a PT before analysing it, not explicitly checking it's a commit and not an initial. But an initial does not have any datum which made the validator fail. We know just ignore the case where an input would spend a PT but does not have datum.
+
+Just in case, we secured the collectCom validator for the case where one would try to spend an intial instead of a commit in it with a new `MutateCommitToInitial`.
+
+
 ## 2022-01-04
 
 #### PG/SB on tx traces
