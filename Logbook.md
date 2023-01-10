@@ -40,6 +40,26 @@ Rules:
 - [March 2021](./Logbook-2021-H1#march-2021)
 
 ## 2022-01-09
+#### SB on ST in output PR review changes
+
+- Trying to tie together things left of from last Friday session
+- Most of the changes from the PR review are implemented
+- Looking at CollectCom tests to see why ST is missing in the outputs
+- I am taking a look at the Miro board and realized these outputs only need to
+  contain PTs and the head validator is the one we can detect with the ST.
+- Continuing further I also need to check for PT burning in the `v_commit` in the
+  `ViaAbort` redeemer. We think the check should be there and afterwards we can
+  decide to move it if we need to reduce script size since we already check for
+  that in `v_head`.
+- One tricky test to fix was the mutation one for the `abort` txs. It was failing because of a check in v_commit script
+  since we missed to generate party commits that use the correct policy id for the tokens.
+- Removing the `v_head` datum checks from the `v_commit` script since the ST
+  check is enough to determine we are a part of the correct head instance.
+- Removing the `TxSpec` test since they are highy specialized/crafted and we check the same properties already when testing the
+  generated txs.
+- Removing specific mutation tests for `MutateHeadScriptInput` since `v_commit` does use `v_head` input for the checks 
+
+## 2022-01-09
 
 #### ensemble/nu-head commit checks
 
@@ -48,7 +68,6 @@ The branch has some tests which are [failing](https://github.com/input-output-hk
 Fixing that, led to the normal abort test case to [fail](https://github.com/input-output-hk/hydra/actions/runs/3872839151/jobs/6602162091). That is because we only match of inputs to spend a PT before analysing it, not explicitly checking it's a commit and not an initial. But an initial does not have any datum which made the validator fail. We know just ignore the case where an input would spend a PT but does not have datum.
 
 Just in case, we secured the collectCom validator for the case where one would try to spend an intial instead of a commit in it with a new `MutateCommitToInitial`.
-
 
 ## 2022-01-04
 
