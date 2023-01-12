@@ -39,6 +39,45 @@ Rules:
 - [April 2021](./Logbook-2021-H1#april-2021)
 - [March 2021](./Logbook-2021-H1#march-2021)
 
+## 2022-01-10
+
+#### ensemble/merging rebasing remerging
+
+All fork and no merge makes Jack a dull boy.
+
+This week we've tried to work in parallel on both
+[#658](https://github.com/input-output-hk/hydra/pull/658) 
+and 
+[#670](https://github.com/input-output-hk/hydra/pull/670).
+
+Unfortunately these two tasks were touching the very same code base.
+In particular, 658 changed how the commit validator works and
+670 was moving this validation logic to the head validator.
+
+This has led to some painfull rebase from 658 branch to 670 branch
+to keep up with the new changes made there. We had several issues
+with test working and then not working anymore after a merge which
+were cause by code disappearing from the branch because of error
+during conflict resolution.
+
+We also suffered from context switching with errors like commiting
+in the wrong branch.
+
+At some point, we just stopped work on 670 to focus, ensemble, on
+658 so that we finish one thing, fully, before moving forward with
+the other task and that made things smoother.
+
+It appears that the tasks we have to do to fix the gaps identified in
+[452](https://github.com/input-output-hk/hydra/issues/452) require
+too much synchronization to perform them in parallel. Horizontal
+scalability not possible here, need vertical scalability ;)
+
+Also, not proud of it, but we reduced some error traces messages
+just to make our test transaction stay under the transaction size
+limit. We keep actual optimizations for later as every gap fixing has
+an impact on performance and handling that globally in the end will
+probably be better.
+
 ## 2022-01-09
 #### SB on ST in output PR review changes
 
@@ -58,8 +97,6 @@ Rules:
 - Removing the `TxSpec` test since they are highy specialized/crafted and we check the same properties already when testing the
   generated txs.
 - Removing specific mutation tests for `MutateHeadScriptInput` since `v_commit` does use `v_head` input for the checks 
-
-## 2022-01-09
 
 #### ensemble/nu-head commit checks
 
