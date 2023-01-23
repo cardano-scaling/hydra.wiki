@@ -17,6 +17,8 @@ Rules:
   - [Graveyard](./Graveyard) for archiving part of Miro board, or actually anything else
   - [Retrospectives](./Retrospectives) for retrospective meetings' minutes
 
+- [January 2023](#january-2023)
+- [December 2022](#december-2022)
 - [November 2022](#november-2022)
 - [October 2022](#october-2022)
 - [September 2022](#september-2022)
@@ -39,6 +41,54 @@ Rules:
 - [April 2021](./Logbook-2021-H1#april-2021)
 - [March 2021](./Logbook-2021-H1#march-2021)
 
+## 2022-01-19
+
+#### Pairing Session
+
+Investigating why our mutation validator fails, we stumble upon this issue:
+```
+serialising: (TxIn "9d682c3584482cfc0f476cda13b8898b53d5a833fb3a304c8e873314b6840fb3" (TxIx 31),TxOut (AddressInEra (ShelleyAddressInEra ShelleyBasedEraBabbage) (ShelleyAddress Testnet (KeyHashObj (KeyHash "66ea4f9b49f1a455de9629b974e51e7a58cab3992d0e8cfc77f5c877")) StakeRefNull)) (TxOutValue MultiAssetInBabbageEra (valueFromList [(AdaAssetId,1)])) TxOutDatumNone ReferenceScriptNone) to "\216y\159\216y\159\216y\159X\FSf\234O\155I\241\164U\222\150)\185t\229\RSzX\202\179\153-\SO\140\252w\245\200w\255\216z\128\255\161@\161@\SOH\216y\128\216z\128\255"
+serialising: (TxIn "6fae592acd3722b8d9ae55f8d28bb7c54050ce38e03ffdd8456314625a8f25a8" (TxIx 86),TxOut (AddressInEra (ShelleyAddressInEra ShelleyBasedEraBabbage) (ShelleyAddress Testnet (KeyHashObj (KeyHash "f1aba6238afa8efde1d1596b7866b14ba4c9ec5cff7354c5b432e431")) StakeRefNull)) (TxOutValue MultiAssetInBabbageEra (valueFromList [(AdaAssetId,1)])) TxOutDatumNone ReferenceScriptNone) to "\216y\159\216y\159\216y\159X\FS\241\171\166#\138\250\142\253\225\209Ykxf\177K\164\201\236\\\255sT\197\180\&2\228\&1\255\216z\128\255\161@\161@\SOH\216y\128\216z\128\255"
+```
+The serialised form of 2 distinct txOuts _seems_ the same but actually _not_, they are different :relieved: We spent a few minutes scratching our heads on this.
+
+```
+"\216y\159\216y\159\216y\159X\FSf\234O\155I\241\164U\222\150)\185t\229\RSzX\202\179\153-\SO\140\252w\245\200w\255\216z\128\255\161@\161@\SOH\216y\128\216z\128\255"
+"\216y\159\216y\159\216y\159X\FS\241\171\166#\138\250\142\253\225\209Ykxf\177K\164\201\236\\\255sT\197\180\&2\228\&1\255\216z\128\255\161@\161@\SOH\216y\128\216z\128\255"
+```
+
+We think the `hashTxOuts` function does not care about the ordering of the elements it hashes
+* We are puzzled by this ordering problem, there seemed to be a problem in the way we compute the hash so we wrote a test checking reshuffling a list of TxOuts and hashing gives different results and it's the case
+* This is of course wrong => we add a property test to assert that
+
+Tracing the tx before mutation shows that the outputs are correctly shuffled
+* Trying to _not reorder_  the outputs and see if it fails => OK
+
+When we observe the commit tx, we record the _commit output_ in the `initialCommits`:
+* A triple `(txIn, txOut, scriptData)`  -> scriptData contains what's committed, which is created in the `observeCommitTx` function
+* in the `observeCommit` we don't store in the state the `committed`, we use it only to report the `OnCommitTx`
+* in the `abortTx` function we consume this map to create the reimbursed outputs -> reimbursment outputs are ordered by the txIn of the commit output, not of the committed output
+
+Sorting the abort tx's outputs by the intial TxIn of the committed TxOut fix the issue
+
+## 2022-01-18
+
+#### Pairing session
+
+Working on making sure commmitted outputs are properly reimbursed in the `Abort` transaction. This is made somewhat tricky by the fact this tx can consume UTxO locked by either the initial or the commit scripts.
+What we want to check is that the hash of the list of serialised committed UTxO, ordered by their `TxOutRef`, is the same as the hash of the list of the first `m` outputs  of the transaction, where m is the number of committed UTxO.
+This is more general than what we currently do and would allow commmits to have 0, 1 or more UTxO.
+
+Introduced mutation `IdenticalCommits` does not work -> the mutation test is failing (eg. the validation succeeds)
+* Removing it from the base `ensemble/mutation-testing-framework` to start from a clean slate
+
+Struggling to get our mutation test for reordering outputs right:
+* The mutation test is failing even though it should not because we are reordering the outputs and hashing which should produce different
+* One explanation is that there's only one UTxO committed so it does not matter if we reorder the outputs!
+* But it seems also the outputs are wrong, esp. as the values are not preserved even though the outputs have > 1 lovelace -> seems like nu_commit inputs are not built correctly
+  They should have value equala to 2ADA + locked value in the committed UTxO
+* Moreover, the scripts are not all referenced in the tx which might or not might not be an issue in our case because we are validating at phase 2 ??
+
 ## 2022-01-10
 
 #### ensemble/merging rebasing remerging
@@ -46,8 +96,8 @@ Rules:
 All fork and no merge makes Jack a dull boy.
 
 This week we've tried to work in parallel on both
-[#658](https://github.com/input-output-hk/hydra/pull/658) 
-and 
+[#658](https://github.com/input-output-hk/hydra/pull/658)
+and
 [#670](https://github.com/input-output-hk/hydra/pull/670).
 
 Unfortunately these two tasks were touching the very same code base.
@@ -96,7 +146,7 @@ probably be better.
   check is enough to determine we are a part of the correct head instance.
 - Removing the `TxSpec` test since they are highy specialized/crafted and we check the same properties already when testing the
   generated txs.
-- Removing specific mutation tests for `MutateHeadScriptInput` since `v_commit` does use `v_head` input for the checks 
+- Removing specific mutation tests for `MutateHeadScriptInput` since `v_commit` does use `v_head` input for the checks
 
 #### ensemble/nu-head commit checks
 
