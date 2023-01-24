@@ -4,7 +4,7 @@ of [Stream of
 consciousness](https://en.wikipedia.org/wiki/Stream_of_consciousness) that can
 later be searched, analyzed, reviewed in more formal retrospectives.
 
-Rules:
+### Rules
 
 - Log days in reverse chronological order, recent first
 - When stream is getting to big, such that github refuses to render do the following:
@@ -15,10 +15,12 @@ Rules:
 - Move (and link) recurring sections to relevant dedicated pages, currently:
   - [Graveyard](./Graveyard) for archiving part of Miro board, or actually anything else
   - [Retrospectives](./Retrospectives) for retrospective meetings' minutes
-  
-- To reduce broken links, we started using half-yearly logbooks right away:
 
-:point_right: **[Current logbook](./Logbook-2023-H1)** :point_left:
+## Latest entries
+  
+To reduce broken links, we started using half-yearly logbooks right away:
+
+**[:point_right: Start here :point_left:](./Logbook-2023-H1)**
 
 ## Monthly index
 - [January 2023](./Logbook-2023-H1#january-2023)
