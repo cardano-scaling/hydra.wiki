@@ -56,14 +56,14 @@ The meeting notes are stored in our logbook, here is an index:
 
 [2022-04-27 - Approach auditing the protocol](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2022-H1#2022-04-27)
 
-[2022-07-13 - Protocol (re-)specification](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-07-13)
+[2022-07-13 - Protocol (re-)specification](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2022-H2#2022-07-13)
 
-[2022-09-07 - Incremental commits and sync on specification ](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-09-07)
+[2022-09-07 - Incremental commits and sync on specification ](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2022-H2#2022-09-07)
 
-[2022-09-28 - Hydra HeadV1 spec review](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-09-28)
+[2022-09-28 - Hydra HeadV1 spec review](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2022-H2#2022-09-28)
 
-[2022-10-12 - Spec & Rollbacks](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-10-12)
+[2022-10-12 - Spec & Rollbacks](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2022-H2#2022-10-12)
 
-[2022-11-02 - React on L1 changes](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-11-02)
+[2022-11-02 - React on L1 changes](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2022-H2#2022-11-02)
 
-[2022-11-16 - Seen ledger discussion](https://github.com/input-output-hk/hydra-poc/wiki/Logbook#2022-11-16)
+[2022-11-16 - Seen ledger discussion](https://github.com/input-output-hk/hydra-poc/wiki/Logbook-2022-H2#2022-11-16)

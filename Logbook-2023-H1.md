@@ -1,0 +1,209 @@
+This page records a log of the team’s work, thinking, discussions, pains, joys,
+events, and experiences that happen on a daily basis. It’s supposed to be a kind
+of [Stream of
+consciousness](https://en.wikipedia.org/wiki/Stream_of_consciousness) that can
+later be searched, analyzed, reviewed in more formal retrospectives.
+
+Rules:
+
+- Log days in reverse chronological order, recent first
+- When stream is getting to big, such that github refuses to render do the following:
+  - extract biggest logical section (half year or quarter) out of this into a correspondingly named `Logbook-Year-Hn.md` or `Logbook-Year-Qn.md` page
+  - update links on top of this page to make it easier to navigate
+  - try to fix all links in the wiki at least
+  - notify the team
+- Move (and link) recurring sections to relevant dedicated pages, currently:
+
+  - [Graveyard](./Graveyard) for archiving part of Miro board, or actually anything else
+  - [Retrospectives](./Retrospectives) for retrospective meetings' minutes
+
+- [January 2023](./Logbook-2023-H1#january-2023)
+- [Older entries](./Logbook-2022-H2)
+
+# January 2023
+
+## 2022-01-24
+
+#### Tactical
+
+Notes about things we discussed in our tactical today.
+
+* PG: Mob retrospective
+  - Some frustration or loose ends
+  - Would be great to us some time to reflect in the end of a session
+  - Make it happen and maybe even bring the conclusion to the next tactical
+* PG: What’s the difference between one list of mutation or one test per mutation type?
+  - i.e. the difference between the sum type of mutations vs. multiple explicit properties for each mutation
+  - Actually, not much.
+  - Maybe it’s even better to have a list of things we want to check, rather than the generator + coverage
+    + Because the coverage mechanism also not greatly tuned and we see sometimes more than 100 tests per property to reach coverage.
+  - What is actually “the mutation” - terms are maybe a bit overloaded and we could also call one thing the scenario.
+  - Also: how could we re-use mutations in different transaction / scenarios
+* FT: should we write down our findings yesterday in logbook or somewhere
+  - We had a situation / confusion yesterday, but did not wrote them down
+  - And today we have found solutions for some things .. it would be great to match them up, to have a common learning written down?
+  - PG and FT will exchange findings this afternoon and put notes in the logbook
+
+## 2022-01-19
+
+#### Pairing Session
+
+Investigating why our mutation validator fails, we stumble upon this issue:
+```
+serialising: (TxIn "9d682c3584482cfc0f476cda13b8898b53d5a833fb3a304c8e873314b6840fb3" (TxIx 31),TxOut (AddressInEra (ShelleyAddressInEra ShelleyBasedEraBabbage) (ShelleyAddress Testnet (KeyHashObj (KeyHash "66ea4f9b49f1a455de9629b974e51e7a58cab3992d0e8cfc77f5c877")) StakeRefNull)) (TxOutValue MultiAssetInBabbageEra (valueFromList [(AdaAssetId,1)])) TxOutDatumNone ReferenceScriptNone) to "\216y\159\216y\159\216y\159X\FSf\234O\155I\241\164U\222\150)\185t\229\RSzX\202\179\153-\SO\140\252w\245\200w\255\216z\128\255\161@\161@\SOH\216y\128\216z\128\255"
+serialising: (TxIn "6fae592acd3722b8d9ae55f8d28bb7c54050ce38e03ffdd8456314625a8f25a8" (TxIx 86),TxOut (AddressInEra (ShelleyAddressInEra ShelleyBasedEraBabbage) (ShelleyAddress Testnet (KeyHashObj (KeyHash "f1aba6238afa8efde1d1596b7866b14ba4c9ec5cff7354c5b432e431")) StakeRefNull)) (TxOutValue MultiAssetInBabbageEra (valueFromList [(AdaAssetId,1)])) TxOutDatumNone ReferenceScriptNone) to "\216y\159\216y\159\216y\159X\FS\241\171\166#\138\250\142\253\225\209Ykxf\177K\164\201\236\\\255sT\197\180\&2\228\&1\255\216z\128\255\161@\161@\SOH\216y\128\216z\128\255"
+```
+The serialised form of 2 distinct txOuts _seems_ the same but actually _not_, they are different :relieved: We spent a few minutes scratching our heads on this.
+
+```
+"\216y\159\216y\159\216y\159X\FSf\234O\155I\241\164U\222\150)\185t\229\RSzX\202\179\153-\SO\140\252w\245\200w\255\216z\128\255\161@\161@\SOH\216y\128\216z\128\255"
+"\216y\159\216y\159\216y\159X\FS\241\171\166#\138\250\142\253\225\209Ykxf\177K\164\201\236\\\255sT\197\180\&2\228\&1\255\216z\128\255\161@\161@\SOH\216y\128\216z\128\255"
+```
+
+We think the `hashTxOuts` function does not care about the ordering of the elements it hashes
+* We are puzzled by this ordering problem, there seemed to be a problem in the way we compute the hash so we wrote a test checking reshuffling a list of TxOuts and hashing gives different results and it's the case
+* This is of course wrong => we add a property test to assert that
+
+Tracing the tx before mutation shows that the outputs are correctly shuffled
+* Trying to _not reorder_  the outputs and see if it fails => OK
+
+When we observe the commit tx, we record the _commit output_ in the `initialCommits`:
+* A triple `(txIn, txOut, scriptData)`  -> scriptData contains what's committed, which is created in the `observeCommitTx` function
+* in the `observeCommit` we don't store in the state the `committed`, we use it only to report the `OnCommitTx`
+* in the `abortTx` function we consume this map to create the reimbursed outputs -> reimbursment outputs are ordered by the txIn of the commit output, not of the committed output
+
+Sorting the abort tx's outputs by the intial TxIn of the committed TxOut fix the issue
+
+## 2022-01-18
+
+#### Pairing session
+
+Working on making sure commmitted outputs are properly reimbursed in the `Abort` transaction. This is made somewhat tricky by the fact this tx can consume UTxO locked by either the initial or the commit scripts.
+What we want to check is that the hash of the list of serialised committed UTxO, ordered by their `TxOutRef`, is the same as the hash of the list of the first `m` outputs  of the transaction, where m is the number of committed UTxO.
+This is more general than what we currently do and would allow commmits to have 0, 1 or more UTxO.
+
+Introduced mutation `IdenticalCommits` does not work -> the mutation test is failing (eg. the validation succeeds)
+* Removing it from the base `ensemble/mutation-testing-framework` to start from a clean slate
+
+Struggling to get our mutation test for reordering outputs right:
+* The mutation test is failing even though it should not because we are reordering the outputs and hashing which should produce different
+* One explanation is that there's only one UTxO committed so it does not matter if we reorder the outputs!
+* But it seems also the outputs are wrong, esp. as the values are not preserved even though the outputs have > 1 lovelace -> seems like nu_commit inputs are not built correctly
+  They should have value equala to 2ADA + locked value in the committed UTxO
+* Moreover, the scripts are not all referenced in the tx which might or not might not be an issue in our case because we are validating at phase 2 ??
+
+## 2022-01-10
+
+#### ensemble/merging rebasing remerging
+
+All fork and no merge makes Jack a dull boy.
+
+This week we've tried to work in parallel on both
+[#658](https://github.com/input-output-hk/hydra/pull/658)
+and
+[#670](https://github.com/input-output-hk/hydra/pull/670).
+
+Unfortunately these two tasks were touching the very same code base.
+In particular, 658 changed how the commit validator works and
+670 was moving this validation logic to the head validator.
+
+This has led to some painfull rebase from 658 branch to 670 branch
+to keep up with the new changes made there. We had several issues
+with test working and then not working anymore after a merge which
+were cause by code disappearing from the branch because of error
+during conflict resolution.
+
+We also suffered from context switching with errors like commiting
+in the wrong branch.
+
+At some point, we just stopped work on 670 to focus, ensemble, on
+658 so that we finish one thing, fully, before moving forward with
+the other task and that made things smoother.
+
+It appears that the tasks we have to do to fix the gaps identified in
+[452](https://github.com/input-output-hk/hydra/issues/452) require
+too much synchronization to perform them in parallel. Horizontal
+scalability not possible here, need vertical scalability ;)
+
+Also, not proud of it, but we reduced some error traces messages
+just to make our test transaction stay under the transaction size
+limit. We keep actual optimizations for later as every gap fixing has
+an impact on performance and handling that globally in the end will
+probably be better.
+
+## 2022-01-09
+#### SB on ST in output PR review changes
+
+- Trying to tie together things left of from last Friday session
+- Most of the changes from the PR review are implemented
+- Looking at CollectCom tests to see why ST is missing in the outputs
+- I am taking a look at the Miro board and realized these outputs only need to
+  contain PTs and the head validator is the one we can detect with the ST.
+- Continuing further I also need to check for PT burning in the `v_commit` in the
+  `ViaAbort` redeemer. We think the check should be there and afterwards we can
+  decide to move it if we need to reduce script size since we already check for
+  that in `v_head`.
+- One tricky test to fix was the mutation one for the `abort` txs. It was failing because of a check in v_commit script
+  since we missed to generate party commits that use the correct policy id for the tokens.
+- Removing the `v_head` datum checks from the `v_commit` script since the ST
+  check is enough to determine we are a part of the correct head instance.
+- Removing the `TxSpec` test since they are highy specialized/crafted and we check the same properties already when testing the
+  generated txs.
+- Removing specific mutation tests for `MutateHeadScriptInput` since `v_commit` does use `v_head` input for the checks
+
+#### ensemble/nu-head commit checks
+
+The branch has some tests which are [failing](https://github.com/input-output-hk/hydra/actions/runs/3847980509/jobs/6555146051). It happens that the validator was checking the output instead of the inputs to find the commits.
+
+Fixing that, led to the normal abort test case to [fail](https://github.com/input-output-hk/hydra/actions/runs/3872839151/jobs/6602162091). That is because we only match of inputs to spend a PT before analysing it, not explicitly checking it's a commit and not an initial. But an initial does not have any datum which made the validator fail. We know just ignore the case where an input would spend a PT but does not have datum.
+
+Just in case, we secured the collectCom validator for the case where one would try to spend an intial instead of a commit in it with a new `MutateCommitToInitial`.
+
+## 2022-01-04
+
+#### PG/SB on tx traces
+
+Looking on the tx traces about the abort scenario, we compare the traces with the code and figure out
+that we may miss some checks in the initial validator for the abort case. Adding that in the gaps
+identified in #452.
+
+#### AB Multi-Headed Node experiment
+
+I was able to open a head on a multi-headed node:
+```
+{"headId":"b3f6c710be970384fa3f3b163df90a62dbec7ffdbd0664e41cff5ba7","tag":"HeadStarted"}
+{"headId":"b3f6c710be970384fa3f3b163df90a62dbec7ffdbd0664e41cff5ba7","serverOutput":{"tag":"RolledBack"},"tag":"HeadOutput"}
+{"headId":"b3f6c710be970384fa3f3b163df90a62dbec7ffdbd0664e41cff5ba7","serverOutput":{"headId":"b3f6c710be970384fa3f3b163df90a62dbec7ffdbd0664e41cff5ba7","tag":"HeadInitialized"},"tag":"HeadOutput"}
+{"headId":"b3f6c710be970384fa3f3b163df90a62dbec7ffdbd0664e41cff5ba7","serverOutput":{"parties":[{"vkey":"b37aabd81024c043f53a069c91e51a5b52e4ea399ae17ee1fe3cb9c44db707eb"},{"vkey":"f68e5624f885d521d2f43c3959a0de70496d5464bd3171aba8248f50d5d72b41"}],"tag":"ReadyToCommit"},"tag":"HeadOutput"}
+{"headId":"b3f6c710be970384fa3f3b163df90a62dbec7ffdbd0664e41cff5ba7","serverOutput":{"party":{"vkey":"f68e5624f885d521d2f43c3959a0de70496d5464bd3171aba8248f50d5d72b41"},"tag":"Committed","utxo":{"d2c050f2d6f4eb5f1ba4749d472402eeeae89f36e2d33fec86858231424d5e35#0":{"address":"addr_test1vqg9ywrpx6e50uam03nlu0ewunh3yrscxmjayurmkp52lfskgkq5k","datum":null,"datumhash":null,"inlineDatum":null,"referenceScript":null,"value":{"lovelace":500000000}}}},"tag":"HeadOutput"}
+{"tag":"HeadInput", "headId": "b3f6c710be970384fa3f3b163df90a62dbec7ffdbd0664e41cff5ba7", "clientInput": { "tag":"Commit", "utxo": {"8ff987ce9f271a24d341156e5ca3541ac010d3876b2c4a6a12aeb5cbe6a12cc4#1":{"address":"addr_test1vru2drx33ev6dt8gfq245r5k0tmy7ngqe79va69de9dxkrg09c7d3","datum":null,"datumhash":"a654fb60d21c1fed48db2c320aa6df9737ec0204c0ba53b9b94a09fb40e757f3","inlineDatum":null,"referenceScript":null,"value":{"lovelace":51298400}}}}}
+{"headId":"b3f6c710be970384fa3f3b163df90a62dbec7ffdbd0664e41cff5ba7","tag":"InputSent"}
+{"headId":"b3f6c710be970384fa3f3b163df90a62dbec7ffdbd0664e41cff5ba7","serverOutput":{"party":{"vkey":"b37aabd81024c043f53a069c91e51a5b52e4ea399ae17ee1fe3cb9c44db707eb"},"tag":"Committed","utxo":{"8ff987ce9f271a24d341156e5ca3541ac010d3876b2c4a6a12aeb5cbe6a12cc4#1":{"address":"addr_test1vru2drx33ev6dt8gfq245r5k0tmy7ngqe79va69de9dxkrg09c7d3","datum":null,"datumhash":"a654fb60d21c1fed48db2c320aa6df9737ec0204c0ba53b9b94a09fb40e757f3","inlineDatum":null,"referenceScript":null,"value":{"lovelace":51298400}}}},"tag":"HeadOutput"}
+{"headId":"b3f6c710be970384fa3f3b163df90a62dbec7ffdbd0664e41cff5ba7","serverOutput":{"tag":"HeadIsOpen","utxo":{"8ff987ce9f271a24d341156e5ca3541ac010d3876b2c4a6a12aeb5cbe6a12cc4#1":{"address":"addr_test1vru2drx33ev6dt8gfq245r5k0tmy7ngqe79va69de9dxkrg09c7d3","datum":null,"datumhash":"a654fb60d21c1fed48db2c320aa6df9737ec0204c0ba53b9b94a09fb40e757f3","inlineDatum":null,"referenceScript":null,"value":{"lovelace":51298400}},"d2c050f2d6f4eb5f1ba4749d472402eeeae89f36e2d33fec86858231424d5e35#0":{"address":"addr_test1vqg9ywrpx6e50uam03nlu0ewunh3yrscxmjayurmkp52lfskgkq5k","datum":null,"datumhash":null,"inlineDatum":null,"referenceScript":null,"value":{"lovelace":500000000}}}},"tag":"HeadOutput"}
+```
+
+The process is annoyingly involved because I had to manually craft the commits to put in the head but it kind of work!
+
+The code is definitely not pretty and not worth of publication at the moment, and it's very imperative too with lot of plumbing and wiring to connect the various parts and fly messages around.
+
+Conceptually, it's rather simple: When the multi-head node is requested to start a new head, it spins up a singular `Hydra.Node` with the proper configuration (cardano keys, hydra keys, network connections...). Then client can interact with any of the open heads, including operating on the heads like committing/closing/fanning out, etc.
+
+For this to work, the multi-head node needs to do some multiplexing of the underlying nodes:
+* The `MultiHeaded` node is configured with secret keys for both Hdyra and Cardano, which will be used for all heads and all nodes. This works because there's only one shared wallet so as long as the wallet has enough fuel to pay for the transactions, it's ok
+* It starts a `Network` server listening on a UDP port, which will multiplex incoming messages and wrap outgoing messages annotated with the `HeadId`. UDP seems like an interesting option there because it does not require maintaining connections to remote nodes
+* There's supposed to be some mechanism (_resolver_) to identify and locate `Remote` peers. Currently these are just JSON-formatted files in a well-known location but it's not far fetched to think of some other form of _directory_ for nodes, like DNS TXT entries, or even a hosted service
+* It also starts a `ChainObserver` which is used to observe the chain for `InitTx` which are of interest to our node
+  * This is currently done in a very ad hoc way as we distinguish the case of the initiating node and the other cases
+* There is a client interface which is JSON based, exposed through the configured API port. It provides some commands on top of `ClientInput` and some additional outputs over `ServerOutput`, but the client is notified of all the events occuring in anyone of the started node, annotated with the `HeadId`
+* Starting a new head is triggered either by a client command or by observing an `InitTx` on-chain
+  * This triggers starting a new `Hydra.Node` with a complete stack of services tailored for the particular situation
+  * Each node has its own `Direct` chain connection which is started from the point _before_ the `InitTx` so that the tx can be observed and the state updated accordingly. This is annoying to do but is needed becuase while it's easy to know the `ChainPoint` for a tx, it's not possible to retrieve an arbitrary `Block` from the node given such a `ChainPoint`: One has to _follow_ the chain and only gets the `next` blocks
+  * The `API` part is rewired to connect to the enclosing multi-head node's client interface
+  * The `Network` part encapsulates a UDP component and a `Hydra.Network.MultiHead` component that annotates each message with the `HeadId`
+  * The new node is passed a list of `Remote` representing the other parties of hte head with all the required information (host:port, vkeys). This list is constructed by resolving "symbolic" name (eg. read some files)
+  * Note that in the case of starting a node from observing a Head, the only identifier we have is the `Party`, which is a `VerificationKey HydraKey`. We need to lookup through all the known nodes to resolve that key to the `Remote` structure which is probably something that would be cumbersome IRL. It would probably make sense to add some symbolic name in the datum of the `Initial` UTxO created for the party, so that all parties can more easily infer other parties' information from the chain
+
+
+# Older entries
+
+[See Logbook-2022-H2](./Logbook-2022-H2)

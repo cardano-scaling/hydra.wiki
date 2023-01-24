@@ -1,4 +1,12 @@
-[Latest entries](./Logbook)
+- [Latest entries](./Logbook)
+- [Newer entries](./Logbook-2022-H1)
+- [December 2021](./Logbook-2021-H2#december-2021)
+- [November 2021](./Logbook-2021-H2#november-2021)
+- [October 2021](./Logbook-2021-H2#october-2021)
+- [September 2021](./Logbook-2021-H2#september-2021)
+- [August 2021](./Logbook-2021-H2#august-2021)
+- [July 2021](./Logbook-2021-H2#july-2021)
+- [Older entries](./Logbook-2021-H1)
 
 # December 2021
 

@@ -1,4 +1,12 @@
-[Newer entries](./Logbook)
+- [Latest entries](./Logbook)
+- [Newer entries](./Logbook-2022-H2)
+- [June 2022](./Logbook-2022-H1#june-2022)
+- [May 2022](./Logbook-2022-H1#may-2022)
+- [April 2022](./Logbook-2022-H1#april-2022)
+- [March 2022](./Logbook-2022-H1#march-2022)
+- [February 2022](./Logbook-2022-H1#february-2022)
+- [January 2022](./Logbook-2022-H1#january-2022)
+- [Older entries](./Logbook-2021-H2)
 
 # June 2022
 
@@ -3881,4 +3889,4 @@ the limit is slightly higher but not significantly so, hence it seems that wheth
 
 # Older entries
 
-[See Logbook-2022-H2](./Logbook-2022-H2)
+[See Logbook-2021-H2](./Logbook-2021-H2)
