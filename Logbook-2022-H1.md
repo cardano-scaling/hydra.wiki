@@ -1,4 +1,4 @@
-- [Latest entries](./Logbook)
+- [What is this about?](./Logbook)
 - [Newer entries](./Logbook-2022-H2)
 - [June 2022](./Logbook-2022-H1#june-2022)
 - [May 2022](./Logbook-2022-H1#may-2022)

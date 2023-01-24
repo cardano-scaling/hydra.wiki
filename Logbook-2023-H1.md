@@ -1,22 +1,4 @@
-This page records a log of the team’s work, thinking, discussions, pains, joys,
-events, and experiences that happen on a daily basis. It’s supposed to be a kind
-of [Stream of
-consciousness](https://en.wikipedia.org/wiki/Stream_of_consciousness) that can
-later be searched, analyzed, reviewed in more formal retrospectives.
-
-Rules:
-
-- Log days in reverse chronological order, recent first
-- When stream is getting to big, such that github refuses to render do the following:
-  - extract biggest logical section (half year or quarter) out of this into a correspondingly named `Logbook-Year-Hn.md` or `Logbook-Year-Qn.md` page
-  - update links on top of this page to make it easier to navigate
-  - try to fix all links in the wiki at least
-  - notify the team
-- Move (and link) recurring sections to relevant dedicated pages, currently:
-
-  - [Graveyard](./Graveyard) for archiving part of Miro board, or actually anything else
-  - [Retrospectives](./Retrospectives) for retrospective meetings' minutes
-
+- [What is this about?](./Logbook)
 - [January 2023](./Logbook-2023-H1#january-2023)
 - [Older entries](./Logbook-2022-H2)
 
