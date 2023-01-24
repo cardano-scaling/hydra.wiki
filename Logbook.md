@@ -41,6 +41,28 @@ Rules:
 - [April 2021](./Logbook-2021-H1#april-2021)
 - [March 2021](./Logbook-2021-H1#march-2021)
 
+## 2022-01-24
+
+#### Tactical
+
+Notes about things we discussed in our tactical today.
+
+* PG: Mob retrospective
+  - Some frustration or loose ends
+  - Would be great to us some time to reflect in the end of a session
+  - Make it happen and maybe even bring the conclusion to the next tactical
+* PG: What’s the difference between one list of mutation or one test per mutation type?
+  - i.e. the difference between the sum type of mutations vs. multiple explicit properties for each mutation
+  - Actually, not much.
+  - Maybe it’s even better to have a list of things we want to check, rather than the generator + coverage
+    + Because the coverage mechanism also not greatly tuned and we see sometimes more than 100 tests per property to reach coverage.
+  - What is actually “the mutation” - terms are maybe a bit overloaded and we could also call one thing the scenario.
+  - Also: how could we re-use mutations in different transaction / scenarios
+* FT: should we write down our findings yesterday in logbook or somewhere
+  - We had a situation / confusion yesterday, but did not wrote them down
+  - And today we have found solutions for some things .. it would be great to match them up, to have a common learning written down?
+  - PG and FT will exchange findings this afternoon and put notes in the logbook
+
 ## 2022-01-19
 
 #### Pairing Session
