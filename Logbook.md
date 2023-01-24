@@ -16,9 +16,11 @@ Rules:
   - [Graveyard](./Graveyard) for archiving part of Miro board, or actually anything else
   - [Retrospectives](./Retrospectives) for retrospective meetings' minutes
   
-- To reduce broken links, we started using half-yearly logbooks right away:
+- To reduce broken links, we started using half-yearly logbooks right away
 
-- [Current logbook](./Logbook-2023-H1)
+## [Current logbook](./Logbook-2023-H1)
+
+## Monthly index
 - [January 2023](./Logbook-2023-H1#january-2023)
 - [December 2022](./Logbook-2022-H2#december-2022)
 - [November 2022](./Logbook-2022-H2#november-2022)
