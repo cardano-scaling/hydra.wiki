@@ -35,6 +35,12 @@
 
 ## 2023-01-24
 
+#### ensemble on #677
+
+Fixing the test in the P.R. we discover that the initialSnapshot close case is not covered by the tests.
+We introduce an explicit healthyInitialCloseTx fixture to mutate and assess properties again. We do that
+through some code duplication that will have to be reduced before we can merge this P.R.
+
 #### Tactical
 
 Notes about things we discussed in our tactical today.
