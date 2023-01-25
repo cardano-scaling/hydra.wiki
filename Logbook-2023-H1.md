@@ -6,6 +6,18 @@
 
 ## 2023-01-25
 
+#### SN on hanging HLS
+
+* HLS in emacs is hanging on code actions (e.g. fixing imports)
+* Same version (1.8.0.0) on different project is having similar problems, although less (not always times out)
+* Using vscode on that same other project is just fine (with 1.8.0.0)
+* Updating `lsp-haskell` emacs package had no effect
+* Disabling tactics (wingman) makes it less a problem
+* Compiling newer HLS 1.9.0.0 fails with GHC 8.10.7
+* Trying to upgrade GHC to 9.2.4 on `hydra` (would also benefit other things)
+  + GHC and cabal required a download of 2.5GB (?)
+  + Then it fails because of incompatible `base` version
+
 #### Tactical
 
 * PG: ADR for where we document our processes / the fact that we want to migrate from the wiki
