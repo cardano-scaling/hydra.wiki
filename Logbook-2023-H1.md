@@ -4,7 +4,20 @@
 
 # January 2023
 
-## 2022-01-24
+## 2023-01-25
+
+#### Pairing session on #677
+
+* Fixed some mutation test failing for the wrong reason
+  + In fact the slot for calculating a `healthyContestationDeadline` in the close mutation was wrong (not healthy)
+* We also made mutations more "generic": relying less on fixture knowledge (the `healthy...` variables)
+* This already goes into the direction of eventually hopefully reducing duplication. For example the close:
+  - has at least two interesting scenarios: closing with the initial and with a signed snapshot
+  - we would like to re-use mutations between them, as most of them should be orthogonal to this
+  - we do rely a lot on the `healthy..` fixtures right now though
+* We also need to balance progressing to this end with "getting things done" .. so we ended up keeping only the mutations for the `CloseInitial` scenario which were wrong to be at least safe against regressions with minimal duplication 
+
+## 2023-01-24
 
 #### Tactical
 
