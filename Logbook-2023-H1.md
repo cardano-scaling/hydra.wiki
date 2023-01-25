@@ -18,6 +18,7 @@
   + GHC and cabal required a download of 2.5GB (?)
   + Then it fails because of incompatible `base` version
 * Building a HLS 1.9 externally also does not work as it requires to compile the project to be compilable with the same GHC (e.g. 9.2.4)
+* Somehow got `hydra-prelude` to compile against GHC 9.2.4 and an 1.9 HLS paired up, but the same timeout / slow behavior is present there.
 
 #### Tactical
 
