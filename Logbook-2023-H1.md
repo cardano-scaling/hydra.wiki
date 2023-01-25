@@ -6,6 +6,22 @@
 
 ## 2023-01-25
 
+#### Tactical
+
+* PG: ADR for where we document our processes / the fact that we want to migrate from the wiki
+  + It’s not really architecture about the software the itself
+  + Decision records are a good point though
+  + Where do we (at least) record the decision of processes in the repository itself (and the process of changing processes)
+  + “Governance Decision Records”? Is there something similar existing in the realm of open source (foundations). If yes, does it fit or is it too heavy-weight?
+  + Dedicated repository?
+  + What’s the scope of this? Already “Open Governance” of the project?
+* SN: Did re-arrange the [logbook](https://github.com/input-output-hk/hydra/wiki/Logbook) yesterday
+* SN: Not introduce any TODO/FIXMEs with PRs
+  + Not executed today and even only vaguely defined
+  + Motivation is still there.. each PR making the repository more mature / less brittle
+  + Maybe sufficient visibility of introduced FIXMEs is also fine? So we don’t lose track of things
+  + One thought: FIXME/TODO items, PRs and backlog items are “inventory”
+
 #### Pairing session on #677
 
 * Fixed some mutation test failing for the wrong reason
