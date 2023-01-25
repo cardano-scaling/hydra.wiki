@@ -20,6 +20,18 @@
 * Building a HLS 1.9 externally also does not work as it requires to compile the project to be compilable with the same GHC (e.g. 9.2.4)
 * Somehow got `hydra-prelude` to compile against GHC 9.2.4 and an 1.9 HLS paired up, but the same timeout / slow behavior is present there.
 
+#### PG on #677
+
+* Reduce the code duplication between Close.hs and CloseInitial.hs fixtures
+  + inline as much healthySomething functions as possible
+  + undo the inline and instead merge both files together, comparing the common versus differing functions
+  + extracting a few functions to reduce duplication eventhough there is still some remaining
+  + extracting replaceSomething function to update a state so that we can refactor between Contest and Close
+* a few puzzles to solve:
+  + how to use replaceSnapshotNumber in MutateSnapshotToIllFormedValue
+  + I'm not sure I understand when we build mutation data structure and when we actually mutate things (how ChangeOutput and replaceSnapshotNumber articulate with one another)
+  + I believe some of the new tests fail for the wrong reason but don't know how to fix yet
+
 #### Tactical
 
 * PG: ADR for where we document our processes / the fact that we want to migrate from the wiki
