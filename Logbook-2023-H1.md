@@ -4,6 +4,12 @@
 
 # January 2023
 
+## 2023-01-26
+
+### Pairing
+
+* We notice that the `MutateValidityInterval` close mutation is using &ldquo;too arbitrary values&rdquo;. That is, it could hit a valid range (bounded by the contestation period) and if the upper bound then happens to be <span class="underline">exactly</span> the healthy upper bound (slot), then the mutation would fail because the tx will remain valid. -> It is tricky to write actualllly helpful mutations!
+
 ## 2023-01-25
 
 #### SN on hanging HLS
