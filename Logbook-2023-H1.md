@@ -6,6 +6,34 @@
 
 ## 2023-01-26
 
+### PG trying to code
+
+I'm having problems with my [dev vm](https://github.com/pgrange/nix-haskell-dev-vm).
+Almost no lsp features is working and I can't figure out what happened.
+I need to understand how valididty intervals work but I can't access any hoogle
+documentation.
+I've tried this setup for several weeks without observing more efficiency of using
+doom emacs than I can get with vscode.
+
+I go back to trying to work on my laptop again, although it has been problematic in the past:
+* check-out the code
+* run `nix develop` and... see tomorrow if it has been able to build everything ;)
+
+In the meantime, I make some progress on fixing suspicious mutation test about validity bounds.
+There is a problem with the way we test validity bounds mutations. Most
+of the arbitrarily generated values will make the validator fail but
+there are no reason to not generate valid transaction with what we had.
+
+To fix that, we distinguish between 3 situations:
+
+1. The lower bound is infinite
+2. The upper bound is infinite
+3. The upper bound is too high given the contestation deadline
+
+Note: case 3. is not yet implemented, we need to do it and remove the
+corresponding FIXME in the code.
+
+
 ### Pairing
 
 * We notice that the `MutateValidityInterval` close mutation is using &ldquo;too arbitrary values&rdquo;. That is, it could hit a valid range (bounded by the contestation period) and if the upper bound then happens to be <span class="underline">exactly</span> the healthy upper bound (slot), then the mutation would fail because the tx will remain valid. -> It is tricky to write actualllly helpful mutations!
