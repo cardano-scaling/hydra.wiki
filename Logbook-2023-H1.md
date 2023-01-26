@@ -10,6 +10,36 @@
 
 * We notice that the `MutateValidityInterval` close mutation is using &ldquo;too arbitrary values&rdquo;. That is, it could hit a valid range (bounded by the contestation period) and if the upper bound then happens to be <span class="underline">exactly</span> the healthy upper bound (slot), then the mutation would fail because the tx will remain valid. -> It is tricky to write actualllly helpful mutations!
 
+#### Building Hydra on Mac w/ M2 chip
+
+Building Hydra (or probably any other cardano project for that matter) on a new MacBook Pro equipped with ARM 64 M2 chips is straightforward but for one small quirk: One has to ensure GHC uses LLVM 12 whereby it's LLVM 13 that's installed by default on the machine.
+
+Here are the steps I followed, based on this [reddit post](https://www.reddit.com/r/haskell/comments/rjm0x8/comment/hpibbu3/?utm_source=share&utm_medium=web2x&context=3):
+
+* Install LLVM 12
+  ```
+  brew install llvm@12
+  ```
+* Install [ghcup](https://www.haskell.org/ghcup/)
+  ```
+  curl --proto '=https' --tlsv1.2 -sSf https://get-ghcup.haskell.org | sh
+  ```
+* Select GHC 8.10.7 and link to LLVM 12 toolchain:
+  ```
+  OPT=/opt/homebrew/opt/llvm@12/bin/opt LLC=/opt/homebrew/opt/llvm@12/bin/llc ghcup install ghc 8.10.7 --force
+  ghcup set ghc 8.10.7
+  ```
+* Follow instructions on [installing cardano-node](https://developers.cardano.org/docs/get-started/installing-cardano-node/) from source, to install forked libsodium and libsecp256k
+* Install some more standard tools for building:
+  * `brew install libtool autoconf automake pkg-config`
+* Then building should be as simple as:
+  ```
+  git clone https://github.com/input-output-hk/hydra
+  cd hydra
+  cabal update
+  cabal build all
+  ```
+
 ## 2023-01-25
 
 #### SN on hanging HLS
@@ -63,7 +93,7 @@
   - has at least two interesting scenarios: closing with the initial and with a signed snapshot
   - we would like to re-use mutations between them, as most of them should be orthogonal to this
   - we do rely a lot on the `healthy..` fixtures right now though
-* We also need to balance progressing to this end with "getting things done" .. so we ended up keeping only the mutations for the `CloseInitial` scenario which were wrong to be at least safe against regressions with minimal duplication 
+* We also need to balance progressing to this end with "getting things done" .. so we ended up keeping only the mutations for the `CloseInitial` scenario which were wrong to be at least safe against regressions with minimal duplication
 
 ## 2023-01-24
 
