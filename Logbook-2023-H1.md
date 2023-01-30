@@ -9,13 +9,13 @@
 ### Tactical
 
 * AB
- + Please take a look at the [discussion](https://github.com/input-output-hk/hydra/discussions/686) I started on github
-   * Known experiments were in haskell and had choose to depend on full hydra-node
+  + Please take a look at the [discussion](https://github.com/input-output-hk/hydra/discussions/686) I started on github
+    + Known experiments were in haskell and had choose to depend on full hydra-node
 * FT
- + Does it make sense to add an off-chain logic to prevent users from posting ContestTx twice? If so, how? HeadLogic is missing a match case for this scenario.
-   * Off-chain will automatically contest and current implementation should not try to contest more than one but this is not tested
-   * It might be involved to create an explicit test for that?
-   * Will take 30' together to explore that this afternoon.
+  + Does it make sense to add an off-chain logic to prevent users from posting ContestTx twice? If so, how? HeadLogic is missing a match case for this scenario.
+    + Off-chain will automatically contest and current implementation should not try to contest more than one but this is not tested
+    + It might be involved to create an explicit test for that?
+    + Will take 30' together to explore that this afternoon.
 
 ## 2023-01-26
 
