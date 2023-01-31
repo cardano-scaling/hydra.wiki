@@ -4,6 +4,19 @@
 
 # January 2023
 
+## 2023-01-31
+
+### Tactical
+
+* We had 2 more heads initialised!
+* PG: What kind of regression is there in [#677]()?
+  * The issue is that changes to the close tx lead to removal of checks ensuring the pid and parties stay constant
+  * We want a specific property mutation exposing that issue
+* SN: What to do with the pictures in the spec?
+  * We need to be consistent with mathematical notation
+  * The figures are not consistent with the traces we use in Miro but this ship has sailed!
+  * Hand-written is fine for now, but Miro could fit the bill https://community.miro.com/inspiration-and-connection-67/latex-and-math-editor-tool-8698 (TikZ is annoying...)
+
 ## 2023-01-30
 
 ### Tactical
