@@ -4,6 +4,20 @@
 
 # January 2023
 
+## 2023-02-01
+
+### Tactical
+
+- We (AB) would like to experiment building an Hydra-api package/tool/spec, there's already a discussion about this https://github.com/input-output-hk/hydra/discussions/432
+  - ➡️ Outcome: a clear understanding in the form of a “feature” on our roadmap
+  - Also ➡️ Do the same for explorer -> prepare a feature on the roadmap
+- About the review process
+  - Rule: If a PR is in review, it needs to be reviewed, if it's in draft it needs not
+  - We want to avoid noise from GH's notifications
+  - What's the best way to communicate about PRs?
+    - ❓ Automate the “request review”? Github CODEOWNERS would have that effect.
+    - ‼️ Convert PRs in review to draft when they need rework
+
 ## 2023-01-31
 
 ### Tactical
