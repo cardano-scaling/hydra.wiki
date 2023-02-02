@@ -6,6 +6,69 @@
 
 ## 2023-02-02
 
+### SB on minting/burning not allowed in v_head checks
+
+* There should be a check in _some_ head state transitions that should prevent
+  arbitrary minting or burning.
+* Check seems simple - just use _txInfoMint_ field to determine if the `Value`
+  is empty.
+* The docs for `txInfoMint` say: ``` txInfoMint :: Value The Value minted by
+    this transaction. ``` so the it looks like if I just `getValue :: Map
+    CurrencySymbol (Map TokenName Integer)` and check if the corresponding `Map`
+    is empty this check would work -> `Map.empty == getValue
+    (scriptContextTxInfo context)`.
+* What we experience is that the check failes for some reason which is puzzling!
+  If the tx is not minting/burning anything we should get the empty `Map` here,
+  right?
+* Altering the check to do a lookup of the exact `CurrencySymbol` we are
+  interested in works. Hmm...
+* Just for the experiment I tried looking up `adaSymbol` instead of our head
+  currency symbol and was confused that this produces invalid tx in our mutation
+  tests and `PT5` error in the validator. Wat?
+* In order to figure out what is going on we need to take a look at how plutus
+  tx is being translated to ledger tx and why the `adaSymbol` is actually
+  present in the `Value` that comes out of `txInfoMint`.
+* In the ledger code we see this line `, PV1.txInfoMint = transMultiAsset
+  (txBody ^. mintTxBodyL)` so we are using `transMultiAsset` to _translate_ the
+  minting values to the ledger representation of the minted `Value` and the
+  implemenation is folding using `PV1.singleton PV1.adaSymbol PV1.adaToken n` as
+  the default value! So this means you always get ADA currency symbol as the key
+  with value 0 and this is what caused _unexpected_ behavior for that validator
+  check. (Not sure about the `PT5` error tho)
+  
+### How to patch ledger code to be able to trace in the validator context 
+
+* It is very useful to debug what is happening on-chain. As much as it is useful
+  we lack the proper tools to do this since you can't trace show values in the
+  PlutusTx - some limited tracing functionality is possible (traceIfFalse,
+  traceError).
+* In order to see trace messages and values we get in the validator context we
+  can patch cardano-ledger code locally.
+* Steps:
+  - Make sure to reset the local cardano-ledger clone to whatever the version
+    your project is using.
+  - Find out which part of the ledger code you want to add the trace to and add
+    it.
+  - In your local project `cabal.project` file, in _packages_ section specify
+    the absolute local clone path instead of relying on published cardano-ledger
+    version like so:
+
+    ```
+     packages:
+       hydra-cluster
+       hydra-node
+       hydra-plutus
+       hydra-prelude
+       hydra-test-utils
+       hydra-tui
+       hydra-cardano-api
+       plutus-cbor
+       plutus-merkle-tree
+       hydraw
+       ../cardano-ledger/eras/impl/babbage
+    ```
+  - Run your tests and after some recomplation you should see your traces.
+
 ### Tactical
 
 * Practical aspects of creating a publicly available specification -> [#448](https://github.com/input-output-hk/hydra/issues/448)
