@@ -4,6 +4,25 @@
 
 # January 2023
 
+## 2023-02-02
+
+### Tactical
+
+* Practical aspects of creating a publicly available specification -> [#448](https://github.com/input-output-hk/hydra/issues/448)
+  * How about CIP? Would it be relevant to this work to publish as a CIP?  :question_mark:
+* ADR vs. feature (idea) issues
+  * Comes from the fact there are bigger open points from discussion w/ researchers about the protocol itself, not only gaps to be closed
+  * How do we materialise the work to be done and the decisions taken on these items?
+  * Write it down as new feature requests, possibly with different "polish" level (eg. hardcoding limits of head size vs. implementing incremental fanout)
+  * Should we write ADRs or Feature Ideas?
+    * Creating an ADR to document a decision is in scope, part of the thing we end up doing as part of each "extension"
+    * Spec is more abstract vs. ADR being more concrete/decision for this implementation
+    * ➡️ Draft features (SN)
+* Don't forget to populate logbook entries for:
+  * Values (mint) are weird on-chain
+  * How to patch / debug ledger
+  * Information like this is valuable to be recorded in the logbook for future selves or other contributors
+
 ## 2023-02-01
 
 ### Tactical
@@ -23,7 +42,7 @@
 ### Tactical
 
 * We had 2 more heads initialised!
-* PG: What kind of regression is there in [#677]()?
+* PG: What kind of regression is there in [#677](https://github.com/input-output-hk/hydra/issues/677)?
   * The issue is that changes to the close tx lead to removal of checks ensuring the pid and parties stay constant
   * We want a specific property mutation exposing that issue
 * SN: What to do with the pictures in the spec?
