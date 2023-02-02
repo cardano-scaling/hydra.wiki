@@ -69,6 +69,15 @@
     ```
   - Run your tests and after some recomplation you should see your traces.
 
+* Continuing with the PR, now there is a missing check in the v_commit
+* Added a `mustNotMintOrBurn` to the commit validator and appropriate mutation
+  and the test case is still red.
+* Looks like the check should be part of the v_initial since that is where we
+  check participant commits and this script is referenced in the commit tx.
+* Bam it worked! I need to spend some time studying v_initial piece of code.
+* All that is left is to generate better `Value` for the tests so that we can
+  mimic minting/burning of arbitrary and hydra tokens.
+
 ### Tactical
 
 * Practical aspects of creating a publicly available specification -> [#448](https://github.com/input-output-hk/hydra/issues/448)
