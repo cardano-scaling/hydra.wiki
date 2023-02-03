@@ -4,6 +4,14 @@
 
 # January 2023
 
+## 2023-02-03
+
+### SN on HeadLogic
+
+- Start work on aligning off-chain code with spec/gdoc
+- Working on HeadLogic is very hard with the many arguments. Let&rsquo;s try dedicated types.
+- Subtyping the `HeadState` into individual types like `IdleState` feels good. But generic handling of `chainState` and `previousRecoverableState` feels odd.
+
 ## 2023-02-02
 
 ### SB on minting/burning not allowed in v_head checks
