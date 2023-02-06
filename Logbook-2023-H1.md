@@ -29,6 +29,14 @@ What shall we do about the [logging changes](https://github.com/input-output-hk/
 - Yes.. the `headOutputIndices` of `ChangeHeadRedeemer` is completely broken!? It seemingly resolves redeemer pointers by index into the UTxO set! Where it should resolve it in the inputs of the tx.
 - Makes sense now: it only tripped when we had more than one UTxO to spend from in the mutation tests -> the referenced outputs from the script registry now.
 
+### SN on slow HLS
+
+- Re-investigating the HLS problems with `lsp-log-io` to see the request/responses received. They seem not too bad to mpj at least.
+- Before wanting to open an issue on `lsp-mode`, I bumped again the package to the latest commit: With doom emacs I would need to change the original `(package! lsp-mode :pin ...)` or override in my the custom `pacakges.el` with
+      `(package! lsp-mode :pin "06c28ca780dedea32e150462f1b9aa9c910c2952442fc51a2db09e503ca3b39f3d")`. Also don&rsquo;t forget `doom sync -u` after that to have the package cloned and installed.
+- And it turns out.. it&rsquo;s better now and the delay is gone!?
+- Opened a PR on doom emacs with these bumped packages (feel free to use my fork until merged): https://github.com/doomemacs/doomemacs/pull/7070
+
 ## 2023-02-03
 
 ### SN on HeadLogic
