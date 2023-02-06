@@ -4,6 +4,18 @@
 
 # January 2023
 
+## 2023-02-06
+
+### Tactical
+
+What shall we do about the [logging changes](https://github.com/input-output-hk/hydra/pull/695)?
+* Original problem was not seeing a message when shutting down nodes (#690)
+* Removed a queue without seeing the purpose but then introduced another regression with some logs on the same line
+* Next proposal is to just use a mutex to protect access to stdout but wasn't it better to use communication as a mean for synchronization?
+* Did it avoid blocking in the writing / producing thread?
+* Shall we just use a proper framework to handle log?
+* Meet at 16h30 to agree on a course of action
+
 ## 2023-02-03
 
 ### SN on HeadLogic
