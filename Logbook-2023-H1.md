@@ -16,6 +16,19 @@ What shall we do about the [logging changes](https://github.com/input-output-hk/
 * Shall we just use a proper framework to handle log?
 * Meet at 16h30 to agree on a course of action
 
+### SN on all scripts as references / broken ChangeHeadRedeemer mutation
+
+- When adding script registry and make vHead referenced, I encountered failing mutation tests.. without changing the script code or anything else to the off-chain construction. Also, it is quite deterministically failing?
+- In fact, the mutated transaction ****should have failed**** but it seemingly passes??
+    
+        SomeMutation {expectedError = Just "invalid snapshot signature", label = MutateSignatureButNotSnapshotNumber, mutation = ChangeHeadRedeemer (Close {signature = ["\192\221\NAK\SO\USm\135\198\227\ETX\252/>\201*\136\163\175\156\RSC~\215\206\142S\183\132\187D\GSaV\193\ENQ\169q\187~2\215K~\244\136\DC4\161{N.\243e\244|A\245\STX#YC\148\RS\143\f","[\SI\232\204\135wGEQ\237\ETX>HTfXTq4U\239\202\&4\212\&8\248\DC4\213\244}\231\213+\203\225\SUB\144\&6m\159|*\245\RS\156t`\139e$\240FNc\190\245S\143\SYN\213\a\133\196\r"]})}
+                 Phase-2 validation should have failed with error message: "invalid snapshot signature"
+                 Redeemer report: fromList [(ScriptWitnessIndexTxIn 0,Right (ExecutionUnits {executionSteps = 755532047, executionMemory = 2596341}))]
+
+- Maybe the `ChangeHeadRedeemer` mutation is not working as we expect?
+- Yes.. the `headOutputIndices` of `ChangeHeadRedeemer` is completely broken!? It seemingly resolves redeemer pointers by index into the UTxO set! Where it should resolve it in the inputs of the tx.
+- Makes sense now: it only tripped when we had more than one UTxO to spend from in the mutation tests -> the referenced outputs from the script registry now.
+
 ## 2023-02-03
 
 ### SN on HeadLogic
