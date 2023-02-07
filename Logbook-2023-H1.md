@@ -37,6 +37,83 @@ of the currency ids and tokens should be the same between head input and output.
 values we actually use (and have them be `BuiltinData`) if we can get away with
 not decoding them back to Plutus values.
 
+## SN on complexity of fanout
+
+- Start with fanout on complexity estimation. Add the token burn check to see if number of parties are relevant.
+- Fanout costs for same UTxO size (ada only) and with varying parties:
+  
+  | Parties | UTxO  | Tx size | % max Mem | % max CPU | Min fee ₳ |
+  | :------ | :---- | ------: | --------: | --------: | --------: |
+  | 1 | 10 | 14817 | 24.27 | 12.48 | 1.09 |
+  | 2 | 10 | 14883 | 25.04 | 12.78 | 1.10 |
+  | 3 | 10 | 14947 | 25.61 | 12.99 | 1.11 |
+  | 4 | 10 | 15008 | 25.83 | 13.07 | 1.11 |
+  | 5 | 10 | 15078 | 26.35 | 13.27 | 1.12 |
+  | 6 | 10 | 15143 | 26.87 | 13.47 | 1.13 |
+  | 7 | 10 | 15208 | 27.98 | 13.91 | 1.15 |
+  | 8 | 10 | 15273 | 28.46 | 14.08 | 1.15 |
+  | 9 | 10 | 15339 | 28.68 | 14.16 | 1.16 |
+  | 10 | 10 | 15402 | 29.89 | 14.64 | 1.18 |
+  | 11 | 10 | 15467 | 30.01 | 14.68 | 1.18 |
+  | 12 | 10 | 15533 | 30.29 | 14.77 | 1.18 |
+  | 13 | 10 | 15597 | 30.91 | 15.01 | 1.19 |
+  | 14 | 10 | 15662 | 31.68 | 15.31 | 1.21 |
+  | 15 | 10 | 15723 | 32.24 | 15.53 | 1.21 |
+  | 16 | 10 | 15792 | 32.61 | 15.67 | 1.22 |
+  | 17 | 10 | 15858 | 33.13 | 15.86 | 1.23 |
+  | 18 | 10 | 15922 | 33.40 | 15.96 | 1.24 |
+  | 19 | 10 | 15987 | 34.47 | 16.38 | 1.25 |
+  | 20 | 10 | 16048 | 35.24 | 16.68 | 1.26 |
+  | 21 | 10 | 16117 | 35.26 | 16.67 | 1.26 |
+  | 22 | 10 | 16180 | 36.33 | 17.10 | 1.28 |
+  | 23 | 10 | 16248 | 36.70 | 17.24 | 1.29 |
+  | 24 | 10 | 16313 | 36.77 | 17.25 | 1.29 |
+  | 25 | 10 | 16378 | 37.60 | 17.57 | 1.30 |
+
+- Added serialized UTxO size to see how other generated UTxOs will affect the tx cost. With ada-only outputs the previous results are comparable (of course):
+  
+  | Parties | UTxO  | UTxO (bytes) | Tx size | % max Mem | % max CPU | Min fee ₳ |
+  | :------ | :---- | :----------- | ------: | --------: | --------: | --------: |
+  | 5 | 1 | 57 | 14755 | 12.93 | 5.47 | 0.94 |
+  | 5 | 5 | 285 | 14897 | 18.98 | 8.97 | 1.02 |
+  | 5 | 10 | 570 | 15078 | 26.35 | 13.27 | 1.12 |
+  | 5 | 20 | 1139 | 15436 | 41.60 | 22.07 | 1.32 |
+  | 5 | 46 | 2620 | 16374 | 81.26 | 44.99 | 1.85 |
+
+- When using a more arbitrary generator which produces also `TxOut` with reference scripts, the number of outputs becomess less important and the muber of bytes is indeed a better metric.
+
+  | Parties | UTxO  | UTxO (bytes) | Tx size | % max Mem | % max CPU | Min fee ₳ |
+  | :------ | :---- | :----------- | ------: | --------: | --------: | --------: |
+  | 1 | 1 | 926 | 15367 | 16.44 | 8.45 | 1.02 |
+  | 1 | 2 | 2377 | 17536 | 27.03 | 15.42 | 1.25 |
+  | 1 | 3 | 1905 | 16491 | 23.87 | 13.32 | 1.16 |
+  | 1 | 4 | 3342 | 17689 | 34.46 | 20.27 | 1.35 |
+  | 1 | 5 | 5103 | 19895 | 46.77 | 28.92 | 1.61 |
+  | 2 | 1 | 1405 | 15909 | 19.77 | 10.60 | 1.09 |
+  | 2 | 2 | 1451 | 15915 | 19.54 | 11.41 | 1.09 |
+  | 2 | 3 | 3391 | 17874 | 33.60 | 20.81 | 1.36 |
+  | 2 | 4 | 4560 | 19370 | 42.73 | 25.69 | 1.53 |
+  | 2 | 5 | 4788 | 19175 | 43.81 | 28.16 | 1.55 |
+  | 3 | 1 | 1340 | 15907 | 19.56 | 10.36 | 1.08 |
+  | 3 | 2 | 985 | 15620 | 18.34 | 9.39 | 1.05 |
+  | 3 | 3 | 1806 | 16735 | 24.78 | 13.56 | 1.18 |
+  | 3 | 4 | 4122 | 18737 | 42.05 | 24.93 | 1.49 |
+  | 3 | 5 | 5293 | 20635 | 48.85 | 29.50 | 1.67 |
+  | 4 | 1 | 439 | 15418 | 14.71 | 6.85 | 1.00 |
+  | 4 | 2 | 2307 | 16899 | 27.88 | 15.84 | 1.23 |
+  | 4 | 3 | 1727 | 16483 | 24.93 | 13.47 | 1.17 |
+  | 4 | 4 | 3442 | 18172 | 36.81 | 22.22 | 1.41 |
+  | 4 | 5 | 4306 | 19171 | 43.08 | 26.10 | 1.53 |
+  | 5 | 1 | 1112 | 15871 | 19.74 | 10.38 | 1.08 |
+  | 5 | 2 | 1244 | 15899 | 22.00 | 11.39 | 1.11 |
+  | 5 | 3 | 2464 | 17464 | 30.33 | 17.33 | 1.29 |
+  | 5 | 4 | 3787 | 18769 | 38.22 | 23.60 | 1.46 |
+  | 5 | 5 | 3324 | 18095 | 36.89 | 21.88 | 1.40 |
+
+- Also, the fanout transaction is size-bound. Do we see an effect if "big outputs" have a bigger cost or is it really proportional to the serialized size of the outputs, no matter their type?
+
+- Try to find an upper bound with `suchThat` and `error`
+
 ## 2023-02-06
 
 ### Tactical
