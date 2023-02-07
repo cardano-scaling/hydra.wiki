@@ -4,6 +4,24 @@
 
 # January 2023
 
+## 2023-02-07
+
+### Tactical
+
+Morning's finding: Equality check (== from PlutusTx.Eq class) on values is expensive.
+This is due to the way values are represented in PlutusTx:
+```
+newtype Value = Value { getValue :: Map.Map CurrencySymbol (Map.Map TokenName Integer) }
+```
+
+These _map_ types here are not actually maps!
+
+They are associative lists and when we compare them, the comparison function makes values with the same contents equal even if their contents are shuffled. E.g. value with two nfts: `[(pid1, [(t1, 1)]), (pid2, [(t2, 1)])]` is equal to `[(pid2, [(t2, 1)]), (pid1, [(t1, 1)])]`
+
+This is very expensive, especially on the memory budget as the maps are copied and unioned etc.
+Doing a more strict way of equality would be fine for us! I.e. simply comparing the exact contents with no re-shuffling allowed.
+
+
 ## 2023-02-06
 
 ### Tactical
