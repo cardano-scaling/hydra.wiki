@@ -2,7 +2,7 @@
 - [January 2023](./Logbook-2023-H1#january-2023)
 - [Older entries](./Logbook-2022-H2)
 
-# January 2023
+# February 2023
 
 ## 2023-02-07
 
@@ -167,6 +167,8 @@ What shall we do about the [logging changes](https://github.com/input-output-hk/
   - What's the best way to communicate about PRs?
     - ❓ Automate the “request review”? Github CODEOWNERS would have that effect.
     - ‼️ Convert PRs in review to draft when they need rework
+
+# January 2023
 
 ## 2023-01-31
 
