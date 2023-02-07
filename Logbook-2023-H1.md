@@ -40,36 +40,6 @@ not decoding them back to Plutus values.
 ## SN on complexity of fanout
 
 - Start with fanout on complexity estimation. Add the token burn check to see if number of parties are relevant.
-- Fanout costs for same UTxO size (ada only) and with varying parties:
-  
-  | Parties | UTxO  | Tx size | % max Mem | % max CPU | Min fee ₳ |
-  | :------ | :---- | ------: | --------: | --------: | --------: |
-  | 1 | 10 | 14817 | 24.27 | 12.48 | 1.09 |
-  | 2 | 10 | 14883 | 25.04 | 12.78 | 1.10 |
-  | 3 | 10 | 14947 | 25.61 | 12.99 | 1.11 |
-  | 4 | 10 | 15008 | 25.83 | 13.07 | 1.11 |
-  | 5 | 10 | 15078 | 26.35 | 13.27 | 1.12 |
-  | 6 | 10 | 15143 | 26.87 | 13.47 | 1.13 |
-  | 7 | 10 | 15208 | 27.98 | 13.91 | 1.15 |
-  | 8 | 10 | 15273 | 28.46 | 14.08 | 1.15 |
-  | 9 | 10 | 15339 | 28.68 | 14.16 | 1.16 |
-  | 10 | 10 | 15402 | 29.89 | 14.64 | 1.18 |
-  | 11 | 10 | 15467 | 30.01 | 14.68 | 1.18 |
-  | 12 | 10 | 15533 | 30.29 | 14.77 | 1.18 |
-  | 13 | 10 | 15597 | 30.91 | 15.01 | 1.19 |
-  | 14 | 10 | 15662 | 31.68 | 15.31 | 1.21 |
-  | 15 | 10 | 15723 | 32.24 | 15.53 | 1.21 |
-  | 16 | 10 | 15792 | 32.61 | 15.67 | 1.22 |
-  | 17 | 10 | 15858 | 33.13 | 15.86 | 1.23 |
-  | 18 | 10 | 15922 | 33.40 | 15.96 | 1.24 |
-  | 19 | 10 | 15987 | 34.47 | 16.38 | 1.25 |
-  | 20 | 10 | 16048 | 35.24 | 16.68 | 1.26 |
-  | 21 | 10 | 16117 | 35.26 | 16.67 | 1.26 |
-  | 22 | 10 | 16180 | 36.33 | 17.10 | 1.28 |
-  | 23 | 10 | 16248 | 36.70 | 17.24 | 1.29 |
-  | 24 | 10 | 16313 | 36.77 | 17.25 | 1.29 |
-  | 25 | 10 | 16378 | 37.60 | 17.57 | 1.30 |
-
 - Added serialized UTxO size to see how other generated UTxOs will affect the tx cost. With ada-only outputs the previous results are comparable (of course):
   
   | Parties | UTxO  | UTxO (bytes) | Tx size | % max Mem | % max CPU | Min fee ₳ |
@@ -82,37 +52,68 @@ not decoding them back to Plutus values.
 
 - When using a more arbitrary generator which produces also `TxOut` with reference scripts, the number of outputs becomess less important and the muber of bytes is indeed a better metric.
 
-  | Parties | UTxO  | UTxO (bytes) | Tx size | % max Mem | % max CPU | Min fee ₳ |
-  | :------ | :---- | :----------- | ------: | --------: | --------: | --------: |
-  | 1 | 1 | 926 | 15367 | 16.44 | 8.45 | 1.02 |
-  | 1 | 2 | 2377 | 17536 | 27.03 | 15.42 | 1.25 |
-  | 1 | 3 | 1905 | 16491 | 23.87 | 13.32 | 1.16 |
-  | 1 | 4 | 3342 | 17689 | 34.46 | 20.27 | 1.35 |
-  | 1 | 5 | 5103 | 19895 | 46.77 | 28.92 | 1.61 |
-  | 2 | 1 | 1405 | 15909 | 19.77 | 10.60 | 1.09 |
-  | 2 | 2 | 1451 | 15915 | 19.54 | 11.41 | 1.09 |
-  | 2 | 3 | 3391 | 17874 | 33.60 | 20.81 | 1.36 |
-  | 2 | 4 | 4560 | 19370 | 42.73 | 25.69 | 1.53 |
-  | 2 | 5 | 4788 | 19175 | 43.81 | 28.16 | 1.55 |
-  | 3 | 1 | 1340 | 15907 | 19.56 | 10.36 | 1.08 |
-  | 3 | 2 | 985 | 15620 | 18.34 | 9.39 | 1.05 |
-  | 3 | 3 | 1806 | 16735 | 24.78 | 13.56 | 1.18 |
-  | 3 | 4 | 4122 | 18737 | 42.05 | 24.93 | 1.49 |
-  | 3 | 5 | 5293 | 20635 | 48.85 | 29.50 | 1.67 |
-  | 4 | 1 | 439 | 15418 | 14.71 | 6.85 | 1.00 |
-  | 4 | 2 | 2307 | 16899 | 27.88 | 15.84 | 1.23 |
-  | 4 | 3 | 1727 | 16483 | 24.93 | 13.47 | 1.17 |
-  | 4 | 4 | 3442 | 18172 | 36.81 | 22.22 | 1.41 |
-  | 4 | 5 | 4306 | 19171 | 43.08 | 26.10 | 1.53 |
-  | 5 | 1 | 1112 | 15871 | 19.74 | 10.38 | 1.08 |
-  | 5 | 2 | 1244 | 15899 | 22.00 | 11.39 | 1.11 |
-  | 5 | 3 | 2464 | 17464 | 30.33 | 17.33 | 1.29 |
-  | 5 | 4 | 3787 | 18769 | 38.22 | 23.60 | 1.46 |
-  | 5 | 5 | 3324 | 18095 | 36.89 | 21.88 | 1.40 |
-
 - Also, the fanout transaction is size-bound. Do we see an effect if "big outputs" have a bigger cost or is it really proportional to the serialized size of the outputs, no matter their type?
 
 - Try to find an upper bound with `suchThat` and `error`
+
+- Rebased on all reference scripts to have a lower baseline on the tx size
+
+- Using linear increases of UTxO size (via ada-only outputs) we can see that both, cpu and memory costs are proportional to the UTxO size: A base offset of about `13%` we pay about `15%` per `570` bytes (10 ada-only UTxOs) in memory and roughly `9%` per `570` bytes in cpu with a `5.5%` baseline.
+
+  | Parties | UTxO  | UTxO (bytes) | Tx size | % max Mem | % max CPU | Min fee ₳ |
+  | :------ | :---- | :----------- | ------: | --------: | --------: | --------: |
+  | 5 | 0 | 0 | 5071 | 13.36 | 5.44 | 0.52 |
+  | 5 | 1 | 57 | 5110 | 14.04 | 5.98 | 0.53 |
+  | 5 | 5 | 284 | 5253 | 20.14 | 9.50 | 0.61 |
+  | 5 | 10 | 570 | 5435 | 28.35 | 14.14 | 0.72 |
+  | 5 | 20 | 1137 | 5792 | 43.30 | 22.82 | 0.92 |
+  | 5 | 30 | 1706 | 6153 | 59.20 | 31.90 | 1.13 |
+  | 5 | 40 | 2276 | 6513 | 73.76 | 40.43 | 1.32 |
+  | 5 | 50 | 2845 | 6872 | 88.77 | 49.15 | 1.52 |
+  | 5 | 57 | 3248 | 7127 | 99.75 | 55.44 | 1.67 |
+
+- Interestingly.. it is not the bytes. When using more arbitrary (babbage) tx outs, the maximum memory budget is reached at around `10kB` with `14` outputs or less
+
+- Looking at `collectCom`: After using non-trivial utxo's to commit (more bytes), It's evident that collect com scales badly with number of parties, but okayish on _how much_ was committed:
+
+  | Parties | UTxO (bytes) |Tx size | % max Mem | % max CPU | Min fee ₳ |
+  | :------ | :----------- |------: | --------: | --------: | --------: |
+  | 1 | 1466 | 3429 | 40.24 | 16.34 | 0.74 |
+  | 1 | 252 | 1171 | 27.41 | 11.09 | 0.50 |
+  | 1 | 103 | 852 | 25.30 | 10.23 | 0.47 |
+  | 1 | 1054 | 2789 | 34.72 | 14.12 | 0.66 |
+  | 2 | 2400 | 5675 | 78.10 | 31.84 | 1.26 |
+  | 2 | 1344 | 3620 | 65.15 | 26.50 | 1.03 |
+  | 2 | 885 | 2721 | 55.87 | 22.74 | 0.89 |
+  | 2 | 1217 | 3388 | 59.41 | 24.22 | 0.95 |
+  | 3 | 2045 | 5001 | 95.97 | 39.32 | 1.43 |
+- Comitting more than one utxo per party is not quickly done (changes in off-chain tx construction required)
+- Using complex UTxOs, we can be quite certain that the number of collected UTxOs can always be fanned out. `collectCom` just scales so bad right now:
+
+  Cost of CollectCom Transaction
+
+  | Parties | UTxO (bytes) |Tx size | % max Mem | % max CPU | Min fee ₳ |
+  | :------ | :----------- |------: | --------: | --------: | --------: |
+  | 1 | 783 | 2273 | 31.79 | 12.91 | 0.60 |
+  | 1 | 1288 | 3253 | 40.81 | 16.55 | 0.74 |
+  | 1 | 1278 | 3270 | 37.85 | 15.40 | 0.71 |
+  | 1 | 454 | 1551 | 29.40 | 11.91 | 0.54 |
+  | 2 | 895 | 2677 | 53.23 | 21.70 | 0.85 |
+  | 2 | 1617 | 4140 | 63.71 | 26.00 | 1.03 |
+  | 2 | 1633 | 3975 | 65.98 | 26.90 | 1.05 |
+  | 2 | 1614 | 4225 | 67.81 | 27.61 | 1.08 |
+
+  Cost of FanOut Transaction
+
+  | Parties | UTxO  | UTxO (bytes) | Tx size | % max Mem | % max CPU | Min fee ₳ |
+  | :------ | :---- | :----------- | ------: | --------: | --------: | --------: |
+  | 3 | 0 | 0 | 4942 | 11.48 | 4.70 | 0.49 |
+  | 3 | 1 | 240 | 5161 | 14.33 | 6.47 | 0.54 |
+  | 3 | 5 | 5495 | 11145 | 51.80 | 31.27 | 1.28 |
+  | 3 | 10 | 9576 | 14677 | 84.14 | 53.10 | 1.86 |
+  | 3 | 17 | 9837 | 14915 | 90.06 | 57.44 | 1.95 |
+
+- Using ada-only outputs, this is not as evident as we cannot test substantial sizes of UTxOs (a single ada-only TxOut has 57 bytes serialized).
 
 ## 2023-02-06
 
