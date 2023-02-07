@@ -21,6 +21,21 @@ They are associative lists and when we compare them, the comparison function mak
 This is very expensive, especially on the memory budget as the maps are copied and unioned etc.
 Doing a more strict way of equality would be fine for us! I.e. simply comparing the exact contents with no re-shuffling allowed.
 
+## SB on introducing the strict equality check on Value
+
+* As the morning findings revealed comparing `Value`s is very expensive.
+* Also what we know is when trying to preserve v_head values we know the order
+of the currency ids and tokens should be the same between head input and output.
+* I introduced `(===!)` function in the `Util` module to do this so that we can
+  call it from multiple places (2 for now)
+* That gives us leverage we can use to just compare the serialized
+  representation of `Value` instead of using `(==)` from PlutusTx
+* Looks like close transaction works now with 46 parties and contest can handle
+  37 (in this test run)
+* Also I bumped the number of outputs for the fanout transaction to 45
+* I will do one more PR that will introduce custom `ScriptContext` with only the
+values we actually use (and have them be `BuiltinData`) if we can get away with
+not decoding them back to Plutus values.
 
 ## 2023-02-06
 
