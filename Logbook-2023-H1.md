@@ -21,22 +21,6 @@ They are associative lists and when we compare them, the comparison function mak
 This is very expensive, especially on the memory budget as the maps are copied and unioned etc.
 Doing a more strict way of equality would be fine for us! I.e. simply comparing the exact contents with no re-shuffling allowed.
 
-## SB on introducing the strict equality check on Value
-
-* As the morning findings revealed comparing `Value`s is very expensive.
-* Also what we know is when trying to preserve v_head values we know the order
-of the currency ids and tokens should be the same between head input and output.
-* I introduced `(===!)` function in the `Util` module to do this so that we can
-  call it from multiple places (2 for now)
-* That gives us leverage we can use to just compare the serialized
-  representation of `Value` instead of using `(==)` from PlutusTx
-* Looks like close transaction works now with 46 parties and contest can handle
-  37 (in this test run)
-* Also I bumped the number of outputs for the fanout transaction to 45
-* I will do one more PR that will introduce custom `ScriptContext` with only the
-values we actually use (and have them be `BuiltinData`) if we can get away with
-not decoding them back to Plutus values.
-
 ## SN on complexity of fanout
 
 - Start with fanout on complexity estimation. Add the token burn check to see if number of parties are relevant.
@@ -114,6 +98,58 @@ not decoding them back to Plutus values.
   | 3 | 17 | 9837 | 14915 | 90.06 | 57.44 | 1.95 |
 
 - Using ada-only outputs, this is not as evident as we cannot test substantial sizes of UTxOs (a single ada-only TxOut has 57 bytes serialized).
+
+## SB on introducing the strict equality check on Value
+
+* As the morning findings revealed comparing `Value`s is very expensive.
+* Also what we know is when trying to preserve v_head values we know the order
+of the currency ids and tokens should be the same between head input and output.
+* I introduced `(===!)` function in the `Util` module to do this so that we can
+  call it from multiple places (2 for now)
+* That gives us leverage we can use to just compare the serialized
+  representation of `Value` instead of using `(==)` from PlutusTx
+* Looks like close transaction works now with 46 parties and contest can handle
+  37 (in this test run)
+* Also I bumped the number of outputs for the fanout transaction to 45
+* I will do one more PR that will introduce custom `ScriptContext` with only the
+values we actually use (and have them be `BuiltinData`) if we can get away with
+not decoding them back to Plutus values.
+
+
+## SB on Deadline handling
+
+* Ok time to tackle another gap: _Deadline handling changed between paper and V1
+spec -> deadline gets "pushed out" on each contest this makes the contestation
+period easier to determine and scales with number of parties_
+
+* In the specification this is mentioned as the section 5.6 Contest Transaction - point no 6: 
+```
+Contestation deadline is updated correctly
+T ′
+final =
+{ Tfinal if |C′| = n,
+Tfinal + T otherwise
+```
+* I start by examining `checkContest` state transition to inspect the code and
+  see what we are currently doing with the deadline.
+* Ok it looks like contestationDeadline is part of the datum and we need to make
+sure that it get's pushed forward each time somebody contests **BUT** only if
+there are parties left to contest. If we are the last one contesting the value
+should stay the same.
+* Now that we are familiar with what we need to do let's start with the mutation
+  test for this case.
+* In order to write successfull mutation we need to alter the contestation
+deadline but also take into account the number of contested parties. If our
+party is the last to contest then the deadline should not get pushed further.
+
+## SB on network-id parsing
+
+* To get _mainnet ready_ as one of the first tasks I wanted to do command line options parsing. 
+* Currently we only allow hydra-node to accept `--network-id` flag that captures
+  `NetworkMagic` number for `Testnet`.
+* My idea was to not break backwards compatibility and add another string option
+("Mainnet, mainnet or m" string) and alter the parser to accept those too in
+case we want to use Mainnet network.
 
 ## 2023-02-06
 
