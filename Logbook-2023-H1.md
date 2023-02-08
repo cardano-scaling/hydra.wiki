@@ -4,6 +4,148 @@
 
 # February 2023
 
+## 2023-02-08
+
+## SB on alternative implementation for scrict equality AssocMap check
+
+* To determine if serializing the `Value` and comparing is the most performant
+thing to do I came up with the alternative implementation and wanted to test
+measure the benefits.
+* Implementation:
+```
+(===) :: Value -> Value -> Bool
+(===) val val' =
+  and $ foldr' currencyExists [] (flattenValue val)
+  where
+    currencyExists (cs,tn,i) res =
+      (valueOf val' cs tn == i) :res
+
+```
+* Note that here I am using foldr' but I actually switched between foldr, foldr' and foldl' to compare the results.
+* Perhaps I should have not used `flattenValue` and `valueOf` that comes from
+  `PlutusTx` to detect if their implementations might be slow?
+* Results:
+
+```
+foldr results :
+
+"headScriptSize": 9945
+
+
+## Cost of Close Transaction
+
+| Parties | Tx size | % max Mem | % max CPU | Min fee ₳ |
+| :------ | ------: | --------: | --------: | --------: |
+| 1| 10543 | 16.33 | 6.43 | 0.79 |
+| 2| 10744 | 18.65 | 7.44 | 0.83 |
+| 3| 10912 | 21.08 | 8.50 | 0.86 |
+| 5| 11302 | 26.37 | 10.79 | 0.94 |
+| 10| 12091 | 36.03 | 15.16 | 1.08 |
+| 36| 14052 | 97.61 | 36.89 | 1.82 |
+
+
+## Cost of Contest Transaction
+
+| Parties | Tx size | % max Mem | % max CPU | Min fee ₳ |
+| :------ | ------: | --------: | --------: | --------: |
+| 1| 10569 | 16.95 | 6.64 | 0.80 |
+| 2| 10735 | 18.80 | 7.48 | 0.83 |
+| 3| 10958 | 22.45 | 9.00 | 0.88 |
+| 5| 11289 | 26.68 | 10.89 | 0.94 |
+| 10| 12046 | 35.05 | 14.77 | 1.07 |
+| 32| 15793 | 99.06 | 42.36 | 1.95 |
+
+=========================================================
+foldl' results:
+
+"headScriptSize": 9959
+
+## Cost of Close Transaction
+
+| Parties | Tx size | % max Mem | % max CPU | Min fee ₳ |
+| :------ | ------: | --------: | --------: | --------: |
+| 1| 10556 | 16.23 | 6.40 | 0.79 |
+| 2| 10721 | 17.75 | 7.11 | 0.82 |
+| 3| 10953 | 21.49 | 8.68 | 0.87 |
+| 5| 11212 | 23.76 | 9.81 | 0.91 |
+| 10| 11443 | 30.86 | 11.69 | 0.99 |
+| 32| 15785 | 97.12 | 41.71 | 1.93 |
+
+
+## Cost of Contest Transaction
+
+| Parties | Tx size | % max Mem | % max CPU | Min fee ₳ |
+| :------ | ------: | --------: | --------: | --------: |
+| 1| 10616 | 17.60 | 6.89 | 0.81 |
+| 2| 10749 | 18.37 | 7.32 | 0.82 |
+| 3| 10946 | 20.98 | 8.45 | 0.86 |
+| 5| 11279 | 25.13 | 10.31 | 0.92 |
+| 10| 12106 | 35.68 | 15.03 | 1.08 |
+| 32| 15796 | 95.69 | 41.12 | 1.91 |
+
+============================================================
+
+foldr' results :
+
+"headScriptSize": 9965,
+## Cost of Close Transaction
+
+| Parties | Tx size | % max Mem | % max CPU | Min fee ₳ |
+| :------ | ------: | --------: | --------: | --------: |
+| 1| 10558 | 16.24 | 6.40 | 0.79 |
+| 2| 10731 | 18.06 | 7.23 | 0.82 |
+| 3| 10926 | 20.55 | 8.31 | 0.86 |
+| 5| 11292 | 25.57 | 10.51 | 0.93 |
+| 10| 12114 | 35.83 | 15.11 | 1.08 |
+| 32| 15789 | 98.32 | 42.19 | 1.94 |
+
+
+## Cost of Contest Transaction
+
+| Parties | Tx size | % max Mem | % max CPU | Min fee ₳ |
+| :------ | ------: | --------: | --------: | --------: |
+| 1| 10590 | 16.56 | 6.50 | 0.80 |
+| 2| 10755 | 18.69 | 7.44 | 0.83 |
+| 3| 10954 | 21.47 | 8.64 | 0.87 |
+| 5| 11353 | 27.71 | 11.30 | 0.96 |
+| 10| 12135 | 37.21 | 15.62 | 1.10 |
+| 32| 15809 | 98.22 | 42.12 | 1.94 |
+
+=========================================================
+
+serialize data results:
+
+"headScriptSize": 9722,
+
+## Cost of Close Transaction
+
+| Parties | Tx size | % max Mem | % max CPU | Min fee ₳ |
+| :------ | ------: | --------: | --------: | --------: |
+| 1| 10319 | 15.62 | 6.66 | 0.78 |
+| 2| 10521 | 17.82 | 7.99 | 0.81 |
+| 3| 10653 | 18.60 | 8.27 | 0.83 |
+| 5| 11047 | 22.32 | 10.51 | 0.89 |
+| 10| 11873 | 30.17 | 14.86 | 1.02 |
+| 49| 15116 | 68.12 | 31.23 | 1.59 |
+
+
+## Cost of Contest Transaction
+
+| Parties | Tx size | % max Mem | % max CPU | Min fee ₳ |
+| :------ | ------: | --------: | --------: | --------: |
+| 1| 10347 | 16.24 | 6.87 | 0.79 |
+| 2| 10512 | 17.73 | 7.68 | 0.81 |
+| 3| 10711 | 19.79 | 8.88 | 0.85 |
+| 5| 11041 | 22.76 | 10.49 | 0.90 |
+| 10| 11864 | 29.85 | 14.38 | 1.02 |
+| 36| 16223 | 70.03 | 36.42 | 1.69 |
+
+```
+* The results clearly show that using folds is much more memory intensive and
+  when serialising the data we are hitting close to max transaction size.
+* Maybe there is alternative implementation of valking throught the `Value` map
+  items I could come up with?
+
 ## 2023-02-07
 
 ### Tactical
