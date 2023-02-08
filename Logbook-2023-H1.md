@@ -6,14 +6,14 @@
 
 ## 2023-02-08
 
-## Tactical
+### Tactical
 
 Sharing the results about estimating complexity:
 * See the above entry from today in the logbook.
 * collectCom is more expensive than fanout, meaning we should always be able to fanout things that we've been able to collect.
 * Might be useful to write a test to encode the findings “always can close and fanout an initial UTxO hash from collect”
 
-Trying to profile plutus code _by the book_ has been quite involves:
+Trying to profile plutus code _by the book_ has been quite involved:
 * See the above entry from today in the logbook.
 * See also [AB’s logbook notes ](https://github.com/input-output-hk/hydra/wiki/Logbook-2022-H1#2022-01-17) from his past experiment.
 * Current way of doing things: run the bench, make a change, run the bench and compare
@@ -23,7 +23,75 @@ Discussions about the change in deadline handling for contest:
 
 Issue [#713](https://github.com/input-output-hk/hydra/issues/713) has been drafted, need feedbacks from everyone to improve it.
 
-## SB on alternative implementation for scrict equality AssocMap check
+### SN on profiling validators
+
+-   Profiling validators on a transaction using [these instructions](https://plutus.readthedocs.io/en/latest/howtos/profiling-scripts.html). First: isolate a single transaction.
+-   Using the StateSpec tests we can run only a single passing `evaluateTx` with `:main --match "Direct.State/collectCom/validates" --qc-max-success=1`. However, this does not give us much control about the number of parties or UTxO used. Likely better to use the `tx-cost` benchmark instead.
+-   In tx-cost we need to modify the code because the parameters are not exposed, but we can easily limit the `computeCollectComCost` to a value we care about and start investigating, let&rsquo;s say `4` parties.
+-   Nicer output via `putTextLn =<< costOfCollectCom`
+-   Enable profiling in `vHead` script using `{-# OPTIONS_GHC -fplugin-opt PlutusTx.Plugin:profile-all #-}`
+-   Now we need to &ldquo;Acquiring an executable script&rdquo;. Let&rsquo;s see if we can extract it from the evaluated `Tx`
+    -   Profiling made the tx bigger, so we need to disable the `guard $ txSize < maxTxSize`
+    -   Scripts are in the witnesses of the tx, we cannot get hold of them via `cardano-api`&rsquo;s standard `Tx` constructor/pattern. But we need to &ldquo;dive down&rdquo; to the ledger types.
+    -   Just accessing the scripts, datums and redeemers maybe is too cumbersome. Can we get a hold of the applied script / re-use ledger code to get that applied script?
+    -   In fact, we want to do the same as the `evaluateTransactionExecutionUnits` function does. So vendoring / splitting of the preparation is what we need.
+        -   We would need to redo the ledger code in our code.. including resolving redeemers etc.
+        -   Found function `collectTwoPhaseScriptInputs` in ledger.. seems like it gives us exactly what we need!
+-   Before continuing `prepareTxScripts`, let&rsquo;s find out what we actually need as return type.
+    -   Seems like we need applied scripts serialized in &ldquo;flat&rdquo; encoding.
+    -   Applying arguments to a script to get a closed term is done using `mkTermToEvaluate` in the `plutus-ledger-api`
+    -   This function is not exported?
+    -   Only in the latest.. in our older `plutus-ledger-api`, the functions were actually exposed! We should make that stay that way.
+-   Running `evaluateScriptCounting` to verify script execution should work before tying applying
+-   Worked flawlessly, now I have flat-encoded fully applied UPLC programs with profiling information and can store them on disk
+-   Using `uplc evaluate -i plutus.5.flat --if flat-namedDeBruijn --trace-mode LogsWithBudgets -t -o logs` we get a first overview of the budget and tallied primitives:
+``` 
+        CPU budget:    2456848390
+        Memory budget: 7385623
+        
+        Const             89056000           387200
+        Var              324714000          1411800
+        LamAbs           271377000          1179900
+        Apply            511474000          2223800
+        Delay             81995000           356500
+        Force            249274000          1083800
+        Builtin          133492000           580400
+        
+        startup                100              100
+        compute         1661382000          7223400
+        AST nodes            13105
+        
+        BuiltinApp       795466290           162123
+        Time spent executing builtins:  32.38%
+        
+        
+        FstPair                       18017664             7168
+        UnBData                        4245920             4352
+        UnListData                      322470              320
+        HeadList                      14834407            10976
+        TailList                      19808542            15392
+        Sha2_256                       1812896                4
+        UnMapData                      1034478              864
+        ChooseData                     2500736             4096
+        IfThenElse                    31094616              386
+        LessThanEqualsByteString         1977690               10
+        AppendByteString                 55961               91
+        UnIData                        1907708             1408
+        EqualsByteString              35793984              163
+        SndPair                       35833227            13344
+        AddInteger                     4129540               40
+        Trace                        514292324            77504
+        EqualsInteger                 44502729              213
+        UnConstrData                  17884712            17504
+        ChooseList                    45416686             8288
+        
+        Total budget spent:      2456848390          7385623
+        Predicted execution time: 2.457 ms
+```
+-   Following the [instructions](https://plutus.readthedocs.io/en/latest/howtos/profiling-scripts.html) requires `uplc` and `traceToStacks` from plutus and `flamegraph.pl`. We can get them using `nix`:
+    `nix shell nixpkgs#flamegraph github:input-output-hk/plutus#x86_64-linux.plutus.library.plutus-project-924.hsPkgs.plutus-core.components.exes.traceToStacks github:input-output-hk/plutus#x86_64-linux.plutus.library.plutus-project-924.hsPkgs.plutus-core.components.exes.uplc`
+
+### SB on alternative implementation for scrict equality AssocMap check
 
 * To determine if serializing the `Value` and comparing is the most performant
 thing to do I came up with the alternative implementation and wanted to test
@@ -180,7 +248,7 @@ They are associative lists and when we compare them, the comparison function mak
 This is very expensive, especially on the memory budget as the maps are copied and unioned etc.
 Doing a more strict way of equality would be fine for us! I.e. simply comparing the exact contents with no re-shuffling allowed.
 
-## SN on complexity of fanout
+### SN on complexity of fanout
 
 - Start with fanout on complexity estimation. Add the token burn check to see if number of parties are relevant.
 - Added serialized UTxO size to see how other generated UTxOs will affect the tx cost. With ada-only outputs the previous results are comparable (of course):
@@ -258,7 +326,7 @@ Doing a more strict way of equality would be fine for us! I.e. simply comparing 
 
 - Using ada-only outputs, this is not as evident as we cannot test substantial sizes of UTxOs (a single ada-only TxOut has 57 bytes serialized).
 
-## SB on introducing the strict equality check on Value
+### SB on introducing the strict equality check on Value
 
 * As the morning findings revealed comparing `Value`s is very expensive.
 * Also what we know is when trying to preserve v_head values we know the order
@@ -274,8 +342,7 @@ of the currency ids and tokens should be the same between head input and output.
 values we actually use (and have them be `BuiltinData`) if we can get away with
 not decoding them back to Plutus values.
 
-
-## SB on Deadline handling
+### SB on Deadline handling
 
 * Ok time to tackle another gap: _Deadline handling changed between paper and V1
 spec -> deadline gets "pushed out" on each contest this makes the contestation
@@ -301,7 +368,7 @@ should stay the same.
 deadline but also take into account the number of contested parties. If our
 party is the last to contest then the deadline should not get pushed further.
 
-## SB on network-id parsing
+### SB on network-id parsing
 
 * To get _mainnet ready_ as one of the first tasks I wanted to do command line options parsing. 
 * Currently we only allow hydra-node to accept `--network-id` flag that captures
