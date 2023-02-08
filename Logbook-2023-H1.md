@@ -41,7 +41,7 @@ Issue [#713](https://github.com/input-output-hk/hydra/issues/713) has been draft
     -   Seems like we need applied scripts serialized in &ldquo;flat&rdquo; encoding.
     -   Applying arguments to a script to get a closed term is done using `mkTermToEvaluate` in the `plutus-ledger-api`
     -   This function is not exported?
-    -   Only in the latest.. in our older `plutus-ledger-api`, the functions were actually exposed! We should make that stay that way.
+    -   Only in the latest.. in our older `plutus-ledger-api`, the functions were actually exposed! We should make that stay that way. :four_leaf_clover: 
 -   Running `evaluateScriptCounting` to verify script execution should work before tying applying
 -   Worked flawlessly, now I have flat-encoded fully applied UPLC programs with profiling information and can store them on disk
 -   Using `uplc evaluate -i plutus.5.flat --if flat-namedDeBruijn --trace-mode LogsWithBudgets -t -o logs` we get a first overview of the budget and tallied primitives:
@@ -90,6 +90,13 @@ Issue [#713](https://github.com/input-output-hk/hydra/issues/713) has been draft
 ```
 -   Following the [instructions](https://plutus.readthedocs.io/en/latest/howtos/profiling-scripts.html) requires `uplc` and `traceToStacks` from plutus and `flamegraph.pl`. We can get them using `nix`:
     `nix shell nixpkgs#flamegraph github:input-output-hk/plutus#x86_64-linux.plutus.library.plutus-project-924.hsPkgs.plutus-core.components.exes.traceToStacks github:input-output-hk/plutus#x86_64-linux.plutus.library.plutus-project-924.hsPkgs.plutus-core.components.exes.uplc`
+- The end result - flamegraphs on memory and cpu usage of the Head validator on a `collectCom` transaction :tada: 
+
+  CPU:
+  ![image](https://user-images.githubusercontent.com/2621189/217624586-e7109d83-3cb4-4bb9-8b0c-473936aa9c79.png)
+
+  Memory:
+ ![image](https://user-images.githubusercontent.com/2621189/217624631-77de8d48-1a5c-4921-b46d-3afd48bdd5e5.png)
 
 ### SB on alternative implementation for scrict equality AssocMap check
 
