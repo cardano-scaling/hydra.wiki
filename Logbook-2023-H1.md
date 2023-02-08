@@ -6,6 +6,23 @@
 
 ## 2023-02-08
 
+## Tactical
+
+Sharing the results about estimating complexity:
+* See the above entry from today in the logbook.
+* collectCom is more expensive than fanout, meaning we should always be able to fanout things that we've been able to collect.
+* Might be useful to write a test to encode the findings “always can close and fanout an initial UTxO hash from collect”
+
+Trying to profile plutus code _by the book_ has been quite involves:
+* See the above entry from today in the logbook.
+* See also [AB’s logbook notes ](https://github.com/input-output-hk/hydra/wiki/Logbook-2022-H1#2022-01-17) from his past experiment.
+* Current way of doing things: run the bench, make a change, run the bench and compare
+
+Discussions about the change in deadline handling for contest:
+* Implement as described in the spec and see later for possible optimizations
+
+Issue [#713](https://github.com/input-output-hk/hydra/issues/713) has been drafted, need feedbacks from everyone to improve it.
+
 ## SB on alternative implementation for scrict equality AssocMap check
 
 * To determine if serializing the `Value` and comparing is the most performant
