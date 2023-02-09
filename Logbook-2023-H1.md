@@ -6,7 +6,19 @@
 
 ## 2023-02-09
 
-## SB on deadline handling
+### Tactical
+
+SN: Meeting tomorrow to share learnings about how to profile our plutus application
+
+SN: What would be the next step for the full minting?
+* Need to specify what’s to be done and not
+* SB plans to write an issue specifying it
+
+SB: Should we make renderTx available more widely?
+* Let's first move it to the Hydra cardano-api in our code base
+* Then submit a P.R. to the cardano-api project to include their if they're interested
+
+### SB on deadline handling
 
 * Continuation from yesterday - I am examining where Franco left off.
 * Seems like what is left to be done is to create a mutation that exersizes the
