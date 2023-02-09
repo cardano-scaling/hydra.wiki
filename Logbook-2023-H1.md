@@ -6,6 +6,16 @@
 
 ## 2023-02-09
 
+### PG on explicit mutation errors
+
+Making some progresss on #705 through P.R. 706.
+
+It's been a very useful task and worthwhile to, soon, generalize to the other mutations:
+* helped me to really understand what the intention of each of theses mutations was;
+* helped fixed actual issues on some mutations introduced by some kind of drift between the way the validator has evolved and the assumptions at the time when the mutation've been written.
+
+So kudos for having come up with this expected error message solution to secure theses tests :muscle:
+
 ### Tactical
 
 SN: Meeting tomorrow to share learnings about how to profile our plutus application
