@@ -13,6 +13,7 @@ Sharing the results about estimating complexity:
 * collectCom is more expensive than fanout, meaning we should always be able to fanout things that we've been able to collect.
 * Might be useful to write a test to encode the findings “always can close and fanout an initial UTxO hash from collect”
 
+
 Trying to profile plutus code _by the book_ has been quite involved:
 * See the above entry from today in the logbook.
 * See also [AB’s logbook notes ](https://github.com/input-output-hk/hydra/wiki/Logbook-2022-H1#2022-01-17) from his past experiment.
@@ -22,6 +23,26 @@ Discussions about the change in deadline handling for contest:
 * Implement as described in the spec and see later for possible optimizations
 
 Issue [#713](https://github.com/input-output-hk/hydra/issues/713) has been drafted, need feedbacks from everyone to improve it.
+
+## SB on Deadline handling
+
+* Time to continue where I left off. What I know is that the deadline should get pushed forward on 
+  each contest except if it is the last contest to be made. Examining the code...
+* Ok it looks like we should add contestation period to the datum (`Closed`
+state) so that we can _push_ the contestation deadline further upon each
+contest.
+* If the peer contesting is the last one then the deadline should stay the same.
+
+## SB on parsing network id for mainnet network
+
+* After fixing the options parser for hydra-node and writing some tests for it I
+  am noticing a related FIXME in the v_commit.
+* Seems easy to tackle so I just added a param to the `deserialiseCommit` to
+accept the `NetworkId` as the argument and have a helper function
+`networkIdToNetwork` to convert between networks in cardano and ledger api.
+* Continuing I realize the hydra-tui options parser needs to change to so let's
+  tackle that one next.
+* This was easy since I already have a parser to do the same thing (DRY?).
 
 ### SN on profiling validators
 
