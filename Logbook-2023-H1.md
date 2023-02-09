@@ -4,6 +4,17 @@
 
 # February 2023
 
+## 2023-02-09
+
+## SB on deadline handling
+
+* Continuation from yesterday - I am examining where Franco left off.
+* Seems like what is left to be done is to create a mutation that exersizes the
+statement that in case party is the last one to contest then the deadline should
+not get pushed further.
+* Fixed a bug where we should have all contesters be current contester + all
+others already contested and compare length with the list of parties.
+
 ## 2023-02-08
 
 ### Tactical
