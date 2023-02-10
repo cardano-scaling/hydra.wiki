@@ -10,6 +10,12 @@
 * PR is fine in general but there are some comments that need addressing.
 * Before merging this we also want to make sure we don't provide a way for our
 users to yolo run hydra-node on mainnet and risk loosing their funds.
+* Addressed all of the PR comments and now this is ready for whenever we want to
+  get it merged.
+
+### SB contestation deadline should be pushed
+
+* Continuing with this since I am not convinced the corresponding Mutation works
 
 ## 2023-02-09
 
