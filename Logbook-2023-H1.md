@@ -4,6 +4,13 @@
 
 # February 2023
 
+## 2023-02-10
+
+## SB on parsing mannet flag
+* PR is fine in general but there are some comments that need addressing.
+* Before merging this we also want to make sure we don't provide a way for our
+users to yolo run hydra-node on mainnet and risk loosing their funds.
+
 ## 2023-02-09
 
 ### PG on explicit mutation errors
