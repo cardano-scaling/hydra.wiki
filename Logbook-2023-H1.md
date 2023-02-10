@@ -36,6 +36,11 @@ statement that in case party is the last one to contest then the deadline should
 not get pushed further.
 * Fixed a bug where we should have all contesters be current contester + all
 others already contested and compare length with the list of parties.
+* For the mutation exposing the behavior where deadline should not get pushed I
+wanted to just alter the number of contesters in the output datum to be (length
+parties - 1) - seems that should work fine.
+* One thing I am forgetting is I also need to change the input datum.
+* Mutation is green but I am not convinced the work is done here.
 
 ## 2023-02-08
 
