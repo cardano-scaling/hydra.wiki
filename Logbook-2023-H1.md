@@ -6,7 +6,7 @@
 
 ## 2023-02-10
 
-## SB on parsing mannet flag
+### SB on parsing mannet flag
 * PR is fine in general but there are some comments that need addressing.
 * Before merging this we also want to make sure we don't provide a way for our
 users to yolo run hydra-node on mainnet and risk loosing their funds.
@@ -69,7 +69,7 @@ Discussions about the change in deadline handling for contest:
 
 Issue [#713](https://github.com/input-output-hk/hydra/issues/713) has been drafted, need feedbacks from everyone to improve it.
 
-## SB on Deadline handling
+### SB on Deadline handling
 
 * Time to continue where I left off. What I know is that the deadline should get pushed forward on 
   each contest except if it is the last contest to be made. Examining the code...
@@ -78,7 +78,7 @@ state) so that we can _push_ the contestation deadline further upon each
 contest.
 * If the peer contesting is the last one then the deadline should stay the same.
 
-## SB on parsing network id for mainnet network
+### SB on parsing network id for mainnet network
 
 * After fixing the options parser for hydra-node and writing some tests for it I
   am noticing a related FIXME in the v_commit.
