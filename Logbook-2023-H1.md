@@ -4,6 +4,41 @@
 
 # February 2023
 
+## 2023-02-13
+
+### SN on hash TxOut in commit experiment
+
+- Investigating what improvement we could see if we hash outputs on `commitTx` directly.
+- One consequence: Cannot just deserialize the whole `TxOut` from the datum. But this should be fine as we can just lookup the UTxO from the inputs in `observeCommitTx`.
+- Cost of commit is unchanged:
+
+  | UTxO | Tx size | % max Mem | % max CPU | Min fee ₳ |
+  | :--- | ------: | --------: | --------: | --------: |
+  | 1| 578 | 21.03 | 8.51 | 0.41 |
+- Hm.. not being able to decode it from the datum is indeed a problem. The signature of `observeCommit` would need to include the `UTxO` context of a transaction. This should be possible, but a major change in the `Hydra.Chain.Direct` signatures.
+- Let's keep the information redundant and see if it makes a difference already.
+- Quite obviously not.. `collectCom` is about the same cost (although we keep a hash + the original data).
+- Let's put the serialized output into tx metadata for now (as hack). Only the off-chain code needs to put it / read it back.
+- Hitting the metadata max length of `64` bytes.
+- With ada only utxos it fits in metadata. The `collectCom` benchmarks is not much different than on `master` though:
+
+  | Parties | Tx size | % max Mem | % max CPU | Min fee ₳ |
+  | :------ | ------: | --------: | --------: | --------: |
+  | 1| 13055 | 21.78 | 8.71 | 0.96 |
+  | 2| 13278 | 34.84 | 14.07 | 1.12 |
+  | 3| 13719 | 53.43 | 21.75 | 1.34 |
+  | 4| 14049 | 73.85 | 30.22 | 1.58 |
+  | 5| 14381 | 96.25 | 39.58 | 1.85 |
+- This is not even faster.. with `adaOnly` commits, the `master` version has comparable performance:
+
+  | Parties | Tx size | % max Mem | % max CPU | Min fee ₳ |
+  | :------ | ------: | --------: | --------: | --------: |
+  | 1| 13136 | 22.07 | 8.83 | 0.97 |
+  | 2| 13489 | 36.51 | 14.75 | 1.15 |
+  | 3| 13841 | 54.24 | 22.09 | 1.36 |
+  | 4| 14193 | 74.79 | 30.62 | 1.60 |
+  | 5| 14545 | 97.62 | 40.15 | 1.87 |
+
 ## 2023-02-10
 
 ### SB on parsing mannet flag
