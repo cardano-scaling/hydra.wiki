@@ -16,6 +16,20 @@ users to yolo run hydra-node on mainnet and risk loosing their funds.
 ### SB contestation deadline should be pushed
 
 * Continuing with this since I am not convinced the corresponding Mutation works
+* Changing the input datum to use arbitrary contestationDeadline produces still
+  green mutation
+* Changing the output datum to use arbitrary contestationDeadline produces still
+  green mutation
+* Changing both the input and the output datum to use arbitrary
+  contestationDeadline produces still green mutation
+* Seems like this mutation is not doing its job
+* Ok, I am noticing we are using the same label for both related mutations.
+Introducing a new label for when we want to alter the contesters so that there
+is one left to contest in the output datum and the deadline should not get pushed.
+* Ok, seeing green with the only contesters changed.
+* Come to think of it, it makes sense. We don't need to alter the deadline since
+off-chain code should take care of that and we just need to make sure contesters
+are updated appropriatelly in the mutation test.
 
 ## 2023-02-09
 
