@@ -4,6 +4,24 @@
 
 # February 2023
 
+## 2023-02-14
+
+### SB on full minting policy 
+
+* Shame on us for not recording our thoughts on this issue before as we were
+  able to work in ensemble quite nicely.
+
+* Big chunk of work is already done in ensemble, mainly off-chain work about
+  observing the init tx but we still have quite some code to alter.
+
+* I am continuing by picking to work minting policy and making sure we don't check for burning there. 
+
+* We already check the tokens burning (`checkAbort`) so no need to do it in the minting policy (simplification).
+
+* Removal of the burning checks from the minting policy was quite easy and now we need to continue with the on-chain
+part that needs to be discussed further with the researchers.
+
+
 ## 2023-02-13
 
 ### SN on hash TxOut in commit experiment
