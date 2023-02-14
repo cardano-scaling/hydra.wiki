@@ -27,11 +27,6 @@ part that needs to be discussed further with the researchers.
 * `1.8.0.0` and `1.9.0.0` are on hackage and can be built via `haskell.nix`'s `devTools`. But `1.9.0.0` requires `ghc >= 9`
 * Other `1.8.x` versions of HLS are not on hackage.
 * Just depending on it as a `buildInput` is also not easay as the `flake.nix` on https://github.com/haskell/haskell-language-server/ is not exposing builds for ghc `8.10.x`
-* Workaround for now:
-  - Checkout the `haskell/haskell-language-server` repository with tag `1.8.0.1`
-  - From there, enter our shell, e.g. `nix develop ../hydra` (if checked out next to it) and do a `cabal install`.
-  - Then you have a suitable `haskell-language-server` in `~/.local/bin/`
-  - Disable the hls in our `.../nix/shell.nix` and use the one from `~/.local/bin/` instead.
 
 ## 2023-02-13
 
