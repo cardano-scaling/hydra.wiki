@@ -4,9 +4,99 @@
 
 # February 2023
 
+## 2023-02-15
+
+### AB - [#722](https://github.com/input-output-hk/hydra/pull/722)
+
+Working on extracting a usable hydra-api package that (Haskell) client applications could easily import and use.
+* Ideally, this API should be transaction agnostic but it's hard now as there's a few ties to Cardano API
+* Removing the `IsTx` typeclass from the API could alleviate that issue, however it's not large and event its `Tx` instance is pretty small, eg. no more than a dozen LoCs
+* Strategy was to create the package, then move the `ClientInput` and `ServerOutput` modules, then move the constituents of the those data strcutures to make it compile properly
+* I have kept the original `Hydra.XXX` modules in place and reexported the `Hydra.API.XXX` modules in order to minimise the impact to the changes in the `hydra-node` package
+* This lead to the hydra-api being comprised of 9 modules
+  *  `Hydra.API.Chain`
+  *  `Hydra.API.ClientInput`
+  *  `Hydra.API.ContestationPeriod`
+  *  `Hydra.API.Crypto`
+  *  `Hydra.API.Ledger`
+  *  `Hydra.API.Network`
+  *  `Hydra.API.Party`
+  *  `Hydra.API.ServerOutput`
+  *  `Hydra.API.Snapshot`
+
+
+* Having compiled the hydra-api and hydra-node packages, I did another pass on the other packages
+* Ideally, I wanted to get rid of the dependency on hydra-node in `hydra-tui` and `hydraw` to make it clear those were client applications that do not rely on the node's internals
+  * this is slightly more involved than I had hoped for as those depends on the `IsTx` and `IsChainState` instances
+  * The former could easily be solved by moving the `IsTx Tx` instance to the `hydra-api` : It already depends on `hydra-cardano-api` anyway
+  * The latter is a bit more annoying, I think it would be better to remove this constraint from the API and provide some independent representation
+  * The `IsChainState` constraint is only needed because it appears in _one constructor_ of the  `PostTxError` type which is exposed to the clients
+  * It would probably be just fine to return some arbitrary `Text` there as there's really no way a client can be interested in this internale state representation
+
+Trying to move `IsTx` instance for Cardano to API is problematic: The code depends on the Plutus `hashTxOuts` function!
+* I don't think it's a good idea to tie the 2 worlds: The Plutus contracts and the actual transactions manipulated off-chain. Or at least not in that direction. Testing Plutus code with Haskell is fine, but having Haskell production code depends on Plutus code introduces coupling at compile time which requires pulling in the whole Plutus dependencies.
+* Perhaps it would be better to try to go back to having different implementations that are checked with a property?
+
+All of sudden, while travelling through git history of my project, nix decided it needed to rebuild 214 packages!
+* Lost about 1 hours waiting for nix to compile all dependencies for an unknown reason.
+
+Now trying to implement an off-chain `hashTxOuts`  function that yields identical results to the on-chain counterpart. Luckily, we have tests!
+
+Actually, getting back to using off-chain hash/serialisation is harder than exepected.
+Test is failing with this example:
+```
+utxo =
+  [
+    ( TxIn "0001000100000000000001000001000001010101000101000001000000000100" (TxIx 55)
+    , TxOut
+        (AddressInEra (ShelleyAddressInEra ShelleyBasedEraBabbage) (ShelleyAddress Testnet (ScriptHashObj (ScriptHash "0d94e174732ef9aae73f395ab44507bfa983d65023c11a951f0c32e4")) StakeRefNull))
+        (TxOutValue MultiAssetInBabbageEra (valueFromList []))
+        TxOutDatumNone
+        ( ReferenceScript
+            ReferenceTxInsScriptsInlineDatumsInBabbageEra
+            ( ScriptInAnyLang
+                (SimpleScriptLanguage SimpleScriptV2)
+                ( SimpleScript
+                    SimpleScriptV2
+                    ( RequireMOf
+                        0
+                        [ RequireAnyOf
+                            [ RequireSignature "3542acb3a64d80c29302260d62c3b87a742ad14abf855ebc6733081e"
+                            , RequireMOf 0 [RequireSignature "3542acb3a64d80c29302260d62c3b87a742ad14abf855ebc6733081e", RequireSignature "a646474b8f5431261506b6c273d307c7569a4eb6c96b42dd4a29520a", RequireSignature "a646474b8f5431261506b6c273d307c7569a4eb6c96b42dd4a29520a", RequireSignature "76e607db2a31c9a2c32761d2431a186a550cc321f79cd8d6a82b29b8"]
+                            , RequireSignature "b16b56f5ec064be6ac3cab6035efae86b366cc3dc4a0d571603d70e5"
+                            ]
+                        , RequireMOf 2 [RequireAllOf [RequireSignature "a646474b8f5431261506b6c273d307c7569a4eb6c96b42dd4a29520a", RequireSignature "b5ae663aaea8e500157bdf4baafd6f5ba0ce5759f7cd4101fc132f54", RequireSignature "76e607db2a31c9a2c32761d2431a186a550cc321f79cd8d6a82b29b8"], RequireTimeAfter TimeLocksInSimpleScriptV2 (SlotNo 41075)]
+                        , RequireMOf 0 [RequireAllOf [], RequireTimeAfter TimeLocksInSimpleScriptV2 (SlotNo 66291)]
+                        , RequireAnyOf []
+                        , RequireTimeBefore TimeLocksInSimpleScriptV2 (SlotNo 90040)
+                        ]
+                    )
+                )
+            )
+        )
+    )
+  ]
+
+plutus =
+  [ TxOut
+      { txOutAddress =
+          Address
+            { addressCredential = ScriptCredential 0 d94e174732ef9aae73f395ab44507bfa983d65023c11a951f0c32e4
+            , addressStakingCredential = Nothing
+            }
+      , txOutValue = Value (Map [])
+      , txOutDatum = NoOutputDatum
+      , txOutReferenceScript = Just aafa897dd5ecb9d839a504f3ce458179545f95a234805c6a9142f029
+      }
+  ]
+```
+I need to investigate what we had in place before.
+
+There's a deep problem with the hashing of UTxO: There's no reason the representations shiould be identical, of course, hence why we ended up relying on _one_ hashing function usable on-chain.
+
 ## 2023-02-14
 
-### SB on full minting policy 
+### SB on full minting policy
 
 * Shame on us for not recording our thoughts on this issue before as we were
   able to work in ensemble quite nicely.
@@ -14,7 +104,7 @@
 * Big chunk of work is already done in ensemble, mainly off-chain work about
   observing the init tx but we still have quite some code to alter.
 
-* I am continuing by picking to work minting policy and making sure we don't check for burning there. 
+* I am continuing by picking to work minting policy and making sure we don't check for burning there.
 
 * We already check the tokens burning (`checkAbort`) so no need to do it in the minting policy (simplification).
 
@@ -150,7 +240,7 @@ Issue [#713](https://github.com/input-output-hk/hydra/issues/713) has been draft
 
 ### SB on Deadline handling
 
-* Time to continue where I left off. What I know is that the deadline should get pushed forward on 
+* Time to continue where I left off. What I know is that the deadline should get pushed forward on
   each contest except if it is the last contest to be made. Examining the code...
 * Ok it looks like we should add contestation period to the datum (`Closed`
 state) so that we can _push_ the contestation deadline further upon each
@@ -186,14 +276,14 @@ accept the `NetworkId` as the argument and have a helper function
     -   Seems like we need applied scripts serialized in &ldquo;flat&rdquo; encoding.
     -   Applying arguments to a script to get a closed term is done using `mkTermToEvaluate` in the `plutus-ledger-api`
     -   This function is not exported?
-    -   Only in the latest.. in our older `plutus-ledger-api`, the functions were actually exposed! We should make that stay that way. :four_leaf_clover: 
+    -   Only in the latest.. in our older `plutus-ledger-api`, the functions were actually exposed! We should make that stay that way. :four_leaf_clover:
 -   Running `evaluateScriptCounting` to verify script execution should work before tying applying
 -   Worked flawlessly, now I have flat-encoded fully applied UPLC programs with profiling information and can store them on disk
 -   Using `uplc evaluate -i plutus.5.flat --if flat-namedDeBruijn --trace-mode LogsWithBudgets -t -o logs` we get a first overview of the budget and tallied primitives:
-``` 
+```
         CPU budget:    2456848390
         Memory budget: 7385623
-        
+
         Const             89056000           387200
         Var              324714000          1411800
         LamAbs           271377000          1179900
@@ -201,15 +291,15 @@ accept the `NetworkId` as the argument and have a helper function
         Delay             81995000           356500
         Force            249274000          1083800
         Builtin          133492000           580400
-        
+
         startup                100              100
         compute         1661382000          7223400
         AST nodes            13105
-        
+
         BuiltinApp       795466290           162123
         Time spent executing builtins:  32.38%
-        
-        
+
+
         FstPair                       18017664             7168
         UnBData                        4245920             4352
         UnListData                      322470              320
@@ -229,13 +319,13 @@ accept the `NetworkId` as the argument and have a helper function
         EqualsInteger                 44502729              213
         UnConstrData                  17884712            17504
         ChooseList                    45416686             8288
-        
+
         Total budget spent:      2456848390          7385623
         Predicted execution time: 2.457 ms
 ```
 -   Following the [instructions](https://plutus.readthedocs.io/en/latest/howtos/profiling-scripts.html) requires `uplc` and `traceToStacks` from plutus and `flamegraph.pl`. We can get them using `nix`:
     `nix shell nixpkgs#flamegraph github:input-output-hk/plutus#x86_64-linux.plutus.library.plutus-project-924.hsPkgs.plutus-core.components.exes.traceToStacks github:input-output-hk/plutus#x86_64-linux.plutus.library.plutus-project-924.hsPkgs.plutus-core.components.exes.uplc`
-- The end result - flamegraphs on memory and cpu usage of the Head validator on a `collectCom` transaction :tada: 
+- The end result - flamegraphs on memory and cpu usage of the Head validator on a `collectCom` transaction :tada:
 
   CPU:
   ![image](https://user-images.githubusercontent.com/2621189/217624586-e7109d83-3cb4-4bb9-8b0c-473936aa9c79.png)
@@ -404,7 +494,7 @@ Doing a more strict way of equality would be fine for us! I.e. simply comparing 
 
 - Start with fanout on complexity estimation. Add the token burn check to see if number of parties are relevant.
 - Added serialized UTxO size to see how other generated UTxOs will affect the tx cost. With ada-only outputs the previous results are comparable (of course):
-  
+
   | Parties | UTxO  | UTxO (bytes) | Tx size | % max Mem | % max CPU | Min fee ₳ |
   | :------ | :---- | :----------- | ------: | --------: | --------: | --------: |
   | 5 | 1 | 57 | 14755 | 12.93 | 5.47 | 0.94 |
@@ -500,7 +590,7 @@ not decoding them back to Plutus values.
 spec -> deadline gets "pushed out" on each contest this makes the contestation
 period easier to determine and scales with number of parties_
 
-* In the specification this is mentioned as the section 5.6 Contest Transaction - point no 6: 
+* In the specification this is mentioned as the section 5.6 Contest Transaction - point no 6:
 ```
 Contestation deadline is updated correctly
 T ′
@@ -522,7 +612,7 @@ party is the last to contest then the deadline should not get pushed further.
 
 ### SB on network-id parsing
 
-* To get _mainnet ready_ as one of the first tasks I wanted to do command line options parsing. 
+* To get _mainnet ready_ as one of the first tasks I wanted to do command line options parsing.
 * Currently we only allow hydra-node to accept `--network-id` flag that captures
   `NetworkMagic` number for `Testnet`.
 * My idea was to not break backwards compatibility and add another string option
@@ -545,7 +635,7 @@ What shall we do about the [logging changes](https://github.com/input-output-hk/
 
 - When adding script registry and make vHead referenced, I encountered failing mutation tests.. without changing the script code or anything else to the off-chain construction. Also, it is quite deterministically failing?
 - In fact, the mutated transaction ****should have failed**** but it seemingly passes??
-    
+
         SomeMutation {expectedError = Just "invalid snapshot signature", label = MutateSignatureButNotSnapshotNumber, mutation = ChangeHeadRedeemer (Close {signature = ["\192\221\NAK\SO\USm\135\198\227\ETX\252/>\201*\136\163\175\156\RSC~\215\206\142S\183\132\187D\GSaV\193\ENQ\169q\187~2\215K~\244\136\DC4\161{N.\243e\244|A\245\STX#YC\148\RS\143\f","[\SI\232\204\135wGEQ\237\ETX>HTfXTq4U\239\202\&4\212\&8\248\DC4\213\244}\231\213+\203\225\SUB\144\&6m\159|*\245\RS\156t`\139e$\240FNc\190\245S\143\SYN\213\a\133\196\r"]})}
                  Phase-2 validation should have failed with error message: "invalid snapshot signature"
                  Redeemer report: fromList [(ScriptWitnessIndexTxIn 0,Right (ExecutionUnits {executionSteps = 755532047, executionMemory = 2596341}))]
@@ -601,8 +691,8 @@ What shall we do about the [logging changes](https://github.com/input-output-hk/
   the default value! So this means you always get ADA currency symbol as the key
   with value 0 and this is what caused _unexpected_ behavior for that validator
   check. (Not sure about the `PT5` error tho)
-  
-### How to patch ledger code to be able to trace in the validator context 
+
+### How to patch ledger code to be able to trace in the validator context
 
 * It is very useful to debug what is happening on-chain. As much as it is useful
   we lack the proper tools to do this since you can't trace show values in the
