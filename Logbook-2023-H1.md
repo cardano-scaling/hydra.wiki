@@ -4,7 +4,63 @@
 
 # February 2023
 
+## 2023-02-16
+
+### SN on aarc64-darwin nix build
+
+- Encountered problems with `hydra-node-static` hydra job and some of the shell
+  derivations.
+- Keeping them in to troubleshoot with Moritz. If not resolved, could strip down
+  the `hydraJobs` to at least have the other things at least built on Hydra CI.
+- Switch focus to other tasks for now.
+
+### SN on verifying multisig off-chain
+
+- We do verify the individual signatures. Do we need to verify the aggregate as
+  well?
+- The AckSn handling function is pretty much unreadable :/
+
+### SN on refactoring HeadLogic
+- Continuing the refactor of HeadState into sub-types and see whether I can use
+  that in the protocol logic TODOs
+- Make the change easy, then make the easy change
+- While refactoring, I observe that we could maybe put some type informatin into
+  `Outcome` to group everything. Maybe have an `Outcome s tx`, instantiate as
+  `Outcome InitialState tx` and then function(s) to convert `Outcome
+  InitialState tx -> Outcome HeadState tx`?
+- Also, what if `Outcome` is a `State`-like monad which we can more similar like
+  in the spec?
+
+- After refactoring, I also had a look at the snapshot emission. It&rsquo;s
+  different than in the spec, let&rsquo;s try to inline the decision.
+
+### SN on fixing smoke tests
+- I realize our smoke tests are not running anymore and dev shell is broken
+  because of the &rsquo;filepath wildcard&rsquo; problem when building
+  `hydra-cluster` via nix.
+- This was also an error I saw in Hydra CI before.
+- Indeed we cannot enter the `exes` `devShell` locally even. The missing files
+  are the ones from a submodule.
+- I got pointed to use a query flag on the `nix` invocation: `nix develop
+  ".?submodules=1#exes"` does work.. but this is super annoying.
+- When using this in the smoke test workflow, it still timed out.. `waitFor`
+  timeouts with `60` seconds are too low. Who changed them back from `600`?
+- Now with a working shell and fixed timeouts the smoke tests proceeds.. but
+  fails on close. With a validity interval of only one slot!? How could that
+  happen:
+
+  ```
+  "timestamp":"2023-02-16T16:45:17.563229772Z","threadId":61,"namespace":"hydra-cluster","message":{"message":{"postChainTx":{"confirmedSnapshot":{"initialUTxO":{},"tag":"InitialSnapshot"},"tag":"CloseTx"},"postTxError":{"failureReason":"HardForkApplyTxErrFromEra S (S (S (S (S (Z (WrapApplyTxErr {unwrapApplyTxErr = ApplyTxError [UtxowFailure (UtxoFailure (FromAlonzoUtxoFail (OutsideValidityIntervalUTxO (ValidityInterval {invalidBefore = SJust (SlotNo 9909917), invalidHereafter = SJust (SlotNo 9909918)}) (SlotNo 9909918))))]}))))))","tag":"FailedToPostTx"},"seq":5,"tag":"PostTxOnChainFailed","timestamp":"2023-02-16T16:45:17.56124487Z"},"nodeId":1,"tag":"ReceivedMessage"}}
+  ```
+
 ## 2023-02-15
+
+### SN on [#724](https://github.com/input-output-hk/hydra/pull/724)
+
+* When putting together the transactions + observations for the full life cycle
+  test, I got quickly stuck on the slot/point in time parameters. This should be
+  a testament that these are not intuitive right now.
+* Also annoying is that we need to do a `UTCTime -> SlotNo` conversion, even in tests.
 
 ### AB - [#722](https://github.com/input-output-hk/hydra/pull/722)
 
@@ -260,11 +316,11 @@ accept the `NetworkId` as the argument and have a helper function
 
 ### SN on profiling validators
 
--   Profiling validators on a transaction using [these instructions](https://plutus.readthedocs.io/en/latest/howtos/profiling-scripts.html). First: isolate a single transaction.
--   Using the StateSpec tests we can run only a single passing `evaluateTx` with `:main --match "Direct.State/collectCom/validates" --qc-max-success=1`. However, this does not give us much control about the number of parties or UTxO used. Likely better to use the `tx-cost` benchmark instead.
--   In tx-cost we need to modify the code because the parameters are not exposed, but we can easily limit the `computeCollectComCost` to a value we care about and start investigating, let&rsquo;s say `4` parties.
--   Nicer output via `putTextLn =<< costOfCollectCom`
--   Enable profiling in `vHead` script using `{-# OPTIONS_GHC -fplugin-opt PlutusTx.Plugin:profile-all #-}`
+- Profiling validators on a transaction using [these instructions](https://plutus.readthedocs.io/en/latest/howtos/profiling-scripts.html). First: isolate a single transaction.
+- Using the StateSpec tests we can run only a single passing `evaluateTx` with `:main --match "Direct.State/collectCom/validates" --qc-max-success=1`. However, this does not give us much control about the number of parties or UTxO used. Likely better to use the `tx-cost` benchmark instead.
+- In tx-cost we need to modify the code because the parameters are not exposed, but we can easily limit the `computeCollectComCost` to a value we care about and start investigating, let&rsquo;s say `4` parties.
+- Nicer output via `putTextLn =<< costOfCollectCom`
+- Enable profiling in `vHead` script using `{-# OPTIONS_GHC -fplugin-opt PlutusTx.Plugin:profile-all #-}`
 -   Now we need to &ldquo;Acquiring an executable script&rdquo;. Let&rsquo;s see if we can extract it from the evaluated `Tx`
     -   Profiling made the tx bigger, so we need to disable the `guard $ txSize < maxTxSize`
     -   Scripts are in the witnesses of the tx, we cannot get hold of them via `cardano-api`&rsquo;s standard `Tx` constructor/pattern. But we need to &ldquo;dive down&rdquo; to the ledger types.
