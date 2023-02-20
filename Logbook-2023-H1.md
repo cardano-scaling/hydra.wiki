@@ -44,6 +44,14 @@ touch anything since we are already doing the check.
 
 * These checks are all present when constructing the transaction but I noticed that we also need to ensure the same when observing the init transaction.
 
+* In order to check if hydra parties are matched when observing the init tx we need to pass in the list of parties
+as a parameter.
+
+* This has a rippling effect throughout the codebase so many places need to be updated.
+
+* After everything compiles I am noticing the tx size increase for fanout and abort as well as some other failures
+when running hydra-node tests.
+
 ## 2023-02-17
 
 ### SB on full minting policy
