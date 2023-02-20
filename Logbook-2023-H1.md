@@ -4,6 +4,19 @@
 
 # February 2023
 
+## 2023-02-17
+
+### SB on full minting policy
+
+* After ensamble work this morning one of the things left to do is to prevent
+abusing the `Burn` redeemer in our `mu_head` to actually mint tokens.
+
+* We need to add a check where we assert that we have only negative quantities
+in the tx mint field.
+
+* There is already a failing mutation from this morning where the message should 
+be _minting not allowed_ and now we actually need to write some code to exercise this.
+
 ## 2023-02-16
 
 ### SN on aarc64-darwin nix build
