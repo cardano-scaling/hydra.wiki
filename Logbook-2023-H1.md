@@ -6,6 +6,14 @@
 
 ## 2023-02-20
 
+### Tactical
+
+* One of the nodes is down and we have some troubles restarting it properly with the exact same _unstable_ version as the one running on the other nodes. Anyway, we should quickly cut a release.
+* What to do about the hydra Head explorer down?
+ - This was an experiment and we have an open issue about having a more reliable approach to tracking hydra heads
+ - We’re ok with stopping this experiment until we address the open issue
+
+
 ### SB on full minting policy
 
 * Continuing work from Friday
