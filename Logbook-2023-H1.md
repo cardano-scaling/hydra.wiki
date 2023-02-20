@@ -4,6 +4,38 @@
 
 # February 2023
 
+## 2023-02-20
+
+### SB on full minting policy
+
+* Continuing work from Friday
+
+* Updating haddocks to include workding we groomed in the issue itself and
+  further explain our intentions.
+
+* I would like to address one TODO in the Init mutation where we don't know exactly
+which error message to expect in case we drom one initial output.
+
+* We get a `ScriptErrorEvaluationFailed` with PT5 in this case.
+
+* There was a check in v_initial that checks the number of outputs against the number of parties and it didn't have appropriate error specified.
+
+* This should be all related to on-chain part of the minting policy (until we have a chat with the researchers) and now there are still couple of checks that we need to do in the off-chain part, namely:
+ - the pub key hashes of all configured participants == the token names of PTs.
+ - the contestation period in the datum matches the configured one.
+ - the Hydra keys (parties) in the datum matches the configured keys.
+
+* For _the pub key hashes of all configured participants == the token names of PTs_ - we already construct
+the PT tokens using preconfigured cardano keys so there is no need to check for anything additional.
+
+* The same goes for _the contestation period in the datum matches the configured one_ since we are using the
+hydra-node contestation period param while constructing the datum.
+
+* Lastly, for the third check _the Hydra keys (parties) in the datum matches the configured keys_ we don't need to
+touch anything since we are already doing the check.
+
+* These checks are all present when constructing the transaction but I noticed that we also need to ensure the same when observing the init transaction.
+
 ## 2023-02-17
 
 ### SB on full minting policy
