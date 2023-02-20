@@ -52,6 +52,20 @@ as a parameter.
 * After everything compiles I am noticing the tx size increase for fanout and abort as well as some other failures
 when running hydra-node tests.
 
+* Added some new cases for errors when observing init tx: 
+```
+  | PartiesMissmatch
+  | OwnPartyMissing
+  | CPMissmatch
+  ...
+```
+
+* After adding these explicit errors I am observing 27 failures so the updated
+  test code seems to be doing the wrong thing.
+  
+* Introducing `pickOtherParties` function to filter out our own party from the list of parties in tests.
+ 
+
 ## 2023-02-17
 
 ### SB on full minting policy
