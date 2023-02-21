@@ -4,6 +4,32 @@
 
 # February 2023
 
+## 2023-02-21
+
+### Tactical
+
+SN
+
+* Arbitrary HydraKey is broken
+  - Quite likely conflicting public and private keys / not very collision resistant
+  - We should fix this in any case (was impacting minting policy work)
+  - Test this like we do the cardano public keys generator
+* Acceptance test fails with non-ada UTxO
+  - [#724](https://github.com/input-output-hk/hydra/pull/724) fails if we would use more arbitrary UTxO (not ada-only)
+  - This is likely a problem in our code and we don’t usually test with non ada-only UTxO -> our test coverage sucks in this regard
+  - Create a bug issue item to address this dedicatedly
+* Protocol alignment
+  - How far to push this? Also how hard to push it?
+  - Change the implementation to match the spec vs. change the spec?
+  - Maybe this is a moot point.. We don’t REALLY know whether implementation is good enough. Try to align it with the spec will show potential behavior changes and only THEN we can decide to not do them.
+  - In the end, use cases count and we should make sure we can fulfill them.
+
+AB
+* [#722](https://github.com/input-output-hk/hydra/pull/722)
+  - Hydra-api package
+  - Concrete users: black jack app, auctions with MLabs? Marlowe was also one user
+  - First round of feedback would be good and have discussion if necessary
+
 ## 2023-02-20
 
 ### Tactical
