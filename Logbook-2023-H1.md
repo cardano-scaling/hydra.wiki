@@ -6,6 +6,75 @@
 
 ## 2023-02-21
 
+### PG on compiling Hydra on Osx with M2 processors
+
+I try to see what happens if I just try to compile Hydra without installing nix. I want do that because I had lot of troubles previously when doing it with nix. One of the main issue could be that nix installed stuff does not play weill with os x installed stuff, vscode being a good example.
+
+#### Compiling Hydra
+
+We have a, maybe not so much maintained, for maintainers wiki page explaining how to [install Hydra without nix](https://github.com/input-output-hk/hydra/wiki/For-maintainers#without-nix).
+
+I followed the instructions from the documentation on how to [compile cardano without nix](https://developers.cardano.org/docs/get-started/installing-cardano-node#macos).
+
+Then, trying to compile Hydra, I first stumble upon some [issues with llvm options updates](https://cardano.stackexchange.com/questions/9117/failed-cardano-node-build-on-mac-m1) not handled by haskell compilation stack. To solve that, I downgraded the version of llvm:
+
+```
+#> brew install llvm@14
+```
+
+Then, I've been able to compile Hydra without any problem:
+```
+cabal build all  10948,05s user 1608,11s system 539% cpu 38:48,28 total
+```
+
+#### Running the tests
+
+Running the test is more problematic. They fail for, I guess, some dependency that might not be satisfied:
+
+```
+cabal test hydra-node
+Build profile: -w ghc-8.10.7 -O1
+In order, the following will be built (use -v for more details):
+ - hydra-node-0.9.0 (test:tests) (ephemeral targets)
+Preprocessing test suite 'tests' for hydra-node-0.9.0..
+Building test suite 'tests' for hydra-node-0.9.0..
+Running 1 test suites...
+Test suite tests: RUNNING...
+
+Hydra.API.ClientInput
+  JSON encoding of (ReasonablySized (ClientInput SimpleTx))
+    allows to encode values with aeson and read them back
+      +++ OK, passed 100 tests.
+  JSON encoding of (ReasonablySized (ClientInput SimpleTx))
+    produces the same JSON as is found in golden/ReasonablySized (ClientInput SimpleTx).json
+  JSON encoding of (ReasonablySized (ClientInput (Tx BabbageEra)))
+
+WARNING: Encoding new random samples do not match golden/ReasonablySized (ServerOutput SimpleTx).json.
+  Testing round-trip decoding/encoding of golden file.
+61/100Test suite tests: FAIL
+Test suite logged to:
+/Users/pascal/git/github.com/input-output-hk/hydra/dist-newstyle/build/aarch64-osx/ghc-8.10.7/hydra-node-0.9.0/t/tests/test/hydra-node-0.9.0-tests.log
+0 of 1 test suites (0 of 1 test cases) passed.
+cabal: Tests failed for test:tests from hydra-node-0.9.0.
+```
+
+#### Integration with vscode
+
+While looking for a solution to the tests problem, I start vscode and get the following error:
+```
+hspec-discover: runInteractiveProcess: posix_spawnp: illegal operation (Inappropriate ioctl for device)
+```
+
+This is due to the fact that we use the following line `Spec.hs` but I don't have hspec-discover available in vscode:
+```
+{-# OPTIONS_GHC -F -pgmF hspec-discover -optF --module-name=Spec #-}
+```
+
+So I install hspec-discover globally so that vscode can access it:
+```
+cabal install hspec-discover
+```
+
 ### Tactical
 
 SN
@@ -38,7 +107,6 @@ AB
 * What to do about the hydra Head explorer down?
  - This was an experiment and we have an open issue about having a more reliable approach to tracking hydra heads
  - We’re ok with stopping this experiment until we address the open issue
-
 
 ### SB on full minting policy
 
