@@ -153,6 +153,70 @@ that were causing failing tests.
     - One related to tx size for the abort
     - One from MBT which I need to fix now
   
+### PG on compiling Hydra on Osx with M2 processors without nix again
+
+I'm looking at this strange test output again:
+
+```
+#>cabal test hydra-node 
+Build profile: -w ghc-8.10.7 -O1
+In order, the following will be built (use -v for more details):
+ - hydra-node-0.9.0 (test:tests) (ephemeral targets)
+Preprocessing test suite 'tests' for hydra-node-0.9.0..
+Building test suite 'tests' for hydra-node-0.9.0..
+Running 1 test suites...
+Test suite tests: RUNNING...
+
+Hydra.API.ClientInput
+  JSON encoding of (ReasonablySized (ClientInput SimpleTx))
+    allows to encode values with aeson and read them back
+      +++ OK, passed 100 tests.
+  JSON encoding of (ReasonablySized (ClientInput SimpleTx))
+    produces the same JSON as is found in golden/ReasonablySized (ClientInput SimpleTx).json
+{"timestamp":"2023-02-22T15:01:45.149653Z","threadId":328,"namespace":"","message":{"listeningPort":50266,"tag":"APIServerStarted"}}
+  JSON encoding of (ReasonablySized (ClientInput (Tx BabbageEra)))
+
+WARNING: Encoding new random samples do not match golden/ReasonablySized (ServerOutput SimpleTx).json.
+  Testing round-trip decoding/encoding of golden file.
+74/100Test suite tests: FAIL
+Test suite logged to:
+/Users/pascal/git/github.com/input-output-hk/hydra_bare/dist-newstyle/build/aarch64-osx/ghc-8.10.7/hydra-node-0.9.0/t/tests/test/hydra-node-0.9.0-tests.log
+0 of 1 test suites (0 of 1 test cases) passed.
+```
+
+This is a really strange behavior. But I've notice the following error when trying to built hydra-plutus and I'm suspecting some relationship here:
+
+```
+#> cabal build hydra-plutus
+Build profile: -w ghc-8.10.7 -O1
+In order, the following will be built (use -v for more details):
+ - hydra-plutus-0.9.0 (exe:inspect-script) (first run)
+ - hydra-plutus-0.9.0 (test:tests) (first run)
+Configuring executable 'inspect-script' for hydra-plutus-0.9.0..
+Configuring test suite 'tests' for hydra-plutus-0.9.0..
+Warning: Packages using 'cabal-version: >= 1.10' and before 'cabal-version:
+3.4' must specify the 'default-language' field for each component (e.g.
+Haskell98 or Haskell2010). If a component uses different languages in
+different modules then list the other ones in the 'other-languages' field.
+Warning: Packages using 'cabal-version: >= 1.10' and before 'cabal-version:
+3.4' must specify the 'default-language' field for each component (e.g.
+Haskell98 or Haskell2010). If a component uses different languages in
+different modules then list the other ones in the 'other-languages' field.
+Preprocessing test suite 'tests' for hydra-plutus-0.9.0..
+Preprocessing executable 'inspect-script' for hydra-plutus-0.9.0..
+Building executable 'inspect-script' for hydra-plutus-0.9.0..
+Building test suite 'tests' for hydra-plutus-0.9.0..
+[1 of 1] Compiling Main             ( exe/inspect-script/Main.hs, /Users/pascal/git/github.com/input-output-hk/hydra_bare/dist-newstyle/build/aarch64-osx/ghc-8.10.7/hydra-plutus-0.9.0/x/inspect-script/build/inspect-script/inspect-script-tmp/Main.o )
+[1 of 3] Compiling Hydra.Data.ContestationPeriodSpec ( test/Hydra/Data/ContestationPeriodSpec.hs, /Users/pascal/git/github.com/input-output-hk/hydra_bare/dist-newstyle/build/aarch64-osx/ghc-8.10.7/hydra-plutus-0.9.0/t/tests/build/tests/tests-tmp/Hydra/Data/ContestationPeriodSpec.o )
+[2 of 3] Compiling Spec             ( test/Spec.hs, /Users/pascal/git/github.com/input-output-hk/hydra_bare/dist-newstyle/build/aarch64-osx/ghc-8.10.7/hydra-plutus-0.9.0/t/tests/build/tests/tests-tmp/Spec.o )
+[3 of 3] Compiling Main             ( test/Main.hs, /Users/pascal/git/github.com/input-output-hk/hydra_bare/dist-newstyle/build/aarch64-osx/ghc-8.10.7/hydra-plutus-0.9.0/t/tests/build/tests/tests-tmp/Main.o )
+Linking /Users/pascal/git/github.com/input-output-hk/hydra_bare/dist-newstyle/build/aarch64-osx/ghc-8.10.7/hydra-plutus-0.9.0/t/tests/build/tests/tests ...
+Linking /Users/pascal/git/github.com/input-output-hk/hydra_bare/dist-newstyle/build/aarch64-osx/ghc-8.10.7/hydra-plutus-0.9.0/x/inspect-script/build/inspect-script/inspect-script ...
+```
+
+I've seen cardano install doc has been updated to suggested downgrading llvm to 13 and I use version 14 so I'll downgrade my version and see what happens: it works!
+
+Let's retry the tests now: same strange behavior.
 
 ### Tactical
 
