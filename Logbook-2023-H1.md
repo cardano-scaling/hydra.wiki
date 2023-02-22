@@ -14,6 +14,126 @@ Removind (temporarily) the cardano dependencies does help. Although it's been ru
 warning: error: unable to download 'https://cache.zw3rk.com/nar/1ipr17w9698w14g9nx8j62jsksad9nqg8d4j4hd38wasab78hpdd.nar.zst': Timeout was reached (28); retrying in 256 ms
 ```
 
+### SB Research meeting notes:
+
+Research meeting notes:
+
+Agenda: 
+
+- Authenticate network messages
+
+  - Had some ideas on how we could implement this but need to check what
+    _pairwise authenticated channels_ mean?
+
+    - It is essentially just key exchange. Correct implementation should use
+    symetric authentication but we could also just sign the messages.
+
+    - We don't mean privacy here just authentication
+
+    - To summarize - protocol relies on authenticity not confidentiality
+
+    - It is not really necessary that ALL messages need to be authenticated.
+      We could ignore or detect _wrong_ messages.
+
+    - There is three kind of network messages reqTx, reqSn and ackSn.
+
+    - For reqTx we want tx to be signed
+
+    - For reqSn we could get away with not signing it
+
+    - If we don't sign messages it is only DoS problem not security! This
+      interests us!
+
+    - If you can impersonate someone else and request a snapshot in place of a
+      current leader. Other parties can see this so we could have two
+      potentially conflicting requests so we could detect cheating and stop
+      interacting which kills the liveness property.
+
+    - Page 23 (reqSn) in the spec we could detect cheating (if message was not
+      authenticated)
+
+    - We have symmetric keys already and have the idea to sign messages (not
+      alter transport layer)
+
+    - We still need to check the valid leader sends a message for reqSn 
+
+    - Conclusion: This is something we still need to do but would rather deal
+      with this later down the line since we care more about liveness right now.
+
+
+
+- Minting policy (new) parameters
+
+ - We wanted to check if we can parametarize a MP with all params (embed all in
+   minting policy so we can check all on-chain)
+ - This is fine and should simplify off-chain code.
+
+- Head logic (T, transaction pruning and require/wait flip)
+    (T ← max|T |{T ⊆ T | ˆU ◦ T ̸ = ⊥} - T ← T ∪ (tx#, tx))
+
+  - We have comments from Matthias and would like to address some of them: 
+
+    - Check that we only allow the current and next snapshot (reqSn not allowed for 5 snapshots into the future)
+
+    - Before we checked that requested Snapshot is just the future one
+
+    - Other changes are a bit more restrictive which is fine
+
+    - Our code seems to be flipping _require_ and _wait_ from the spec (we can
+      only do this check if we wait for the seen snapshot)
+
+    - Problem can be that we see ackSn before reqSn
+
+    - Can we flip wait and require?
+
+    - We can flip/split it - should be ok. We shouldn't see two same ackSn's 
+
+    - Another related question:
+
+      - We have a key for party so we could verify this is a valid signature
+        and we could also verify all of the parties.
+
+      - If do it individually you could spot somebody cheating but not really important
+
+      - Matthias doesn't see a reason to change anything, whatever suits us best is ok
+
+  - What does valid-tx actually mean?
+
+    - We can drop it from the spec - this means tx is well formed
+
+  - Should we track all transactions we see (not signed)
+
+  - Whenever we see reqSn we put it in a _pool_ of all txs otherwise we would wait for tx to be _applicable_
+    to put it in a _pool_. Does it makes sense to wait for applicability here?
+
+  - If there are A and B txs and we see B first we currently _wait_. When A appears only then we can apply B. 
+
+  - This is up to interpretation of the spec - it is a bit weird 
+
+  - It is not clear when we can clean T_all? We may want to keep them for
+    different reason (reqSn). We also may want to remember _important_ txs so
+    nothing gets lost.
+    
+  - We could reduce the T set every time we prepare a snapshot. And also put a timeout perhaps?     
+
+  - We need the audit trail for the clients
+       
+  - Head protocol should have the goal to keep the storage at minimum
+
+  - Maybe we should treat the tx view in the same way as the ledger and keep tx
+    around for some time is ok but we are not sure if we should keep EVERYTHING
+    around.
+
+  - The current implementation drops the txs in reqSn, we also do prune txs by
+    their id (not by their applicability) 
+
+  - Applicability is still ok but we are concerned if we do it for ALL txs we
+    see (that are in our _pool_)
+
+  - We have to be carefull of what we _drop_
+
+  - For this issue lets reflect the changes in spec and we talk next week.
+
 ### SB on full minting policy
 
 * Continuing with the _full minting policy_ work we had some luck and fixed two bugs in test code
