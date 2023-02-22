@@ -4,6 +4,14 @@
 
 # February 2023
 
+## 2023-2-22
+
+### Tactical
+
+* What is failing on aarch64?
+  + Temporarily removing cardano-node dependencies solves the issue
+  + The nix expression to get a cardano-node is not aarch64-darwin enabled in the version we use
+
 ## 2023-02-21
 
 ### PG on compiling Hydra on Osx with M2 processors with nix
