@@ -6,13 +6,38 @@
 
 ## 2023-02-22
 
+### AB/PG on testing Hydra on Osx with M2 processors without nix again
+
+We observe strange output that look like random crashes while running the hydra-node tests.
+After a bunch of trial and error, we manage to identify this specific test in
+`Hydra.API.ServerOutputSpec` as one that will make the test suite abruptly crash:
+
+```
+  roundtripAndGoldenSpecsWithSettings
+    settings
+    (Proxy @(ReasonablySized (ServerOutput Tx)))
+```
+
 ### PG on compiling Hydra on Osx with M2 processors with nix again
 
-Removind (temporarily) the cardano dependencies does help. Although it's been running for several hours now. Maybe related to the following warning:
+Removind (temporarily) the cardano dependencies does help. Although it's been running for more than four hours. Maybe related to the following warning:
 
 ```
 warning: error: unable to download 'https://cache.zw3rk.com/nar/1ipr17w9698w14g9nx8j62jsksad9nqg8d4j4hd38wasab78hpdd.nar.zst': Timeout was reached (28); retrying in 256 ms
 ```
+
+Anyway, I'm in the shell, let's test:
+```
+#> time cabal test hydra-node
+...
+  test/Hydra/API/ServerSpec.hs:61:3: 
+  1) Hydra.API.Server sends all sendOutput history to all connected clients after a restart
+       uncaught exception: IOException of type PermissionDenied
+       /tmp/ServerSpec-6e2fa8b859a638a5/history: openBinaryFile: permission denied (Permission denied)
+
+```
+
+Oups, we have a problem there. To be continued...
 
 ### SB Research meeting notes:
 
