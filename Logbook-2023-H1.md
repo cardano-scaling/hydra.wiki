@@ -37,7 +37,30 @@ Anyway, I'm in the shell, let's test:
 
 ```
 
-Oups, we have a problem there. To be continued...
+Oups, we have a problem there. By removing the `Durable` element in withBinary the test pass:
+
+```
+--- a/hydra-node/src/Hydra/Persistence.hs
++++ b/hydra-node/src/Hydra/Persistence.hs
+@@ -9,7 +9,7 @@ import qualified Data.ByteString as BS
+ import qualified Data.ByteString.Char8 as C8
+ import System.Directory (createDirectoryIfMissing, doesFileExist)
+ import System.FilePath (takeDirectory)
+-import UnliftIO.IO.File (withBinaryFileDurable, writeBinaryFileDurableAtomic)
++import UnliftIO.IO.File (withBinaryFile, writeBinaryFileDurableAtomic)
+ 
+ newtype PersistenceException
+   = PersistenceException String
+@@ -63,7 +63,7 @@ createPersistenceIncremental fp = do
+     PersistenceIncremental
+       { append = \a -> do
+           let bytes = toStrict $ Aeson.encode a <> "\n"
+-          liftIO $ withBinaryFileDurable fp AppendMode (`BS.hPut` bytes)
++          liftIO $ withBinaryFile fp AppendMode (`BS.hPut` bytes)
+       , loadAll =
+           liftIO (doesFileExist fp) >>= \case
+             False -> pure []
+```
 
 ### SB Research meeting notes:
 
