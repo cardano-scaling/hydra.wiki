@@ -6,7 +6,41 @@
 
 ## 2023-02-21
 
-### PG on compiling Hydra on Osx with M2 processors
+### PG on compiling Hydra on Osx with M2 processors with nix
+
+I install nix as described on the [official site](https://nixos.org/download.html#nix-install-macos) and reboot. After the reboot, nix is not working. I think I already experienced the same issue some months ago.
+
+I uninstall nix as described on the [non official site](https://iohk.zendesk.com/hc/en-us/articles/4415830650265-Uninstall-nix-on-MacOS) and reboot so that I can retry the whole process.
+
+I install nix again and reboot. It works. I update the nix.conf according to our contributing guide an reboot again. It still works.
+
+I know run `nix develop` in Hydra repository, accorgind to our contributing guide but it fails:
+```
+➜  hydra git:(master) ✗ nix develop
+do you want to allow configuration setting 'allow-import-from-derivation' to be set to 'true' (y/N)? y
+do you want to permanently mark this value as trusted (y/N)? y
+do you want to allow configuration setting 'extra-substituters' to be set to 'https://cache.iog.io https://hydra-node.cachix.org' (y/N)? y
+do you want to permanently mark this value as trusted (y/N)? y
+do you want to allow configuration setting 'extra-trusted-public-keys' to be set to 'hydra.iohk.io:f/Ea+s+dFdN+3Y/G+FDgSq+a5NEWhJGzdjvKNGv0/EQ= hydra-node.cachix.org-1:vK4mOEQDQKl9FTbq76NjOuNaRD4pZLxi1yri31HHmIw=' (y/N)? y
+do you want to permanently mark this value as trusted (y/N)? y
+warning: ignoring untrusted substituter 'https://hydra-node.cachix.org'
+error: flake 'git+file:///Users/pascal/git/github.com/input-output-hk/hydra' does not provide attribute 'devShells.aarch64-darwin.default', 'devShell.aarch64-darwin', 'packages.aarch64-darwin.default' or 'defaultPackage.aarch64-darwin'
+       Did you mean devShells?
+```
+
+After adding my user in nix.conf as trusted and rebooting the machine (restarting the nix daemon did not work) I don't see no warning about ignored untrusted substituters.
+
+My current /etc/nix/nix.conf:
+
+```
+trusted-users = root pascal
+build-users-group = nixbld
+substituters = https://cache.iog.io https://cache.nixos.org
+trusted-public-keys = hydra.iohk.io:f/Ea+s+dFdN+3Y/G+FDgSq+a5NEWhJGzdjvKNGv0/EQ= cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=
+experimental-features = nix-command flakes
+```
+
+### PG on compiling Hydra on Osx with M2 processors without nix
 
 I try to see what happens if I just try to compile Hydra without installing nix. I want do that because I had lot of troubles previously when doing it with nix. One of the main issue could be that nix installed stuff does not play weill with os x installed stuff, vscode being a good example.
 
