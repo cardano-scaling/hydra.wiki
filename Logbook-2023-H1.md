@@ -239,6 +239,28 @@ Let's retry the tests now: same strange behavior.
 * What is failing on aarch64?
   + Temporarily removing cardano-node dependencies solves the issue
   + The nix expression to get a cardano-node is not aarch64-darwin enabled in the version we use
+  
+### SN on aligning head protocol
+
+* Transaction pruning
+  - Moving the transaction pruning to `onReqSn` was actually painless.. it&rsquo;s just the same semantics?
+
+* When debugging hydra node logs, it is very handy to shorten / alias the long hex strings of public keys and signatures.
+
+* Not validationg txs in `NewTx`
+  - If we always emit `TxValid` .. what does `valid-tx` actually mean in the spec? Shall we remove TxValid/TxInvalid?
+
+* Track `allTxs` and "prune" `seenTxs` from there
+  - To collect `allTxs`, we need to be able to update the state on `Wait` outcomes.
+  - Investigating how the transaction pruning changes behavior if we draw from `allTxs` vs. `seenTxs`.
+  - As expected, the two tests with depending transactions fail.. but unexpectedly with `arithmetic underflow`?
+  - Turns out.. it&rsquo;s the TTL decreasing again and `ReqSn` is resulting in `Wait` and it&rsquo;s ttl is not decreased.
+  - Also the ReqSn is including the same transaction multiple time!?
+  - Of course.. we are always adding the tx on every `ReqTx`, the re-enqueuing is problematic here. Do we actually need it if we do re-consider transactions later from `allTxs` anyways?!
+  - Tracking `allTxs` and using it to &ldquo;prune&rdquo;, or rather re-enqeue transactions is quite involved. It seems to be possible, but substantially changes the semantics of the protocol. Also there would be no `TxExpire` !?
+
+* Verifying multi signatures
+  - On verifying signatures: we agreed with researchers that it would not matter whether we check individual or the aggregate signature. However, the aggregate is what we would need to use to close the head .. so it better be correct.
 
 ## 2023-02-21
 
@@ -445,6 +467,13 @@ when running hydra-node tests.
   
 * Introducing `pickOtherParties` function to filter out our own party from the list of parties in tests.
  
+### SN on aligning head protocol
+
+- Looking into when to snapshot and how the require statements are different
+- I realize that we don't have the "last seen snapshot number" just after confirming a snapshot
+- When introducing `LastSeenSnapshot` to have more control over intermediate states, I encounter nasty `ArithException` of `arithmetic underflow`. Is it caused by a `Natural` being subtracted below `0`?
+- At least `naturalNegate` might throw this exception here <https://hackage.haskell.org/package/ghc-bignum-1.3/docs/src/GHC.Num.Natural.html#naturalNegate>.. but which Natural?
+- Seems like it was the `decreaseTTL` function in `Hydra.Node` paired with not handling / continuing to wait with `ttl == 0` in `HeadLogic`!
 
 ## 2023-02-17
 
@@ -776,7 +805,7 @@ accept the `NetworkId` as the argument and have a helper function
 - In tx-cost we need to modify the code because the parameters are not exposed, but we can easily limit the `computeCollectComCost` to a value we care about and start investigating, let&rsquo;s say `4` parties.
 - Nicer output via `putTextLn =<< costOfCollectCom`
 - Enable profiling in `vHead` script using `{-# OPTIONS_GHC -fplugin-opt PlutusTx.Plugin:profile-all #-}`
--   Now we need to &ldquo;Acquiring an executable script&rdquo;. Let&rsquo;s see if we can extract it from the evaluated `Tx`
+- Now we need to &ldquo;Acquiring an executable script&rdquo;. Let&rsquo;s see if we can extract it from the evaluated `Tx`
     -   Profiling made the tx bigger, so we need to disable the `guard $ txSize < maxTxSize`
     -   Scripts are in the witnesses of the tx, we cannot get hold of them via `cardano-api`&rsquo;s standard `Tx` constructor/pattern. But we need to &ldquo;dive down&rdquo; to the ledger types.
     -   Just accessing the scripts, datums and redeemers maybe is too cumbersome. Can we get a hold of the applied script / re-use ledger code to get that applied script?
