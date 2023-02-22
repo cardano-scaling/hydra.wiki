@@ -14,6 +14,26 @@ Removind (temporarily) the cardano dependencies does help. Although it's been ru
 warning: error: unable to download 'https://cache.zw3rk.com/nar/1ipr17w9698w14g9nx8j62jsksad9nqg8d4j4hd38wasab78hpdd.nar.zst': Timeout was reached (28); retrying in 256 ms
 ```
 
+### SB on full minting policy
+
+* Continuing with the _full minting policy_ work we had some luck and fixed two bugs in test code
+that were causing failing tests. 
+
+ - First bug was related to new check for parties where we need to check if
+   parties match the parties from the datum. Basically there was a place in code
+   where we didn't pass in the correct number of peers to `observeInitTx` (we
+   need to pass all other peers excluding ourselves `pickOtherParties`)
+
+ - Second bug was presend in the ModelSpec and again it is related to the same
+   peer check. Basically we need to make sure at all times that we are passing
+   our party and rest of the parties correctly to `observeInitTx`.
+* Lets check if we can get away with passing in **ALL** parties and filtering in `observeInitTx`
+
+  - Seems to work - only two failing tests:
+    - One related to tx size for the abort
+    - One from MBT which I need to fix now
+  
+
 ### Tactical
 
 * What is failing on aarch64?
