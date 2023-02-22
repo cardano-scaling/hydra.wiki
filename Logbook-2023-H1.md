@@ -72,43 +72,23 @@ Agenda:
 
   - Had some ideas on how we could implement this but need to check what
     _pairwise authenticated channels_ mean?
-
     - It is essentially just key exchange. Correct implementation should use
     symetric authentication but we could also just sign the messages.
-
     - We don't mean privacy here just authentication
-
     - To summarize - protocol relies on authenticity not confidentiality
-
     - It is not really necessary that ALL messages need to be authenticated.
       We could ignore or detect _wrong_ messages.
-
-    - There is three kind of network messages reqTx, reqSn and ackSn.
-
-    - For reqTx we want tx to be signed
-
-    - For reqSn we could get away with not signing it
-
-    - If we don't sign messages it is only DoS problem not security! This
-      interests us!
-
-    - If you can impersonate someone else and request a snapshot in place of a
-      current leader. Other parties can see this so we could have two
-      potentially conflicting requests so we could detect cheating and stop
-      interacting which kills the liveness property.
-
+    - If we don't sign messages it is only DoS problem not security! For example:
+      - If you can impersonate someone else and request a snapshot in place of a
+        current leader. Other parties can see this so we could have two
+        potentially conflicting requests so we could detect cheating and stop
+        interacting which kills the liveness property.
     - Page 23 (reqSn) in the spec we could detect cheating (if message was not
       authenticated)
-
-    - We have symmetric keys already and have the idea to sign messages (not
+    - We have asymmetric keys already and have the idea to sign messages (not
       alter transport layer)
-
-    - We still need to check the valid leader sends a message for reqSn 
-
     - Conclusion: This is something we still need to do but would rather deal
-      with this later down the line since we care more about liveness right now.
-
-
+      with this later down the line since we dont care that much about liveness right now.
 
 - Minting policy (new) parameters
 
@@ -116,33 +96,26 @@ Agenda:
    minting policy so we can check all on-chain)
  - This is fine and should simplify off-chain code.
 
-- Head logic (T, transaction pruning and require/wait flip)
-    (T ← max|T |{T ⊆ T | ˆU ◦ T ̸ = ⊥} - T ← T ∪ (tx#, tx))
+- Head logic (track all txs, transaction pruning and require/wait flip)
 
   - We have comments from Matthias and would like to address some of them: 
 
     - Check that we only allow the current and next snapshot (reqSn not allowed for 5 snapshots into the future)
+      - Before we checked that requested Snapshot is just the future one
+      - As this is more restrictive, it is fine
 
-    - Before we checked that requested Snapshot is just the future one
+    - Our code seems actually would need _require_ and _wait_ to be flipped for AckSn: We can
+      only do check if we saw a signature once we have the corresponding seen snapshot
 
-    - Other changes are a bit more restrictive which is fine
+      - Problem can be that we see ackSn before reqSn
+      - Can we flip wait and require?
+      - We can flip/split it - should be ok. We shouldn't see two same ackSn's 
 
-    - Our code seems to be flipping _require_ and _wait_ from the spec (we can
-      only do this check if we wait for the seen snapshot)
+    - On verifying signatures:
 
-    - Problem can be that we see ackSn before reqSn
-
-    - Can we flip wait and require?
-
-    - We can flip/split it - should be ok. We shouldn't see two same ackSn's 
-
-    - Another related question:
-
-      - We have a key for party so we could verify this is a valid signature
-        and we could also verify all of the parties.
-
+      - We have a key for party so we could verify individual signature parts,
+        not only the multisignature, but we could also verify both.
       - If do it individually you could spot somebody cheating but not really important
-
       - Matthias doesn't see a reason to change anything, whatever suits us best is ok
 
   - What does valid-tx actually mean?
@@ -151,36 +124,31 @@ Agenda:
 
   - Should we track all transactions we see (not signed)
 
-  - Whenever we see reqSn we put it in a _pool_ of all txs otherwise we would wait for tx to be _applicable_
-    to put it in a _pool_. Does it makes sense to wait for applicability here?
+    - Whenever we see reqTx and put the tx in this _pool_ of all txs, it would not matter whether the tx is applicable or not when receiving the ReqTx.
+    - We only wait limited amount of time (practical issue, queue can't be infinite)
+    - If we pick from this _pool_ after seen a ReqSn, what's the point of waiting for applicability in ReqTx?
 
-  - If there are A and B txs and we see B first we currently _wait_. When A appears only then we can apply B. 
+    - This is up to interpretation of the spec - it is a bit weird 
 
-  - This is up to interpretation of the spec - it is a bit weird 
+    - Also, it is not clear when we can clean `T_all`? We may want to keep them for
+      different reason (reqSn). We also may want to remember _important_ txs so
+      nothing gets lost (audit trail).
+       - This is against keeping storage requirements small
+       - Clients would see all transactions / snapshots anyways
 
-  - It is not clear when we can clean T_all? We may want to keep them for
-    different reason (reqSn). We also may want to remember _important_ txs so
-    nothing gets lost.
-    
-  - We could reduce the T set every time we prepare a snapshot. And also put a timeout perhaps?     
+    - Will this yield a comparable behavior than the Cardano node / mempool? We
+      can go to any complexity here, but maybe something simple is good enough?
 
-  - We need the audit trail for the clients
-       
-  - Head protocol should have the goal to keep the storage at minimum
+    - The current implementation drops the txs in reqSn, we also do prune txs by
+      their id (not by their applicability) 
 
-  - Maybe we should treat the tx view in the same way as the ledger and keep tx
-    around for some time is ok but we are not sure if we should keep EVERYTHING
-    around.
+    - Prune by applicability is ok, but we are concerned if we do it for ALL txs
+      we see (that are in our _pool_)
 
-  - The current implementation drops the txs in reqSn, we also do prune txs by
-    their id (not by their applicability) 
+    - We have to be careful of what we _drop_
 
-  - Applicability is still ok but we are concerned if we do it for ALL txs we
-    see (that are in our _pool_)
-
-  - We have to be carefull of what we _drop_
-
-  - For this issue lets reflect the changes in spec and we talk next week.
+    - For this issue lets reflect the current implementation in the spec and we
+      talk next week.
 
 ### SB on full minting policy
 
