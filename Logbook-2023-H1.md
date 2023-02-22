@@ -4,7 +4,15 @@
 
 # February 2023
 
-## 2023-2-22
+## 2023-02-22
+
+### PG on compiling Hydra on Osx with M2 processors with nix again
+
+Removind (temporarily) the cardano dependencies does help. Although it's been running for two hours now. Maybe related to the following warning:
+
+```
+warning: error: unable to download 'https://cache.zw3rk.com/nar/1ipr17w9698w14g9nx8j62jsksad9nqg8d4j4hd38wasab78hpdd.nar.zst': Timeout was reached (28); retrying in 256 ms
+```
 
 ### Tactical
 
