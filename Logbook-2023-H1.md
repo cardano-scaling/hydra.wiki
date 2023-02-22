@@ -48,6 +48,22 @@ trusted-public-keys = hydra.iohk.io:f/Ea+s+dFdN+3Y/G+FDgSq+a5NEWhJGzdjvKNGv0/EQ=
 experimental-features = nix-command flakes
 ```
 
+After a long time of it running I get the following error:
+```
+#> nix develop
+trace: haskell-nix.haskellLib.cleanGit: /nix/store/qkra2hh7ghzfdm1nxmqa0n8gvkzjk659-source does not seem to be a git repository,
+assuming it is a clean checkout.
+error: attribute 'aarch64-darwin' missing
+
+       at /nix/store/d0lsdhfkqgvc21aznd7vjh1w5agc19y0-source/default.nix:19:15:
+
+           18| with (import ./nix/flake-compat.nix customConfig);
+           19| defaultNix // defaultNix.packages.${system} // {
+             |               ^
+           20|   private.project = defaultNix.legacyPackages.${system};
+(use '--show-trace' to show detailed location information)
+```
+
 ### PG on compiling Hydra on Osx with M2 processors without nix
 
 I try to see what happens if I just try to compile Hydra without installing nix. I want do that because I had lot of troubles previously when doing it with nix. One of the main issue could be that nix installed stuff does not play weill with os x installed stuff, vscode being a good example.
