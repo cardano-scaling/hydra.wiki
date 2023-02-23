@@ -4,6 +4,16 @@
 
 # February 2023
 
+## 2023-02-23
+
+### Tactical
+
+* Behavior change of not doing checks in L2: NewTx
+  - We would not have the feedback TxValid/TxInvalid in the API anymore
+  - But what does TxValid mean currently?
+  - Maybe txSeen and TxExpired are enough?
+  - Need to see how to make code and spec consistent on this
+
 ## 2023-02-22
 
 ### AB/PG on testing Hydra on Osx with M2 processors without nix again
