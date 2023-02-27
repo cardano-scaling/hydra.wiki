@@ -150,4 +150,5 @@ cat << EOF > pascal_demeter.hydra.vk
     "description": "",
     "cborHex": "58206cb7d28b2b85c694455ea9a70dc867476bce581ae423eb90ed127ecf9007d582"
 }
+EOF
 ```
