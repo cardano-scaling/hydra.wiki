@@ -6,6 +6,15 @@
 
 ## 2023-02-28
 
+### Tactical
+
+* We realized execution budgets are not correctly checked in in StateSpec `propIsValid`
+  - tx-cost benchmark is correctly detecting it
+  - new red bin item: either change semantics or claim
+  - important to not re-use the generators (we did this in the past) as they have different goals
+    + tx cost: find maximum / limits with somewhat deterministic generation
+    + state spec: find bugs by trying arbitrary / challenging values (not necessarily expensive)
+
 ### SN on trying different hashing algorithms on-chain
 
 * sha2_256 benchmarks for collect/abort:
