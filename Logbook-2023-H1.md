@@ -4,6 +4,41 @@
 
 # February 2023
 
+## 2023-02-28
+
+### SN on trying different hashing algorithms on-chain
+
+* sha2_256 benchmarks for collect/abort:
+  Collect:
+  | Parties | UTxO (bytes) |Tx size | % max Mem | % max CPU | Min fee ₳ |
+  | :------ | :----------- |------: | --------: | --------: | --------: |
+  | 4 | 228 | 1786 | 80.89 | 33.41 | 1.12 |
+
+  Abort:
+  | Parties | Tx size | % max Mem | % max CPU | Min fee ₳ |
+  | :------ | ------: | --------: | --------: | --------: |
+  | 4| 6283 | 98.59 | 43.13 | 1.53 |
+* sha3_256 results for collect/abort
+  Collect:
+  | Parties | UTxO (bytes) |Tx size | % max Mem | % max CPU | Min fee ₳ |
+  | :------ | :----------- |------: | --------: | --------: | --------: |
+  | 4 | 227 | 1784 | 80.96 | 33.46 | 1.12 |
+
+  Abort:
+  | Parties | Tx size | % max Mem | % max CPU | Min fee ₳ |
+  | :------ | ------: | --------: | --------: | --------: |
+  | 4| 6144 | 93.28 | 40.66 | 1.47 |
+* blake2b_256 results for collect/abort
+  Collect:
+  | Parties | UTxO (bytes) |Tx size | % max Mem | % max CPU | Min fee ₳ |
+  | :------ | :----------- |------: | --------: | --------: | --------: |
+  | 4 | 227 | 1782 | 80.26 | 33.16 | 1.12 |
+
+  Abort:
+  | Parties | Tx size | % max Mem | % max CPU | Min fee ₳ |
+  | :------ | ------: | --------: | --------: | --------: |
+  | 4| 6282 | 98.95 | 43.24 | 1.54 |
+
 ## 2023-02-23
 
 ### Tactical
@@ -173,7 +208,7 @@ that were causing failing tests.
  - Second bug was presend in the ModelSpec and again it is related to the same
    peer check. Basically we need to make sure at all times that we are passing
    our party and rest of the parties correctly to `observeInitTx`.
-* Lets check if we can get away with passing in **ALL** parties and filtering in `observeInitTx`
+* Lets check if we can get away with passing in **ALL* parties and filtering in `observeInitTx`
 
   - Seems to work - only two failing tests:
     - One related to tx size for the abort
