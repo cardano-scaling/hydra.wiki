@@ -39,6 +39,18 @@
   | :------ | ------: | --------: | --------: | --------: |
   | 4| 6282 | 98.95 | 43.24 | 1.54 |
 
+## 2023-02-27
+
+### Tactical
+* Plutus error codes: shall we use TH or not yet?
+  - PR already valuable in its current state
+  - Also we have another work depending on it (all reference scripts branch)
+  - Let’s get this merged first and then we can remove more boilerplate or use TH to not have the string literals twice
+* New Tx graph design
+  - Inspired by tx traces and the paper - focuses on individual transactions  
+  ![image](https://user-images.githubusercontent.com/2621189/221935164-5c32a8a4-d7fc-402e-ab80-ce9086ade0ce.png)
+
+
 ## 2023-02-23
 
 ### Tactical
