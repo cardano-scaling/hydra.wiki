@@ -2,8 +2,53 @@
 - [January 2023](./Logbook-2023-H1#january-2023)
 - [Older entries](./Logbook-2022-H2)
 
-# February 2023
+# March 2023
 
+## 2023-03-01
+
+#### Research meeting notes 1.3.2023:
+
+- Review spec notes
+- Looking at the Init tx
+- Looking at the miro board to show new diagrams for the txs (CEM replacement)
+- Init datum contains the out-ref now
+- Explainig further the new graphs we use and notation (eg. ST present in the value)
+- Interesting part: The minting policy
+  - removing all constrains when burning is not enough 
+  - we need to check that all quantities are negative
+  - we don't constrain when to burn but need to ensure every token is burnt
+  - this is something we already implemented 
+  - we also have to check the number of minted tokens 
+  - what would happen when we mint tokens with quantity == 2?
+  - we already implemented the check for quantity 
+  - we check that ST is paid to the head output
+  - we check that PTs are in the corresponding initial outputs
+  - so the checks we have prevent minting PTs/ST with quantity /= 1 and we also count tokens 
+  - should align the spec with google doc (PTs related part - _all initial outputs hold PT_) 
+  - should be more explicit that cid is minting policy hash
+  - maybe we don't need to have on-chain check for the out-ref but we decide to keep it since it is implemented already
+  - looking at important note that participants still need to check PTs and the initial state is consistent with the aggreed parameters
+  - adding a note to see the `onInit` part of the spec
+  - maybe we should check off-chain in the init tx the n - length of the participants configured against the datum
+  - the minting policy does not allow this - checking n is implicit
+- Offchain part of the spec     
+  - we implemented on ackSn exactly as in spec 
+  - Matthias will take a look when he gets back
+  - on newTx we actually don't check anything anymore (we don't want to do it)
+  - on reqTx we wait instead
+  - this is irrelevant for our protocol
+  - altered the spec to include tx pruning we do
+  - need to check with Matthias if it is ok to prune seen txs on reqSn (we guess it is ok)
+  - question about output seen - is seing a tx happen on reqTx or reqSn? Important for the clients 
+  - for all txs requested in a snapshot we would emit seenTx 
+  - should not emit seen for conflicting txs
+  - we will ask Matthias about the two open points in slack 
+  - when and who will we work with the securities section? Maybe we don't need to do it? 
+  - Sandro and Matthias need to review this section of the spec probably
+
+
+# February 2023
+   
 ## 2023-02-28
 
 ### Tactical
