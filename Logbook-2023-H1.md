@@ -4,6 +4,37 @@
 
 # March 2023
 
+## 2023-03-02
+
+### SB on Parse Mainnet network flag
+
+- We want to be able to run our hydra-node, tui and hydraw on mainnet
+
+- What is missing is the network flag that would enable us to connect to the
+cardano-node running on mainnet.
+
+- This task is a part of [714](https://github.com/input-output-hk/hydra/issues/713) 
+
+- That means before having this PR reviewed I also need to make sure I can
+  actually run it on mainnet!
+  
+- Syncing the mainnet cardano-node is a bit of a pain.
+
+- Realizing that `hydra-cluster` had a `when` in the code to prevent it from running on mainnet - fixing this. 
+
+- Published the new scripts tx id on mainnet `4a4f3e25887b40f1575a4b53815996145c994559bac1b5d85f7de0f82b8f4ed7`. 
+
+- In order to fund my address I realize how `Fuel` is annoying. Hopefully we will be able to get rid of it soon.
+
+- Altering `fuelTestnet.sh` and `squashUtxo` so that I can get my utxos in the right shape to run the protocol.
+
+- `hydra-node` connects to the mainnet and I can run the tui without any peers. 
+
+- Press `I` to init the head, commit some funds, wait a bit and BAM! First Hydra Head is opened on Mainnet! 
+
+- Time to celebrate and continue getting this PR into shape.
+
+
 ## 2023-03-01
 
 #### Research meeting notes 1.3.2023:
