@@ -6,6 +6,26 @@
 
 ## 2023-03-02
 
+## SB on Introduce hardcoded limit of 100 ada
+
+- Started with specifying two issues we need to groom further in the next
+  session. One is running the smoke-tests on mainnet and the other one is about
+  introducing a hardcoded limit of 100 ada for commit tx.
+
+- Since there are some unknowns related to running the smoke-tests (already in
+  the issue to be groomed) I am starting with the hardcoded limit issue.
+
+- Seems like it would be good to have a failing test but I am not really sure if
+  we want to error out or just log in case somebody wants to commit more than
+  100 ada.
+
+- Logging seems like the better option to me at least so let's proceed with
+  inspecting the code.
+  
+- Seems like the `commit` function is a nice place since we return `Either` from
+it so it would be pretty easy to add this check here.
+
+
 ### Tactical
 
 * PG: Is marked fuel really necessary?
