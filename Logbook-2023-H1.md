@@ -6,6 +6,14 @@
 
 ## 2023-03-02
 
+### Tactical
+
+* PG: Is marked fuel really necessary?
+  - Legacy: https://github.com/input-output-hk/hydra/issues/553 https://github.com/input-output-hk/hydra/issues/570
+  - Commit from external wallet would remove the need for it https://github.com/input-output-hk/hydra/issues/215
+  - Why not just do coin selection? Yes, we could improve the business logic of our internal wallet.
+  - Coin selection is non trivial. Maybe it exists as a library, but likely not or not easily integratable.
+
 ### SB on Parse Mainnet network flag
 
 - We want to be able to run our hydra-node, tui and hydraw on mainnet
@@ -22,7 +30,7 @@ cardano-node running on mainnet.
 
 - Realizing that `hydra-cluster` had a `when` in the code to prevent it from running on mainnet - fixing this. 
 
-- Published the new scripts tx id on mainnet `4a4f3e25887b40f1575a4b53815996145c994559bac1b5d85f7de0f82b8f4ed7`. 
+- Published current scripts with tx id `4a4f3e25887b40f1575a4b53815996145c994559bac1b5d85f7de0f82b8f4ed7`. 
 
 - In order to fund my address I realize how `Fuel` is annoying. Hopefully we will be able to get rid of it soon.
 
@@ -34,14 +42,26 @@ cardano-node running on mainnet.
 
 - Time to continue in getting this PR into shape.
 
-- Conclusion is that not a lot of changes were needed to actually do an experiment on mainnet.
-
-![head-opened-on-mainnet](https://user-images.githubusercontent.com/1666357/222682206-ba9004df-0fdb-43a7-8f95-732de505600f.png)
-
+- Conclusion is that not a lot of changes were needed to actually run an experiment on mainnet.
 
 ## 2023-03-01
 
-#### Research meeting notes 1.3.2023:
+### Tactical
+
+* PG: How to keep users / dependencies on the radard? esp. as we are about to release 0.9.0
+  - e.g. https://github.com/cardano-foundation/hydra-java-client
+  - Can we keep track of downstream projects and ideally notify them when we do breaking changes?
+  - Manual process should be sufficient for now
+  - _Bare minimum: Notify them that there is a new release with the following breaking changes -> be a good citizen (at least until we are more established)
+  - For now / for this release: Collect the projects which are somehow dependant on us and put them already on a “dependency map”
+  - [Dependency map](https://miro.com/app/board/uXjVP-q3xw4=/): Let’s start a miro board to put the projects/components as stickies/links and draw arrows by hand for now 
+  
+* PG: Do we ensure that all head members have the same head parameter?
+  - No, they would just disagree on whether a transaction is valid or not if not using the same protocol parameters.
+  - Related: https://github.com/input-output-hk/hydra/issues/735
+  - Related (but different): https://github.com/input-output-hk/hydra/issues/195
+
+### Research meeting notes
 
 - Review spec notes
 - Looking at the Init tx
@@ -80,7 +100,6 @@ cardano-node running on mainnet.
   - we will ask Matthias about the two open points in slack 
   - when and who will we work with the securities section? Maybe we don't need to do it? 
   - Sandro and Matthias need to review this section of the spec probably
-
 
 # February 2023
    
