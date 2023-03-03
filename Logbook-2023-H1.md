@@ -34,6 +34,8 @@ cardano-node running on mainnet.
 
 - Time to celebrate and continue getting this PR into shape.
 
+![head-opened-on-mainnet](https://user-images.githubusercontent.com/1666357/222682206-ba9004df-0fdb-43a7-8f95-732de505600f.png)
+
 
 ## 2023-03-01
 
