@@ -15,7 +15,7 @@ cardano-node running on mainnet.
 
 - This task is a part of [714](https://github.com/input-output-hk/hydra/issues/713) 
 
-- That means before having this PR reviewed I also need to make sure I can
+- That means before having this PR reviewed I also need to experiment if I can
   actually run it on mainnet!
   
 - Syncing the mainnet cardano-node is a bit of a pain.
@@ -30,9 +30,11 @@ cardano-node running on mainnet.
 
 - `hydra-node` connects to the mainnet and I can run the tui without any peers. 
 
-- Press `I` to init the head, commit some funds, wait a bit and BAM! First Hydra Head is opened on Mainnet! 
+- Init the head, commit some funds, and Hydra Head is opened.
 
-- Time to celebrate and continue getting this PR into shape.
+- Time to continue in getting this PR into shape.
+
+- Conclusion is that not a lot of changes were needed to actually do an experiment on mainnet.
 
 ![head-opened-on-mainnet](https://user-images.githubusercontent.com/1666357/222682206-ba9004df-0fdb-43a7-8f95-732de505600f.png)
 
