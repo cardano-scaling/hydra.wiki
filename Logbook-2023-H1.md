@@ -25,6 +25,15 @@
 - Seems like the `commit` function is a nice place since we return `Either` from
 it so it would be pretty easy to add this check here.
 
+- I added the necessary check that depends on the mainnet and realized that writing the
+test for this would only work if we would actually run our tests on the mainnet.
+
+- Should I remove the network param and limit all of the tests to 100 ada commits?
+
+- I'll check the code to see if we can do this without affecting other parts of the code.
+
+- It is nice that we can just alter the network for the test runs.
+
 
 ### Tactical
 
