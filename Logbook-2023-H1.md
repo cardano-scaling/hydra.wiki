@@ -4,6 +4,23 @@
 
 # March 2023
 
+## 2023-03-06
+
+### SB on Restarting the node with different params 
+
+- One thing we noticed when working on some test code is that you can get to a
+position to restart the hydra-node using different parameters (for CP and peers)
+than what is already present in the node state.
+
+- We would like to have a way of notifying the users about that.
+
+- Inspecting the code reveals we can use `HeadParameters` to look at the configured
+parameters and then compare those to what is present in the state.
+
+- In case there is a mismatch we will log it.
+
+- We need a test case that verifies this of course.
+
 ## 2023-03-02
 
 ## SB on Introduce hardcoded limit of 100 ada
