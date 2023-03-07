@@ -6,6 +6,10 @@
 
 ## 2023-03-06
 
+### SB/PG about a faucet on mainnet
+
+Maybe we could protect the signing key of the faucet on mainnet using GitHub ci secrets. That could be enough given for that kind of amount. Let's explore this.
+
 ### Tactical
 
 Opening a hydra-head with 0.9.0
