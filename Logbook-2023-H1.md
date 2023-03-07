@@ -32,6 +32,18 @@ Use existentials? Maybe just set concrete types in there like `FromHydraLog (Hyd
 - It seems that it is not that trivial to observe the logs at this level. We are not polimorphic on the log type and 
 I don't want to duplicate functions. Maybe look at BehaviourSpec?
 
+### SN on non-ada-only fanout bug
+
+-   Now the fanout fails although the others pass. Seemingly because hashes don&rsquo;t align. Looking at the (off-chain) observed committed / initial UTxO vs. the fanout UTxO I cannot spot a difference. Let&rsquo;s look at the hashes.
+-   Could narrow down the problem to an inconsistency between the off-chain, observed UTxO and the hash actually put into the datum.
+-   Found the culprit in `fromPlutusTxOut`
+-   So the problem is that reference scripts are dropped when converting a cardano-api `TxOut` to a plutus `TxOut`. The latter only contains a reference script hash. Our current code uses the serialized `Plutus.TxOut` to keep track of what was committed and of course it is also used to match the fanout outputs on-chain (these outputs are of course already `Plutus.TxOut`).
+    -   I was thinking whether to not put the full description of a `Commit` on-chain in the first place, thsi would require our `observeCommitTx` to have access to the resolved inputs of the transaction though.. which is not straight forward, as we only keep track of the `ChainState` and not arbitrary `UTxO` (which might exist on the change for way longer already).
+        -   We *could* think requesting the transaction inputs `[TxIn]` when calling back from the chain layer, and the continuatin get&rsquo;s passed the corresponding `UTxO`, but that would complicate things even further? OTOH though.. this is mostly what the chain state holds, and this could make things less stateful?
+            -   So what if we have this signature: `type ChainCallback tx m = [TxInType tx] -> (UTxOType tx -> Maybe (ChainEvent tx)) -> m ()`?
+                -   This is a :rabbit: :hole:
+-   Going back to the commit problem.. maybe it&rsquo;s better to just disallow `ReferenceScript` for now and provide a clear error before opening a head with them. Just like byron outputs.
+
 ## 2023-03-06
 
 ### SB/PG about a faucet on mainnet
@@ -44,8 +56,6 @@ Opening a hydra-head with 0.9.0
 * Some maintenance to perform on AWS before	
 * We need to close the Head (it’s a breaking change after all)
 * Let’s close the head today and reconfigure through the afternoon until tomorrow
-
-
 
 ### SB on Restarting the node with different params 
 
@@ -62,9 +72,24 @@ parameters and then compare those to what is present in the state.
 
 - We need a test case that verifies this of course.
 
+### SN on non-ada-only fanout bug
+
+-   When using `genUTxOSized` in the acceptance test, I see an `TxBodyOutputOverflow 72482138201786137481 (TxOutInAnyEra...` error in the `unsafeBuildTransaction` of `collectComTx`.
+-   Seems like it&rsquo;s coming from too big lovelace values. Are our generators broken? We are using the `cardano-ledger` generator.
+-   We need to scale the value generator down so we are not hitting `Word64` bounds when collecting from multiple big commits.
+
+## 2023-03-03
+
+### SN on non-ada-only fanout bug
+
+-   Exploring why fanout / life-cycle with non-ada-only UTxO would fail.
+-   When making generated utxo in genFanoutTx more arbitrary, the tests quickly start to fail because utxo&rsquo;s are very big.
+-   Its also annoying that propIsValid is only failing if the budget is overspent in a single validator.. not all of them. Let&rsquo;s fix this first (we have a red bin item for it).
+-   Introducing a new `EvaluationError` to express `evaluateTx` outcome where the overall budget was overspent.
+
 ## 2023-03-02
 
-## SB on Introduce hardcoded limit of 100 ada
+### SB on Introduce hardcoded limit of 100 ada
 
 - Started with specifying two issues we need to groom further in the next
   session. One is running the smoke-tests on mainnet and the other one is about
