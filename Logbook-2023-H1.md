@@ -20,7 +20,12 @@
 test. Reason is `EndToEnd` tracer don't know anything about the `HydraLog`
 messages so I would probably need to add a constructor that will do that. Prolem
 is `HydraLog` has two type variables and I would need to change a lot of code.
-Use existentials?
+Use existentials? Maybe just set concrete types in there like `FromHydraLog (HydraLog Tx ())`?
+
+- Second option looks better and less involved.
+
+- It seems that it is not that trivial to observe the logs at this level. We are not polimorphic on the log type and 
+I don't want to duplicate functions. Maybe look at BehaviourSpec?
 
 ## 2023-03-06
 
