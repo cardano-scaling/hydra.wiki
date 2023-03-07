@@ -4,6 +4,16 @@
 
 # March 2023
 
+## 2023-03-07
+
+### SB on Restarting the node with different params
+
+- I have the code that does the check already and want to write a test case for it.
+
+- Inspecting the code to see if I can reuse something
+
+- Seems like one of the scenarios where we restart the hydra-node could be useful.
+
 ## 2023-03-06
 
 ### SB/PG about a faucet on mainnet
