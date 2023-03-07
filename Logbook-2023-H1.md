@@ -6,6 +6,11 @@
 
 ## 2023-03-07
 
+### Tactical
+
+Opening a hydra-head with 0.9.0
+* PG's node must have a problem with peers configuration and has to check
+
 ### SB on Restarting the node with different params
 
 - I have the code that does the check already and want to write a test case for it.
