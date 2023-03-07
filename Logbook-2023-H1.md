@@ -14,6 +14,14 @@
 
 - Seems like one of the scenarios where we restart the hydra-node could be useful.
 
+- In the copied test case we use different number of peers on restart to trigger the _misconfiguration_ logging.
+
+- I see the log message in the test driver output but I can't match on it in the
+test. Reason is `EndToEnd` tracer don't know anything about the `HydraLog`
+messages so I would probably need to add a constructor that will do that. Prolem
+is `HydraLog` has two type variables and I would need to change a lot of code.
+Use existentials?
+
 ## 2023-03-06
 
 ### SB/PG about a faucet on mainnet
