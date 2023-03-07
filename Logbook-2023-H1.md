@@ -6,6 +6,15 @@
 
 ## 2023-03-06
 
+### Tactical
+
+Opening a hydra-head with 0.9.0
+* Some maintenance to perform on AWS before	
+* We need to close the Head (it’s a breaking change after all)
+* Let’s close the head today and reconfigure through the afternoon until tomorrow
+
+
+
 ### SB on Restarting the node with different params 
 
 - One thing we noticed when working on some test code is that you can get to a
