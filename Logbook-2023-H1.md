@@ -32,7 +32,7 @@ Use existentials? Maybe just set concrete types in there like `FromHydraLog (Hyd
 - It seems that it is not that trivial to observe the logs at this level. We are not polimorphic on the log type and 
 I don't want to duplicate functions. Maybe look at BehaviourSpec?
 
-### SN on non-ada-only fanout bug
+### SN on non-ada-only fanout bug III
 
 -   Now the fanout fails although the others pass. Seemingly because hashes don&rsquo;t align. Looking at the (off-chain) observed committed / initial UTxO vs. the fanout UTxO I cannot spot a difference. Let&rsquo;s look at the hashes.
 -   Could narrow down the problem to an inconsistency between the off-chain, observed UTxO and the hash actually put into the datum.
@@ -72,7 +72,7 @@ parameters and then compare those to what is present in the state.
 
 - We need a test case that verifies this of course.
 
-### SN on non-ada-only fanout bug
+### SN on non-ada-only fanout bug II
 
 -   When using `genUTxOSized` in the acceptance test, I see an `TxBodyOutputOverflow 72482138201786137481 (TxOutInAnyEra...` error in the `unsafeBuildTransaction` of `collectComTx`.
 -   Seems like it&rsquo;s coming from too big lovelace values. Are our generators broken? We are using the `cardano-ledger` generator.
@@ -80,7 +80,7 @@ parameters and then compare those to what is present in the state.
 
 ## 2023-03-03
 
-### SN on non-ada-only fanout bug
+### SN on non-ada-only fanout bug I
 
 -   Exploring why fanout / life-cycle with non-ada-only UTxO would fail.
 -   When making generated utxo in genFanoutTx more arbitrary, the tests quickly start to fail because utxo&rsquo;s are very big.
