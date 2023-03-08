@@ -6,6 +6,78 @@
 
 ## 2023-03-08
 
+### Engineering weekly meeting notes:
+
+- Let's go through comments from Matthias
+  - comments in blue are either noted incorrectly?
+    - finds txs immediatelly applicable to T-hat -> this is what we do right now
+    - very hard to take notes about this! 
+    - if we do greedy snapshots it is not a problem
+    - maybe we need to remove txs that are snapshotted?
+    - then we would still be fine?
+    - not doing it by applicability but removing snapshotted txs
+    - that is true for the snapshot - not necessary true for the non snapshots
+    - T-hat might be incosistent? why?
+    - Your T-hat is not necessarily consistent with the T-hat for the snapshot
+    - Maybe we'll have to re-do some stuff
+    - We might consider at some point using the Mercle tree snapshot of all txs - suggestion
+    - We already need a plan how to make this auditable 
+    - Keeping this as a note
+    - Record what was snapshotted (we now take U-hat) but if we have Merkle tree we can prove existence of a tx
+    - This is addition, we cary M-tree and later we can prove payment by showing an old snapshot
+    - This is a good point
+    - We have no more T, only T-bar (not all T-bar's are consistent in the spec) 
+    - We could request tx ids instead of complete txs for snapshots
+    - Ok, can't keep track with the conversation now :(  (two different conflicting txs in the local view)
+    - People will be angry on obvious misbehavior of the hydra-node?
+    - We also make the people mad if we build a protocol that is never ready?
+    - If we dont have Tall we can't do conflict resolution
+    - Snapshot requestor does this (using their T-hat)
+    - Right now we don't do Treq hash
+    - If we request all txs there is no point of doing reqTx? NO we need to broadcast
+    - Inconsistencies in the spec need to be sorted.
+    - Either we change the implemtation or take note about the optimization options we have (related to this topic)
+    - Pascal: second option makes sense 
+    - Optimization being - request txids instead of whole txs
+    - This would require changing the spec anyway
+    - We need to keep track of Tall to do this properly
+    - If we don't do this optimisation - we don't need to worry if we see all txs
+    - Let's alter the spec
+       - (Sebastian types some latex that we don't understand but related to future optimization)
+       - Related issue #728 - ReqSn only sends transation ids
+       - Filling out some details on the issue
+       - Record all txs irrespective of their applicability in the local ledger state
+       - Aligning the current spec with what we actually have in the code
+    - How do we prune the local state?  
+    - Matthias: Right the spec is consistent but not complete
+    - There is no correctness problem   
+    - Taking note: should do something more intelligent than doing multiple passes
+    - Dropped txs should be resubmitted (inform the users about it? - we currently don't)
+
+- Talk about the security properties of the protocol
+- Matthias got stuck here - didn't know what the protocol was like 
+- It depends on the protocol itself so let's not talk about the concrete things
+- What we can do right now?
+- If you can collect you can also fanout - something we worked on in the last few weeks
+- Question: Is this a property: Whatever you lock into a head (collect) you can fanout on L1?
+- This is implied by the completness? NO
+- Security conditions are all about txs on L2 - should we just collect more of these properties? 
+- It should follow from already specified properties
+- If you don't sign any tx then soundness tells you that you get U0 out again
+- Maybe this is a different kind of class of properties? There is a practicall shell to all of this
+- Maybe there are more relevant properties (practical ones)  e.g. I can always abort a head
+- Users care about this
+- Securities we have are more about the offchain ledger and tx handling
+- Maybe we start by expressing some properties needed for alternative implementations (hydra-node in Rust?)
+- Matthias: Sees it as a part of the documentation/user manual 
+- Sebastian: Sees it as RFC/specification
+- We want to convince ourselves that what is in the spec is good (not a paper)
+- Matthias will take a look at blue sections
+- Maybe we should meet again when we have something new to discuss?
+
+
+### Tactical
+
 We need a review on [#719](https://github.com/input-output-hk/hydra/pull/719)
 * PG partially reviewed it but take another look
 
