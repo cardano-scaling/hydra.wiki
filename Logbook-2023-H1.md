@@ -4,6 +4,19 @@
 
 # March 2023
 
+## 2023-03-08
+
+We need a review on [#719](https://github.com/input-output-hk/hydra/pull/719)
+* PG partially reviewed it but take another look
+
+Who is hydra-node "12043"?
+* PG's node :)
+
+Before opening the new head with 0.9.0 we have to check:
+* You’re on pre-prod
+* Everybody is connected to your node
+* You have fuel
+
 ## 2023-03-07
 
 ### Tactical
