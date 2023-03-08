@@ -23,6 +23,7 @@ To reduce broken links, we started using half-yearly logbooks right away:
 **[:point_right: Start here :point_left:](./Logbook-2023-H1)**
 
 ## Monthly index
+- [March 2023](./Logbook-2023-H1#march-2023)
 - [February 2023](./Logbook-2023-H1#february-2023)
 - [January 2023](./Logbook-2023-H1#january-2023)
 - [December 2022](./Logbook-2022-H2#december-2022)
