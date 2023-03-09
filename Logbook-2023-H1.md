@@ -12,6 +12,11 @@
 
 - I am noticing couple of red test runs in hydra-cluster - let's investigate.
 
+- Ok, the problem was that I was producing non empty list for the
+misconfiguration errors since I prepended it with the type of state
+(IniitialState, OpenState etc.). Fixed it now, added the entry in the logs.yaml
+and introduced record accessor just so it looks a bit nicer in the output.
+
 ## 2023-03-08
 
 ### Engineering weekly meeting notes:
