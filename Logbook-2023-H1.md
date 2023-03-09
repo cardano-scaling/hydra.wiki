@@ -4,6 +4,14 @@
 
 # March 2023
 
+## 2023-03-09
+
+### SB on Restarting the node with different params
+
+- Continuing on this - I have green tests and now want to make sure the checks are all in place.
+
+- I am noticing couple of red test runs in hydra-cluster - let's investigate.
+
 ## 2023-03-08
 
 ### Engineering weekly meeting notes:
