@@ -6,6 +6,16 @@
 
 ## 2023-03-09
 
+### Tactical
+
+Open a head today with whom is ready and see later:
+* There should be 4 nodes ready
+* SB
+* SN
+* PG
+* AB
+
+
 ### SB on Restarting the node with different params
 
 - Continuing on this - I have green tests and now want to make sure the checks are all in place.
