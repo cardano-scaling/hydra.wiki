@@ -114,8 +114,13 @@ Use existentials? Maybe just set concrete types in there like `FromHydraLog (Hyd
 
 - Second option looks better and less involved.
 
-- It seems that it is not that trivial to observe the logs at this level. We are not polimorphic on the log type and 
-I don't want to duplicate functions. Maybe look at BehaviourSpec?
+- It seems that it is not that trivial to observe the logs at this level. We are
+  not polimorphic on the log type and I don't want to duplicate functions. Maybe
+  look at BehaviourSpec?
+
+- Seems like the easiest option is to spawn the node process in end-to-end spec
+but beforehand save some state. Then when providing arguments for the hydra-node
+make sure to use different ones than the state to trigger the error.
 
 ### SN on non-ada-only fanout bug III
 
