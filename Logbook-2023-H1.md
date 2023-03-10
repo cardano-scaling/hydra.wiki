@@ -4,6 +4,29 @@
 
 # March 2023
 
+## 2023-03-10
+
+### Tactical
+
+- Hydraw broken
+  - Not only tag missing, but docker image not serving static assets
+
+- Weekly summary
+  - Fixed reference script usage with Hydra head
+  - Prepare usage of Hydra-node on mainnet (network flag)
+  - Improved our Mutation test suite for expected errors
+  - Re-opened our persistent demo head on preprod using version 0.9.0
+  - Updated tx traces in the specification
+
+Next week:
+- Complete mainnet capability task
+- Address all todo’s in the Hydra spec
+- Prepare for Hydra workshop and prepare demo
+- Fix Hydraw issue
+
+- Changes the script hashes https://github.com/input-output-hk/hydra/pull/768
+  - Need to introduce a test that checks if the script hashes are changed (encodes a script hash as a “golden” value)
+
 ## 2023-03-09
 
 ### Tactical
