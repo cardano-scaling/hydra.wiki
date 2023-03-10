@@ -27,6 +27,12 @@ misconfiguration errors since I prepended it with the type of state
 (IniitialState, OpenState etc.). Fixed it now, added the entry in the logs.yaml
 and introduced record accessor just so it looks a bit nicer in the output.
 
+- Now the only problem with tests is the `restartedNodeCanObserveCommitTx`. In this scenario we are restarting
+two nodes and want to make sure we can still observe commit tx. Problem is likely that we are reusing temp directory
+for both nodes and we share state that yields `PersistenceException "InitialState: Parties mismatch. "`.
+
+- After taking a deeper look we were just missing to sort both lists before comparing.
+
 ## 2023-03-08
 
 ### Engineering weekly meeting notes:
