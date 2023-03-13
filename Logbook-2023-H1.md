@@ -6,6 +6,46 @@
 
 ## 2023-03-10
 
+### PG on smoke-tests on mainnet
+
+To explore the _return the funds_ failure, I try to manually build the transaction with `cardano-cli`.
+
+Alice owns these two UTxOs:
+
+```
+CARDANO_NODE_SOCKET_PATH=state-testnet/cardano.socket  cardano-cli query utxo --address addr_test1vru2drx33ev6dt8gfq245r5k0tmy7ngqe79va69de9dxkrg09c7d3 --testnet-magic 2
+                           TxHash                                 TxIx        Amount
+--------------------------------------------------------------------------------------
+09e76c21dea8dd6a5e5de77fab98bf16eea1f479d9b50ca03911ca686095ce0e     1        1820023 lovelace + TxOutDatumNone
+4464c922d22146dc5600e034ef6cfdd886689f4310e49375817f497481d56ace     0        82356000 lovelace + TxOutDatumHash ScriptDataInBabbageEra "a654fb60d21c1fed48db2c320aa6df9737ec0204c0ba53b9b94a09fb40e757f3"
+```
+
+I compute the fees for the transaction I plan to build:
+
+```
+cardano-cli transaction calculate-min-fee --tx-body-file dtc.draft --tx-in-count 2 --tx-out-count 1 --witness-count 1 --byron-witness-count 0 --testnet-magic 2 --protocol-params-file state-testnet/protocol.json 
+173113
+```
+
+I build a transation with all these parameters:
+
+```
+cardano-cli transaction build-raw --tx-in 09e76c21dea8dd6a5e5de77fab98bf16eea1f479d9b50ca03911ca686095ce0e#1 --tx-in 4464c922d22146dc5600e034ef6cfdd886689f4310e49375817f497481d56ace#0 --tx-out ${FAUCET}+84002910 --fee 173113  --out-file tx.raw
+```
+
+I [make Alice sign](https://xkcd.com/538/) the transaction:
+```
+cardano-cli transaction sign  --tx-body-file tx.raw --signing-key-file  hydra-cluster/config/credentials/alice.sk --testnet-magic 2 --out-file tx.signed
+```
+
+I submit the transaction:
+
+```
+CARDANO_NODE_SOCKET_PATH=state-testnet/cardano.socket cardano-cli transaction submit --tx-file  tx.signed --testnet-magic 2
+```
+
+All works fine and I can see [the transation on preview](https://preview.cexplorer.io/tx/9cbe838886108c80807e9cc28cb5a959c3b6b03f301851a94c88cd5ee427d15c).
+
 ### SB on smoke-tests on mainnet 
 
 - In order to run the smoke-tests on mainnet one of the tasks is to refund the faucet after successfull test run
