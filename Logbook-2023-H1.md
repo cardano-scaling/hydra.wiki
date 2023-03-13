@@ -10,6 +10,12 @@
 
 To explore the _return the funds_ failure, I try to manually build the transaction with `cardano-cli`.
 
+First, I start a Cardano node on preview:
+
+```
+cardano-node run --topology state-testnet/cardano-node/topology.json --config state-testnet/cardano-node/config.json --database-path state-testnet/db/ --socket-path state-testnet/cardano.socket
+```
+
 Alice owns these two UTxOs:
 
 ```
