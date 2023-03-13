@@ -6,6 +6,24 @@
 
 ## 2023-03-10
 
+### SB on smoke-tests on mainnet 
+
+- In order to run the smoke-tests on mainnet one of the tasks is to refund the faucet after successfull test run
+
+- Made some changes and refactored the code to de-duplicate some functions in the Faucet.hs module.
+
+- Found a bug `hydra-cluster:arithmetic underflow` and created a red-bin item for it so I can take a look later on.
+
+- Got `FailedToBuildTx {reason = TxBodyErrorAdaBalanceNegative (Lovelace
+  (-270397))}` when trying to return funds back to the faucet key. Probably
+  related to the fact that I use all utxos from the `Actor` and try to send it
+  to the faucet. 
+
+- Hmm it seems like the fees are not accounted for. Leaving todo in code.
+
+- With this todo in place all works and I'll do a draft pr just to gather reviews and tackle the fees.
+
+
 ### Tactical
 
 - Hydraw broken
