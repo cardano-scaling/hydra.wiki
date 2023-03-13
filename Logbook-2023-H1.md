@@ -46,6 +46,8 @@ CARDANO_NODE_SOCKET_PATH=state-testnet/cardano.socket cardano-cli transaction su
 
 All works fine and I can see [the transation on preview](https://preview.cexplorer.io/tx/9cbe838886108c80807e9cc28cb5a959c3b6b03f301851a94c88cd5ee427d15c).
 
+And we can compare with [this transaction](https://preview.cexplorer.io/tx/09e76c21dea8dd6a5e5de77fab98bf16eea1f479d9b50ca03911ca686095ce0e) that did work with the _hacked_ version of the code.
+
 ### SB on smoke-tests on mainnet 
 
 - In order to run the smoke-tests on mainnet one of the tasks is to refund the faucet after successfull test run
