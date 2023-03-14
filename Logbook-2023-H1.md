@@ -6,6 +6,24 @@
 
 ## 2023-03-10
 
+### SB/PG on smoke-tests on mainnet
+
+We figured out why we had problems returning the funds to the faucet.
+
+The code is using [makeTransactionBodyAutoBalance](https://input-output-hk.github.io/cardano-node/cardano-api/lib/Cardano-Api.html#g:35)
+to build the transaction to return the funds. The way this function works is that it expects UTxOs to spend, the receiving address, the amount and a change address. It will automatically compute the fees and will feed the change address with the remaining funds from the UTxOs, deduced from the fees. The fees are always taken from the change. So in our case, it will build a transaction with 3 _outputs_ (the fees is not an output but you get it):
+* amount sent back to the faucet
+* fees
+* change sent back to Alice
+
+We can't just send all the money back to the faucet then, we need to leave at least enough funds for the fees. But, using this function, we also need to leave at least fees + minimum Lovelace value (1 Ada) or the change output will be too small and make the transaction fail.
+
+For now, we've decided to send back to the faucet everything Alice owns minus 1,200,000 Lovelace as 200,000 Lovelace should be a bit more than the fees and 1,000,000 is the minimum for the change.
+
+At some point we could revise this to really sending everything back to the faucet by computing the fees ourselves.
+
+## 2023-03-10
+
 ### PG on smoke-tests on mainnet
 
 To explore the _return the funds_ failure, I try to manually build the transaction with `cardano-cli`.
