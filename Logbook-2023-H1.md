@@ -48,6 +48,15 @@ For now, we've decided to send back to the faucet everything Alice owns minus 1,
 
 At some point we could revise this to really sending everything back to the faucet by computing the fees ourselves.
 
+## 2023-03-13
+
+### SN on scripts review / fixing
+
+- When reviewing the spec I realized we do not check that Head scripts do pay to head scripts again.
+- Writing a mutation for this is fairly simple, we can just generate any address and set it as the output address at index 0.
+- Not all value collected is a tougher problem. This will become expensive! Also my first try is not correct.. need to debug.
+- We had a technique (but removed it?) where we would only look for other input value and change to ensure they are consistent. These input/outputs are more constant in number and complexity, so this is bounded.
+
 ## 2023-03-10
 
 ### PG on smoke-tests on mainnet
