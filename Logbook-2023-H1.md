@@ -4,7 +4,33 @@
 
 # March 2023
 
-## 2023-03-10
+## 2023-03-14
+
+### SN on golden hydra-plutus scripts
+
+- Creating a golden test suite to ensure we do not accidentally change scripts and also persist the binary scripts (in case we cannot reproduce them).
+- Getting the `Plutus.Script` from a `CompiledCode` can be done also using `fromCompiledCode` (not onlye `mkMintingPolicyScript` function).
+- First execution:
+    ```
+    Hydra.Plutus.Golden
+      μHead script has not changed
+        First time execution. Golden file created.
+      νHead script has not changed
+        First time execution. Golden file created.
+      νInitial script has not changed
+        First time execution. Golden file created.
+      νCommit script has not changed
+        First time execution. Golden file created.
+    ```
+- When flipping a `$` in the code:
+    ```
+      test/Hydra/Plutus/GoldenSpec.hs:37:3:
+    
+    1.  Hydra.Plutus.Golden μHead script has not changed
+        expected: "6683772ef9e41b05e3ae8255644fcc56ea839bb1daeb8ca872bb4886"
+         but got: "2e1755eb17febb4f71bdcd2ca1c81ae5f80fa98bb03a987f8f09597e"
+    
+    ```
 
 ### SB/PG on smoke-tests on mainnet
 
@@ -260,7 +286,7 @@ make sure to use different ones than the state to trigger the error.
 
 ### SN on non-ada-only fanout bug III
 
--   Now the fanout fails although the others pass. Seemingly because hashes don&rsquo;t align. Looking at the (off-chain) observed committed / initial UTxO vs. the fanout UTxO I cannot spot a difference. Let&rsquo;s look at the hashes.
+- Now the fanout fails although the others pass. Seemingly because hashes don&rsquo;t align. Looking at the (off-chain) observed committed / initial UTxO vs. the fanout UTxO I cannot spot a difference. Let&rsquo;s look at the hashes.
 -   Could narrow down the problem to an inconsistency between the off-chain, observed UTxO and the hash actually put into the datum.
 -   Found the culprit in `fromPlutusTxOut`
 -   So the problem is that reference scripts are dropped when converting a cardano-api `TxOut` to a plutus `TxOut`. The latter only contains a reference script hash. Our current code uses the serialized `Plutus.TxOut` to keep track of what was committed and of course it is also used to match the fanout outputs on-chain (these outputs are of course already `Plutus.TxOut`).
@@ -760,7 +786,7 @@ Let's retry the tests now: same strange behavior.
   - Turns out.. it&rsquo;s the TTL decreasing again and `ReqSn` is resulting in `Wait` and it&rsquo;s ttl is not decreased.
   - Also the ReqSn is including the same transaction multiple time!?
   - Of course.. we are always adding the tx on every `ReqTx`, the re-enqueuing is problematic here. Do we actually need it if we do re-consider transactions later from `allTxs` anyways?!
-  - Tracking `allTxs` and using it to &ldquo;prune&rdquo;, or rather re-enqeue transactions is quite involved. It seems to be possible, but substantially changes the semantics of the protocol. Also there would be no `TxExpire` !?
+  - Tracking `allTxs` and using it to "prune&rdquo;, or rather re-enqeue transactions is quite involved. It seems to be possible, but substantially changes the semantics of the protocol. Also there would be no `TxExpire` !?
 
 * Verifying multi signatures
   - On verifying signatures: we agreed with researchers that it would not matter whether we check individual or the aggregate signature. However, the aggregate is what we would need to use to close the head .. so it better be correct.
