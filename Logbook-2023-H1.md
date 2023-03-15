@@ -4,7 +4,21 @@
 
 # March 2023
 
+## 2023-03-15
+- Discuss about using docusaurus versioning feature to tackle 
+  + We would need to keep two versions at all times
+  + We should build the versions we want and also the latest one and have a
+    simple switcher between the versions
+    
+- #735: is it really what the users need? Yes, do it Pascal!
+
 ## 2023-03-14
+
+### Tactical
+- What do we demo next week? 
+ + Running Hydraw on mainnet would be cool
+ + Lower the expectation in the meantime (mention known limitations)
+ + Prepare cardano-node on mainnet 
 
 ### SN on golden hydra-plutus scripts
 
@@ -49,6 +63,13 @@ For now, we've decided to send back to the faucet everything Alice owns minus 1,
 At some point we could revise this to really sending everything back to the faucet by computing the fees ourselves.
 
 ## 2023-03-13
+
+### Tactical
+
+- New script problems founds
+  + We can steal funds with the newfound vulnerability 
+- Head liveness session (open a couple heads and play around with it)
+- Smoke-tests fees problem? We need to calculate the fees and use min utxo amount when constructing the tx.
 
 ### SN on scripts review / fixing
 
