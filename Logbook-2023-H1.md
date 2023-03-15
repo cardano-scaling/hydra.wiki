@@ -12,6 +12,23 @@
     
 - #735: is it really what the users need? Yes, do it Pascal!
 
+### SN on multiple UTxO in commit
+
+- Exploring how to make `commitTx` take multiple UTxO for the auctions project
+- Initial redeemer is a `[TxOutRef]` and Commit datum needs to hold a list now `[Commit]`
+- I run into a weird plutus-tx error message, likely caused by an introduced `foldMap` in vInitial:
+  ```
+    tx-cost: Error: Reference to a name which is not a local, a builtin, or an external INLINABLE function: Variable GHC.Base.map
+           No unfolding
+    Context: Compiling definition of: GHC.Base.$fFunctor[]
+    Context: Compiling definition of: Hydra.Contract.Initial.checkCommit
+    Context: Compiling definition of: Hydra.Contract.Initial.validator
+    Context: Compiling expr at &ldquo;hydra-plutus-0.9.0-inplace:Hydra.Contract.Initial:(161,6)-(161,45)&rdquo;
+  ```
+- The issue was that I used `<&>` from `PlutusPrelude`. Probably not intended to be used on-chain.
+- Using a list or full `UTxO` makes a lot of code nicer. Hower addressing compilation issues alone will not be enough. The tests do still assume that it&rsquo;s only one committed UTxO.
+- All in all though.. that was quite painless. All tests were green on first try. Finally that Haskell mantra is really true: &ldquo;When it compiles, it works&rdquo;.
+
 ## 2023-03-14
 
 ### Tactical
