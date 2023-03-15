@@ -5,6 +5,31 @@
 # March 2023
 
 ## 2023-03-15
+
+### PG on running smoke-test on mainnet in C.I.
+
+I'm exploring the idea of having a self-hosted GitHub runner to save the cardano database so that we keep a decently synchronized cardano-node.
+
+Things are quite smooth to add the runner and run the tests on it. By specifying an absolute path, we get the result we want. Cool.
+
+I'm adding some concurrency constraint so that we avoid to have two cardano node accidentally sharing the same database at the same time. But, in a way, that's not mandatory since it appears that we can not run more than one job at a time on a runner unless we add more runners on the runner (I know, I know). See https://github.com/orgs/community/discussions/26769#discussioncomment-3539575
+
+A few things we need to do on the server:
+* install git
+* prepare /srv/var/cardano directory
+* We should use an unprivileged user
+
+For some reason, if GitHub runner is run as a service and not from a tty, it will not detect that nix is installed and try to install it everytime (and fail). Adding the following to the environment does not help:
+
+```
+cat /etc/systemd/system/actions.runner.input-output-hk-hydra.to-remove.service.d/environment.conf 
+[Service]
+Environment=NIX_PROFILES=/nix/var/nix/profiles/default /home/admin/.nix-profile
+Environment=NIX_SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+Environment=PATH=/home/admin/.nix-profile/bin:/nix/var/nix/profiles/default/bin:/usr/local/bin:/usr/bin:/bin
+```
+
+### Tactical 
 - Discuss about using docusaurus versioning feature to tackle 
   + We would need to keep two versions at all times
   + We should build the versions we want and also the latest one and have a
