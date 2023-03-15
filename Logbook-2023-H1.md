@@ -27,7 +27,7 @@
   ```
 - The issue was that I used `<&>` from `PlutusPrelude`. Probably not intended to be used on-chain.
 - Using a list or full `UTxO` makes a lot of code nicer. Hower addressing compilation issues alone will not be enough. The tests do still assume that it&rsquo;s only one committed UTxO.
-- All in all though.. that was quite painless. All tests were green on first try. Finally that Haskell mantra is really true: &ldquo;When it compiles, it works&rdquo;.
+- All in all though.. that was quite painless. All tests were :green_heart: on first try. Finally that Haskell mantra is really true: &ldquo;When it compiles, it works&rdquo; :sweat_smile: 
 
 ## 2023-03-14
 
