@@ -29,6 +29,29 @@ that _overwrites_ the tx json field and replaces json with cbor.
 
 - https://github.com/input-output-hk/hydra/issues/380
     Don't shy away from editing the issue body while an issue is in draft state?
+### SN/PG on running smoke-test on mainnet in C.I.
+
+We added some entries in github .env config file:
+```
+#> cat actions-runner/.env 
+LANG=C.UTF-8
+PATH="/home/admin/.nix-profile/bin:/nix/var/nix/profiles/default/bin:/usr/local/bin:/usr/bin:/bin"
+NIX_PROFILES="/nix/var/nix/profiles/default /home/admin/.nix-profile"
+NIX_SSL_CERT_FILE="/etc/ssl/certs/ca-certificates.crt"
+```
+
+Solved the nix install action but then we have a problem with cachix. We just remove the cachix upload capability from the smoke test and the tests now just run smoothly.
+
+Now we run the smoke test on mainnet so that we can sync our node but get this error:
+
+```
+hydra-cluster: /nix/store/xvjwbmcblwc0rrzv596ax1wc658by2pb-hydra-cluster-lib-hydra-cluster-0.10.0-data/share/ghc-8.10.7/x86_64-linux-ghc-8.10.7/hydra-cluster-0.10.0-INsc4XJNfsF2bUTsPLKlrI/config/cardano-configurations/network/mainnet/genesis/shelley.json: openBinaryFile: does not exist (No such file or directory)
+71
+```
+
+We needed to add these files to the cabal setup.
+
+Everything looks fine. Writing a brand new install procedure, testing it on a new server and submitting [#775](https://github.com/input-output-hk/hydra/pull/775)
 
 ## 2023-03-15
 
