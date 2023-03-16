@@ -4,6 +4,32 @@
 
 # March 2023
 
+## 2023-03-16
+
+### SB on Allow API client to control the server output
+
+- Ok, seems like the issue is now pretty clear on what we need to do
+
+- Idea is that we want to use websocket path, using query params to specify if a
+client wants to skip history display or wants his txs to be served as cbor
+instead of json.
+
+- I was already looking at websockets Haskell package so I know this should not be too hard
+
+- After plugging things in - using the path to determine what a client wants - I created a function 
+that _overwrites_ the tx json field and replaces json with cbor.
+
+- More elegant solution is needed here but in the current state of code it is hard to come up with one.
+
+- Ideally we create a newtype wrapper around abstract `tx` and then _pick_ the instance we want.
+
+- For now `monkey-patch` solution will work just fine.
+
+### Tactical
+
+- https://github.com/input-output-hk/hydra/issues/380
+    Don't shy away from editing the issue body while an issue is in draft state?
+
 ## 2023-03-15
 
 ### PG on running smoke-test on mainnet in C.I.
