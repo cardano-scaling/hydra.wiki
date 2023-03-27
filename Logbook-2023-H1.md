@@ -15,6 +15,20 @@
 
 - PG Rollback in modelspec - Wants to start to work on this item
 
+### SB on Allow API client to control the server output
+
+- Added test case to check for ignoring of historical messages:
+  Strategy was to:
+   - output server messages before client connects
+   - connect client and make sure it sees the greeting message
+   - send one more message from the server
+   - assert this message is seen and historical messages are ignored
+
+- Second part of the task is to display tx's in cbor format if client requests so. 
+- Strategy is to just monkey-patch the output to find the transaction field and overwrite it.
+- We are doing this because picking appropriate json instance is currently hard.
+
+
 
 ### FT/PG on issues when running demo on master
 
