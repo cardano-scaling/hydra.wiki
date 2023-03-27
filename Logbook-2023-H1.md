@@ -6,6 +6,16 @@
 
 ## 2023-03-27
 
+### Tactical
+
+- FT Discussion on how to fix the link checker for published docs - we have a red bin item for the link checking
+
+- SB Idea on websockets testing - Should send another message and ensure
+  previous messages are not seen by the client
+
+- PG Rollback in modelspec - Wants to start to work on this item
+
+
 ### FT/PG on issues when running demo on master
 
 The demo pages do not instruct the user to checkout a stable version before running it. As a consequence,
