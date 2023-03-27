@@ -4,6 +4,21 @@
 
 # March 2023
 
+## 2023-03-27
+
+### FT/PG on issues when running demo on master
+
+The demo pages do not instruct the user to checkout a stable version before running it. As a consequence,
+the user would run the demo on an unstable software. We should instruct them to checkout a release before.
+And we also align the demo scripts with that (see above).
+
+Also, the demo scripts do not specify any docker image version, meaning it will always use the latest version.
+But master might have been evolved in a way that the script could not run with the latest docker image but only
+with the unstable (matching the latest master commit). We should explicitly set `unstable` version for these
+scripts on master. We should also explicitly specify the images version on released tags.
+
+This would impact our release process to update these scripts accordingly.
+
 ## 2023-03-16
 
 ### SB on Allow API client to control the server output
