@@ -6,6 +6,15 @@
 
 ## 2023-03-28
 
+### SB on finding where the arithmetic exception occurs
+
+- I noticed we get arithmetic underflow exception happening when running smoke-tests but already have preserved state.
+
+- The way forward is to sprinkle some traces around the code and try to figure out the exact place where this happens.
+
+- Seems like the function where this happens is `queryTip`. That one calls out to cardano-api namely a function called
+ `getLocalChainTip` and seems like something in there is throwing the aritmetic underflow. Needs further investigation.
+
 ### Grooming
 
 We discuss the following issues:
