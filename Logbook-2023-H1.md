@@ -4,6 +4,29 @@
 
 # March 2023
 
+## 2023-03-28
+
+### Tactical
+
+- FT
+  + Do we want to keep the site artifact as part of the ci result? If so, should we add a scheduled action to clean artifacts? Artifacts are removed by github (probably after 90 days)
+  + Currently CI runs on schedule, should we remove it? Nuke it and we can add it back if needed
+  + Too many drafts: let’s start closing stuff
+
+- SB
+  + Distribute Sebastian’s tasks?
+    + PG will attend auction
+    + SB will check the researcher meeting
+    + We should do the monthly
+   
+- PG
+  + What about next head? Stop checking head status and re-open a new one. Keep this one as a history.
+  + Stop checking head on preview - we already know it is broken.
+  + https://github.com/input-output-hk/hydra/issues/735
+    + Let’s groom it today
+  + Hydra comm channel on discord? Yes, we all have access.
+
+
 ## 2023-03-27
 
 ### Tactical
