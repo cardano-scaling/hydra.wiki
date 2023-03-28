@@ -6,6 +6,19 @@
 
 ## 2023-03-28
 
+### Grooming
+
+We discuss the following issues:
+* [#735 Ability to read protocol parameters via websocket](https://github.com/input-output-hk/hydra/issues/735).
+* [#789 GetUTxO should provide ability to pass address as a filter](https://github.com/input-output-hk/hydra/issues/789)
+
+Asking for the protocol parameters to use Cardano-api `makeTransactionBodyAutoBalance` introduces other drawbacks and might not be needed as we have less logic to implement to balance transaction on L2 when the fees are 0. Although these two requests makes us think: maybe we need to introduce a REST endpoint focused on request/response patterns and not put everything in the web socket.
+
+If so, there's probably an ADR to specify and that would imply:
+* move getUTxO to a REST API endpoint
+* try to mimic what exist as much as possible, taking inspiration from [Blockfrost](https://docs.blockfrost.io/#tag/Cardano-Addresses/paths/~1addresses~1%7Baddress%7D~1total/get) for instance so that we don't _re-invent_ yet another way of fetching Cardano data.
+
+
 ### Tactical
 
 - FT
