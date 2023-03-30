@@ -4,6 +4,36 @@
 
 # March 2023
 
+## 2023-03-29
+
+### Tactical
+
+- SB
+  + Monthly report? Franco and me can work on it https://github.com/input-output-hk/hydra/pull/795
+   
+
+- PG
+  + Engineering meeting? Cancelled 
+  + One mockchain to rule them all? Not really tied to ModelSpec, perhaps it can be re-used? Would be good not to duplicate code.
+  + Mainnet runner 🙁 - let's continue when we find some time
+
+
+### SB on Timeout errors in Fix state-machine in hydra-scripts 
+
+- Wanted to take a peek why this PR is red and notice timeout error in
+  end-to-end tests
+
+- Sprinkled some traces only to realize this: `cardano-node: thread killed`
+
+- So for some reason our cardano-node proces is killed and there are no changes
+  to this part of the code in the PR
+  
+- I tried to catch the exception and got `AsyncCancelled` exception.
+
+- Cardano-node logs don't reveal anything major but I do see `DBClosed` log and
+I suspect this has to do with the database access somehow. Perhaps two threads
+trying to get access a db at the same time? 
+
 ## 2023-03-28
 
 ### SB on finding where the arithmetic exception occurs
