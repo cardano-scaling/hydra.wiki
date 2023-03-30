@@ -34,6 +34,9 @@
 I suspect this has to do with the database access somehow. Perhaps two threads
 trying to get access a db at the same time? 
 
+- Turns out I just need to increase the fail timeout. So it seems our test take
+  a bit longer to run and we should investigate.
+
 ## 2023-03-28
 
 ### SB on finding where the arithmetic exception occurs
