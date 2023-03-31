@@ -4,6 +4,41 @@
 
 # March 2023
 
+
+## 2023-03-30
+
+### Tactical
+
+- SN
+ + Mainnet compatibility status - known issues documentation 
+   - add a banner to the readme to warn users about the possible pitfalls. Also on our website. (next to installation, move it somewhere where it is more visible)
+   - TL;DR
+     - Open a head with people you trust (for now)
+     - You may lock your funds (for now)
+     - Reach out to hydra-comms?
+ + Open a head again? - Let’s do it!
+ + Save history?
+
+- SB 
+  + Monthly report https://github.com/input-output-hk/hydra/pull/798/
+   
+- AB
+  + Client API - follow up with a discussion with Matty (CF) - decide on what to do. Arnaud will put something on the agenda next week.
+  + Mock Chain - plutus-apps are doing something similar. Useful for a lot of projects. 
+
+- PG
+  + FYI WIP board in Miro
+  + Merge!
+   - 1. Rebase
+   - 2 wait an hour for the tests to run
+   - 3. Come back three hours later
+   - 4 merge branch outdated, go to 1.
+    -> postponed for tuesday
+  + Yun meetings
+   - Last feedbacks - we are aware
+   - Next meetings - overleaf subscription canceled. What do we do next week? We don’t need to meet unless she finds something off in the spec.
+
+
 ## 2023-03-29
 
 ### Tactical
