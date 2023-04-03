@@ -41,6 +41,18 @@
 
 ## 2023-03-29
 
+### PG exploring logs
+
+Log exploration can be a bit complicated right now without some infrastructure. The best i've been able to do for now:
+
+Let's say the logs are in hydra.log file:
+```
+cat hydra.log | jq -s > logs.json #will build an actual json object (array) from the list of json objects in the logs
+fx logs.json
+```
+
+I'm using [fx](https://github.com/antonmedv/fx/blob/master/doc/doc.md)
+
 ### Tactical
 
 - SB
