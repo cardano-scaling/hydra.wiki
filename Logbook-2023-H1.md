@@ -1,9 +1,30 @@
 - [What is this about?](./Logbook)
 - [January 2023](./Logbook-2023-H1#january-2023)
+- [February 2023](./Logbook-2023-H1#february-2023)
+- [March 2023](./Logbook-2023-H1#march-2023)
 - [Older entries](./Logbook-2022-H2)
 
-# March 2023
+# April 2023
 
+## 2023-04-04
+
+### Tactical
+
+- Many nix rebuilds in CI - cachix cache full?
+  + Using 5.9GB
+  + 44Gb bandwidth last month
+  + need more exploration
+- Red tests on master
+  + SB is looking at it
+  + Flakiness in websocket tests reproduced locally
+- mainnet issue (see [#784](https://github.com/input-output-hk/hydra/issues/784) reproduced by introducing rollbacks in model spec:
+  + Still subtle race condition present with the chainState
+  + As a client, in case of a rollback, wtf do I do? 🙀
+    - What should be our recommendation to users on how to deal with rollbacks
+    - See [#185](https://github.com/input-output-hk/hydra/issues/185)
+  + Setup and schedule a design session for each item tomorrow
+
+# March 2023
 
 ## 2023-03-30
 
