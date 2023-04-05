@@ -28,7 +28,7 @@
   + let's take some time tomorrow morning to share the discovery about some race conditions that we have in handling the chainState
 
 
-### Engeneering weekly notes:
+### Engineering weekly notes:
 
 - Where are we at?
   - Overleaf cancelled on 9-th of April (only Seb and one more collaborator will be possible)
