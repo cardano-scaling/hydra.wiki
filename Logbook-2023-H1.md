@@ -6,6 +6,28 @@
 
 # April 2023
 
+## 2023-04-05
+
+### Tactical
+
+- Documentation generation is a bit messy
+  + First, publishing did not work, had to fix it
+  + Then, the monthly review was not published (versioned but we want it to always be fresh)
+  + FYI there is a _realease_ branch that is the current version of the site
+  + Red-bin item has been created to keep track of it
+  + TL;DR Our document pipeline is a bit complicated
+
+- Schedule a node revival?
+  + PG will fix his node this afternoon so to be ready tomorrow morning to open a new head
+
+- We want to continue exploring work started this morning in branch ensemble/client-side-utxo-configuration
+
+- We've made it possible to configure the format of transaction to be either cobra or json but there are some part of the API that would not use this parameter right now... we should fix this
+
+- Race condition issue with the chainState
+  + let's take some time tomorrow morning to share the discovery about some race conditions that we have in handling the chainState
+
+
 ## 2023-04-04
 
 ### Tactical
