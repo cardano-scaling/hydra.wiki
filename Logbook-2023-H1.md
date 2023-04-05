@@ -28,6 +28,29 @@
   + let's take some time tomorrow morning to share the discovery about some race conditions that we have in handling the chainState
 
 
+### Engeneering weekly notes:
+
+- Where are we at?
+  - Overleaf cancelled on 9-th of April (only Seb and one more collaborator will be possible)
+  - We used overleaf for our internal audit also
+  - For external audit nothing is scheduled
+  - Spec will be on github 
+  - Overall the spec is quite stable
+  - Matthias did some work on spec (securities part and messages between the nodes) 
+  - We'll take the changes as is and call it done
+  - Document still has some red marked text (eg. Sign with eta-0) and one blue part about
+    the minting policy
+  - In the on-chain protocol section and then in the Init tx part there is an explanation about the minting policy 
+  - Blue changes are what we implemented already which differs from the google document about the full minting policy
+  - In burning case (using burn redeemer) all tokens need to have negative quantity
+  - In minting part we are counting all tokens with quantity 1 and expect them to be equal to number of parties + 1 for ST
+  - Sandro would like to make sure there is nothing else a part from what we want in the minting field (no extra tokens) 
+  - In the interest of safety we should be explicit and worry about performance later
+  - Main things to check for: 
+    - Check that all quantities of minting policy are in the mint fields and have quantity 1 (correct cardinality, n + 1 for ST)
+    - Check that ST needs to be in the head output (sent to the head validator)
+    - All PTs are sent to the initial validator (as an initial output)
+
 ## 2023-04-04
 
 ### Tactical
