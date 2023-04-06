@@ -6,6 +6,23 @@
 
 # April 2023
 
+## 2023-04-06
+
+### Tactical
+
++ FYI some hydra comms to come: Cardano360 recording, SPO call and next week a twitter space
+  - [Look at this rock star](https://twitter.com/ApoCrypto9/status/1641456227828809731?s=19)
++ Capturing users feedback: we get a lot of feedbacks and questions from users these day, let's not loose them
+  - Use the questions to populate the F.A.Q
++ Checking priorities. Where are we with [0.10.0](https://github.com/input-output-hk/hydra/milestone/8)? How much users feedbacks we want to incluse in this next release?
+  - Remove #696 from 0.10.0
++ We have 13 draft prs in the project right now
+  - Let’s be reasonable and not have too much draft P.R. in the repo
++ two new opened issues:
+  - https://github.com/input-output-hk/hydra/issues/813
+  - https://github.com/input-output-hk/hydra/issues/812
+    + SB will ask how to reproduce it
+
 ## 2023-04-05
 
 ### Tactical
