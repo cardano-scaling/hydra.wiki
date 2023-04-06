@@ -11,7 +11,7 @@
 ### Tactical
 
 + FYI some hydra comms to come: Cardano360 recording, SPO call and next week a twitter space
-  - [Look at this rock star](https://twitter.com/ApoCrypto9/status/1641456227828809731?s=19)
+  - [Look at this rock star](https://cexplorer.io/asset/asset1mx3q4h3qdmpj57er8nxasgjn9hw9usewagmhcy)
 + Capturing users feedback: we get a lot of feedbacks and questions from users these day, let's not loose them
   - Use the questions to populate the F.A.Q
 + Checking priorities. Where are we with [0.10.0](https://github.com/input-output-hk/hydra/milestone/8)? How much users feedbacks we want to incluse in this next release?
