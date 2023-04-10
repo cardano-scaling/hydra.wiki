@@ -6,6 +6,18 @@
 
 # April 2023
 
+## 2023-04-10
+
+### Tactical
+- FT
+  + What should we do with the draft opened PRs?
+     - Are they assumed to be continued by the owner?
+  + What is the plan for versioned docs?
+  + Can we add a REST api to the server?
+    - The code is already prepared to be extended in this direction but currently there is no need for this.
+  + Any weekly learning topic?
+      This idea is still under development.
+
 ## 2023-04-06
 
 ### Tactical
