@@ -6,6 +6,17 @@
 
 # April 2023
 
+## 2023-04-11
+
+### Tactical
+
+* [Plutonomy](https://github.com/well-typed/plutonomy) ? Would we be fine with it?
+  * Linked to https://github.com/input-output-hk/hydra/pull/777
+  * Optimisations would require heavy refactoring, what could we get by plugging-in plutonomy?
+  * Why ETE tests need longer timeouts? Plutonomy might increase compilation time which impacts tests execution
+  * Plutonomy is an optimiser so something you apply as a last resort, last step in your toolchain. Using Plutonomy might just be putting our problems under the rug?
+  * Some stuff will be upstreamed into Plutus-core in the "short term", we might just get some benefits by upgrading our compiler toolchain, let's first try bumping GHC/toolchain?
+
 ## 2023-04-10
 
 ### Tactical
@@ -63,19 +74,19 @@
   - Overleaf cancelled on 9-th of April (only Seb and one more collaborator will be possible)
   - We used overleaf for our internal audit also
   - For external audit nothing is scheduled
-  - Spec will be on github 
+  - Spec will be on github
   - Overall the spec is quite stable
-  - Matthias did some work on spec (securities part and messages between the nodes) 
+  - Matthias did some work on spec (securities part and messages between the nodes)
   - We'll take the changes as is and call it done
   - Document still has some red marked text (eg. Sign with eta-0) and one blue part about
     the minting policy
-  - In the on-chain protocol section and then in the Init tx part there is an explanation about the minting policy 
+  - In the on-chain protocol section and then in the Init tx part there is an explanation about the minting policy
   - Blue changes are what we implemented already which differs from the google document about the full minting policy
   - In burning case (using burn redeemer) all tokens need to have negative quantity
   - In minting part we are counting all tokens with quantity 1 and expect them to be equal to number of parties + 1 for ST
-  - Sandro would like to make sure there is nothing else a part from what we want in the minting field (no extra tokens) 
+  - Sandro would like to make sure there is nothing else a part from what we want in the minting field (no extra tokens)
   - In the interest of safety we should be explicit and worry about performance later
-  - Main things to check for: 
+  - Main things to check for:
     - Check that all quantities of minting policy are in the mint fields and have quantity 1 (correct cardinality, n + 1 for ST)
     - Check that ST needs to be in the head output (sent to the head validator)
     - All PTs are sent to the initial validator (as an initial output)
@@ -105,7 +116,7 @@
 ### Tactical
 
 - SN
- + Mainnet compatibility status - known issues documentation 
+ + Mainnet compatibility status - known issues documentation
    - add a banner to the readme to warn users about the possible pitfalls. Also on our website. (next to installation, move it somewhere where it is more visible)
    - TL;DR
      - Open a head with people you trust (for now)
@@ -114,12 +125,12 @@
  + Open a head again? - Let’s do it!
  + Save history?
 
-- SB 
+- SB
   + Monthly report https://github.com/input-output-hk/hydra/pull/798/
-   
+
 - AB
   + Client API - follow up with a discussion with Matty (CF) - decide on what to do. Arnaud will put something on the agenda next week.
-  + Mock Chain - plutus-apps are doing something similar. Useful for a lot of projects. 
+  + Mock Chain - plutus-apps are doing something similar. Useful for a lot of projects.
 
 - PG
   + FYI WIP board in Miro
@@ -152,15 +163,15 @@ I'm using [fx](https://github.com/antonmedv/fx/blob/master/doc/doc.md)
 
 - SB
   + Monthly report? Franco and me can work on it https://github.com/input-output-hk/hydra/pull/795
-   
+
 
 - PG
-  + Engineering meeting? Cancelled 
+  + Engineering meeting? Cancelled
   + One mockchain to rule them all? Not really tied to ModelSpec, perhaps it can be re-used? Would be good not to duplicate code.
   + Mainnet runner 🙁 - let's continue when we find some time
 
 
-### SB on Timeout errors in Fix state-machine in hydra-scripts 
+### SB on Timeout errors in Fix state-machine in hydra-scripts
 
 - Wanted to take a peek why this PR is red and notice timeout error in
   end-to-end tests
@@ -169,12 +180,12 @@ I'm using [fx](https://github.com/antonmedv/fx/blob/master/doc/doc.md)
 
 - So for some reason our cardano-node proces is killed and there are no changes
   to this part of the code in the PR
-  
+
 - I tried to catch the exception and got `AsyncCancelled` exception.
 
 - Cardano-node logs don't reveal anything major but I do see `DBClosed` log and
 I suspect this has to do with the database access somehow. Perhaps two threads
-trying to get access a db at the same time? 
+trying to get access a db at the same time?
 
 - Turns out I just need to increase the fail timeout. So it seems our test take
   a bit longer to run and we should investigate.
@@ -215,7 +226,7 @@ If so, there's probably an ADR to specify and that would imply:
     + PG will attend auction
     + SB will check the researcher meeting
     + We should do the monthly
-   
+
 - PG
   + What about next head? Stop checking head status and re-open a new one. Keep this one as a history.
   + Stop checking head on preview - we already know it is broken.
@@ -244,7 +255,7 @@ If so, there's probably an ADR to specify and that would imply:
    - send one more message from the server
    - assert this message is seen and historical messages are ignored
 
-- Second part of the task is to display tx's in cbor format if client requests so. 
+- Second part of the task is to display tx's in cbor format if client requests so.
 - Strategy is to just monkey-patch the output to find the transaction field and overwrite it.
 - We are doing this because picking appropriate json instance is currently hard.
 
@@ -275,7 +286,7 @@ instead of json.
 
 - I was already looking at websockets Haskell package so I know this should not be too hard
 
-- After plugging things in - using the path to determine what a client wants - I created a function 
+- After plugging things in - using the path to determine what a client wants - I created a function
 that _overwrites_ the tx json field and replaces json with cbor.
 
 - More elegant solution is needed here but in the current state of code it is hard to come up with one.
@@ -292,7 +303,7 @@ that _overwrites_ the tx json field and replaces json with cbor.
 
 We added some entries in github .env config file:
 ```
-#> cat actions-runner/.env 
+#> cat actions-runner/.env
 LANG=C.UTF-8
 PATH="/home/admin/.nix-profile/bin:/nix/var/nix/profiles/default/bin:/usr/local/bin:/usr/bin:/bin"
 NIX_PROFILES="/nix/var/nix/profiles/default /home/admin/.nix-profile"
@@ -330,19 +341,19 @@ A few things we need to do on the server:
 For some reason, if GitHub runner is run as a service and not from a tty, it will not detect that nix is installed and try to install it everytime (and fail). Adding the following to the environment does not help:
 
 ```
-cat /etc/systemd/system/actions.runner.input-output-hk-hydra.to-remove.service.d/environment.conf 
+cat /etc/systemd/system/actions.runner.input-output-hk-hydra.to-remove.service.d/environment.conf
 [Service]
 Environment=NIX_PROFILES=/nix/var/nix/profiles/default /home/admin/.nix-profile
 Environment=NIX_SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
 Environment=PATH=/home/admin/.nix-profile/bin:/nix/var/nix/profiles/default/bin:/usr/local/bin:/usr/bin:/bin
 ```
 
-### Tactical 
-- Discuss about using docusaurus versioning feature to tackle 
+### Tactical
+- Discuss about using docusaurus versioning feature to tackle
   + We would need to keep two versions at all times
   + We should build the versions we want and also the latest one and have a
     simple switcher between the versions
-    
+
 - #735: is it really what the users need? Yes, do it Pascal!
 
 ### SN on multiple UTxO in commit
@@ -360,15 +371,15 @@ Environment=PATH=/home/admin/.nix-profile/bin:/nix/var/nix/profiles/default/bin:
   ```
 - The issue was that I used `<&>` from `PlutusPrelude`. Probably not intended to be used on-chain.
 - Using a list or full `UTxO` makes a lot of code nicer. Hower addressing compilation issues alone will not be enough. The tests do still assume that it&rsquo;s only one committed UTxO.
-- All in all though.. that was quite painless. All tests were :green_heart: on first try. Finally that Haskell mantra is really true: &ldquo;When it compiles, it works&rdquo; :sweat_smile: 
+- All in all though.. that was quite painless. All tests were :green_heart: on first try. Finally that Haskell mantra is really true: &ldquo;When it compiles, it works&rdquo; :sweat_smile:
 
 ## 2023-03-14
 
 ### Tactical
-- What do we demo next week? 
+- What do we demo next week?
  + Running Hydraw on mainnet would be cool
  + Lower the expectation in the meantime (mention known limitations)
- + Prepare cardano-node on mainnet 
+ + Prepare cardano-node on mainnet
 
 ### SN on golden hydra-plutus scripts
 
@@ -389,11 +400,11 @@ Environment=PATH=/home/admin/.nix-profile/bin:/nix/var/nix/profiles/default/bin:
 - When flipping a `$` in the code:
     ```
       test/Hydra/Plutus/GoldenSpec.hs:37:3:
-    
+
     1.  Hydra.Plutus.Golden μHead script has not changed
         expected: "6683772ef9e41b05e3ae8255644fcc56ea839bb1daeb8ca872bb4886"
          but got: "2e1755eb17febb4f71bdcd2ca1c81ae5f80fa98bb03a987f8f09597e"
-    
+
     ```
 
 ### SB/PG on smoke-tests on mainnet
@@ -417,7 +428,7 @@ At some point we could revise this to really sending everything back to the fauc
 ### Tactical
 
 - New script problems founds
-  + We can steal funds with the newfound vulnerability 
+  + We can steal funds with the newfound vulnerability
 - Head liveness session (open a couple heads and play around with it)
 - Smoke-tests fees problem? We need to calculate the fees and use min utxo amount when constructing the tx.
 
@@ -453,7 +464,7 @@ CARDANO_NODE_SOCKET_PATH=state-testnet/cardano.socket  cardano-cli query utxo --
 I compute the fees for the transaction I plan to build:
 
 ```
-cardano-cli transaction calculate-min-fee --tx-body-file dtc.draft --tx-in-count 2 --tx-out-count 1 --witness-count 1 --byron-witness-count 0 --testnet-magic 2 --protocol-params-file state-testnet/protocol.json 
+cardano-cli transaction calculate-min-fee --tx-body-file dtc.draft --tx-in-count 2 --tx-out-count 1 --witness-count 1 --byron-witness-count 0 --testnet-magic 2 --protocol-params-file state-testnet/protocol.json
 173113
 ```
 
@@ -478,7 +489,7 @@ All works fine and I can see [the transation on preview](https://preview.cexplor
 
 And we can compare with [this transaction](https://preview.cexplorer.io/tx/09e76c21dea8dd6a5e5de77fab98bf16eea1f479d9b50ca03911ca686095ce0e) that did work with the _hacked_ version of the code.
 
-### SB on smoke-tests on mainnet 
+### SB on smoke-tests on mainnet
 
 - In order to run the smoke-tests on mainnet one of the tasks is to refund the faucet after successfull test run
 
@@ -489,7 +500,7 @@ And we can compare with [this transaction](https://preview.cexplorer.io/tx/09e76
 - Got `FailedToBuildTx {reason = TxBodyErrorAdaBalanceNegative (Lovelace
   (-270397))}` when trying to return funds back to the faucet key. Probably
   related to the fact that I use all utxos from the `Actor` and try to send it
-  to the faucet. 
+  to the faucet.
 
 - Hmm it seems like the fees are not accounted for. Leaving todo in code.
 
@@ -553,7 +564,7 @@ for both nodes and we share state that yields `PersistenceException "InitialStat
 - Let's go through comments from Matthias
   - comments in blue are either noted incorrectly?
     - finds txs immediatelly applicable to T-hat -> this is what we do right now
-    - very hard to take notes about this! 
+    - very hard to take notes about this!
     - if we do greedy snapshots it is not a problem
     - maybe we need to remove txs that are snapshotted?
     - then we would still be fine?
@@ -563,12 +574,12 @@ for both nodes and we share state that yields `PersistenceException "InitialStat
     - Your T-hat is not necessarily consistent with the T-hat for the snapshot
     - Maybe we'll have to re-do some stuff
     - We might consider at some point using the Mercle tree snapshot of all txs - suggestion
-    - We already need a plan how to make this auditable 
+    - We already need a plan how to make this auditable
     - Keeping this as a note
     - Record what was snapshotted (we now take U-hat) but if we have Merkle tree we can prove existence of a tx
     - This is addition, we cary M-tree and later we can prove payment by showing an old snapshot
     - This is a good point
-    - We have no more T, only T-bar (not all T-bar's are consistent in the spec) 
+    - We have no more T, only T-bar (not all T-bar's are consistent in the spec)
     - We could request tx ids instead of complete txs for snapshots
     - Ok, can't keep track with the conversation now :(  (two different conflicting txs in the local view)
     - People will be angry on obvious misbehavior of the hydra-node?
@@ -579,7 +590,7 @@ for both nodes and we share state that yields `PersistenceException "InitialStat
     - If we request all txs there is no point of doing reqTx? NO we need to broadcast
     - Inconsistencies in the spec need to be sorted.
     - Either we change the implemtation or take note about the optimization options we have (related to this topic)
-    - Pascal: second option makes sense 
+    - Pascal: second option makes sense
     - Optimization being - request txids instead of whole txs
     - This would require changing the spec anyway
     - We need to keep track of Tall to do this properly
@@ -590,20 +601,20 @@ for both nodes and we share state that yields `PersistenceException "InitialStat
        - Filling out some details on the issue
        - Record all txs irrespective of their applicability in the local ledger state
        - Aligning the current spec with what we actually have in the code
-    - How do we prune the local state?  
+    - How do we prune the local state?
     - Matthias: Right the spec is consistent but not complete
-    - There is no correctness problem   
+    - There is no correctness problem
     - Taking note: should do something more intelligent than doing multiple passes
     - Dropped txs should be resubmitted (inform the users about it? - we currently don't)
 
 - Talk about the security properties of the protocol
-- Matthias got stuck here - didn't know what the protocol was like 
+- Matthias got stuck here - didn't know what the protocol was like
 - It depends on the protocol itself so let's not talk about the concrete things
 - What we can do right now?
 - If you can collect you can also fanout - something we worked on in the last few weeks
 - Question: Is this a property: Whatever you lock into a head (collect) you can fanout on L1?
 - This is implied by the completness? NO
-- Security conditions are all about txs on L2 - should we just collect more of these properties? 
+- Security conditions are all about txs on L2 - should we just collect more of these properties?
 - It should follow from already specified properties
 - If you don't sign any tx then soundness tells you that you get U0 out again
 - Maybe this is a different kind of class of properties? There is a practicall shell to all of this
@@ -611,7 +622,7 @@ for both nodes and we share state that yields `PersistenceException "InitialStat
 - Users care about this
 - Securities we have are more about the offchain ledger and tx handling
 - Maybe we start by expressing some properties needed for alternative implementations (hydra-node in Rust?)
-- Matthias: Sees it as a part of the documentation/user manual 
+- Matthias: Sees it as a part of the documentation/user manual
 - Sebastian: Sees it as RFC/specification
 - We want to convince ourselves that what is in the spec is good (not a paper)
 - Matthias will take a look at blue sections
@@ -685,11 +696,11 @@ Maybe we could protect the signing key of the faucet on mainnet using GitHub ci 
 ### Tactical
 
 Opening a hydra-head with 0.9.0
-* Some maintenance to perform on AWS before	
+* Some maintenance to perform on AWS before
 * We need to close the Head (it’s a breaking change after all)
 * Let’s close the head today and reconfigure through the afternoon until tomorrow
 
-### SB on Restarting the node with different params 
+### SB on Restarting the node with different params
 
 - One thing we noticed when working on some test code is that you can get to a
 position to restart the hydra-node using different parameters (for CP and peers)
@@ -736,7 +747,7 @@ parameters and then compare those to what is present in the state.
 
 - Logging seems like the better option to me at least so let's proceed with
   inspecting the code.
-  
+
 - Seems like the `commit` function is a nice place since we return `Either` from
 it so it would be pretty easy to add this check here.
 
@@ -765,22 +776,22 @@ test for this would only work if we would actually run our tests on the mainnet.
 - What is missing is the network flag that would enable us to connect to the
 cardano-node running on mainnet.
 
-- This task is a part of [714](https://github.com/input-output-hk/hydra/issues/713) 
+- This task is a part of [714](https://github.com/input-output-hk/hydra/issues/713)
 
 - That means before having this PR reviewed I also need to experiment if I can
   actually run it on mainnet!
-  
+
 - Syncing the mainnet cardano-node is a bit of a pain.
 
-- Realizing that `hydra-cluster` had a `when` in the code to prevent it from running on mainnet - fixing this. 
+- Realizing that `hydra-cluster` had a `when` in the code to prevent it from running on mainnet - fixing this.
 
-- Published current scripts with tx id `4a4f3e25887b40f1575a4b53815996145c994559bac1b5d85f7de0f82b8f4ed7`. 
+- Published current scripts with tx id `4a4f3e25887b40f1575a4b53815996145c994559bac1b5d85f7de0f82b8f4ed7`.
 
 - In order to fund my address I realize how `Fuel` is annoying. Hopefully we will be able to get rid of it soon.
 
 - Altering `fuelTestnet.sh` and `squashUtxo` so that I can get my utxos in the right shape to run the protocol.
 
-- `hydra-node` connects to the mainnet and I can run the tui without any peers. 
+- `hydra-node` connects to the mainnet and I can run the tui without any peers.
 
 - Init the head, commit some funds, and Hydra Head is opened.
 
@@ -798,8 +809,8 @@ cardano-node running on mainnet.
   - Manual process should be sufficient for now
   - _Bare minimum: Notify them that there is a new release with the following breaking changes -> be a good citizen (at least until we are more established)
   - For now / for this release: Collect the projects which are somehow dependant on us and put them already on a “dependency map”
-  - [Dependency map](https://miro.com/app/board/uXjVP-q3xw4=/): Let’s start a miro board to put the projects/components as stickies/links and draw arrows by hand for now 
-  
+  - [Dependency map](https://miro.com/app/board/uXjVP-q3xw4=/): Let’s start a miro board to put the projects/components as stickies/links and draw arrows by hand for now
+
 * PG: Do we ensure that all head members have the same head parameter?
   - No, they would just disagree on whether a transaction is valid or not if not using the same protocol parameters.
   - Related: https://github.com/input-output-hk/hydra/issues/735
@@ -813,40 +824,40 @@ cardano-node running on mainnet.
 - Init datum contains the out-ref now
 - Explainig further the new graphs we use and notation (eg. ST present in the value)
 - Interesting part: The minting policy
-  - removing all constrains when burning is not enough 
+  - removing all constrains when burning is not enough
   - we need to check that all quantities are negative
   - we don't constrain when to burn but need to ensure every token is burnt
-  - this is something we already implemented 
-  - we also have to check the number of minted tokens 
+  - this is something we already implemented
+  - we also have to check the number of minted tokens
   - what would happen when we mint tokens with quantity == 2?
-  - we already implemented the check for quantity 
+  - we already implemented the check for quantity
   - we check that ST is paid to the head output
   - we check that PTs are in the corresponding initial outputs
-  - so the checks we have prevent minting PTs/ST with quantity /= 1 and we also count tokens 
-  - should align the spec with google doc (PTs related part - _all initial outputs hold PT_) 
+  - so the checks we have prevent minting PTs/ST with quantity /= 1 and we also count tokens
+  - should align the spec with google doc (PTs related part - _all initial outputs hold PT_)
   - should be more explicit that cid is minting policy hash
   - maybe we don't need to have on-chain check for the out-ref but we decide to keep it since it is implemented already
   - looking at important note that participants still need to check PTs and the initial state is consistent with the aggreed parameters
   - adding a note to see the `onInit` part of the spec
   - maybe we should check off-chain in the init tx the n - length of the participants configured against the datum
   - the minting policy does not allow this - checking n is implicit
-- Offchain part of the spec     
-  - we implemented on ackSn exactly as in spec 
+- Offchain part of the spec
+  - we implemented on ackSn exactly as in spec
   - Matthias will take a look when he gets back
   - on newTx we actually don't check anything anymore (we don't want to do it)
   - on reqTx we wait instead
   - this is irrelevant for our protocol
   - altered the spec to include tx pruning we do
   - need to check with Matthias if it is ok to prune seen txs on reqSn (we guess it is ok)
-  - question about output seen - is seing a tx happen on reqTx or reqSn? Important for the clients 
-  - for all txs requested in a snapshot we would emit seenTx 
+  - question about output seen - is seing a tx happen on reqTx or reqSn? Important for the clients
+  - for all txs requested in a snapshot we would emit seenTx
   - should not emit seen for conflicting txs
-  - we will ask Matthias about the two open points in slack 
-  - when and who will we work with the securities section? Maybe we don't need to do it? 
+  - we will ask Matthias about the two open points in slack
+  - when and who will we work with the securities section? Maybe we don't need to do it?
   - Sandro and Matthias need to review this section of the spec probably
 
 # February 2023
-   
+
 ## 2023-02-28
 
 ### Tactical
@@ -899,7 +910,7 @@ cardano-node running on mainnet.
   - Also we have another work depending on it (all reference scripts branch)
   - Let’s get this merged first and then we can remove more boilerplate or use TH to not have the string literals twice
 * New Tx graph design
-  - Inspired by tx traces and the paper - focuses on individual transactions  
+  - Inspired by tx traces and the paper - focuses on individual transactions
   ![image](https://user-images.githubusercontent.com/2621189/221935164-5c32a8a4-d7fc-402e-ab80-ce9086ade0ce.png)
 
 
@@ -939,7 +950,7 @@ Anyway, I'm in the shell, let's test:
 ```
 #> time cabal test hydra-node
 ...
-  test/Hydra/API/ServerSpec.hs:61:3: 
+  test/Hydra/API/ServerSpec.hs:61:3:
   1) Hydra.API.Server sends all sendOutput history to all connected clients after a restart
        uncaught exception: IOException of type PermissionDenied
        /tmp/ServerSpec-6e2fa8b859a638a5/history: openBinaryFile: permission denied (Permission denied)
@@ -957,7 +968,7 @@ Oups, we have a problem there. By removing the `Durable` element in withBinary t
  import System.FilePath (takeDirectory)
 -import UnliftIO.IO.File (withBinaryFileDurable, writeBinaryFileDurableAtomic)
 +import UnliftIO.IO.File (withBinaryFile, writeBinaryFileDurableAtomic)
- 
+
  newtype PersistenceException
    = PersistenceException String
 @@ -63,7 +63,7 @@ createPersistenceIncremental fp = do
@@ -975,7 +986,7 @@ Oups, we have a problem there. By removing the `Durable` element in withBinary t
 
 Research meeting notes:
 
-Agenda: 
+Agenda:
 
 - Authenticate network messages
 
@@ -1007,7 +1018,7 @@ Agenda:
 
 - Head logic (track all txs, transaction pruning and require/wait flip)
 
-  - We have comments from Matthias and would like to address some of them: 
+  - We have comments from Matthias and would like to address some of them:
 
     - Check that we only allow the current and next snapshot (reqSn not allowed for 5 snapshots into the future)
       - Before we checked that requested Snapshot is just the future one
@@ -1018,7 +1029,7 @@ Agenda:
 
       - Problem can be that we see ackSn before reqSn
       - Can we flip wait and require?
-      - We can flip/split it - should be ok. We shouldn't see two same ackSn's 
+      - We can flip/split it - should be ok. We shouldn't see two same ackSn's
 
     - On verifying signatures:
 
@@ -1037,7 +1048,7 @@ Agenda:
     - We only wait limited amount of time (practical issue, queue can't be infinite)
     - If we pick from this _pool_ after seen a ReqSn, what's the point of waiting for applicability in ReqTx?
 
-    - This is up to interpretation of the spec - it is a bit weird 
+    - This is up to interpretation of the spec - it is a bit weird
 
     - Also, it is not clear when we can clean `T_all`? We may want to keep them for
       different reason (reqSn). We also may want to remember _important_ txs so
@@ -1049,7 +1060,7 @@ Agenda:
       can go to any complexity here, but maybe something simple is good enough?
 
     - The current implementation drops the txs in reqSn, we also do prune txs by
-      their id (not by their applicability) 
+      their id (not by their applicability)
 
     - Prune by applicability is ok, but we are concerned if we do it for ALL txs
       we see (that are in our _pool_)
@@ -1062,7 +1073,7 @@ Agenda:
 ### SB on full minting policy
 
 * Continuing with the _full minting policy_ work we had some luck and fixed two bugs in test code
-that were causing failing tests. 
+that were causing failing tests.
 
  - First bug was related to new check for parties where we need to check if
    parties match the parties from the datum. Basically there was a place in code
@@ -1077,13 +1088,13 @@ that were causing failing tests.
   - Seems to work - only two failing tests:
     - One related to tx size for the abort
     - One from MBT which I need to fix now
-  
+
 ### PG on compiling Hydra on Osx with M2 processors without nix again
 
 I'm looking at this strange test output again:
 
 ```
-#>cabal test hydra-node 
+#>cabal test hydra-node
 Build profile: -w ghc-8.10.7 -O1
 In order, the following will be built (use -v for more details):
  - hydra-node-0.9.0 (test:tests) (ephemeral targets)
@@ -1148,7 +1159,7 @@ Let's retry the tests now: same strange behavior.
 * What is failing on aarch64?
   + Temporarily removing cardano-node dependencies solves the issue
   + The nix expression to get a cardano-node is not aarch64-darwin enabled in the version we use
-  
+
 ### SN on aligning head protocol
 
 * Transaction pruning
@@ -1363,7 +1374,7 @@ as a parameter.
 * After everything compiles I am noticing the tx size increase for fanout and abort as well as some other failures
 when running hydra-node tests.
 
-* Added some new cases for errors when observing init tx: 
+* Added some new cases for errors when observing init tx:
 ```
   | PartiesMissmatch
   | OwnPartyMissing
@@ -1373,9 +1384,9 @@ when running hydra-node tests.
 
 * After adding these explicit errors I am observing 27 failures so the updated
   test code seems to be doing the wrong thing.
-  
+
 * Introducing `pickOtherParties` function to filter out our own party from the list of parties in tests.
- 
+
 ### SN on aligning head protocol
 
 - Looking into when to snapshot and how the require statements are different
@@ -1394,7 +1405,7 @@ abusing the `Burn` redeemer in our `mu_head` to actually mint tokens.
 * We need to add a check where we assert that we have only negative quantities
 in the tx mint field.
 
-* There is already a failing mutation from this morning where the message should 
+* There is already a failing mutation from this morning where the message should
 be _minting not allowed_ and now we actually need to write some code to exercise this.
 
 ## 2023-02-16
