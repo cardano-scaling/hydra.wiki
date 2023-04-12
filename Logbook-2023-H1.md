@@ -6,6 +6,27 @@
 
 # April 2023
 
+## 2023-04-12
+
+### SN on updating dependencies
+
+-   Updating dependencies workflow
+-   Use a cabalOnly shell .. it removes one variable from the equation (nix)
+-   Disable most packages in cabal.project and start with one with fewest dependencies (e.g. hydra-cardano-api)
+-   Bump index state and/or source-repository-package in cabal.project
+-   Cardano-node is a good starting point for determining constraints or allow-newer entries
+-   Quite some surprises in latest updates to ledger and cardano-api:
+    -   `ValidatedTx` is now called `AlonzoTx`.. also for `Babbage` era
+    -   `HashedScriptData` is a new original-bytes-carrying indirection on the cardano-api \`ScriptData\` -> annoying and not clear when to use what?
+-   After askin in the `ledger` team: one should be using the `Core.Tx` et al type families and lenses to introspect/create ledger data structures going forward. They are working on a `cardano-ledger-api` package. For now, I&rsquo;ll try to stick with the generic `Core` data types where possible.. no lenses in `hydra-cardano-api` just yet.
+-   Finally `hydra-cardano-api` compiles.. `hydra-test-utils` is the next in line.
+-   I&rsquo;m a bit surprised by the amount of dependencies which were built after adding `hydra-test-utils`?
+-   The `Test.Plutus.Validator` module in `hydra-test-utils` is a bit odd as it has many overlaps with `Plutus.Extras` in `hydra-plutus` and `Hydra.Ledger.Cardano.Evaluate` in `hydra-node`. There must be a better way to do this.
+-   `hydra-test-utils` was a bit of a pain in the neck.. but the new `cardano-api` functions for evaluating scripts appear to be simpler!
+-   Many dependencies in `plutus-merkle-tree` et al could be cleaned up!
+-   Benchmarks are easy to overlook .. never forget to `cabal bench`!
+-   Something is wrong with running validators. Is the the refactor in `hydra-test-utils` or is it something in the dependencies? Need to investigate&#x2026;
+
 ## 2023-04-11
 
 ### Tactical
