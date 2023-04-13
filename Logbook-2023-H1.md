@@ -6,6 +6,26 @@
 
 # April 2023
 
+## 2023-04-13
+
+### SN on updating dependencies
+
+-   Enabling the haskell.nix shell to get hoogle and hls for easier error fixing (alternating shells if need be)
+-   Updating haskell.nix (for hackage index) and CHaP as flake inputs was simple
+    ```
+    nix flake lock &#x2013;update-input haskellNix
+    nix flake lock &#x2013;update-input CHaP
+    ```
+-   What followed was a 900MB download of the hackage index, and several packages being rebuilt (as expected) - `nix-output-monitor` was great to see what&rsquo;s going on.
+-   Building hls 1.8.0.0 seems not to work via haskell.nix `tools` way. I check what `plutus` does and they are building it &ldquo;from source&rdquo; using haskell.nix.
+-   Start work on updating hydra-plutus
+-   Is using the `SerialisedScript` the right interface at the `Hydra.Contract.XXX` module level?
+-   Surprised that `scriptOutputsAt` and `valueLockedBy` helper functions got removed in `plutus-ledger-api` and are not in `plutus-apps`
+-   When making `hydra-node` package compile, the `tx-cost` benchmark is a good starting point. This will avoid making the tests and other benchmarks compile, but already can be used to see whether our transactions validate.
+-   The ledger-interfacing functions are a challenge.. somehow `PParams` is missing a `HasField` instance for `_costmdls` now
+-   The nodeToClient protocol somehow got updated and our direct chain connection I cannot understand. Something related to node to client versions and now block protocol versions. Should move to using the cardano-api IPC module and let them figure it out.
+-   The `Hydra.Chain.Direct.Wallet` was also annoying to update as it is still using the ledger types.
+
 ## 2023-04-12
 
 ### SN on updating dependencies
