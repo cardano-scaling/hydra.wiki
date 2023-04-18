@@ -6,46 +6,73 @@
 
 # April 2023
 
+## 2023-04-17
+
+### SN on updating dependencies
+
+- After refactoring the chain sync to use cardano-api types, the `onRollForward` callback with `Block Era` is harder to use than it should be when wanting to create blocks in `MockChain`. Moving to a =onRollForward:** BlockHeader -> [Tx] -> m ()= callback should make our lives easier.
+- On the model based testing suite, the default implementation of `HasVariables` is problematic as it percolates `Generic` constraints everywhere while it is not useful at all?
+- JSON regression: Script envelope type `SimpleScriptV2` is not supported
+  anymore, it&rsquo;s just `SimpleScript` now.
+- On `hydra-node` model test don&rsquo;t pass. Maybe it&rsquo;s something wrong in the chain layer which does only appear using the MockChain and not within the HandlerSpec. I&rsquo;ll revisit it after the e2e tests.
+- Model/Spec is annoying to debug, but it seems that the `HeadIsInitializing` server output is not produced.
+- The time conversion fails. Likely because we generate non-sense slots or the arbitrary time handle cannot convert the slot to time. Also weird.. the exception does not kill the test.
+    + Using `link` after spawning threads with `async` is required to make the model based tests fail if the node fails.
+
+## 2023-04-14
+
+### SN notes on script size
+
+- Finally, after making the tx-cost benchmark compile & run .. I can see that all execution units are 0 here as well.
+- After fixing the cost model problems I could finally assess whether we get any size improvements of newer `plutus-tx` versions on the `fix-scripts` work.
+    On `master` we have `4621 + 2422 + 8954 + 4458` total script size.
+    After updating dependencies with same scripts we have `4686 + 2513 + 8967 + 4537` .. so a slight regression even.
+    The script fixes come in at `4727 + 2513 + 9492 + 4537` .. way too big.
+- MPJ is surprised the scripts even got bigger between 1.0.0.0 and 1.1.1.0 versions of plutus.
+- Using a custom script context I could remove 70 bytes again from the commit script.
+- Not using the `POSIXTimeRange` constructor in the custom script context removed ~300 bytes.
+- Will move forward with using a custom script context on commit & initial to unblock the statemachine fixes branch.
+
 ## 2023-04-13
 
 ### SN on updating dependencies
 
--   Enabling the haskell.nix shell to get hoogle and hls for easier error fixing (alternating shells if need be)
--   Updating haskell.nix (for hackage index) and CHaP as flake inputs was simple
+- Enabling the haskell.nix shell to get hoogle and hls for easier error fixing (alternating shells if need be)
+- Updating haskell.nix (for hackage index) and CHaP as flake inputs was simple
     ```
     nix flake lock &#x2013;update-input haskellNix
     nix flake lock &#x2013;update-input CHaP
     ```
--   What followed was a 900MB download of the hackage index, and several packages being rebuilt (as expected) - `nix-output-monitor` was great to see what&rsquo;s going on.
--   Building hls 1.8.0.0 seems not to work via haskell.nix `tools` way. I check what `plutus` does and they are building it &ldquo;from source&rdquo; using haskell.nix.
--   Start work on updating hydra-plutus
--   Is using the `SerialisedScript` the right interface at the `Hydra.Contract.XXX` module level?
--   Surprised that `scriptOutputsAt` and `valueLockedBy` helper functions got removed in `plutus-ledger-api` and are not in `plutus-apps`
--   When making `hydra-node` package compile, the `tx-cost` benchmark is a good starting point. This will avoid making the tests and other benchmarks compile, but already can be used to see whether our transactions validate.
--   The ledger-interfacing functions are a challenge.. somehow `PParams` is missing a `HasField` instance for `_costmdls` now
--   The nodeToClient protocol somehow got updated and our direct chain connection I cannot understand. Something related to node to client versions and now block protocol versions. Should move to using the cardano-api IPC module and let them figure it out.
--   The `Hydra.Chain.Direct.Wallet` was also annoying to update as it is still using the ledger types.
+- What followed was a 900MB download of the hackage index, and several packages being rebuilt (as expected) - `nix-output-monitor` was great to see what&rsquo;s going on.
+- Building hls 1.8.0.0 seems not to work via haskell.nix `tools` way. I check what `plutus` does and they are building it &ldquo;from source&rdquo; using haskell.nix.
+- Start work on updating hydra-plutus
+- Is using the `SerialisedScript` the right interface at the `Hydra.Contract.XXX` module level?
+- Surprised that `scriptOutputsAt` and `valueLockedBy` helper functions got removed in `plutus-ledger-api` and are not in `plutus-apps`
+- When making `hydra-node` package compile, the `tx-cost` benchmark is a good starting point. This will avoid making the tests and other benchmarks compile, but already can be used to see whether our transactions validate.
+- The ledger-interfacing functions are a challenge.. somehow `PParams` is missing a `HasField` instance for `_costmdls` now
+- The nodeToClient protocol somehow got updated and our direct chain connection I cannot understand. Something related to node to client versions and now block protocol versions. Should move to using the cardano-api IPC module and let them figure it out.
+- The `Hydra.Chain.Direct.Wallet` was also annoying to update as it is still using the ledger types.
 
 ## 2023-04-12
 
 ### SN on updating dependencies
 
--   Updating dependencies workflow
--   Use a cabalOnly shell .. it removes one variable from the equation (nix)
--   Disable most packages in cabal.project and start with one with fewest dependencies (e.g. hydra-cardano-api)
--   Bump index state and/or source-repository-package in cabal.project
--   Cardano-node is a good starting point for determining constraints or allow-newer entries
--   Quite some surprises in latest updates to ledger and cardano-api:
-    -   `ValidatedTx` is now called `AlonzoTx`.. also for `Babbage` era
-    -   `HashedScriptData` is a new original-bytes-carrying indirection on the cardano-api \`ScriptData\` -> annoying and not clear when to use what?
--   After askin in the `ledger` team: one should be using the `Core.Tx` et al type families and lenses to introspect/create ledger data structures going forward. They are working on a `cardano-ledger-api` package. For now, I&rsquo;ll try to stick with the generic `Core` data types where possible.. no lenses in `hydra-cardano-api` just yet.
--   Finally `hydra-cardano-api` compiles.. `hydra-test-utils` is the next in line.
--   I&rsquo;m a bit surprised by the amount of dependencies which were built after adding `hydra-test-utils`?
--   The `Test.Plutus.Validator` module in `hydra-test-utils` is a bit odd as it has many overlaps with `Plutus.Extras` in `hydra-plutus` and `Hydra.Ledger.Cardano.Evaluate` in `hydra-node`. There must be a better way to do this.
--   `hydra-test-utils` was a bit of a pain in the neck.. but the new `cardano-api` functions for evaluating scripts appear to be simpler!
--   Many dependencies in `plutus-merkle-tree` et al could be cleaned up!
--   Benchmarks are easy to overlook .. never forget to `cabal bench`!
--   Something is wrong with running validators. Is the the refactor in `hydra-test-utils` or is it something in the dependencies? Need to investigate&#x2026;
+- Updating dependencies workflow
+- Use a cabalOnly shell .. it removes one variable from the equation (nix)
+- Disable most packages in cabal.project and start with one with fewest dependencies (e.g. hydra-cardano-api)
+- Bump index state and/or source-repository-package in cabal.project
+- Cardano-node is a good starting point for determining constraints or allow-newer entries
+- Quite some surprises in latest updates to ledger and cardano-api:
+    - `ValidatedTx` is now called `AlonzoTx`.. also for `Babbage` era
+    - `HashedScriptData` is a new original-bytes-carrying indirection on the cardano-api \`ScriptData\` -> annoying and not clear when to use what?
+- After askin in the `ledger` team: one should be using the `Core.Tx` et al type families and lenses to introspect/create ledger data structures going forward. They are working on a `cardano-ledger-api` package. For now, I&rsquo;ll try to stick with the generic `Core` data types where possible.. no lenses in `hydra-cardano-api` just yet.
+- Finally `hydra-cardano-api` compiles.. `hydra-test-utils` is the next in line.
+- I&rsquo;m a bit surprised by the amount of dependencies which were built after adding `hydra-test-utils`?
+- The `Test.Plutus.Validator` module in `hydra-test-utils` is a bit odd as it has many overlaps with `Plutus.Extras` in `hydra-plutus` and `Hydra.Ledger.Cardano.Evaluate` in `hydra-node`. There must be a better way to do this.
+- `hydra-test-utils` was a bit of a pain in the neck.. but the new `cardano-api` functions for evaluating scripts appear to be simpler!
+- Many dependencies in `plutus-merkle-tree` et al could be cleaned up!
+- Benchmarks are easy to overlook .. never forget to `cabal bench`!
+- Something is wrong with running validators. Is the the refactor in `hydra-test-utils` or is it something in the dependencies? Need to investigate&#x2026;
 
 ## 2023-04-11
 
@@ -719,14 +746,14 @@ make sure to use different ones than the state to trigger the error.
 ### SN on non-ada-only fanout bug III
 
 - Now the fanout fails although the others pass. Seemingly because hashes don&rsquo;t align. Looking at the (off-chain) observed committed / initial UTxO vs. the fanout UTxO I cannot spot a difference. Let&rsquo;s look at the hashes.
--   Could narrow down the problem to an inconsistency between the off-chain, observed UTxO and the hash actually put into the datum.
--   Found the culprit in `fromPlutusTxOut`
--   So the problem is that reference scripts are dropped when converting a cardano-api `TxOut` to a plutus `TxOut`. The latter only contains a reference script hash. Our current code uses the serialized `Plutus.TxOut` to keep track of what was committed and of course it is also used to match the fanout outputs on-chain (these outputs are of course already `Plutus.TxOut`).
-    -   I was thinking whether to not put the full description of a `Commit` on-chain in the first place, thsi would require our `observeCommitTx` to have access to the resolved inputs of the transaction though.. which is not straight forward, as we only keep track of the `ChainState` and not arbitrary `UTxO` (which might exist on the change for way longer already).
-        -   We *could* think requesting the transaction inputs `[TxIn]` when calling back from the chain layer, and the continuatin get&rsquo;s passed the corresponding `UTxO`, but that would complicate things even further? OTOH though.. this is mostly what the chain state holds, and this could make things less stateful?
-            -   So what if we have this signature: `type ChainCallback tx m = [TxInType tx] -> (UTxOType tx -> Maybe (ChainEvent tx)) -> m ()`?
-                -   This is a :rabbit: :hole:
--   Going back to the commit problem.. maybe it&rsquo;s better to just disallow `ReferenceScript` for now and provide a clear error before opening a head with them. Just like byron outputs.
+- Could narrow down the problem to an inconsistency between the off-chain, observed UTxO and the hash actually put into the datum.
+- Found the culprit in `fromPlutusTxOut`
+- So the problem is that reference scripts are dropped when converting a cardano-api `TxOut` to a plutus `TxOut`. The latter only contains a reference script hash. Our current code uses the serialized `Plutus.TxOut` to keep track of what was committed and of course it is also used to match the fanout outputs on-chain (these outputs are of course already `Plutus.TxOut`).
+    - I was thinking whether to not put the full description of a `Commit` on-chain in the first place, thsi would require our `observeCommitTx` to have access to the resolved inputs of the transaction though.. which is not straight forward, as we only keep track of the `ChainState` and not arbitrary `UTxO` (which might exist on the change for way longer already).
+        - We *could* think requesting the transaction inputs `[TxIn]` when calling back from the chain layer, and the continuatin get&rsquo;s passed the corresponding `UTxO`, but that would complicate things even further? OTOH though.. this is mostly what the chain state holds, and this could make things less stateful?
+            - So what if we have this signature: `type ChainCallback tx m = [TxInType tx] -> (UTxOType tx -> Maybe (ChainEvent tx)) -> m ()`?
+                - This is a :rabbit: :hole:
+- Going back to the commit problem.. maybe it&rsquo;s better to just disallow `ReferenceScript` for now and provide a clear error before opening a head with them. Just like byron outputs.
 
 ## 2023-03-06
 
@@ -758,18 +785,18 @@ parameters and then compare those to what is present in the state.
 
 ### SN on non-ada-only fanout bug II
 
--   When using `genUTxOSized` in the acceptance test, I see an `TxBodyOutputOverflow 72482138201786137481 (TxOutInAnyEra...` error in the `unsafeBuildTransaction` of `collectComTx`.
--   Seems like it&rsquo;s coming from too big lovelace values. Are our generators broken? We are using the `cardano-ledger` generator.
--   We need to scale the value generator down so we are not hitting `Word64` bounds when collecting from multiple big commits.
+- When using `genUTxOSized` in the acceptance test, I see an `TxBodyOutputOverflow 72482138201786137481 (TxOutInAnyEra...` error in the `unsafeBuildTransaction` of `collectComTx`.
+- Seems like it&rsquo;s coming from too big lovelace values. Are our generators broken? We are using the `cardano-ledger` generator.
+- We need to scale the value generator down so we are not hitting `Word64` bounds when collecting from multiple big commits.
 
 ## 2023-03-03
 
 ### SN on non-ada-only fanout bug I
 
--   Exploring why fanout / life-cycle with non-ada-only UTxO would fail.
--   When making generated utxo in genFanoutTx more arbitrary, the tests quickly start to fail because utxo&rsquo;s are very big.
--   Its also annoying that propIsValid is only failing if the budget is overspent in a single validator.. not all of them. Let&rsquo;s fix this first (we have a red bin item for it).
--   Introducing a new `EvaluationError` to express `evaluateTx` outcome where the overall budget was overspent.
+- Exploring why fanout / life-cycle with non-ada-only UTxO would fail.
+- When making generated utxo in genFanoutTx more arbitrary, the tests quickly start to fail because utxo&rsquo;s are very big.
+- Its also annoying that propIsValid is only failing if the budget is overspent in a single validator.. not all of them. Let&rsquo;s fix this first (we have a red bin item for it).
+- Introducing a new `EvaluationError` to express `evaluateTx` outcome where the overall budget was overspent.
 
 ## 2023-03-02
 
@@ -1016,7 +1043,7 @@ Oups, we have a problem there. By removing the `Durable` element in withBinary t
      PersistenceIncremental
        { append = \a -> do
            let bytes = toStrict $ Aeson.encode a <> "\n"
--          liftIO $ withBinaryFileDurable fp AppendMode (`BS.hPut` bytes)
+-        liftIO $ withBinaryFileDurable fp AppendMode (`BS.hPut` bytes)
 +          liftIO $ withBinaryFile fp AppendMode (`BS.hPut` bytes)
        , loadAll =
            liftIO (doesFileExist fp) >>= \case
@@ -1767,20 +1794,20 @@ accept the `NetworkId` as the argument and have a helper function
 - Nicer output via `putTextLn =<< costOfCollectCom`
 - Enable profiling in `vHead` script using `{-# OPTIONS_GHC -fplugin-opt PlutusTx.Plugin:profile-all #-}`
 - Now we need to &ldquo;Acquiring an executable script&rdquo;. Let&rsquo;s see if we can extract it from the evaluated `Tx`
-    -   Profiling made the tx bigger, so we need to disable the `guard $ txSize < maxTxSize`
-    -   Scripts are in the witnesses of the tx, we cannot get hold of them via `cardano-api`&rsquo;s standard `Tx` constructor/pattern. But we need to &ldquo;dive down&rdquo; to the ledger types.
-    -   Just accessing the scripts, datums and redeemers maybe is too cumbersome. Can we get a hold of the applied script / re-use ledger code to get that applied script?
-    -   In fact, we want to do the same as the `evaluateTransactionExecutionUnits` function does. So vendoring / splitting of the preparation is what we need.
-        -   We would need to redo the ledger code in our code.. including resolving redeemers etc.
-        -   Found function `collectTwoPhaseScriptInputs` in ledger.. seems like it gives us exactly what we need!
--   Before continuing `prepareTxScripts`, let&rsquo;s find out what we actually need as return type.
-    -   Seems like we need applied scripts serialized in &ldquo;flat&rdquo; encoding.
-    -   Applying arguments to a script to get a closed term is done using `mkTermToEvaluate` in the `plutus-ledger-api`
-    -   This function is not exported?
-    -   Only in the latest.. in our older `plutus-ledger-api`, the functions were actually exposed! We should make that stay that way. :four_leaf_clover:
--   Running `evaluateScriptCounting` to verify script execution should work before tying applying
--   Worked flawlessly, now I have flat-encoded fully applied UPLC programs with profiling information and can store them on disk
--   Using `uplc evaluate -i plutus.5.flat --if flat-namedDeBruijn --trace-mode LogsWithBudgets -t -o logs` we get a first overview of the budget and tallied primitives:
+    - Profiling made the tx bigger, so we need to disable the `guard $ txSize < maxTxSize`
+    - Scripts are in the witnesses of the tx, we cannot get hold of them via `cardano-api`&rsquo;s standard `Tx` constructor/pattern. But we need to &ldquo;dive down&rdquo; to the ledger types.
+    - Just accessing the scripts, datums and redeemers maybe is too cumbersome. Can we get a hold of the applied script / re-use ledger code to get that applied script?
+    - In fact, we want to do the same as the `evaluateTransactionExecutionUnits` function does. So vendoring / splitting of the preparation is what we need.
+        - We would need to redo the ledger code in our code.. including resolving redeemers etc.
+        - Found function `collectTwoPhaseScriptInputs` in ledger.. seems like it gives us exactly what we need!
+- Before continuing `prepareTxScripts`, let&rsquo;s find out what we actually need as return type.
+    - Seems like we need applied scripts serialized in &ldquo;flat&rdquo; encoding.
+    - Applying arguments to a script to get a closed term is done using `mkTermToEvaluate` in the `plutus-ledger-api`
+    - This function is not exported?
+    - Only in the latest.. in our older `plutus-ledger-api`, the functions were actually exposed! We should make that stay that way. :four_leaf_clover:
+- Running `evaluateScriptCounting` to verify script execution should work before tying applying
+- Worked flawlessly, now I have flat-encoded fully applied UPLC programs with profiling information and can store them on disk
+- Using `uplc evaluate -i plutus.5.flat --if flat-namedDeBruijn --trace-mode LogsWithBudgets -t -o logs` we get a first overview of the budget and tallied primitives:
 ```
         CPU budget:    2456848390
         Memory budget: 7385623
@@ -1824,7 +1851,7 @@ accept the `NetworkId` as the argument and have a helper function
         Total budget spent:      2456848390          7385623
         Predicted execution time: 2.457 ms
 ```
--   Following the [instructions](https://plutus.readthedocs.io/en/latest/howtos/profiling-scripts.html) requires `uplc` and `traceToStacks` from plutus and `flamegraph.pl`. We can get them using `nix`:
+- Following the [instructions](https://plutus.readthedocs.io/en/latest/howtos/profiling-scripts.html) requires `uplc` and `traceToStacks` from plutus and `flamegraph.pl`. We can get them using `nix`:
     `nix shell nixpkgs#flamegraph github:input-output-hk/plutus#x86_64-linux.plutus.library.plutus-project-924.hsPkgs.plutus-core.components.exes.traceToStacks github:input-output-hk/plutus#x86_64-linux.plutus.library.plutus-project-924.hsPkgs.plutus-core.components.exes.uplc`
 - The end result - flamegraphs on memory and cpu usage of the Head validator on a `collectCom` transaction :tada:
 
