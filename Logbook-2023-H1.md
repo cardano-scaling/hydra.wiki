@@ -6,6 +6,23 @@
 
 # April 2023
 
+## 2023-4-18
+
+### [Auction use case](https://github.com/mlabs-haskell/hydra-auction)
+
+It's been a debugging week about how to make L1 stuff work in L2:
+* Commits
+* Collateral
+* CommandFailed was not very informative
+
+SN suggests the team should open an issue but it’s not always clear to them if it’s a problem worth raising an issue or if it’s just them doing something wrong… This is a valuable feedback I guess that Hydra is still complicated to use.
+
+We discuss about this fueled UTxO stuff:
+* coin selection could be better but here we are explicit and do not accidentally use a UTxO that was supposed to be used for something else
+* look at how other wallets deal with _Ada only UTxO_?
+
+The team is asking that because they happened to have committed the fuel into the head accidentally.
+
 ## 2023-04-17
 
 ### SN on updating dependencies
