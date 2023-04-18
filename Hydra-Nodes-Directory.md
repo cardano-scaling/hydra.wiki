@@ -49,8 +49,8 @@ Updated at: 2022-10-19
   cat << EOF >franco.cardano.vk
   {
     "type": "PaymentVerificationKeyShelley_ed25519",
-    "description": "Payment Verification Key",
-    "cborHex": "5820a5eaaf8b0d7cda349aae162428a419aa2ba128d11d5cf9b0dd9d6cd9b31d85b7"
+    "description": "",
+    "cborHex": "58200eab16b5198cb5d9556112749f7e7fdb3c6129b32a792989a25a04283b7bfb62"
   }
   EOF
   ```
@@ -58,7 +58,7 @@ Updated at: 2022-10-19
 * Cardano Address:
   ```bash
   cat << EOF >franco.cardano.addr
-  addr_test1vrgxw5dfjk4khlep3auxrw7tp233jqsezagjusj6fsf6myq32u949
+  addr1v8dqa7exewdsn3j2xujhq3sf60k7d4edexzazrssm34pn3c9z7ult
   EOF
   ```
 
