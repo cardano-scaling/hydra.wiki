@@ -491,6 +491,18 @@ For now, we've decided to send back to the faucet everything Alice owns minus 1,
 
 At some point we could revise this to really sending everything back to the faucet by computing the fees ourselves.
 
+
+### [Auction use case](https://github.com/mlabs-haskell/hydra-auction)
+
+The team has managed to work around Hydra API commit limitations for adding a redeemer, by writing their own code and publishing the transaction themselves (mostly copy/paste and patch of Hydra code). It might make sense at some point to upstream some of [that](https://github.com/mlabs-haskell/hydra-auction/pull/172/files#diff-46f6a074b082b982722409944cd881545ef6e370b4bd4641201ae9f2e1fefb2d) to Hydra.
+
+They also need the protocol parameters. We asked them to react on [#735](https://github.com/input-output-hk/hydra/issues/735) and mention that they do know them already. The whole discussion made PG think that they would have expected the Cardano-api to work seamlessly with Hydra. But they understand that Cardano-api is for L1 stuff and hydra Cardano api for L2 stuff. Reminds PG some feedbacks from Pi about them already using Ogmios in their dApp and wanting to access Hydra the same way they used to access L1. There might be something here about adoption path.
+
+We talked a bit about Hydra API breaking changes and we all understand that we can break things between releases in our current 0.x stage. 
+The team suggested that having non-trivial applications like auctions working with Hydra could be an indicator that Hydra would be mature enough to start being stable.
+
+Some conversation about how to deal with [collateral](https://docs.cardano.org/plutus/collateral-mechanism) on Hydra.
+
 ## 2023-03-13
 
 ### Tactical
