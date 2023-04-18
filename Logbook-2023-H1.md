@@ -277,6 +277,20 @@ trying to get access a db at the same time?
 
 ## 2023-03-28
 
+### [Auction use case](https://github.com/mlabs-haskell/hydra-auction)
+
+Current status is mainly about technical issues from migrating to L2 and also upgrading to Hydra 0.9.0.
+
+The team uses hydra-cluster a lot and have some suggestions on it. They understand we mainly use them for internal test but believe it could be useful for people to code over Hydra or even to deploy Hydra for testing. One feedback in this area is that it’s not possible to inject one’s protocol parameters or genesis block as it’s _hard-coded_ in hydra cluster.
+
+One of the developer was having a hard time compiling on Mac (Intel). They worked a bit with nix to cross-compile things but gave up and setup a development machine... we can feel that too.
+
+Delegate server with API in progress.
+
+They worked on a Monad to make things isomorphic between hydra and L1 and plan to share with Hydra. See if we want to include that in Hydra.
+
+The writing of some architecture documentation on different modules is in progress. Some questions about plutus serialization of integer, just to know if we had any advice, which we don't.
+
 ### SB on finding where the arithmetic exception occurs
 
 - I noticed we get arithmetic underflow exception happening when running smoke-tests but already have preserved state.
