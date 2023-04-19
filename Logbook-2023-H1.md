@@ -8,6 +8,23 @@
 
 ## 2023-4-18
 
+### commit vs rollback
+
+We've identified the problem when rollback happens in presence of commits.
+
+We've managed to build a model test that reproduces the issue.
+
+The problem is due to concurrent access to the chainstate. In the following picture, we can see that when the event has been processed by the head logic, the previous chain state will be `chainState 1` instead of `chainState 0`, making a sane rollback impossible:
+
+![WIP - Existing race condition on master](https://user-images.githubusercontent.com/378506/233072071-98fc916f-4f6d-4e02-84c8-92588b16cd4e.jpg)
+
+Now that we've discovered all that, we're implementing the following strategy where we would _duplicate_ the chain state. The chain component will make its state evolve independently of the head state. The head state will store the last chain state it has seen so that, when we restart the node, it nows when to restart the chain component from:
+
+![WIP - Possible solution A](https://user-images.githubusercontent.com/378506/233073133-c8134c77-422b-4469-b2d9-a6c240aad435.jpg)
+
+
+## 2023-4-18
+
 ### [Auction use case](https://github.com/mlabs-haskell/hydra-auction)
 
 It's been a debugging week about how to make L1 stuff work in L2:
