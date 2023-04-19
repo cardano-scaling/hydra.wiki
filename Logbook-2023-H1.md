@@ -22,6 +22,7 @@ Now that we've discovered all that, we're implementing the following strategy wh
 
 ![WIP - Possible solution A](https://user-images.githubusercontent.com/378506/233073133-c8134c77-422b-4469-b2d9-a6c240aad435.jpg)
 
+For some reason the ModelSpec fail. A participant tries to commit while the head is still Idle which makes non sense. It's a bit complicated to spot the reason for this. Trying to find the commit which introduced the issue is complicated because the C.I. is barely green on this branch :(
 
 ## 2023-4-18
 
