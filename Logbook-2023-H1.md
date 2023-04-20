@@ -6,6 +6,26 @@
 
 # April 2023
 
+## 2023-4-20
+
+### SB on Hydra state in Greetings message
+
+- We got a request from a client to include a hydra node state in the
+`Greetings` server output or alternatively provide a way for a hydra client to
+know in which state the hydra-node is currently.
+
+- The solution requires drafting a new ADR to make sure everything is accounted
+for and we have a clear plan on what we want to do and support in the future.
+
+- But there is also a `quick-and-dirty` solution @ch1b0 suggested
+[here](https://github.com/input-output-hk/hydra/issues/823#issuecomment-1516095735)
+and this is what I'll work on for start.
+
+- The plan is to keep the hydra-node state in a TVar, read it from the api layer
+and _extend_ whatever `ServerOutput` we need to include the wanted state.
+
+- Let's start by introducing a test case first.
+
 ## 2023-4-18
 
 ### commit vs rollback
