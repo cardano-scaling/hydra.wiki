@@ -24,6 +24,23 @@ Now that we've discovered all that, we're implementing the following strategy wh
 
 For some reason the ModelSpec fail. A participant tries to commit while the head is still Idle which makes non sense. It's a bit complicated to spot the reason for this. Trying to find the commit which introduced the issue is complicated because the C.I. is barely green on this branch :(
 
+First, we think the other nodes don't see the transactions. 
+
+Then, we think the other nodes do see the transaction but don't _observe it_.
+
+The problem came from the fact that all nodes were sharing the same chainState.
+It explains why only one node would observe an init transaction (kudos to SN):
+* node A observes init transaction and make the state evolve
+* node B see the init transaction but do not observe it because the state makes it wait for a commit instead.
+
+Moving the chainState creation a few lines above solves the problem.
+We should extract the node initialization function so that we avoid
+that kind of trap in the future. Right now, when we are looking at this
+[line of code](https://github.com/input-output-hk/hydra/blob/c0bf0dc2a776256a4122d56c797e39b7c886d575/hydra-node/test/Hydra/Model/MockChain.hs#L124)
+it is not that obvious that we are actually in another function than 
+the surrounding `mockChainAndNetwork` function. 
+
+
 ## 2023-4-18
 
 ### [Auction use case](https://github.com/mlabs-haskell/hydra-auction)
