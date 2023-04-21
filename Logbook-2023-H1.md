@@ -6,7 +6,54 @@
 
 # April 2023
 
-## 2023-4-20
+## 2023-04-21
+
+### Tactical
+
+- Status on commits vs. rollbacks
+  - Debugged the MockChain / Model / ModelSpec to see why we have timeouts and
+    stuff
+  - Realized that the “waiting code” in the Model was thinking it saw the
+    initialized, open, etc and continues “performing”, however if a rollback
+    happens one should NOT look at the whole history, but rather only ahead when
+    waiting for a specific state, e.g. wait for the Head to “re-initialize” if
+    there was a rollback after commit
+  - Changed the model to wait after perform, e.g. wait for Commit after
+    performing a commit to increase atomicity AND wait by only looking at next
+    messages (not into the history)
+  - Goes well until we would have a rollback “past open” because this throws way
+    L2 state (which UTxO already spent) and following NewTx actions would fail.
+  - This is a problem: We would need to extend the model based test
+    significantly to react correctly on rollbacks during execution.. Which is
+    not “in scope” right now even in the production code. Only somethin like
+    [Rollbacks II](https://github.com/input-output-hk/hydra/issues/185) would
+    allow that.
+  - Next step is a bit unclear. Either:
+    - Make rollbacks explicit in Model and do not generate them in an open head
+    - Try to make the BehaviorSpec incorporate more of the system (like the
+      MockChain) and write unit tests instead
+
+- Port issue sharing knowledge
+  - Flaky tests in CI
+  - Improving logging was the first and most important step!
+  - Added sanity test case to ensure how re-used ports behave
+  - Picked the solution of port selection, which would also work across processes
+    (using the system-level find port using port number 0)
+  - Still had red tests sometimes, but the traces already indicated that it was
+    NOT related to binding to ports!
+  - Adding a threadDelay before calling the action in withAPIServer helps!
+    - Hypothesis: Race condition when starting servers!?
+
+- Latest unstable image has issues to find vInitial script.
+  - That is because we have just merged a breaking change on `hydra-plutus` to
+    master
+  - We should not use unreleased versions of scripts on mainnet
+  - For opening the head
+    - We can use the newest master (== unstable) to open a head on
+      preview/preprod
+    - If we want to do mainnet, we should pick a version prior to 6a49fc0
+
+## 2023-04-20
 
 ### SB on Hydra state in Greetings message
 
@@ -26,7 +73,14 @@ and _extend_ whatever `ServerOutput` we need to include the wanted state.
 
 - Let's start by introducing a test case first.
 
-## 2023-4-18
+## 2023-04-19
+
+### Tactical
+- Checking ST / PT present in input or output?
+  - What is more intuitive? .. performant?
+  - Discussed & decided https://github.com/input-output-hk/hydra/pull/777/files#r1171123423
+
+## 2023-04-18
 
 ### commit vs rollback
 
@@ -61,7 +115,7 @@ it is not that obvious that we are actually in another function than
 the surrounding `mockChainAndNetwork` function. 
 
 
-## 2023-4-18
+## 2023-04-18
 
 ### [Auction use case](https://github.com/mlabs-haskell/hydra-auction)
 
