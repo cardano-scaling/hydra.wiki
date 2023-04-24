@@ -8,6 +8,44 @@
 
 ## 2023-04-24
 
+### FT/PG on commit vs rollback
+
+Removing the rollback logic is concerning so we want to exercise, at least, the close in the model spec. This was not exercised before.
+
+When introducing it in [f7b286](https://github.com/input-output-hk/hydra/pull/827/commits/f7b2868f8b4bdedc60ebb8406b59c7078bc95ebd) we discover that the code would not support to close a head in the presence of rollback. So we would need to figure out what to do with that:
+
+* bloc 1: initTx -- state initializing
+* bloc 2: commit
+* bloc 3: collectCom - state open
+* rollback -- state initializing
+* pose closeTx -- FAILURE
+
+This confirms that you can not close a head safely if it has been rolled back before the open point
+
+### PG on commit vs rollback
+
+We do not handle rollbacks correctly:
+* a client would not know what to do with a rollback event because there's pretty much no information in it
+* we do not handle these events internally correctly either
+
+[https://github.com/input-output-hk/hydra/issues/185](https://github.com/input-output-hk/hydra/issues/185) is about
+dealing appropriately with the rollback.
+
+With [https://github.com/input-output-hk/hydra/issues/185](https://github.com/input-output-hk/hydra/issues/185)
+we will be able to really solve the issues in an appropriate way for
+both, the client using a hydra-node and the internals of our system.
+In the mean time, [d0b8df6](https://github.com/input-output-hk/hydra/pull/827/commits/d0b8df697ed65bf07a060e0b40787604992a7003) removes the rollback logic from Hydra head so that:
+* we do not send rollback events to the client
+* we _bet_ that the seen transactions will be seen again in the new fork
+  of the chain
+
+TODO:
+* remove rollback and forward function from BehaviorSpec as it's not used
+* add the chainState to the rollback event so that we remove all the rollback
+  logic from HeadLogic
+
+
+
 ### Tactical
 
 Open a head
