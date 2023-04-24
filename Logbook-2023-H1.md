@@ -6,6 +6,15 @@
 
 # April 2023
 
+## 2023-04-24
+
+### Tactical
+
+Open a head
+* We want to use a commit BEFORE commit 6a49fc0
+* Update your node with image `ghcr.io/input-output-hk/hydra-node@sha256:aade79384db54674c4f534265d78be31e3d2336c3d5efae3071ea4016939881d`
+* Slack thread in progress with the hydra script tx id also
+
 ## 2023-04-21
 
 ### Tactical
