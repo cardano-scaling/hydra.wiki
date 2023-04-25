@@ -6,6 +6,26 @@
 
 # April 2023
 
+## 2023-04-25
+
+### SB on Projection for snapshot utxo
+
+- Now that we implemented the 'Hydra.API.Projection' and added 'HeadStatus' to
+the 'Greetings' message there is a user request to also add in Snapshot utxo to
+the same message.
+
+- Starting with the test as usual I created a failing test - then did the most
+minimal thing to make it pass - and then rinse and repeat. Add more to the test so we are actually testing what we want and then work gradually on the implementation until we are happy. Nice mantra!
+
+- Initial test where we just check if field `snapshotUtxo` is present in the `Greetings` message is passing now.
+
+- I want to go further and say that if the api server emits `SnapshotConfirmed` message our `snapshotUtxo` should reflect and have the same utxo set inside.
+
+- Connecting the dots - introducing a new projection in the `Server` module and connecting the _get_ and _update_ functions. One concern: How to pass these projections (and there can be many) around easily and not as separate arguments?
+
+- All works after plugging in the new projection for snapshotUtxo. To ensure all works with the persistence too
+I added another test.
+
 ## 2023-04-24
 
 ### FT/PG on commit vs rollback
