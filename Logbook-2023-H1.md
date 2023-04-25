@@ -26,6 +26,13 @@ minimal thing to make it pass - and then rinse and repeat. Add more to the test 
 - All works after plugging in the new projection for snapshotUtxo. To ensure all works with the persistence too
 I added another test.
 
+### SN on adding spec to repo
+
+- Adding the spec to the repo: The commit history is not so interesting, but the last bit. Let&rsquo;s start by dumping `master` completely and do a test PR that unmarks things from #777 on top of this.
+- Adding a `nix build .#spec` was a bit finicky, but with some templates it was okay to do. Currently this pulls in a big texlive distribution though. Maybe can make this smaller if the CI builds are getting too slow.
+- As we have the spec now buildable, let&rsquo;s integrate it into the CI
+
+
 ## 2023-04-24
 
 ### FT/PG on commit vs rollback
@@ -140,12 +147,34 @@ and _extend_ whatever `ServerOutput` we need to include the wanted state.
 
 - Let's start by introducing a test case first.
 
+### CBIA meeting notes
+
+- Discussing about ouroboros-network and how it was to port it to Golang
+- Lack of API documentation and a standardization (before implementation)
+- Now there are CDDLS of ouroboros protocol network messages: <https://github.com/input-output-hk/ouroboros-network/tree/master/ouroboros-network-protocols/test-cddl/specs>
+- What would be desirable (thinking about Hydra network protocol):
+    - CDDL at least if using CBOR
+    - gRPC? or at least Protobufs?
+- Some are building also on a gRPC interface to the cardano-node (dolos)
+
 ## 2023-04-19
 
 ### Tactical
 - Checking ST / PT present in input or output?
   - What is more intuitive? .. performant?
   - Discussed & decided https://github.com/input-output-hk/hydra/pull/777/files#r1171123423
+  
+### Notes on Hydra support on kupo
+
+- Consider doing existing tests in `KupoSpec` also run for Hydra where it makes sense.
+- Setting normal env variables in an `.envrc` which already has `use flake` seems not to work.
+- Should add `hpack-0.35.0` to kupo shell
+- Hash the entire snapshot to come up with a block header hah equivalent.
+- Get the transactions into the chain sync.. matthias likely continues on this. Could use the cbor output.
+- Checkpoint is used for intersection to continue sync. Can skip history just using this. Use the `seq` or `snapshotNumber`?
+  + This goes a bit against "not keeping history" in Hydra.
+  + Maybe just always start from latest state which the `hydra-node` already provides?
+- Maybe make the response about no metadata (FetchBlock) for better UX
 
 ## 2023-04-18
 
@@ -1262,7 +1291,7 @@ Oups, we have a problem there. By removing the `Durable` element in withBinary t
      PersistenceIncremental
        { append = \a -> do
            let bytes = toStrict $ Aeson.encode a <> "\n"
--        liftIO $ withBinaryFileDurable fp AppendMode (`BS.hPut` bytes)
+-    liftIO $ withBinaryFileDurable fp AppendMode (`BS.hPut` bytes)
 +          liftIO $ withBinaryFile fp AppendMode (`BS.hPut` bytes)
        , loadAll =
            liftIO (doesFileExist fp) >>= \case
