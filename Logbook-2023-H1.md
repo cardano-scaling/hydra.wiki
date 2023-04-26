@@ -6,6 +6,40 @@
 
 # April 2023
 
+## 2023-04-26
+
+### PG about logs
+
+Exploring the logs from [#832](https://github.com/input-output-hk/hydra/issues/832) is really complicated.
+
+One of the issue, I think, comes from the fact that each
+and every line of log has its own type/schema. Meaning it's very hard to filter the logs.
+
+For instance, if I want to get the failureReason of a post of a transaction, depending on the
+log line, I will need a different filter, which makes it really hard and, I think, barely usable
+in regular web-based log management tools.
+
+Discussing with AB, we realize that, actually, the failureReason should appear one and only once
+in the logs but appears 8 times and in 5 different places inside the log, meaning 5 different
+patterns to extract it:
+
+```
+.message.directChain.postTxError.failureReason
+.message.node.event.postTxError.failureReason
+.message.node.outcome.effects[0].serverOutput.postTxError.failureReason
+.message.node.effect.serverOutput.postTxError.failureReason
+.message.api.sentOutput.postTxError.failureReason
+```
+
+Looks like the problem comes from the fact, here that an error appears and is
+handled but, instead of letting the last layer of code log the event, all
+layers log it when they see it. In previous experience with that log pattern,
+this led to very complicated operations.
+
+We should ensure we only show information once, unless we're in debug mode
+(which we don't want) where we just want to trace _this line of
+code has been executed_.
+
 ## 2023-04-25
 
 ### SB on Projection for snapshot utxo
