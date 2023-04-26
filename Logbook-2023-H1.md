@@ -8,6 +8,40 @@
 
 ## 2023-04-26
 
+### PG on commit vs rollback
+
+The Rollback event now contains two informations:
+* the ChainPoint we were rolledback to
+* the ChainState
+
+The ChainPoint is not really used now by the HeadLogic
+but it makes it more and more clear to me that this
+could become, at some point, the only chain state
+information to persist.
+
+We can imagine then that, on startup, the node will
+inject to the chain component the chainpoint from
+which to start. Then, it will record the chainpoint
+for which it has handled the corresponding roll
+forward or backward events... and that's it.
+
+That would pave the way to a more generic chain component.
+
+For now, we still need the chain state as the chain
+component uses it to do some smart observation.
+
+When removing the Rollback ServerOutput some tests are
+failing to tell that, oh wait! you should update the
+log schema. The test output is super huge, it's hard
+to figure out what I'm supposed to change.
+In the end it was just that the previousRecoverableState
+was still present in logs.yaml but the output was really
+useless, I had to review, point by point, the json object
+and compare it with the schema. I would have appreciated
+a _regular_ compiler message like `missing mandatory property`.
+That could have saved me at least 30 minutes.
+
+
 ### PG about logs
 
 Exploring the logs from [#832](https://github.com/input-output-hk/hydra/issues/832) is really complicated.
