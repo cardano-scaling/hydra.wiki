@@ -8,6 +8,130 @@
 
 ## 2023-04-27
 
+### PG updating the Haskell build tools
+
+After the tremendous job from @[ch1bo](https://github.com/ch1bo) to [update our dependencies](https://github.com/input-output-hk/hydra/pull/826), let’s check if we can safely upgrade our Haskell build tools.
+
+Only successful combination:
+* Cabal 3.10.1.0
+* GHC 8.10.7
+
+So it seems we can safely upgrade our cabal version but are stuck with the old GHC.
+
+#### GHC 9.6.1
+
+```
+#> cabal --version
+cabal-install version 3.10.1.0
+compiled using version 3.10.1.0 of the Cabal library 
+#> ghc --version
+The Glorious Glasgow Haskell Compilation System, version 9.6.1
+#> cabal build hydra-node
+…
+Resolving dependencies...
+Error: cabal: Could not resolve dependencies:
+[__0] trying: cardano-api-1.36.0 (user goal)
+[__1] next goal: base (dependency of cardano-api)
+[__1] rejecting: base-4.18.0.0/installed-4.18.0.0 (conflict: cardano-api =>
+base>=4.14 && <4.17)
+[__1] skipping: base-4.18.0.0, base-4.17.1.0, base-4.17.0.0 (has the same
+characteristics that caused the previous version to fail: excluded by
+constraint '>=4.14 && <4.17' from 'cardano-api')
+[__1] rejecting: base-4.16.4.0, base-4.16.3.0, base-4.16.2.0, base-4.16.1.0,
+base-4.16.0.0, base-4.15.1.0, base-4.15.0.0, base-4.14.3.0, base-4.14.2.0,
+base-4.14.1.0, base-4.14.0.0, base-4.13.0.0, base-4.12.0.0, base-4.11.1.0,
+base-4.11.0.0, base-4.10.1.0, base-4.10.0.0, base-4.9.1.0, base-4.9.0.0,
+base-4.8.2.0, base-4.8.1.0, base-4.8.0.0, base-4.7.0.2, base-4.7.0.1,
+base-4.7.0.0, base-4.6.0.1, base-4.6.0.0, base-4.5.1.0, base-4.5.0.0,
+base-4.4.1.0, base-4.4.0.0, base-4.3.1.0, base-4.3.0.0, base-4.2.0.2,
+base-4.2.0.1, base-4.2.0.0, base-4.1.0.0, base-4.0.0.0, base-3.0.3.2,
+base-3.0.3.1 (constraint from non-upgradeable package requires installed
+instance)
+[__1] fail (backjumping, conflict set: base, cardano-api)
+After searching the rest of the dependency tree exhaustively, these were the
+goals I've had most trouble fulfilling: base, cardano-api
+```
+
+#### GHC 9.4.5
+
+Same conflict issue as with ghc 9.6.1 between base and cardano-api.
+
+#### GHC 9.2.7
+
+```
+#> cabal --version
+cabal-install version 3.10.1.0
+compiled using version 3.10.1.0 of the Cabal library 
+#> ghc --version
+The Glorious Glasgow Haskell Compilation System, version 9.2.7
+#> cabal build hydra-node
+…
+Building library for strict-containers-0.1.0.0..
+[1 of 4] Compiling Data.Maybe.Strict ( src/Data/Maybe/Strict.hs, dist/build/Data/Maybe/Strict.o, dist/build/Data/Maybe/Strict.dyn_o )
+
+src/Data/Maybe/Strict.hs:64:3: error: [-Wnoncanonical-monad-instances, -Werror=noncanonical-monad-instances]
+    Noncanonical ‘return’ definition detected
+    in the instance declaration for ‘Monad StrictMaybe’.
+    ‘return’ will eventually be removed in favour of ‘pure’
+    Either remove definition for ‘return’ (recommended) or define as ‘return = pure’
+    See also: https://gitlab.haskell.org/ghc/ghc/-/wikis/proposal/monad-of-no-return
+   |
+64 |   return = SJust
+   |   ^^^^^^^^^^^^^^
+[2 of 4] Compiling Data.Unit.Strict ( src/Data/Unit/Strict.hs, dist/build/Data/Unit/Strict.o, dist/build/Data/Unit/Strict.dyn_o )
+[3 of 4] Compiling Data.Sequence.Strict ( src/Data/Sequence/Strict.hs, dist/build/Data/Sequence/Strict.o, dist/build/Data/Sequence/Strict.dyn_o )
+[4 of 4] Compiling Data.FingerTree.Strict ( src/Data/FingerTree/Strict.hs, dist/build/Data/FingerTree/Strict.o, dist/build/Data/FingerTree/Strict.dyn_o )
+Error: cabal: Failed to build strict-containers-0.1.0.0 (which is required by
+test:tests from hydra-node-0.10.0, bench:tx-cost from hydra-node-0.10.0 and
+others). See the build log above for details.
+```
+
+#### GHC 9.2.5
+
+Same compilation error as with ghc 9.2.7 on strict-containers.
+
+#### GHC 9.0.2
+
+```
+#> cabal --version
+cabal-install version 3.10.1.0
+compiled using version 3.10.1.0 of the Cabal library 
+#> ghc --version
+The Glorious Glasgow Haskell Compilation System, version 9.0.2
+#> cabal build hydra-node
+…
+Error: cabal: Could not resolve dependencies:
+[__0] trying: cardano-api-1.36.0 (user goal)
+[__1] next goal: cardano-ledger-alonzo-test (dependency of cardano-api)
+[__1] rejecting: cardano-ledger-alonzo-test-1.0.0.0 (conflict: cardano-api =>
+cardano-ledger-alonzo-test^>=0.1)
+[__1] trying: cardano-ledger-alonzo-test-0.1.1.2
+[__2] trying: plutus-tx-1.3.0.0 (dependency of cardano-ledger-alonzo-test)
+[__3] trying: plutus-core-1.3.0.0 (dependency of plutus-tx)
+[__4] trying: hydra-plutus-0.10.0 (user goal)
+[__5] trying: plutus-tx-plugin-1.3.0.0 (dependency of hydra-plutus)
+[__6] trying: plutus-tx-plugin:-use-ghc-stub
+[__7] next goal: ghc (dependency of plutus-tx-plugin -use-ghc-stub)
+[__7] rejecting: ghc-9.0.2/installed-9.0.2 (conflict: plutus-tx-plugin
+-use-ghc-stub => ghc>=9.2 && <9.4)
+[__7] rejecting: ghc-9.6.1, ghc-9.4.5, ghc-9.4.4, ghc-9.4.3, ghc-9.4.2,
+ghc-9.4.1, ghc-9.2.7, ghc-9.2.6, ghc-9.2.5, ghc-9.2.4, ghc-9.2.3, ghc-9.2.2,
+ghc-9.2.1, ghc-9.0.2, ghc-8.10.7, ghc-8.10.2, ghc-8.10.1, ghc-8.8.3,
+ghc-8.8.1, ghc-8.6.5, ghc-8.6.4, ghc-8.6.1, ghc-8.4.4, ghc-8.4.3, ghc-8.4.1,
+ghc-8.2.2, ghc-8.2.1, ghc-9.2.3.20220620 (constraint from non-upgradeable
+package requires installed instance)
+[__7] fail (backjumping, conflict set: ghc, plutus-tx-plugin,
+plutus-tx-plugin:use-ghc-stub)
+After searching the rest of the dependency tree exhaustively, these were the
+goals I've had most trouble fulfilling: ghc, cardano-api, plutus-tx-plugin,
+plutus-core, plutus-tx, plutus-tx-plugin:use-ghc-stub, hydra-plutus,
+cardano-ledger-alonzo-test
+```
+
+#### GHC 8.10.7
+
+Success
+
 ### Tactical
 
 [PostTxOnChainFailed user issue](https://github.com/input-output-hk/hydra/issues/832) - what to do?
