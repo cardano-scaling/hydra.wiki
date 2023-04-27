@@ -6,6 +6,37 @@
 
 # April 2023
 
+## 2023-04-27
+
+### Tactical
+
+[PostTxOnChainFailed user issue](https://github.com/input-output-hk/hydra/issues/832) - what to do?
+* no bug per se but a not cool user experience
+* we'll groom it next Tuesday to see what we can do to improve it
+
+Running hydra-cluster tests locally on M2
+* will need some help with that
+* will share the actual error message in slack first
+
+CI issues while Logging in to ghcr.io
+* Github outage in progress so just have to wait
+
+About [supporting timed transactions](https://github.com/input-output-hk/hydra/issues/196):
+* auction people seem aligned on the issue description
+* voting is using posix time to build transactions
+* about granularity:
+  * One a server output every L1 slot should be good
+  * Maybe more granular support in the future would be cool for short living auctions?
+* First draft of a test sketched
+
+Current head on mainnet liveness issue
+* The leader didn't see ackSn from 2 of the peers
+* need to check the other peers logs
+
+About Benchmarks:
+* Couple of questions yesterday about benchmarks from the community
+* We'll mature/prioritize the benchmark issue already present in the roadmap
+
 ## 2023-04-26
 
 ### PG on commit vs rollback
