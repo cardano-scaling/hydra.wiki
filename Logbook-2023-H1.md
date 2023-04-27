@@ -120,6 +120,26 @@ Here are these 8 lines of logs for this failure:
 
 ## 2023-04-25
 
+### [Auction use case](https://github.com/mlabs-haskell/hydra-auction)
+
+C.I. fixed (back from docker to nix 🙄)
+
+[Demo video](https://www.loom.com/share/7ed84e37d65748d994d8a0be147f7ecb) produced.
+
+Public testnet tests in progress, should work smoothly.
+
+Setting no lower bound and slot 1 upper bound solved their former issue.
+
+Requesting the capability to commit multiple UTxOs. Without that, they rely on the following
+workaround:
+
+* One delegate commits the stuff to bid on
+* Another delegate commits double collateral and then split on layer 2 and share with the first.
+
+This workaround is a bit problematic. The delegates should be independent from one another. External commit could help and is in experimental stage in [#774](https://github.com/input-output-hk/hydra/pull/774).
+
+They’ll evaluate the P.R. instead to drop the work-around.
+
 ### SB on Projection for snapshot utxo
 
 - Now that we implemented the 'Hydra.API.Projection' and added 'HeadStatus' to
