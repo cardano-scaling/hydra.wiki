@@ -6,6 +6,29 @@
 
 # April 2023
 
+## 2023-05-02
+
+#### Tactical
+
+* **Unattended upgrades** - how to make dependencies upgrade less painful (_When it's painful, do it more often_)
+  - Do not fix any dependency version
+  - Upgrade every day (automatically)
+  - Fix what’s broken (including fixing some dependencies version because life sucks)
+  - Rinse and repeat
+  - practically:
+    - Bump cabal indexes (then `cabal update` will pick up new deps) automatically
+    - Bump cardano source dependencies
+* Where are we with **0.10.0**?
+  * Cut it when mainnet compat + commits/Rollbacks are merged
+* **Architecture page** - KISS and nicely looking?
+  * Mermaid was just an idea, no need to go to great length to use it
+  * We could just keep the diagram we have so as not to duplicate source of truths and representations to update?
+  * Goal: Easier to find and approach? No need to use C4/standardized tool really. OTOH, Miro is not great for sharing outside of the core team, so having an autoritative source that anyone could update would be useful
+  * Conclusion: Do something then review but not make it overcomplicated
+* **Supported timed tx**
+  * Currently I have a draft e2e spec failing for the right reason: attempting to submit a new tx using validity lower bound leads to tx invalid validation error. Now I need to fix the ledger to make the tx valid. Hints?
+  * Let's pair on this after the grooming session
+
 ## 2023-04-27
 
 ### PG updating the Haskell build tools
@@ -23,7 +46,7 @@ So it seems we can safely upgrade our cabal version but are stuck with the old G
 ```
 #> cabal --version
 cabal-install version 3.10.1.0
-compiled using version 3.10.1.0 of the Cabal library 
+compiled using version 3.10.1.0 of the Cabal library
 #> ghc --version
 The Glorious Glasgow Haskell Compilation System, version 9.6.1
 #> cabal build hydra-node
@@ -61,7 +84,7 @@ Same conflict issue as with ghc 9.6.1 between base and cardano-api.
 ```
 #> cabal --version
 cabal-install version 3.10.1.0
-compiled using version 3.10.1.0 of the Cabal library 
+compiled using version 3.10.1.0 of the Cabal library
 #> ghc --version
 The Glorious Glasgow Haskell Compilation System, version 9.2.7
 #> cabal build hydra-node
@@ -95,7 +118,7 @@ Same compilation error as with ghc 9.2.7 on strict-containers.
 ```
 #> cabal --version
 cabal-install version 3.10.1.0
-compiled using version 3.10.1.0 of the Cabal library 
+compiled using version 3.10.1.0 of the Cabal library
 #> ghc --version
 The Glorious Glasgow Haskell Compilation System, version 9.0.2
 #> cabal build hydra-node
@@ -419,7 +442,7 @@ and _extend_ whatever `ServerOutput` we need to include the wanted state.
 - Checking ST / PT present in input or output?
   - What is more intuitive? .. performant?
   - Discussed & decided https://github.com/input-output-hk/hydra/pull/777/files#r1171123423
-  
+
 ### Notes on Hydra support on kupo
 
 - Consider doing existing tests in `KupoSpec` also run for Hydra where it makes sense.
@@ -450,7 +473,7 @@ Now that we've discovered all that, we're implementing the following strategy wh
 
 For some reason the ModelSpec fail. A participant tries to commit while the head is still Idle which makes non sense. It's a bit complicated to spot the reason for this. Trying to find the commit which introduced the issue is complicated because the C.I. is barely green on this branch :(
 
-First, we think the other nodes don't see the transactions. 
+First, we think the other nodes don't see the transactions.
 
 Then, we think the other nodes do see the transaction but don't _observe it_.
 
@@ -463,8 +486,8 @@ Moving the chainState creation a few lines above solves the problem.
 We should extract the node initialization function so that we avoid
 that kind of trap in the future. Right now, when we are looking at this
 [line of code](https://github.com/input-output-hk/hydra/blob/c0bf0dc2a776256a4122d56c797e39b7c886d575/hydra-node/test/Hydra/Model/MockChain.hs#L124)
-it is not that obvious that we are actually in another function than 
-the surrounding `mockChainAndNetwork` function. 
+it is not that obvious that we are actually in another function than
+the surrounding `mockChainAndNetwork` function.
 
 
 ## 2023-04-18
@@ -990,7 +1013,7 @@ The team has managed to work around Hydra API commit limitations for adding a re
 
 They also need the protocol parameters. We asked them to react on [#735](https://github.com/input-output-hk/hydra/issues/735) and mention that they do know them already. The whole discussion made PG think that they would have expected the Cardano-api to work seamlessly with Hydra. But they understand that Cardano-api is for L1 stuff and hydra Cardano api for L2 stuff. Reminds PG some feedbacks from Pi about them already using Ogmios in their dApp and wanting to access Hydra the same way they used to access L1. There might be something here about adoption path.
 
-We talked a bit about Hydra API breaking changes and we all understand that we can break things between releases in our current 0.x stage. 
+We talked a bit about Hydra API breaking changes and we all understand that we can break things between releases in our current 0.x stage.
 The team suggested that having non-trivial applications like auctions working with Hydra could be an indicator that Hydra would be mature enough to start being stable.
 
 Some conversation about how to deal with [collateral](https://docs.cardano.org/plutus/collateral-mechanism) on Hydra.
