@@ -24,7 +24,7 @@ index 4add6a5b4..577a6d096 100644
 --- a/hydra-node/src/Hydra/HeadLogic.hs
 +++ b/hydra-node/src/Hydra/HeadLogic.hs
 @@ -242,15 +242,15 @@ instance (IsTx tx, Arbitrary (ChainStateType tx)) => Arbitrary (OpenState tx) wh
- 
+
  -- | Off-chain state of the Coordinated Head protocol.
  data CoordinatedHeadState tx = CoordinatedHeadState
 -  { -- | The latest UTxO resulting from applying 'seenTxs' to
@@ -47,7 +47,7 @@ index 4add6a5b4..577a6d096 100644
 +  -- ^ Last seen snapshot and signatures accumulator. Spec: Û, ŝ and Σ̂
    }
    deriving stock (Generic)
- 
+
 @@ -277,8 +277,8 @@ data SeenSnapshot tx
    | -- | ReqSn for given snapshot was received.
      SeenSnapshot
@@ -58,7 +58,7 @@ index 4add6a5b4..577a6d096 100644
 +      -- ^ Collected signatures and so far.
        }
    deriving stock (Generic)
- 
+
 @@ -306,9 +306,9 @@ data ClosedState tx = ClosedState
    { parameters :: HeadParameters
    , confirmedSnapshot :: ConfirmedSnapshot tx
@@ -74,7 +74,7 @@ index 4add6a5b4..577a6d096 100644
    , previousRecoverableState :: HeadState tx
 @@ -388,8 +388,8 @@ instance Arbitrary WaitReason where
    arbitrary = genericArbitrary
- 
+
  data Environment = Environment
 -  { -- | This is the p_i from the paper
 -    party :: Party
@@ -150,7 +150,7 @@ index 4add6a5b4..577a6d096 100644
 +      OnlyEffects [ClientEffect HeadIsContested{snapshotNumber, headId}]
   where
    ClosedState{chainState, confirmedSnapshot, headId} = closedState
- 
+
 @@ -983,18 +983,18 @@ onCurrentChainRollback currentState slot =
    rollback rollbackSlot hs
      | chainStateSlot (getChainState hs) <= rollbackSlot = hs
@@ -179,7 +179,7 @@ index 4add6a5b4..577a6d096 100644
 +                rollback rollbackSlot previousRecoverableState
 +          Closed ClosedState{previousRecoverableState} ->
 +            rollback rollbackSlot previousRecoverableState
- 
+
  -- | The "pure core" of the Hydra node, which handles the 'Event' against a
  -- current 'HeadState'. Resulting new 'HeadState's are retained and 'Effect'
 @@ -1050,9 +1050,9 @@ update env ledger st ev = case (st, ev) of
@@ -219,6 +219,15 @@ index 4add6a5b4..577a6d096 100644
 ```
 
 I'm a bit puzzled that we would find so many instabilities in a code formatting tool. Each version seem to introduce quite dramatic format changes :(
+
+#### AB - Architecture page
+
+* While working on improving PR for publishing architecture page, CI failed on `Documentation` step with a [very odd error](https://github.com/input-output-hk/hydra/actions/runs/4869713337/jobs/8684983980#step:4:109)
+* I was able to reproduce the error locally by running a simple `yarn validate:inputs` but it took me a while to track it down, and I had to resort to debuging the `validate-api.js` script:
+  * The problem stemmed from an update in [`@asyncapi/specs`](https://github.com/asyncapi/spec-json-schemas/releases/tag/v4.3.0) to a new minor version that was actually a breaking change. The valdator we use, [`asyncapi-validator`](https://github.com/WaleedAshraf/asyncapi-validator/) depends on [`@asyncapi/parser`](https://github.com/asyncapi/parser-js) that has an upper bound of `^4.1.1`
+  * `yarn install` therefore resolved this bound to be `4.3.3` and although I addded an `overrides: {..}` seciton to the `package.json` this had not effect on yarn's resolution mechanism
+  * I ended up manually changing the `yarn.lock` file to link `^4.1.1` to `4.2.1` and not `4.3.3`, which seems gross: There has to be a better way.
+* Now, the documentation is failing on docusaurus because of broken links I need to fix :fire:
 
 ## 2023-05-02
 
