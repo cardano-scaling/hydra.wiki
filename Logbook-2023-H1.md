@@ -8,6 +8,19 @@
 
 ## 2023-05-03
 
+### PG on updating dependencies
+
+Looking for a solution to make the C.I. help us keep our dependencies up to date, it seems that cabal (nor stack) is not supported by these tools yet, given the fact that the corresponding P.R/issues are still open:
+[dependabot](https://github.com/dependabot/dependabot-core/issues/2745)
+[renovate](https://github.com/renovatebot/renovate/issues/8187)
+
+Also, we're using flake so maybe that's yet another level of support that would be needed rather than just cabal. And, indeed, flake is not supported either by these tools.
+
+I stumbled upon this GitHub action: [update-flake-lock](https://github.com/DeterminateSystems/update-flake-lock). I've been able to integrate it to our repository quite smoothly:
+* P.R. [#848](https://github.com/input-output-hk/hydra/pull/848) introduces this
+* P.R. [#847](https://github.com/input-output-hk/hydra/pull/847) has been created by this C.I. job
+* A github token has been created and added to the project secrets to permit [execution of the C.I. on the P.R. created by the C.I.](https://github.com/DeterminateSystems/update-flake-lock#with-a-personal-authentication-token)
+
 #### PG on fourmolu
 
 Setting up fourmolu version to 0.9.0 on my machine exposes a strange behavior. I'm expecting the following file to already be formatted according to 0.9.0 rules but these are the generated changes when I apply this formatting to the file:
