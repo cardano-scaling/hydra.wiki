@@ -10,20 +10,212 @@
 
 #### PG on fourmolu
 
-The project has been updated to fourmolu 0.9.0 published in November 2022. This implied some changes in the formatting of our codebase.
+Setting up fourmolu version to 0.9.0 on my machine exposes a strange behavior. I'm expecting the following file to already be formatted according to 0.9.0 rules but these are the generated changes when I apply this formatting to the file:
 
-Updating fourmolu to the last release (0.12.0) implies yet other changes.
-
-For instance, it introduces some parentheses here and there:
 ```
--deriving instance IsTx tx => Eq (CoordinatedHeadState tx)
--deriving instance IsTx tx => Show (CoordinatedHeadState tx)
--deriving instance IsTx tx => ToJSON (CoordinatedHeadState tx)
--deriving instance IsTx tx => FromJSON (CoordinatedHeadState tx)
-+deriving instance (IsTx tx) => Eq (CoordinatedHeadState tx)
-+deriving instance (IsTx tx) => Show (CoordinatedHeadState tx)
-+deriving instance (IsTx tx) => ToJSON (CoordinatedHeadState tx)
-+deriving instance (IsTx tx) => FromJSON (CoordinatedHeadState tx)
+#> fourmolu --version
+fourmolu 0.9.0.0 UNKNOWN UNKNOWN
+using ghc-lib-parser 9.2.5.20221107
+#> fourmolu -i hydra-node/src/Hydra/HeadLogic.hs
+Loaded config from: /Users/pascal/git/github.com/input-output-hk/hydra/fourmolu.yaml
+#> git diff
+diff --git a/hydra-node/src/Hydra/HeadLogic.hs b/hydra-node/src/Hydra/HeadLogic.hs
+index 4add6a5b4..577a6d096 100644
+--- a/hydra-node/src/Hydra/HeadLogic.hs
++++ b/hydra-node/src/Hydra/HeadLogic.hs
+@@ -242,15 +242,15 @@ instance (IsTx tx, Arbitrary (ChainStateType tx)) => Arbitrary (OpenState tx) wh
+ 
+ -- | Off-chain state of the Coordinated Head protocol.
+ data CoordinatedHeadState tx = CoordinatedHeadState
+-  { -- | The latest UTxO resulting from applying 'seenTxs' to
+-    -- 'confirmedSnapshot'. Spec: L̂
+-    seenUTxO :: UTxOType tx
+-  , -- | List of seen transactions pending inclusion in a snapshot. Spec: T̂
+-    seenTxs :: [tx]
+-  , -- | The latest confirmed snapshot. Spec: U̅, s̅ and σ̅
+-    confirmedSnapshot :: ConfirmedSnapshot tx
+-  , -- | Last seen snapshot and signatures accumulator. Spec: Û, ŝ and Σ̂
+-    seenSnapshot :: SeenSnapshot tx
++  { seenUTxO :: UTxOType tx
++  -- ^ The latest UTxO resulting from applying 'seenTxs' to
++  -- 'confirmedSnapshot'. Spec: L̂
++  , seenTxs :: [tx]
++  -- ^ List of seen transactions pending inclusion in a snapshot. Spec: T̂
++  , confirmedSnapshot :: ConfirmedSnapshot tx
++  -- ^ The latest confirmed snapshot. Spec: U̅, s̅ and σ̅
++  , seenSnapshot :: SeenSnapshot tx
++  -- ^ Last seen snapshot and signatures accumulator. Spec: Û, ŝ and Σ̂
+   }
+   deriving stock (Generic)
+ 
+@@ -277,8 +277,8 @@ data SeenSnapshot tx
+   | -- | ReqSn for given snapshot was received.
+     SeenSnapshot
+       { snapshot :: Snapshot tx
+-      , -- | Collected signatures and so far.
+-        signatories :: Map Party (Signature (Snapshot tx))
++      , signatories :: Map Party (Signature (Snapshot tx))
++      -- ^ Collected signatures and so far.
+       }
+   deriving stock (Generic)
+ 
+@@ -306,9 +306,9 @@ data ClosedState tx = ClosedState
+   { parameters :: HeadParameters
+   , confirmedSnapshot :: ConfirmedSnapshot tx
+   , contestationDeadline :: UTCTime
+-  , -- | Tracks whether we have informed clients already about being
+-    -- 'ReadyToFanout'.
+-    readyToFanoutSent :: Bool
++  , readyToFanoutSent :: Bool
++  -- ^ Tracks whether we have informed clients already about being
++  -- 'ReadyToFanout'.
+   , chainState :: ChainStateType tx
+   , headId :: HeadId
+   , previousRecoverableState :: HeadState tx
+@@ -388,8 +388,8 @@ instance Arbitrary WaitReason where
+   arbitrary = genericArbitrary
+ 
+ data Environment = Environment
+-  { -- | This is the p_i from the paper
+-    party :: Party
++  { party :: Party
++  -- ^ This is the p_i from the paper
+   , -- NOTE(MB): In the long run we would not want to keep the signing key in
+     -- memory, i.e. have an 'Effect' for signing or so.
+     signingKey :: SigningKey HydraKey
+@@ -489,8 +489,8 @@ onInitialChainCommitTx ::
+   Outcome tx
+ onInitialChainCommitTx st newChainState pt utxo =
+   NewState newState $
+-    notifyClient :
+-      [postCollectCom | canCollectCom]
++    notifyClient
++      : [postCollectCom | canCollectCom]
+  where
+   newState =
+     Initial
+@@ -619,7 +619,7 @@ onOpenNetworkReqTx env ledger st ttl tx =
+   case applyTransactions currentSlot seenUTxO [tx] of
+     Left (_, err)
+       | ttl <= 0 ->
+-        OnlyEffects [ClientEffect $ TxInvalid headId seenUTxO tx err]
++          OnlyEffects [ClientEffect $ TxInvalid headId seenUTxO tx err]
+       | otherwise -> Wait $ WaitOnNotApplicableTx err
+     Right utxo' ->
+       NewState
+@@ -870,14 +870,14 @@ onOpenChainCloseTx ::
+   Outcome tx
+ onOpenChainCloseTx openState newChainState closedSnapshotNumber contestationDeadline =
+   NewState closedState $
+-    notifyClient :
+-      [ OnChainEffect
+-        { -- REVIEW: Was using "old" chainState before
+-          chainState = newChainState
+-        , postChainTx = ContestTx{confirmedSnapshot}
+-        }
+-      | doContest
+-      ]
++    notifyClient
++      : [ OnChainEffect
++          { -- REVIEW: Was using "old" chainState before
++            chainState = newChainState
++          , postChainTx = ContestTx{confirmedSnapshot}
++          }
++        | doContest
++        ]
+  where
+   doContest =
+     number (getSnapshot confirmedSnapshot) > closedSnapshotNumber
+@@ -916,16 +916,16 @@ onClosedChainContestTx ::
+   Outcome tx
+ onClosedChainContestTx closedState snapshotNumber
+   | snapshotNumber < number (getSnapshot confirmedSnapshot) =
+-    OnlyEffects
+-      [ ClientEffect HeadIsContested{snapshotNumber, headId}
+-      , OnChainEffect{chainState, postChainTx = ContestTx{confirmedSnapshot}}
+-      ]
++      OnlyEffects
++        [ ClientEffect HeadIsContested{snapshotNumber, headId}
++        , OnChainEffect{chainState, postChainTx = ContestTx{confirmedSnapshot}}
++        ]
+   | snapshotNumber > number (getSnapshot confirmedSnapshot) =
+-    -- TODO: A more recent snapshot number was succesfully contested, we will
+-    -- not be able to fanout! We might want to communicate that to the client!
+-    OnlyEffects [ClientEffect HeadIsContested{snapshotNumber, headId}]
++      -- TODO: A more recent snapshot number was succesfully contested, we will
++      -- not be able to fanout! We might want to communicate that to the client!
++      OnlyEffects [ClientEffect HeadIsContested{snapshotNumber, headId}]
+   | otherwise =
+-    OnlyEffects [ClientEffect HeadIsContested{snapshotNumber, headId}]
++      OnlyEffects [ClientEffect HeadIsContested{snapshotNumber, headId}]
+  where
+   ClosedState{chainState, confirmedSnapshot, headId} = closedState
+ 
+@@ -983,18 +983,18 @@ onCurrentChainRollback currentState slot =
+   rollback rollbackSlot hs
+     | chainStateSlot (getChainState hs) <= rollbackSlot = hs
+     | otherwise =
+-      case hs of
+-        Idle{} -> hs
+-        Initial InitialState{previousRecoverableState} ->
+-          rollback rollbackSlot previousRecoverableState
+-        Open OpenState{previousRecoverableState, currentSlot} ->
+-          case previousRecoverableState of
+-            Open ost ->
+-              rollback rollbackSlot (Open ost{currentSlot})
+-            _ ->
+-              rollback rollbackSlot previousRecoverableState
+-        Closed ClosedState{previousRecoverableState} ->
+-          rollback rollbackSlot previousRecoverableState
++        case hs of
++          Idle{} -> hs
++          Initial InitialState{previousRecoverableState} ->
++            rollback rollbackSlot previousRecoverableState
++          Open OpenState{previousRecoverableState, currentSlot} ->
++            case previousRecoverableState of
++              Open ost ->
++                rollback rollbackSlot (Open ost{currentSlot})
++              _ ->
++                rollback rollbackSlot previousRecoverableState
++          Closed ClosedState{previousRecoverableState} ->
++            rollback rollbackSlot previousRecoverableState
+ 
+ -- | The "pure core" of the Hydra node, which handles the 'Event' against a
+ -- current 'HeadState'. Resulting new 'HeadState's are retained and 'Effect'
+@@ -1050,9 +1050,9 @@ update env ledger st ev = case (st, ev) of
+     onClosedChainContestTx closedState snapshotNumber
+   (Closed cst@ClosedState{contestationDeadline, readyToFanoutSent, headId}, OnChainEvent (Tick chainTime _))
+     | chainTime > contestationDeadline && not readyToFanoutSent ->
+-      NewState
+-        (Closed cst{readyToFanoutSent = True})
+-        [ClientEffect $ ReadyToFanout headId]
++        NewState
++          (Closed cst{readyToFanoutSent = True})
++          [ClientEffect $ ReadyToFanout headId]
+   (Closed closedState, ClientEvent Fanout) ->
+     onClosedClientFanout closedState
+   (Closed closedState, OnChainEvent Observation{observedTx = OnFanoutTx{}, newChainState}) ->
+@@ -1099,17 +1099,17 @@ newSn :: Environment -> HeadParameters -> CoordinatedHeadState tx -> SnapshotOut
+ newSn Environment{party} parameters CoordinatedHeadState{confirmedSnapshot, seenSnapshot, seenTxs} =
+   if
+       | not (isLeader parameters party nextSn) ->
+-        ShouldNotSnapshot $ NotLeader nextSn
++          ShouldNotSnapshot $ NotLeader nextSn
+       | -- NOTE: This is different than in the spec. If we use seenSn /=
+         -- confirmedSn here, we implicitly require confirmedSn <= seenSn. Which
+         -- may be an acceptable invariant, but we have property tests which are
+         -- more strict right now. Anyhow, we can be more expressive.
+         snapshotInFlight ->
+-        ShouldNotSnapshot $ SnapshotInFlight nextSn
++          ShouldNotSnapshot $ SnapshotInFlight nextSn
+       | null seenTxs ->
+-        ShouldNotSnapshot NoTransactionsToSnapshot
++          ShouldNotSnapshot NoTransactionsToSnapshot
+       | otherwise ->
+-        ShouldSnapshot nextSn seenTxs
++          ShouldSnapshot nextSn seenTxs
+  where
+   nextSn = confirmedSn + 1
 ```
 
 ## 2023-05-02
