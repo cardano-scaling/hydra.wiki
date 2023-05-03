@@ -218,6 +218,8 @@ index 4add6a5b4..577a6d096 100644
    nextSn = confirmedSn + 1
 ```
 
+I'm a bit puzzled that we would find so many instabilities in a code formatting tool. Each version seem to introduce quite dramatic format changes :(
+
 ## 2023-05-02
 
 #### Tactical
