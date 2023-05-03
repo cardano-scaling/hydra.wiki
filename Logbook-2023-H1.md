@@ -14,29 +14,7 @@ The project has been updated to fourmolu 0.9.0 published in November 2022. This 
 
 Updating fourmolu to the last release (0.12.0) implies yet other changes.
 
-For instance, doc formatting has changed, again:
-```
--  { -- | The latest UTxO resulting from applying 'seenTxs' to
--    -- 'confirmedSnapshot'. Spec: L̂
--    seenUTxO :: UTxOType tx
--  , -- | List of seen transactions pending inclusion in a snapshot. Spec: T̂
--    seenTxs :: [tx]
--  , -- | The latest confirmed snapshot. Spec: U̅, s̅ and σ̅
--    confirmedSnapshot :: ConfirmedSnapshot tx
--  , -- | Last seen snapshot and signatures accumulator. Spec: Û, ŝ and Σ̂
--    seenSnapshot :: SeenSnapshot tx
-+  { seenUTxO :: UTxOType tx
-+  -- ^ The latest UTxO resulting from applying 'seenTxs' to
-+  -- 'confirmedSnapshot'. Spec: L̂
-+  , seenTxs :: [tx]
-+  -- ^ List of seen transactions pending inclusion in a snapshot. Spec: T̂
-+  , confirmedSnapshot :: ConfirmedSnapshot tx
-+  -- ^ The latest confirmed snapshot. Spec: U̅, s̅ and σ̅
-+  , seenSnapshot :: SeenSnapshot tx
-+  -- ^ Last seen snapshot and signatures accumulator. Spec: Û, ŝ and Σ̂
-```
-
-It introduces some parentheses here and there:
+For instance, it introduces some parentheses here and there:
 ```
 -deriving instance IsTx tx => Eq (CoordinatedHeadState tx)
 -deriving instance IsTx tx => Show (CoordinatedHeadState tx)
@@ -46,24 +24,6 @@ It introduces some parentheses here and there:
 +deriving instance (IsTx tx) => Show (CoordinatedHeadState tx)
 +deriving instance (IsTx tx) => ToJSON (CoordinatedHeadState tx)
 +deriving instance (IsTx tx) => FromJSON (CoordinatedHeadState tx)
-```
-
-It changes some column formatting:
-
-```
- onInitialChainCommitTx st newChainState pt utxo =
-   NewState newState $
--    notifyClient :
--      [postCollectCom | canCollectCom]
-+    notifyClient
-+      : [postCollectCom | canCollectCom]
-```
-
-And wants to indent more some parts:
-```
-   | otherwise =
--    OnlyEffects [ClientEffect HeadIsContested{snapshotNumber, headId}]
-+      OnlyEffects [ClientEffect HeadIsContested{snapshotNumber, headId}]
 ```
 
 ## 2023-05-02
