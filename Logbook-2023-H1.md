@@ -5,6 +5,30 @@
 - [Older entries](./Logbook-2022-H2)
 # May 2023
 
+## 2023-05-04
+
+### SB on Do not compute script integrity hash ourselves
+
+- Started to work on this fixme item last week but noticed my approach is not ideal.
+
+- What I wanted to do is set the protocol parameters in the `txProtocolParams`
+tx field as late as possible but could not find an easy way to just update the
+`Tx` type in place.
+
+- Got a way forward from @ch1b0 by passing along the `TxBodyContent BuildTx`
+type instead of `Tx` so that `prepareTxToPost` receives this type and can easily
+set the real protocol params and then call `unsafeBuildTransaction`.
+
+- Introducing `unsafeBuildWithDefaultPParams` that should be used in tests only.
+It builds a tx using default protocol parameters for testing which brings me to
+the question: Can we try to use real protocol parameters in `tx-cost`
+executable to be able to calculate costs more accuratelly?
+
+- After altering a lot of code because of _postponing_ the tx building all compiles.
+
+- I noticed a comment about improving the fee calculation in
+  `calculateNeedlesslyHighFee` so this one can be fixed as part of the next PR.
+
 ## 2023-05-03
 
 ### PG on updating dependencies
