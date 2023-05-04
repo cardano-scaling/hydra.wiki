@@ -3,8 +3,7 @@
 - [February 2023](./Logbook-2023-H1#february-2023)
 - [March 2023](./Logbook-2023-H1#march-2023)
 - [Older entries](./Logbook-2022-H2)
-
-# April 2023
+# May 2023
 
 ## 2023-05-03
 
@@ -264,6 +263,8 @@ I'm a bit puzzled that we would find so many instabilities in a code formatting 
 * **Supported timed tx**
   * Currently I have a draft e2e spec failing for the right reason: attempting to submit a new tx using validity lower bound leads to tx invalid validation error. Now I need to fix the ledger to make the tx valid. Hints?
   * Let's pair on this after the grooming session
+
+# April 2023
 
 ## 2023-04-27
 
