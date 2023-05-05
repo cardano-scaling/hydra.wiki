@@ -5,6 +5,35 @@
 - [Older entries](./Logbook-2022-H2)
 # May 2023
 
+## 2023-05-05
+
+### SN on broken smoke test
+
+- The smoke tests did not [run properly today](https://github.com/input-output-hk/hydra/actions/runs/4891417116/attempts/1) with error:
+  
+  ```
+  error: unable to download 'https://api.github.com/repos/input-output-hk/cardano-node/tarball/30d62b86e7b98da28ef8ad9412e4e00a1ba1231d': Problem with the SSL CA cert (path? access rights?) (77) 
+  ```
+  
+- Suspect it is the `cabal build` inside preparing the `nix develop` shell for the smoke test run as we are using a `source-repository-package`.
+- Logging in to the dedicated runner, I could download this tarball just normally.
+- However, running `nix run nixpkgs#hello` was also failing, but slightly different
+  ```
+  error: unable to download 'https://api.github.com/repos/NixOS/nixpkgs/commits/nixpkgs-unstable': HTTP error 401
+
+        response body:
+
+        {
+          "message": "Bad credentials",
+          "documentation_url": "https://docs.github.com/rest"
+        }
+
+  ```
+- Tried removing the `access-tokens` for github from the `nix.conf`, did not help directly .. or I don't know.
+- Cloning `hydra` and doing a `nix develop` was yielding the same error
+- Restarting the nix daemon with `systemctl restart nix-daemon.service` seemed to work.. at least on the interactive `nix develop`?
+- After this the github runner also worked, but maybe only because I did fetch sources interactively?
+
 ## 2023-05-04
 
 ### SB on Do not compute script integrity hash ourselves
