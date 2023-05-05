@@ -2,7 +2,7 @@ This page contains public information about Hydra nodes run by the dev team:
 
 ## Arnaud
 
-* Peer: 35.233.17.169:5001
+* Peer: cardano.hydra.bzh:5001
 * Cardano VK: 
   ```
   {
