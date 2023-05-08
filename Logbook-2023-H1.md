@@ -5,6 +5,19 @@
 - [Older entries](./Logbook-2022-H2)
 # May 2023
 
+## 2023-05-08
+
+### Tactical
+
+- SB
+ - commits vs rollbacks 
+   + MockChain rollback code - optional
+- FT
+  - Timed txs
+    + Franco will make sure the communication is available to other team members
+    + Keep the interface simple, just give a means of constructing the timed txs (get the current slot and slot length)
+
+
 ## 2023-05-05
 
 ### SN on broken smoke test
