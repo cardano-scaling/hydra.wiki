@@ -82,6 +82,28 @@ Checking the node's config as it's reported by the node itself should be the ver
 
 ## 2023-05-08
 
+### SB on reducing fees in internal wallet
+
+- Currently Hydra uses the internal wallet to sign and submit Hydra
+  transactions. This is not optimal since the fee calculation is not working
+  properly and we are overestimating fees (adding manually + 2 ada).
+
+- There is a todo related to the current work already in a
+  [PR](https://github.com/input-output-hk/hydra/pull/840) that enables us to
+  use the proper ProtocolParameters and since we have those in place all we
+  should do to get the correct fees is to call cardano-api for calculation.
+
+- There are problems when one wants to alter the transaction body (this is
+  something IOG wants to discourage) so this is why `TxBodyContent BuildTx` is
+  the most flexible type to work with and initially I wanted to pass it to
+  `coverFee_` internal function. Problems with this is that our tests for
+  `coverFee_` function need to generate `TxBodyContent` but there is no exposed
+  arbitrary instance.
+
+- The workaround (for now) is to pass in cardano-api transaction and the
+  non-byron witnesses needed for fee calculation and later on convert the
+  transaction to cardano-ledger one (needed for updating certain tx fields).
+
 ### Tactical
 
 - SB
