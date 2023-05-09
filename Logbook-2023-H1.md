@@ -52,7 +52,7 @@ After some conversation with Haskell veterans I got the following answer:
 > * The warning error is just super confusing. I think it means “the requested index is newer than CHaP if I would trim the history of indices to this time stamp, because one at this time stamp doesn’t exist, only older ones”. But it is the error that is just confusing
 > * In particular, you could change the index-state in your cabal.project to 2023-03-21:14:44:35Z and the build plan will be exactly the same you are getting with this index-state you currently have declared
 
-Then I decided to open [P.R. #853](https://github.com/input-output-hk/hydra/pull/853) to actually use index `2023-03-21T14:44:35Z` to get rid of the warning and never think about that, ever. It works... but the [C.I. failed](https://ci.zw3rk.com/eval/34574#tabs-errors) and I need to figure out why:
+Then I decided to open [P.R. #853](https://github.com/input-output-hk/hydra/pull/853) to actually use index `2023-03-21T14:44:35Z` to get rid of the warning and never think about that, ever. It works... but the [C.I. failed](https://ci.zw3rk.com/eval/34574#tabs-errors) and I need to figure out why although the message does not help that much:
 
 ```
 in job ‘devShells.default’:
