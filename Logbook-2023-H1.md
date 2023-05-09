@@ -7,6 +7,70 @@
 
 ## 2023-05-09
 
+
+#### PG - updating cabal dependencies
+
+Exploring on how we could update our dependencies, I was surprised with cabal index-state management.
+
+We have this [cabal.project](https://github.com/input-output-hk/hydra/blob/master/cabal.project) file which states that the index-state for chap should be `2023-03-22`.
+
+I run cabal update which says it updates chap to `2023-05-08`  (more recent).
+
+But then I run cabal build and, for some reason, it's using none of those index states but a third one, `2023-03-21`, which is older than the one in cabal.project.
+
+And it's explaining me that it's doing that because `2023-03-22`  is newer than `cardano-haskell-packages` which I know for a fact it's false because I just updated it to `2023-05-08` before:
+
+```
+#> grep -A2 index-state cabal.project
+index-state:
+  , hackage.haskell.org 2023-04-21T02:04:45Z
+  , cardano-haskell-packages 2023-03-22T09:20:07Z
+#> cabal update
+Downloading the latest package lists from:
+- hackage.haskell.org
+- cardano-haskell-packages
+Package list of cardano-haskell-packages has been updated.
+The index-state is set to 2023-05-08T23:12:59Z.
+To revert to previous state run:
+    cabal v2-update 'cardano-haskell-packages,2023-05-03T10:02:50Z'
+Package list of hackage.haskell.org has been updated.
+The index-state is set to 2023-05-09T05:00:23Z.
+To revert to previous state run:
+    cabal v2-update 'hackage.haskell.org,2023-05-04T14:59:37Z'
+#> cabal build all                   
+Warning: Requested index-state 2023-03-22T09:20:07Z is newer than
+'cardano-haskell-packages'! Falling back to older state
+(2023-03-21T14:44:35Z).
+```
+
+After some conversation with Haskell veterans I got the following answer:
+
+> * cabal update will fetch the latest index in existence as of this moment and print it (2023-05-08)
+> * then in your project you specified “I want a state at 2023-03-22T09:20:07”
+> * Cabal sees that there is no index exactly at the time stamp you requested
+> * Cabal finds that the youngest “older or equal than the one you asked for” index is 2023-03-21T14:44:35
+> * The warning error is just super confusing. I think it means “the requested index is newer than CHaP if I would trim the history of indices to this time stamp, because one at this time stamp doesn’t exist, only older ones”. But it is the error that is just confusing
+> * In particular, you could change the index-state in your cabal.project to 2023-03-21:14:44:35Z and the build plan will be exactly the same you are getting with this index-state you currently have declared
+
+Then I decided to open [P.R. #853](https://github.com/input-output-hk/hydra/pull/853) to actually use index `2023-03-21T14:44:35Z` to get rid of the warning and never think about that, ever. It works... but the [C.I. failed](https://ci.zw3rk.com/eval/34574#tabs-errors) and I need to figure out why:
+
+```
+in job ‘devShells.default’:
+error: 1 dependencies of derivation '/nix/store/a8pslf2sd8i06cp1lncqpys39azcv905-haskell-project-plan-to-nix-pkgs.drv' failed to build
+
+in job ‘packages.hydraw’:
+error: 1 dependencies of derivation '/nix/store/a8pslf2sd8i06cp1lncqpys39azcv905-haskell-project-plan-to-nix-pkgs.drv' failed to build
+
+in job ‘packages.hydra-node’:
+error: 1 dependencies of derivation '/nix/store/a8pslf2sd8i06cp1lncqpys39azcv905-haskell-project-plan-to-nix-pkgs.drv' failed to build
+
+in job ‘devShells.ci’:
+error: 1 dependencies of derivation '/nix/store/a8pslf2sd8i06cp1lncqpys39azcv905-haskell-project-plan-to-nix-pkgs.drv' failed to build
+
+in job ‘packages.hydra-tui’:
+error: 1 dependencies of derivation '/nix/store/a8pslf2sd8i06cp1lncqpys39azcv905-haskell-project-plan-to-nix-pkgs.drv' failed to build
+```
+
 #### AB - Troubleshooting Head opening
 
 Troubleshooting why my node cannot connect to the head. Here is the configuration of the node. Obviously, it's missing one key :facepalm:
