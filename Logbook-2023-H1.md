@@ -5,12 +5,87 @@
 - [Older entries](./Logbook-2022-H2)
 # May 2023
 
+## 2023-05-09
+
+#### AB - Troubleshooting Head opening
+
+Troubleshooting why my node cannot connect to the head. Here is the configuration of the node. Obviously, it's missing one key :facepalm:
+
+```
+{
+  "timestamp": "2023-05-07T14:36:37.611577721Z",
+  "threadId": 4,
+  "namespace": "HydraNode-\"arnaud\"",
+  "message": {
+    "runOptions": {
+      "apiHost": {
+        "ipv4": "0.0.0.0",
+        "tag": "IPv4"
+      },
+      "apiPort": 4001,
+      "chainConfig": {
+        "cardanoSigningKey": "keys/arnaud.sk",
+        "cardanoVerificationKeys": [
+          "keys/sebastian.cardano.vk",
+          "keys/sasha.cardano.vk"
+        ],
+        "contestationPeriod": 60,
+        "networkId": {
+          "tag": "Mainnet"
+        },
+        "nodeSocket": "./node.socket",
+        "startChainFrom": {
+          "blockHash": "86302487af13b92b0f1e7536172b3d49f33ca609580174c6dcda8fb75514fbb4",
+          "slot": 91712195,
+          "tag": "ChainPoint"
+        }
+      },
+      "host": {
+        "ipv4": "0.0.0.0",
+        "tag": "IPv4"
+      },
+      "hydraScriptsTxId": "4a4f3e25887b40f1575a4b53815996145c994559bac1b5d85f7de0f82b8f4ed7",
+      "hydraSigningKey": "keys/arnaud-hydra.sk",
+      "hydraVerificationKeys": [
+        "keys/sebastian.hydra.vk",
+        "keys/sasha.hydra.vk"
+      ],
+      "ledgerConfig": {
+        "cardanoLedgerGenesisFile": "cardano-configurations/network/mainnet/genesis/shelley.json",
+        "cardanoLedgerProtocolParametersFile": "protocol-parameters.json"
+      },
+      "monitoringPort": 6001,
+      "nodeId": "arnaud",
+      "peers": [
+        {
+          "hostname": "fk.ncoding.at",
+          "port": 5001
+        },
+        {
+          "hostname": "13.37.150.125",
+          "port": 5001
+        }
+      ],
+      "persistenceDir": "hydra-data",
+      "port": 5001,
+      "verbosity": {
+        "contents": "HydraNode-\"arnaud\"",
+        "tag": "Verbose"
+      }
+    },
+    "tag": "NodeOptions"
+  }
+}
+```
+
+Checking the node's config as it's reported by the node itself should be the very first step, perhaps something that's missing from the API?
+
 ## 2023-05-08
 
 ### Tactical
 
 - SB
- - commits vs rollbacks 
+ - commits vs rollbacks
    + MockChain rollback code - optional
 - FT
   - Timed txs
@@ -23,11 +98,11 @@
 ### SN on broken smoke test
 
 - The smoke tests did not [run properly today](https://github.com/input-output-hk/hydra/actions/runs/4891417116/attempts/1) with error:
-  
+
   ```
-  error: unable to download 'https://api.github.com/repos/input-output-hk/cardano-node/tarball/30d62b86e7b98da28ef8ad9412e4e00a1ba1231d': Problem with the SSL CA cert (path? access rights?) (77) 
+  error: unable to download 'https://api.github.com/repos/input-output-hk/cardano-node/tarball/30d62b86e7b98da28ef8ad9412e4e00a1ba1231d': Problem with the SSL CA cert (path? access rights?) (77)
   ```
-  
+
 - Suspect it is the `cabal build` inside preparing the `nix develop` shell for the smoke test run as we are using a `source-repository-package`.
 - Logging in to the dedicated runner, I could download this tarball just normally.
 - However, running `nix run nixpkgs#hello` was also failing, but slightly different
