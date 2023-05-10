@@ -8,6 +8,31 @@
 
 ## 2023-05-10
 
+### PG nix cache exploration
+
+We sometimes can observe, in C.I., the ci/eval step failing. When it’s the case, we don’t get a lot of feedback.
+
+But why do we use this step in the first place? It seems that it’s used to build nix derivation and cache them in [cache.zw3rk.com](http://cache.zw3rk.com/) but if happens that we also build derivations and push them to [hydra-node.cachix.org](http://hydra-node.cachix.org/). Why would we need both?
+
+[cache.zw3rk.com](http://cache.zw3rk.com/) is supposed to build derivation for Darwin machines that we don’t build otherwise. But do we use that? Yes, FT seems to take benefit of it but still need to check more.
+
+```
+for i in /nix/store/*plutus-tx-lib-plutus-tx-1.0.0.0/envDep; do curl -fsS https://cache.zw3rk.com/$(readlink -f $i | cut -c12-43).narinfo >/dev/null && echo OK: $i || echo $i ; done
+OK: /nix/store/gg13n4rkgqjj7734zh1sywbkswvrc4sn-plutus-tx-lib-plutus-tx-1.0.0.0/envDep
+```
+
+I need to get an idea of what is cached where so I cleanup my nix store first:
+
+```
+nix-collect-garbage --delete-old
+[…]
+30979 store paths deleted, 61174.35 MiB freed
+```
+
+And then I build this [Google doc](https://docs.google.com/spreadsheets/d/17whVnqDQ-DOw04vMXNWzXFABke2VenT5WZGs8_RMv7w/edit#gid=217040854) with all the items in the nix store and in which cache they are stored. Only done for x86_64-linux for now.
+
+We can observe that all that is stored in hydra-node.cachix.org is also stored in cache.zw3rk.com and even in cache.iog.io (except for loop-lib-loop-0.3.0).
+
 ### Tactical meeting
 
 - AB
