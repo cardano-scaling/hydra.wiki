@@ -31,15 +31,11 @@ nix-collect-garbage --delete-old
 
 Then, I enter `nix develop` to fetch what missing (if anything):
 ```
-#> ls -d /nix/store/* | wc -l #number of derivations before
-1203
 #> nix develop
 ...
-#> ls -d /nix/store/* | wc -l #number of derivations after
-21040
 ```
 
-(to be fixed) And then I build this [Google doc](https://docs.google.com/spreadsheets/d/17whVnqDQ-DOw04vMXNWzXFABke2VenT5WZGs8_RMv7w/edit#gid=217040854) with all the items in the nix store and in which cache they are stored. Only done for x86_64-linux for now.
+And then I build this [Google doc](https://docs.google.com/spreadsheets/d/17whVnqDQ-DOw04vMXNWzXFABke2VenT5WZGs8_RMv7w/edit#gid=217040854) with all the items in the nix store and in which cache they are stored. Only done for x86_64-linux for now.
 
 We can observe that all that is stored in hydra-node.cachix.org is also stored in cache.zw3rk.com and even in cache.iog.io (except for loop-lib-loop-0.3.0).
 
