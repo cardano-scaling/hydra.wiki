@@ -8,6 +8,15 @@
 
 ## 2023-05-10
 
+### Tactical meeting
+
+- AB
+  + Clean up red bin items 
+      - [how-to-use-red-bins](https://www.lean.org/the-lean-post/articles/how-to-use-red-bins/)
+      - Should contain issue that we see and next thing to do is to fix it
+  + How to add git revision to nix-built binaries? 
+    - There is a solution using env variables if git is not available. SB might have an idea.
+
 ### Engineering meeting notes:
 
 Incremental commits/decommits:
