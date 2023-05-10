@@ -8,6 +8,73 @@
 
 ## 2023-05-10
 
+### Engineering meeting notes:
+
+Incremental commits/decommits:
+
+- This is issue number
+  [#199](https://github.com/input-output-hk/hydra/issues/199) 
+- This is pictured in the original paper also (extension)
+- Open a head right away and do incremental commits
+- Add two more transactions increment and decrement 
+- Both change number of utxos in the head state
+- Decommit requires certificate and all participants need to agree on taking
+  something out of the head state
+- Sandro: this is a rough sketch/doesn't include anything related to L2 
+  code
+- We can start from the paper and build intuition further using knowledge from
+  research team (pick their brain not do any additional work)
+- Some questions:
+    + txs on L1 -> how would they look?
+     - What does this mean - request saying some participant is adding utxos?
+     - Matthias: We would extend snapshots to include new information.
+     - We need to make sure the head is not stalled (commits you want to
+       include may not exist anymore)
+    + How do you combine this certificate related to decommits?
+    + How do you know when the head is ready to be opened? 
+    + How to check head state on-chain to make sure utxo is included there?
+      - Related to MPT's? We need it in order for validator to be able to check
+        that new state includes new utxos. We don't want to store utxo's
+        on-chain
+      - We need a inclusion proof for the on-chain code 
+      - Currently utxos are represented as a hash in the on-chain code
+      - Idea: We could provide a snapshot that would include a utxo hash + all utxos hash
+      - Part of it would be present in the off-chain
+      - Provide a multisig certificate that every party agrees on the state and
+        then check that the new state has the correct hash 
+      - What we need to sign in the multisig is also the utxos we want to commit  
+      - This off-chain solution should be cheaper than the on-chain one  
+- Decommit/Decrement 
+ + What is fanned out should correspond to what was decommitted plus what is
+   still remaining
+ + FT: Shouldn't this idea of certificates be part of collect-com. 
+       Why do we need to agree on L2 what will be commited on L1? Response: it is cheaper
+- For this we don't even need tree data structure. We currently use a flat list
+  and that can suffice.
+- Sandro: We should think more and not try to implement this initial brainstorm
+     
+
+### SB on removing ledger-genesis file from hydra-node
+
+- We have the possibility to remove the leder genesis file from hydra-node and
+  query it from cardano-node. IMO the less arguments the better - one more
+  thing that can be improved.
+
+- I am starting from the cardano-node code to see how ledger globals or shelley genesis can be
+  queried. 
+
+- After poking around in cardano-node and cardano-ledger code I couldn't find a
+  query ready to be used immediatelly. Nothing is easy on cardano! There is a
+  query to obtain `GenesisParameters` but the function to go from
+  `GenesisParameters -> ShelleyGenesis` is missing. 
+
+- There is a function `fromShelleyGenesis :: Shelley.ShelleyGenesis era ->
+  GenesisParameters` that does the reversed thing so I can write the reverse in
+  hydra code base but overal feeling is this should exist already so I am
+  proceeding with a slight bitter taste.
+
+## 2023-05-09
+
 #### SN on nix builds and cachix
 
 - When updating the hydra-tui on my hydra instance, I was needing to build it..
