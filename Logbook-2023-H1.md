@@ -8,6 +8,12 @@
 
 ## 2023-05-10
 
+### PG on running the C.I. faster
+
+I draft [P.R. #867](https://github.com/input-output-hk/hydra/pull/867). It's full of issues (see TODO in the [commit](https://github.com/input-output-hk/hydra/pull/867/commits/a3a4bc0a829443ea52b4bd60b700978f2ea6f1a1)) but can give us an idea of execution time.
+
+I'm disappointed that we are still downloading and utterly big amount of nix derivations :(
+
 ### SN/PG on running test from the binaries only
 
 [#857](https://github.com/input-output-hk/hydra/pull/857) optimizes the build stage of our C.I. by [building everything once and just running all the tests later in a second stage](https://github.com/input-output-hk/hydra/actions/runs/4945298454?pr=857
