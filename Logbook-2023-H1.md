@@ -14,6 +14,10 @@ I draft [P.R. #867](https://github.com/input-output-hk/hydra/pull/867). It's ful
 
 I'm disappointed that we are still downloading and utterly big amount of nix derivations :(
 
+Comparing execution time of jobs from another C.I. run with this one, we don't see much difference:
+* [This branch](https://github.com/input-output-hk/hydra/actions/runs/4949883206) with everything pre-built in cache
+* [Another branch](https://github.com/input-output-hk/hydra/actions/runs/4945298454) with everything pre-built in cache also
+
 ### SN/PG on running test from the binaries only
 
 [#857](https://github.com/input-output-hk/hydra/pull/857) optimizes the build stage of our C.I. by [building everything once and just running all the tests later in a second stage](https://github.com/input-output-hk/hydra/actions/runs/4945298454?pr=857
