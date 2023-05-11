@@ -8,6 +8,75 @@
 
 ## 2023-05-10
 
+### SN/PG on running test from the binaries only
+
+[#857](https://github.com/input-output-hk/hydra/pull/857) optimizes the build stage of our C.I. by [building everything once and just running all the tests later in a second stage](https://github.com/input-output-hk/hydra/actions/runs/4945298454?pr=857
+). But it happens that just downloading all the nix derivations needed to run cabal test takes several minutes already.
+
+Another thing we try is build the test executable and just run it in the test stage. That way, the nix derivations needed is way smaller and download could go faster, saving our C.I. minutes.
+
+This might be quite simple as we just need to build and run the test. For instance, adding this in `packages.nix`:
+```
+tests = {
+    hydra-node = nativePkgs.hydra-node.components.tests.tests;
+}
+```
+
+And then build and run:
+```
+nix build .?submodules=1#tests.hydra-node
+./result/bin/tests
+```
+
+For hydra-cluster it's a bit more complicated because of external binaries dependencies.
+
+#### Take 1
+
+We create a derivation that composes the hydra-cluster tests and all its dependencies:
+
+```
++    hydra-cluster = pkgs.buildEnv {
++      name = "integration";
++      paths = [
++                nativePkgs.hydra-cluster.components.tests.integration
++                cardano-node.packages.${system}.cardano-node
++                hydra-node
++              ];
++    };
++  };
+```
+
+#### Take 2
+
+We create a derivation which is a script that will run the test with the appropriate PATH:
+
+```
++    hydra-cluster = pkgs.writeScriptBin "hydra-cluster-integration-test"
++''
++PATH=${cardano-node.packages.${system}.cardano-node}/bin
++PATH=$PATH:${hydra-node}/bin
++PATH=$PATH:${nativePkgs.hydra-cluster.components.tests.integration}/bin
++exec integration
++'';
+```
+
+
+#### Take 3
+
+```
++    hydra-cluster = pkgs.mkShell {
++       name = "";
++       buildInputs = 
++       [
++         nativePkgs.hydra-cluster.components.tests.integration
++         hydra-node
++         cardano-node.packages.${system}.cardano-node
++       ];
++     };
+```
+
+At this stage, this looks like the best option.
+
 ### PG nix cache exploration
 
 We sometimes can observe, in C.I., the ci/eval step failing. When it’s the case, we don’t get a lot of feedback.
