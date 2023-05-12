@@ -8,6 +8,51 @@
 
 ## 2023-05-12
 
+### SB on Commit from external wallet
+
+- Finally this task is going to be tackled - seems like interesting chunk of work.
+
+- Plans are to talk to the users and let them decide on these two options:
+ + clients are responsible for committing the commit tx
+ + hydra-node is responsible for submitting the commit tx
+
+- We distinguish these two because when we open a commit tx to the users they
+  could have the option to commit a script UTxO which is a bit more complex
+  than pub key UTxO in a sense that we would need to add datum, redeemers etc.
+  which leads to different api endpoint. So might be easier if clients directly
+  submitted the tx instead of adding a signature and returning the tx contents
+  back to hydra-node for submission.
+
+- OTOH we could also accept all necessary parameters for commiting a script
+  output and let the hydra-node submit a commit tx so this is something we need
+  to check with out users.
+
+- I wanted to start early experiments to come up with the optimal code changes
+  for this task. Main problem is that we would like to connect two layers (api
+  and direct chain) to enable api layer to return a draft commit tx without
+  involving head logic layer. Problem is - we also need to know our head state
+  since commit should be only possible if head is in `Initializing` state.
+
+- So after looking at the code it seems there will be no major issues in
+  implementing this change.
+
+  + On the api level we will add a new client input for getting the draft tx
+    and this will include the utxo clients wants to commit.
+
+  + On this level we can also get access to the current head state (we already
+    have projections related to snapshot confirmed/greetings)
+
+  + On the chain handle we can add a new field `drafTx`. We already have access
+    here to `LocalChainState` from which we can get the latest `ChainStateAt`
+    which contains chain state needed to construct the commit tx (we need
+    `InitialState`)
+
+  + The last step is to connect our api layer and the chain layer. Since
+    `withAPIServer` starts after the `withDirectChain` we can pass `Chain` type
+    as the argument and have access to call the new `draftTx` function from the
+    chain handle.
+
+
 ### SB on removing ledger-genesis hydra-node argument 
 
 - After working on this previously and talking to SB the plan changed to split work into two pieces:
