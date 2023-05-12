@@ -6,6 +6,28 @@
 
 # May 2023
 
+## 2023-05-12
+
+### SB on removing ledger-genesis hydra-node argument 
+
+- After working on this previously and talking to SB the plan changed to split work into two pieces:
+  + Have a pr that just queries the cardano-node to get the `GenesisParameters`
+    since this is needed in another line of work already
+
+  + Proceed with removing the `--ledger-genesis` hydra-node argument and
+    instead of `GenesisParameters -> ShelleyGenesis` have a function that goes
+    from `GenesisParameters` to ledger `Globals` immediatelly. Reasoning is
+    that we don't need anything special that exists in `ShelleyGenesis` and
+    have all we need in L2 ledger from `Globals`.
+
+- Seems like going from `GlobalParameters -> Globals` is not going to be a hard
+  work since all the information is there. 
+
+- After this conversion all that is left to do is to query to get
+  `GenesisParameters` and convert those to `Globals` using the new code. Of
+  course I also had to update bunch of files to remove now outdated
+  genesis-shelley parameter but that is just pretty much manual work.
+
 ## 2023-05-10
 
 ### PG on running the C.I. faster
