@@ -8,6 +8,12 @@
 
 ## 2023-05-15
 
+### S.N. / P.G. on run C.I. faster
+
+When running hydra-cluster tests directly from tests binary, we have failure because the config files are not found. It happens that we were not using `Paths_` mechanism in those tests so we were not taking advantage of cabal path finding stuff. See [Fix](https://github.com/input-output-hk/hydra/pull/867/commits/d1e99f686864a6c93eeb080a62e0dbf1d2a6d4eb).
+
+Then we have the same kind of issues with the golden files not being found but, this time, we rely on [hspec-golden-aeson](https://github.com/plow-technologies/hspec-golden-aeson#readme) to open the files so we'll have to find a way. Also, these golden files are not part of the data-files in cabal which make sense since we don't want them in our final binary.
+
 ### P.G. run C.I. faster
 
 Current experiments:
