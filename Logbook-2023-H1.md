@@ -6,6 +6,20 @@
 
 # May 2023
 
+## 2023-05-15
+
+### P.G. run C.I. faster
+
+Current experiments:
+* P.R. [#857](https://github.com/input-output-hk/hydra/pull/857) we add a cabal build all step so that cache is populated before all the other build steps
+* P.R. [#867](https://github.com/input-output-hk/hydra/pull/867) we use the nix binaries to run the tests and not cabal test
+
+It’s hard to figure out if we get any gain from one or the other or what gain we get so I draw this [sheet](https://docs.google.com/spreadsheets/d/17whVnqDQ-DOw04vMXNWzXFABke2VenT5WZGs8_RMv7w/) (see C.I. serfs) to compare runs between master and both P.R. We can see that both P.R. perform better than master and the one with nix seem to be the most performant.
+
+But it’s strange… just adding the populate cache double the total performance compared to master. So I take a look at master performance history (see C.I. schedule perfs in the same [sheet](https://docs.google.com/spreadsheets/d/17whVnqDQ-DOw04vMXNWzXFABke2VenT5WZGs8_RMv7w/) We can see there that master can sometimes take 30 minutes and sometimes 1 hour. It could be related to issues with the nix cache ?
+
+At the end of the day, I must admit that, since we’re relying on a cache to avoid building as much things as we can, execution times suffer from a huge variability (50% or so) which makes measurement of improvement very hard to achieve. To improve the process, we would need a stable process, which usually means removing all the buffers.
+
 ## 2023-05-12
 
 ### SB on Commit from external wallet
