@@ -317,7 +317,7 @@ data Utxo = ...
 
 </details>
 
-## [PROPOSAL] Error handling
+## Error handling
 
 Distinguish between errors which are common and errors which are exceptional,
 e.g. validating something fails "as likely" as it will not, whereas sending a
@@ -471,7 +471,7 @@ For all data types, provide generic instances of the following typeclasses:
 
 </details>
 
-## [PROPOSAL] Serialisation Format Instances
+## Serialisation Format Instances
 
 For types which are serialised, whether in JSON, CBOR or other formats:
   * Favor the use of `Generic`ally derived instances instead of manually written instances whenever possible.
@@ -573,7 +573,7 @@ When pattern-matching on the _last argument_ of a function, use [Lambda-case](ht
 ```
 </details>
 
-## [PROPOSAL] Use of imports
+## Use of imports
 
 When `import`ing symbols from other modules, **use explicit imports** except for:
 * `XXX.Prelude` modules which can be imported in full,
@@ -666,7 +666,7 @@ Hydra.Behavior
 ```
 </details>
 
-## [PROPOSAL] Function structure
+## Function structure
 
 Readability is of utmost importance and there is balance to be found between
 using the lexical scope and complexity of nesting. So these are not strict
@@ -763,7 +763,7 @@ part2 arg2 = baz arg2 "something much more complex"
 ```
 </details>
 
-## [PROPOSAL] Naming generators
+## Naming generators
 Quickcheck generators for should be named `genThingQualifier :: Gen Thing` where `Thing` is the type of the generated value and `Qualifier` is an optional qualifier to this particular generator.
 
 Note that the single, blessed `genThing :: Gen Thing` is expected to be also be used in `Arbitrary Thing` instances.
@@ -792,7 +792,7 @@ genCardanoTxValidSequence :: Utxo -> Gen [CardanoTx]
 ```
 </details>
 
-## [PROPOSAL] Naming Concurrency Structures
+## Naming Concurrency Structures
 
 Label all `TVar`, `TQueue`, `Async`... data structures using the appropriate `labelXXX` functions, eg.
 
