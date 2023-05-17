@@ -6,6 +6,36 @@
 
 # May 2023
 
+## 2023-05-17
+
+### SB on commiting from external wallet
+
+- FT and me kicked off this work last Friday when we came up with the initial
+  plan to tackle things.
+
+- We started with a test, just a modified end-to-end spec where we used one
+  party, initialized the Head and then instead of commiting as a client we send
+  out a http request (to the non-existing http server) to produce a draft
+  commit tx. Then we sign and submit a transaction and wait to see the head is
+  opened.
+
+- For the http server and in general all written code, for now we opted in for
+  a dirty solution where we decided to not care about the code quality at all
+  and have a working solution. Afterwards we will take care of improving the
+  code once we know we have implemented all necessary changes.
+
+- One thing we discovered to be a PITA is that our server side code is abstract
+  over the transaction type so it is a bit hard to work with it.
+
+- Original plan to extend the `Chain` handle seems to work. We added another
+  field next to `postTx` called `draftTx`. At this level we have access to all
+  the neccessary ingredients to call `commitTx` function to obtain the commit
+  transction that user needs to sign and submit.
+
+- Currently we are at position in our test where http request/response seems to
+  work and the final thing to do is to sign the transaction (on the behalf of
+  the user) submit it and wait to see the `HeadIsOpen` message.
+
 ## 2023-05-15
 
 ### S.N. / P.G. on run C.I. faster
