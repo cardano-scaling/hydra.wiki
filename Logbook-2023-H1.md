@@ -8,6 +8,14 @@
 
 ## 2023-05-17
 
+### PG on faster C.I.
+
+It's not clear if previous work will bring much improvement but, anyway, the doc step is taking as long as half an hour so that's probably the next thing to address.
+
+In this [build](https://github.com/input-output-hk/hydra/actions/runs/5003914483/jobs/8966496013), for instance, we can see that the _Documentation_ step takes 9 minutes and almost all the time is spent in _Creating an optimized production build..._
+
+I try to run it locally to see but, unfortunately, with introduced a bench of pre-requisite to run the documentation step and that leads to, missing stuff, like the spec pdf file or broken links errors. All in all it's a bit painful to setup everything to run it locally.
+
 ### SB/PG on faster C.I.
 
 We reverted all the changes related to putting files needed by tests in cabal data-files or data-dir and just decided to change to the module directory before running the tests. That solves all the problems.
