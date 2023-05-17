@@ -8,6 +8,19 @@
 
 ## 2023-05-17
 
+### SB/PG on faster C.I.
+
+We reverted all the changes related to putting files needed by tests in cabal data-files or data-dir and just decided to change to the module directory before running the tests. That solves all the problems.
+
+Still hard to figure out how better we perform with all the buffers involved in the process.
+
+For instance in this [sheet](https://docs.google.com/spreadsheets/d/17whVnqDQ-DOw04vMXNWzXFABke2VenT5WZGs8_RMv7w/edit?usp=sharing) it is hard to compare. both runs that use nix. It's also hard to compare with the version were we don't use nix but just build everything once to populate the cache first.
+
+<img width="670" alt="Capture d’écran 2023-05-17 à 11 25 41" src="https://github.com/input-output-hk/hydra/assets/378506/f26878cc-f18b-4c7a-b7f5-3d0b387abbe0">
+
+
+
+
 ### SB on commiting from external wallet
 
 - FT and me kicked off this work last Friday when we came up with the initial
