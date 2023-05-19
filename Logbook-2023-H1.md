@@ -48,7 +48,12 @@ For instance in this [sheet](https://docs.google.com/spreadsheets/d/17whVnqDQ-DO
 - One thing we discovered to be a PITA is that our server side code is abstract
   over the transaction type so it is a bit hard to work with it.
 
-- Original plan to extend the `Chain` handle seems to work. We added another
+- Initially we thought that introducing a callback (handle pattern) would be a
+  solution for abstract tx type in the server code so we introduced it but as
+  we saw fast our initial plan to extend the `Chain` handle is exactly what we
+  needed.
+
+- Our plan to extend the `Chain` handle seems to work. We added another
   field next to `postTx` called `draftTx`. At this level we have access to all
   the neccessary ingredients to call `commitTx` function to obtain the commit
   transction that user needs to sign and submit.
@@ -56,6 +61,29 @@ For instance in this [sheet](https://docs.google.com/spreadsheets/d/17whVnqDQ-DO
 - Currently we are at position in our test where http request/response seems to
   work and the final thing to do is to sign the transaction (on the behalf of
   the user) submit it and wait to see the `HeadIsOpen` message.
+
+- There were some troubles with balancing the transaction (I was torn between
+  using our wallet's `coverFee_` and `buildTransaction` functions as well as
+  cardano-api functions for ballancing) so after using `coverFee_` the test
+  complained about the missing input.
+
+- Missing input was related to the generated user utxo so it seemed like this
+  utxo was missing in `coverFee_`. This was indeed the case and at the same
+  time I realized instead of calling `commitTx` from `draftTx` to get the
+  drafted commit transaction I should be calling `commit` function that does
+  some sanity checking/rejects wrong txs.
+
+- Adding the utxo to the `HeadState` was one attempt that didn't pay off and
+  while working on this I noticed `getKnownUtxo` in `finalizeTx` just before
+  calling `coverFee` function of the wallet handle.
+
+- So we are passing the head utxo + the utxos comming from the `Initial` state
+  and I realize the user utxo needs to be added to these.
+
+- After this change we got green test! 
+
+- The next part of the work is to introduce the option for the users to commit
+  script utxos.
 
 ## 2023-05-15
 
