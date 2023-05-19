@@ -6,6 +6,18 @@
 
 # May 2023
 
+## 2023-05-19
+
+### SB on commiting from external wallet
+
+- Continuing I want to add a generator for the test case that produces a script utxo.
+
+- I used a silly trick to generate script utxo like this `genTxOut `suchThat`
+  (\(TxOut addr _ _ rs) -> rs == ReferenceScriptNone && not (isKeyAddress
+  addr))` in lack of a better way. `suchThat` is very slow so I'll need to come
+  up with alternative solution.
+
+
 ## 2023-05-17
 
 ### PG on faster C.I.
