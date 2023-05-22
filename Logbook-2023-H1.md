@@ -6,6 +6,24 @@
 
 # May 2023
 
+## 2023-05-22
+
+#### Tactical
+
+- PG: Plutus-merkle-tree benchmarks observation [#879](https://github.com/input-output-hk/hydra/pull/879)
+  + We use the produced outputs in the website
+  + It’s puzzling why leaving away –output-directory does not yield in an error
+
+- FT: how to decode redeemer from client input?
+  - JSON String containing Hex-encoded CBOR should be the minimum viable
+  - What does the cardano-cli do? Could be a source of inspiration
+  - Ask users
+- FT: More questions around external commits -> let’s have a dedicated session
+  - support multiple utxo?
+  - are the following specified in plural for a reason? datums, scripts, redeemers
+  - in commitTx initialInput and initialScriptRef are both TxIn, what is the diff?
+  - how can we check if the provided user script utxo can harm the head?
+
 ## 2023-05-19
 
 ### SB on commiting from external wallet
