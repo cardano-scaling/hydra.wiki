@@ -17,6 +17,25 @@
   addr))` in lack of a better way. `suchThat` is very slow so I'll need to come
   up with alternative solution.
 
+- Realizing I need to submit this utxo to the network I change plans to alter
+  our own `publishScript` function for this use case. This function is
+  something we use for new releases when we need to publish altered hydra
+  scripts. 
+
+- The script itself might not be enough since what I produce is just the basic
+  one that doesn't use datum and redeemer but it is a first step.
+
+- After fiddling with cardano-api types left and right as usual we are _successfully_ seeing
+this error:
+
+```
+       uncaught exception: SubmitTransactionException
+       SubmitTxValidationError (TxValidationErrorInMode (ShelleyTxValidationError ShelleyBasedEraBabbage (ApplyTxError [UtxowFailure (AlonzoInBabbageUtxowPredFailure (ShelleyInAlonzoUtxowPredFailure (MissingScriptWitnessesUTXOW (fromList [ScriptHash "42d53b506eb20afa5593373c1567e494da5375552cfcf32b2cb47d71"]))))])) BabbageEraInCardanoMode)
+```
+
+- This is nice since it seems we are not including a script witness to our transaction and it is a step forward.
+
+- My plan is to copy and alter the `commit` function so that I can include the new script, datum and redeemer. 
 
 ## 2023-05-17
 
