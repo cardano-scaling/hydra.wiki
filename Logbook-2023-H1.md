@@ -37,6 +37,12 @@ this error:
 
 - My plan is to copy and alter the `commit` function so that I can include the new script, datum and redeemer. 
 
+- FT and me were looking at the `Tx` module to figure out what we will need to
+  be able to _ingest_ user script utxo. Seems like `ScriptData` is the
+  appropriate type here but we will double check - what we need is a type that
+  can be easily sent across the network and decoded back to the representation
+  we need to commit it to a head.
+
 ## 2023-05-17
 
 ### PG on faster C.I.
