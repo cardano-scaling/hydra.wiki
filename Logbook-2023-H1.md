@@ -8,6 +8,25 @@
 
 ## 2023-05-22
 
+#### AB on [#881](https://github.com/input-output-hk/hydra/issue/881) [#882](https://github.com/input-output-hk/hydra/pull/882)
+
+* While trying to run our ETE benchmark I spent a few hours scratching
+  my head to understand why the benchmark was failing with an
+  `IOException` of type `ResourceVanished`. I even went as far as
+  firing up Wireshark to capture the TCP traffic between the client
+  and the hydra-node, and try to understand what was causing this
+  exception from the protocol exchange.
+* It turned out the exception I was seeing was masking the actual
+  cause of the problem, namely a `timeout` while waiting for some
+  message to be received by the client. Increasing the timeout value
+  fixed the problem and I was able to run the benchmark with higher
+  load.
+* I am clueless on how to really _solve_ the problem which involves
+  complex low-level machinery of Haskell's exception handling, network
+  connections, multithreading...
+
+## 2023-05-22
+
 #### Tactical
 
 - PG: Plutus-merkle-tree benchmarks observation [#879](https://github.com/input-output-hk/hydra/pull/879)
@@ -38,7 +57,7 @@
 - Realizing I need to submit this utxo to the network I change plans to alter
   our own `publishScript` function for this use case. This function is
   something we use for new releases when we need to publish altered hydra
-  scripts. 
+  scripts.
 
 - The script itself might not be enough since what I produce is just the basic
   one that doesn't use datum and redeemer but it is a first step.
@@ -53,7 +72,7 @@ this error:
 
 - This is nice since it seems we are not including a script witness to our transaction and it is a step forward.
 
-- My plan is to copy and alter the `commit` function so that I can include the new script, datum and redeemer. 
+- My plan is to copy and alter the `commit` function so that I can include the new script, datum and redeemer.
 
 - FT and me were looking at the `Tx` module to figure out what we will need to
   be able to _ingest_ user script utxo. Seems like `ScriptData` is the
@@ -135,7 +154,7 @@ For instance in this [sheet](https://docs.google.com/spreadsheets/d/17whVnqDQ-DO
 - So we are passing the head utxo + the utxos comming from the `Initial` state
   and I realize the user utxo needs to be added to these.
 
-- After this change we got green test! 
+- After this change we got green test!
 
 - The next part of the work is to introduce the option for the users to commit
   script utxos.
@@ -207,7 +226,7 @@ At the end of the day, I must admit that, since we’re relying on a cache to av
     chain handle.
 
 
-### SB on removing ledger-genesis hydra-node argument 
+### SB on removing ledger-genesis hydra-node argument
 
 - After working on this previously and talking to SB the plan changed to split work into two pieces:
   + Have a pr that just queries the cardano-node to get the `GenesisParameters`
@@ -220,7 +239,7 @@ At the end of the day, I must admit that, since we’re relying on a cache to av
     have all we need in L2 ledger from `Globals`.
 
 - Seems like going from `GlobalParameters -> Globals` is not going to be a hard
-  work since all the information is there. 
+  work since all the information is there.
 
 - After this conversion all that is left to do is to query to get
   `GenesisParameters` and convert those to `Globals` using the new code. Of
@@ -297,7 +316,7 @@ We create a derivation which is a script that will run the test with the appropr
 ```
 +    hydra-cluster = pkgs.mkShell {
 +       name = "";
-+       buildInputs = 
++       buildInputs =
 +       [
 +         nativePkgs.hydra-cluster.components.tests.integration
 +         hydra-node
@@ -342,10 +361,10 @@ We can observe that all that is stored in hydra-node.cachix.org is also stored i
 ### Tactical meeting
 
 - AB
-  + Clean up red bin items 
+  + Clean up red bin items
       - [how-to-use-red-bins](https://www.lean.org/the-lean-post/articles/how-to-use-red-bins/)
       - Should contain issue that we see and next thing to do is to fix it
-  + How to add git revision to nix-built binaries? 
+  + How to add git revision to nix-built binaries?
     - There is a solution using env variables if git is not available. SB might have an idea.
 
 ### Engineering meeting notes:
@@ -353,14 +372,14 @@ We can observe that all that is stored in hydra-node.cachix.org is also stored i
 Incremental commits/decommits:
 
 - This is issue number
-  [#199](https://github.com/input-output-hk/hydra/issues/199) 
+  [#199](https://github.com/input-output-hk/hydra/issues/199)
 - This is pictured in the original paper also (extension)
 - Open a head right away and do incremental commits
-- Add two more transactions increment and decrement 
+- Add two more transactions increment and decrement
 - Both change number of utxos in the head state
 - Decommit requires certificate and all participants need to agree on taking
   something out of the head state
-- Sandro: this is a rough sketch/doesn't include anything related to L2 
+- Sandro: this is a rough sketch/doesn't include anything related to L2
   code
 - We can start from the paper and build intuition further using knowledge from
   research team (pick their brain not do any additional work)
@@ -371,28 +390,28 @@ Incremental commits/decommits:
      - We need to make sure the head is not stalled (commits you want to
        include may not exist anymore)
     + How do you combine this certificate related to decommits?
-    + How do you know when the head is ready to be opened? 
+    + How do you know when the head is ready to be opened?
     + How to check head state on-chain to make sure utxo is included there?
       - Related to MPT's? We need it in order for validator to be able to check
         that new state includes new utxos. We don't want to store utxo's
         on-chain
-      - We need a inclusion proof for the on-chain code 
+      - We need a inclusion proof for the on-chain code
       - Currently utxos are represented as a hash in the on-chain code
       - Idea: We could provide a snapshot that would include a utxo hash + all utxos hash
       - Part of it would be present in the off-chain
       - Provide a multisig certificate that every party agrees on the state and
-        then check that the new state has the correct hash 
-      - What we need to sign in the multisig is also the utxos we want to commit  
-      - This off-chain solution should be cheaper than the on-chain one  
-- Decommit/Decrement 
+        then check that the new state has the correct hash
+      - What we need to sign in the multisig is also the utxos we want to commit
+      - This off-chain solution should be cheaper than the on-chain one
+- Decommit/Decrement
  + What is fanned out should correspond to what was decommitted plus what is
    still remaining
- + FT: Shouldn't this idea of certificates be part of collect-com. 
+ + FT: Shouldn't this idea of certificates be part of collect-com.
        Why do we need to agree on L2 what will be commited on L1? Response: it is cheaper
 - For this we don't even need tree data structure. We currently use a flat list
   and that can suffice.
 - Sandro: We should think more and not try to implement this initial brainstorm
-     
+
 
 ### SB on removing ledger-genesis file from hydra-node
 
@@ -401,12 +420,12 @@ Incremental commits/decommits:
   thing that can be improved.
 
 - I am starting from the cardano-node code to see how ledger globals or shelley genesis can be
-  queried. 
+  queried.
 
 - After poking around in cardano-node and cardano-ledger code I couldn't find a
   query ready to be used immediatelly. Nothing is easy on cardano! There is a
   query to obtain `GenesisParameters` but the function to go from
-  `GenesisParameters -> ShelleyGenesis` is missing. 
+  `GenesisParameters -> ShelleyGenesis` is missing.
 
 - There is a function `fromShelleyGenesis :: Shelley.ShelleyGenesis era ->
   GenesisParameters` that does the reversed thing so I can write the reverse in
@@ -478,13 +497,13 @@ Incremental commits/decommits:
     copying path '/nix/store/z49dzh19f5d1kpz55vv6gx17gznp4ayh-musl-x86_64-unknown-linux-musl-1.2.3' from 'https://cache.zw3rk.com'
     copying path '/nix/store/i526pxpyg0g8s8gms9iwizxjh6hfn6l7-ncurses-x86_64-unknown-linux-musl-6.4' from 'https://cache.zw3rk.com'
     copying path '/nix/store/phx9zj6kx3bvph61zjkqf8kwvpjv7pc7-hydra-tui-exe-hydra-tui-x86_64-unknown-linux-musl-0.10.0' from 'https://cardano-scaling.cachix.org'
-    ┏━━━ Downloads         │ Host                                   
-    ┃        │      │      │ localhost                              
-    ┃        │ ↓︎  2 │      │ [1]: https://cache.iog.io              
-    ┃        │ ↓︎  2 │      │ [2]: https://cache.zw3rk.com           
+    ┏━━━ Downloads         │ Host
+    ┃        │      │      │ localhost
+    ┃        │ ↓︎  2 │      │ [1]: https://cache.iog.io
+    ┃        │ ↓︎  2 │      │ [2]: https://cache.zw3rk.com
     ┃        │ ↓︎  1 │      │ [3]: https://cardano-scaling.cachix.org
-    ┃        │ ↓︎  9 │      │ [4]: https://hydra-node.cachix.org     
-    ┗━ ∑︎ ↓︎ 0 │ ↓︎ 14 │ ⏳︎ 0 │ Finished at 11:48:27 after 6s   
+    ┃        │ ↓︎  9 │      │ [4]: https://hydra-node.cachix.org
+    ┗━ ∑︎ ↓︎ 0 │ ↓︎ 14 │ ⏳︎ 0 │ Finished at 11:48:27 after 6s
   ```
 
 ## 2023-05-09
@@ -518,7 +537,7 @@ Package list of hackage.haskell.org has been updated.
 The index-state is set to 2023-05-09T05:00:23Z.
 To revert to previous state run:
     cabal v2-update 'hackage.haskell.org,2023-05-04T14:59:37Z'
-#> cabal build all                   
+#> cabal build all
 Warning: Requested index-state 2023-03-22T09:20:07Z is newer than
 'cardano-haskell-packages'! Falling back to older state
 (2023-03-21T14:44:35Z).
