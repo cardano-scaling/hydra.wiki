@@ -18,8 +18,9 @@ The logs are a tree structure which makes it hard to explore. Maybe we want to h
 
 After several hours we can teach it down to the snapshot 7 being rejected by AB's node but why?
 
-
-
+```
+May 23 09:36:02 Debian-1106-bullseye-amd64-base hydra-node[1794778]: {"timestamp":"2023-05-23T09:36:02.778494815Z","threadId":79,"namespace":"HydraNode-\"arnaud\"","message":{"node":{"by":{"vkey":"286b3cbf98f62a4f9f3368dc7ddbc02001b2580ee5e3720cb7619e2492d1bb77"},"outcome":{"error":{"contents":"requireReqSn","tag":"RequireFailed"},"tag":"Error"},"tag":"LogicOutcome"},"tag":"Node"}}
+```
 
 ## 2023-05-22
 
