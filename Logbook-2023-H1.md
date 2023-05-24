@@ -22,6 +22,36 @@ After several hours we can teach it down to the snapshot 7 being rejected by AB'
 May 23 09:36:02 Debian-1106-bullseye-amd64-base hydra-node[1794778]: {"timestamp":"2023-05-23T09:36:02.778494815Z","threadId":79,"namespace":"HydraNode-\"arnaud\"","message":{"node":{"by":{"vkey":"286b3cbf98f62a4f9f3368dc7ddbc02001b2580ee5e3720cb7619e2492d1bb77"},"outcome":{"error":{"contents":"requireReqSn","tag":"RequireFailed"},"tag":"Error"},"tag":"LogicOutcome"},"tag":"Node"}}
 ```
 
+Added the following configuration to collect metrics from the Hydra node:
+```
+metrics:
+  configs:
+  - name: integrations
+    remote_write:
+    - basic_auth:
+        password: <password>
+        username: <username>
+      url: https://prometheus-prod-24-prod-eu-west-2.grafana.net/api/prom/push
+    scrape_configs:
+      # Add here any snippet that belongs to the `metrics.configs.scrape_configs` section.
+      # For a correct indentation, paste snippets copied from Grafana Cloud at the beginning of the line.
+    - job_name: agent
+      static_configs:
+      - targets: ['127.0.0.1:6001']
+  global:
+    scrape_interval: 60s
+  wal_directory: /tmp/grafana-agent-wal
+```
+
+Some notes on things to improve in logs and hydra-node operations:
+* Remove duplication of `BeginEffect/EndEffect` (already done for events)
+* Add more information on events' errors and delays (eg. esp for `AckSn` and `ReqSn` as they are the most sensitive ones). We currently just return something like `Error $ RequireFailed "requireValidAckSn"` which is not very useful when troubleshootin issues
+* Simplify logs to contain only the "relevant" information, esp. the logs about the `HeadState`
+  * Our initial log implementation directly used "business domain objects" to be logged, which was fine as it enabled us to have something faster and remove the need for custom log items, but this is not tenable in the long run
+  * We want log entries to be mostly "flat" in order to ease analysis, filtering, correlation, etc.
+* In general, we need to find a strategy for orderly reset to some known correct state should something goes wrong, eg. being able to "rollback" all heads to some earlier snapshots. The cost of a stuck head is too high to be generally acceptable as a failure recovery strategy
+* Even more generally, we need to secure network communications in order to provide and enforce some guarantees on messages delivery. Ideally we would like an _exactly once_ semantics which implies some form of persistence, tracking and acking of messages delivered to various parties, resending lost messages, etc. A Hydra network should be resilient to (At least) failstop failures and possibly to byzantine failures.
+
 ## 2023-05-22
 
 #### AB on [#881](https://github.com/input-output-hk/hydra/issue/881) [#882](https://github.com/input-output-hk/hydra/pull/882)
