@@ -14,6 +14,13 @@ Our head is broken, we collect all nodes logs and explore. First problem: having
 
 Now we have the logs... what are we looking for?
 
+The logs are a tree structure which makes it hard to explore. Maybe we want to have something more flat or at least flatten the things that would allow to easily filter in/out what we want to see. Right now, `grep` is easier to use than `jq` which indicates it's a bit complicated to _read_ the path to find the tag you want to filter on.
+
+After several hours we can teach it down to the snapshot 7 being rejected by AB's node but why?
+
+
+
+
 ## 2023-05-22
 
 #### AB on [#881](https://github.com/input-output-hk/hydra/issue/881) [#882](https://github.com/input-output-hk/hydra/pull/882)
