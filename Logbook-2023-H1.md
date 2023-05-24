@@ -6,6 +6,14 @@
 
 # May 2023
 
+## 2023-05-24
+
+#### AB/PG analyzing broken head
+
+Our head is broken, we collect all nodes logs and explore. First problem: having everything in json. Some logs are more than 2048 characters long and, depending on the system (when logging to journald), they are cut in multiple lines.
+
+Now we have the logs... what are we looking for?
+
 ## 2023-05-22
 
 #### AB on [#881](https://github.com/input-output-hk/hydra/issue/881) [#882](https://github.com/input-output-hk/hydra/pull/882)
