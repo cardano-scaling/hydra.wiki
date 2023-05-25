@@ -8,6 +8,64 @@
 
 ## 2023-05-25
 
+
+
+#### Tactical
+
+- Latest findings from broken head investigation
+  + it appears that using `--start-chain-from` with a persisted state + the node restarting was problematic
+  + arnaud's node did not confirm the snapshot because it had an initial off-chain state (got reset)
+  + Not fully confirmed yet, but very likely
+  + Shall we take action on this?
+    - Not allow both “persisted state” and --start-chain-from at the same time
+    - Draft an issue and directly work on that
+
+## 2023-05-24
+
+#### AB/PG analyzing broken head
+
+Our head is broken, we collect all nodes logs and explore. First problem: having everything in json. Some logs are more than 2048 characters long and, depending on the system (when logging to journald), they are cut in multiple lines.
+
+Now we have the logs... what are we looking for?
+
+The logs are a tree structure which makes it hard to explore. Maybe we want to have something more flat or at least flatten the things that would allow to easily filter in/out what we want to see. Right now, `grep` is easier to use than `jq` which indicates it's a bit complicated to _read_ the path to find the tag you want to filter on.
+
+After several hours we can teach it down to the snapshot 7 being rejected by AB's node but why?
+
+```
+May 23 09:36:02 Debian-1106-bullseye-amd64-base hydra-node[1794778]: {"timestamp":"2023-05-23T09:36:02.778494815Z","threadId":79,"namespace":"HydraNode-\"arnaud\"","message":{"node":{"by":{"vkey":"286b3cbf98f62a4f9f3368dc7ddbc02001b2580ee5e3720cb7619e2492d1bb77"},"outcome":{"error":{"contents":"requireReqSn","tag":"RequireFailed"},"tag":"Error"},"tag":"LogicOutcome"},"tag":"Node"}}
+```
+
+Added the following configuration to collect metrics from the Hydra node:
+```
+metrics:
+  configs:
+  - name: integrations
+    remote_write:
+    - basic_auth:
+        password: <password>
+        username: <username>
+      url: https://prometheus-prod-24-prod-eu-west-2.grafana.net/api/prom/push
+    scrape_configs:
+      # Add here any snippet that belongs to the `metrics.configs.scrape_configs` section.
+      # For a correct indentation, paste snippets copied from Grafana Cloud at the beginning of the line.
+    - job_name: agent
+      static_configs:
+      - targets: ['127.0.0.1:6001']
+  global:
+    scrape_interval: 60s
+  wal_directory: /tmp/grafana-agent-wal
+```
+
+Some notes on things to improve in logs and hydra-node operations:
+* Remove duplication of `BeginEffect/EndEffect` (already done for events)
+* Add more information on events' errors and delays (eg. esp for `AckSn` and `ReqSn` as they are the most sensitive ones). We currently just return something like `Error $ RequireFailed "requireValidAckSn"` which is not very useful when troubleshootin issues
+* Simplify logs to contain only the "relevant" information, esp. the logs about the `HeadState`
+  * Our initial log implementation directly used "business domain objects" to be logged, which was fine as it enabled us to have something faster and remove the need for custom log items, but this is not tenable in the long run
+  * We want log entries to be mostly "flat" in order to ease analysis, filtering, correlation, etc.
+* In general, we need to find a strategy for orderly reset to some known correct state should something goes wrong, eg. being able to "rollback" all heads to some earlier snapshots. The cost of a stuck head is too high to be generally acceptable as a failure recovery strategy
+* Even more generally, we need to secure network communications in order to provide and enforce some guarantees on messages delivery. Ideally we would like an _exactly once_ semantics which implies some form of persistence, tracking and acking of messages delivered to various parties, resending lost messages, etc. A Hydra network should be resilient to (At least) failstop failures and possibly to byzantine failures.
+
 #### PG enjoying Haskell error messages
 
 I want to write a test that will prove that one can not use `--start-chain-from` option if a state already exists.
@@ -73,62 +131,6 @@ startChainPoint <- generate $ arbitrary `suchThat` (/= ChainPointAtGenesis)
 ```
 
 I'm that close to think that ghc should just quit trying to give error message. It's not that it's not helpful. In that case it's just plain misleading for just an obvious one character _typo_.
-
-#### Tactical
-
-- Latest findings from broken head investigation
-  + it appears that using `--start-chain-from` with a persisted state + the node restarting was problematic
-  + arnaud's node did not confirm the snapshot because it had an initial off-chain state (got reset)
-  + Not fully confirmed yet, but very likely
-  + Shall we take action on this?
-    - Not allow both “persisted state” and --start-chain-from at the same time
-    - Draft an issue and directly work on that
-
-## 2023-05-24
-
-#### AB/PG analyzing broken head
-
-Our head is broken, we collect all nodes logs and explore. First problem: having everything in json. Some logs are more than 2048 characters long and, depending on the system (when logging to journald), they are cut in multiple lines.
-
-Now we have the logs... what are we looking for?
-
-The logs are a tree structure which makes it hard to explore. Maybe we want to have something more flat or at least flatten the things that would allow to easily filter in/out what we want to see. Right now, `grep` is easier to use than `jq` which indicates it's a bit complicated to _read_ the path to find the tag you want to filter on.
-
-After several hours we can teach it down to the snapshot 7 being rejected by AB's node but why?
-
-```
-May 23 09:36:02 Debian-1106-bullseye-amd64-base hydra-node[1794778]: {"timestamp":"2023-05-23T09:36:02.778494815Z","threadId":79,"namespace":"HydraNode-\"arnaud\"","message":{"node":{"by":{"vkey":"286b3cbf98f62a4f9f3368dc7ddbc02001b2580ee5e3720cb7619e2492d1bb77"},"outcome":{"error":{"contents":"requireReqSn","tag":"RequireFailed"},"tag":"Error"},"tag":"LogicOutcome"},"tag":"Node"}}
-```
-
-Added the following configuration to collect metrics from the Hydra node:
-```
-metrics:
-  configs:
-  - name: integrations
-    remote_write:
-    - basic_auth:
-        password: <password>
-        username: <username>
-      url: https://prometheus-prod-24-prod-eu-west-2.grafana.net/api/prom/push
-    scrape_configs:
-      # Add here any snippet that belongs to the `metrics.configs.scrape_configs` section.
-      # For a correct indentation, paste snippets copied from Grafana Cloud at the beginning of the line.
-    - job_name: agent
-      static_configs:
-      - targets: ['127.0.0.1:6001']
-  global:
-    scrape_interval: 60s
-  wal_directory: /tmp/grafana-agent-wal
-```
-
-Some notes on things to improve in logs and hydra-node operations:
-* Remove duplication of `BeginEffect/EndEffect` (already done for events)
-* Add more information on events' errors and delays (eg. esp for `AckSn` and `ReqSn` as they are the most sensitive ones). We currently just return something like `Error $ RequireFailed "requireValidAckSn"` which is not very useful when troubleshootin issues
-* Simplify logs to contain only the "relevant" information, esp. the logs about the `HeadState`
-  * Our initial log implementation directly used "business domain objects" to be logged, which was fine as it enabled us to have something faster and remove the need for custom log items, but this is not tenable in the long run
-  * We want log entries to be mostly "flat" in order to ease analysis, filtering, correlation, etc.
-* In general, we need to find a strategy for orderly reset to some known correct state should something goes wrong, eg. being able to "rollback" all heads to some earlier snapshots. The cost of a stuck head is too high to be generally acceptable as a failure recovery strategy
-* Even more generally, we need to secure network communications in order to provide and enforce some guarantees on messages delivery. Ideally we would like an _exactly once_ semantics which implies some form of persistence, tracking and acking of messages delivered to various parties, resending lost messages, etc. A Hydra network should be resilient to (At least) failstop failures and possibly to byzantine failures.
 
 ## 2023-05-22
 
