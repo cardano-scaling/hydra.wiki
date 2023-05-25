@@ -66,6 +66,13 @@ test/Test/EndToEndSpec.hs:489:46: error:
 
 If I comment `suchThat`, then all is fine so, for some reason, `suchThat` is moving me from `Gen` to `IO` monad and I’ve no idea why... and I know, it's probably not what is happening because it makes no sense but that's the best I can find to interpret ghc message right now. Once again: GHC 1 - Pascal 0
 
+Some minutes later, doing something else and forgetting about ghc message, the light comes... I'm missing a `$`, of course:
+
+```
+startChainPoint <- generate $ arbitrary `suchThat` (/= ChainPointAtGenesis)
+```
+
+I'm that close to think that ghc should just quit trying to give error message. It's not that it's not helpful. In that case it's just plain misleading for just an obvious one character _typo_.
 
 #### Tactical
 
