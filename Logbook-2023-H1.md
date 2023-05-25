@@ -8,6 +8,65 @@
 
 ## 2023-05-25
 
+#### PG enjoying Haskell error messages
+
+I want to write a test that will prove that one can not use `--start-chain-from` option if a state already exists.
+
+To set this option, I want to generate a random chain point but I need this chain point to not be the Genesis block or I’ll get a runtime error from the node so:
+
+```
+startChainPoint <- generate arbitrary `suchThat` (/= ChainPointAtGenesis)
+let nodeArgs =
+  toArgs
+     defaultRunOptions
+     { …       , defaultChainConfig
+        { …
+         , startChainFrom = Just startChainPoint
+…
+```
+
+So I need to import this `ChainPointAtGenesis` but hls, for some reason, does not help me today…. Ok.
+
+But ghc is in a good mood:
+
+```
+test/Test/EndToEndSpec.hs:494:66: error:
+    • Data constructor not in scope:
+        ChainPointAtGenesis
+          :: cardano-api-1.36.0:Cardano.Api.Block.ChainPoint
+    • Perhaps you want to add ‘ChainPointAtGenesis’ to the import list
+      in the import of ‘Hydra.Cardano.Api’
+      (test/Test/EndToEndSpec.hs:(26,1)-(43,2)).
+```
+
+It’s a bit funny that it will tell me that ChainPointAtGenesis is part of cardano-api but that I should import it from Hydra.Cardano.Api :exploding_head: ... anyway, doing this I then get the following error:
+
+```
+test/Test/EndToEndSpec.hs:489:46: error:
+    • Couldn't match type ‘Gen’ with ‘IO’
+      Expected type: IO ChainPoint
+        Actual type: Gen ChainPoint
+    • In a stmt of a 'do' block:
+        startChainPoint :: ChainPoint <- generate arbitrary
+                                           `suchThat` (/= ChainPointAtGenesis)
+      In the expression:
+        do hydraScriptsTxId <- publishHydraScriptsAs node Faucet
+           let persistenceDir = dir </> "persistence"
+           let cardanoSK = dir </> "cardano.sk"
+           let hydraSK = dir </> "hydra.sk"
+           ....
+      In the second argument of ‘($)’, namely
+        ‘\ node@RunningNode {nodeSocket}
+           -> do hydraScriptsTxId <- publishHydraScriptsAs node Faucet
+                 let ...
+                 ....’
+    |
+489 |             startChainPoint :: ChainPoint <- generate arbitrary `suchThat` (/= ChainPointAtGenesis)
+```
+
+If I comment `suchThat`, then all is fine so, for some reason, `suchThat` is moving me from `Gen` to `IO` monad and I’ve no idea why... and I know, it's probably not what is happening because it makes no sense but that's the best I can find to interpret ghc message right now. Once again: GHC 1 - Pascal 0
+
+
 #### Tactical
 
 - Latest findings from broken head investigation
