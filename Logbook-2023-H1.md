@@ -6,6 +6,18 @@
 
 # May 2023
 
+## 2023-05-25
+
+#### Tactical
+
+- Latest findings from broken head investigation
+  + it appears that using `--start-chain-from` with a persisted state + the node restarting was problematic
+  + arnaud's node did not confirm the snapshot because it had an initial off-chain state (got reset)
+  + Not fully confirmed yet, but very likely
+  + Shall we take action on this?
+    - Not allow both “persisted state” and --start-chain-from at the same time
+    - Draft an issue and directly work on that
+
 ## 2023-05-24
 
 #### AB/PG analyzing broken head
