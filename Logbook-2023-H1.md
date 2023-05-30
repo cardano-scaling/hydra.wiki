@@ -6,9 +6,25 @@
 
 # May 2023
 
+## 2023-05-30
+
+#### ensemble reproducing broken head issue
+
+Our hypothesis: AB's node restarted with, both, a state and a start-from-chain option. Replaying the logs from the cardano ledger it, somehow, messed with the state of AB's node which would explain why it rejected snapshot number 7 in the past.
+
+We reproduce this setup on a devnet with Alice, Bob and Carol from the demo page (which needs to be fixed by the way):
+1. Open a head
+2. make a transaction -> observe Snapshot 1 is confirmed by all node
+3. Restart Alice from some old block (before the head has been opened) 3.3361699055b62eaca1744a9a73a77f3e96ef116005c334d1f76d2bf7901207d6
+4. make a Transaction
+
+Expected: the snapshot 2 for the last transaction is not confirmed by Alice because it's in the same problematic state as AB's node.
+
+Actual: the snapshot 2 is confirmed by all the nodes, everything works, thank you very much.
+
+We need to find a better hypothesis.
+
 ## 2023-05-25
-
-
 
 #### Tactical
 
