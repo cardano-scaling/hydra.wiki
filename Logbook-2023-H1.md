@@ -6,6 +6,54 @@
 
 # May 2023
 
+## 2023-05-31
+
+#### PG/AB Publishing the monthly report
+
+Monthly is not published on the website: https://hydra.family/head-protocol/monthly
+
+Monthly is published on the unstable version instead: https://hydra.family/head-protocol/unstable/monthly/
+
+Looking at the [CI](https://github.com/input-output-hk/hydra/actions/runs/5128937615/jobs/9226086535) I can see it is moved from the unstable to the stable doc.
+
+Looking at the [gh-pages branch](https://github.com/input-output-hk/hydra/blob/3e99c908abea6f85540e9bf74fc7589e7e1d29d1/head-protocol/monthly/2023-05/index.html) I can see that the monthly for may is indeed, in the appropriate directory.
+
+But it appears that it’s not enough for it to be visible on the website.
+
+I try to reproduce locally:
+```
+#> git switch gh-pages
+#> python3 -m http.server 8000
+#> (xdg-)open http://localhost:8000/head-protocol/monthly/
+```
+
+Expected: the website opens and I see the monthly with the missing may edition.
+
+Actual: 404 error
+
+I click on the monthly link on this page.
+
+Expected: 404 error because I’m staying on this page
+
+Actual: I’m sent to http://localhost:8000/head-protocol/unstable/monthly and can see the may monthly, but in the unstable website.
+
+We used to build two docs for master, one not having the /unstable in its path: https://github.com/input-output-hk/hydra/pull/880/files
+
+We don’t [anymore](https://github.com/input-output-hk/hydra/pull/880/commits/c9cc209e08f1720f113db6640254b65631db809c).
+So, just moving the monthly from unstable to / breaks docusaurus javascript.
+
+** FIX **
+
+```
+#> cd docs
+#> yarn build
+…
+```
+
+Copy the monthly directory to gh-pages, including assets according to what the CI currently does.
+
+Ouops, we’re missing the Spanish monthly so need to fix the CI also for that.
+
 ## 2023-05-30
 
 #### ensemble reproducing broken head issue
