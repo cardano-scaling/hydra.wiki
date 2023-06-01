@@ -6,6 +6,66 @@
 
 # May 2023
 
+## 2023-06-01
+
+#### Publishing the monthly report
+
+Discussing again about our documentation and the state of the website, we realize that we do not need, nor want, to _version_ the whole website but only part of it.
+
+Should be versioned:
+* API
+* Benchmark plutus
+* Specification
+
+The rest should be up to date with master. Especially the demo part because, when you think about it, users will checkout master and run the demo and, if it does not match master and fail, they will [file an issue](https://github.com/input-output-hk/hydra/issues/791).
+
+If we clean the [QuickStart guide](https://hydra.family/head-protocol/docs/getting-started/quickstart) from the `--help` output we can also stop versioning it without problem.
+
+At the end of the day, we can make it work with docusaurus versioning.
+
+It would look something like:
+
+1. Download spec form release and put it in docs/specification
+2. yarn docusaurus docs:version:specification 0.10.0
+3. Download spec from master and put it in docs/specification
+4. Download haddoc-and-benchmarks from 0.10.0
+5. Put benchmarks in docs/benchmarks
+6. yarn docusaurus docs:version:benchmarks 0.10.0
+7. Download benchmarks from master and put it in docs/benchmarks
+8. Yarn build
+
+To have a clean version dropdown, we had to [hack a custom component](https://github.com/input-output-hk/hydra/pull/901/commits/cca3f85d08eaea0de1b50c424bf518e17b656491).
+
+Unfortunately, the next obstacle becomes the API. It's all handled by an haddock component which makes the docusaurus versioning ineffective for this part.
+
+Trying to generate the API doc in html and including it in docusaurus content fails with the following error:
+
+```
+   7 |
+   8 | <h1 {...{"id":"api"}}>{`API`}</h1>
+>  9 | <iframe style={{width: '100%', height: '100%'}} src=''@site/static/api/api.html' title="Api"></iframe>
+     |                                                       ^
+  10 |     </MDXLayout>
+  11 |   )
+  12 | };
+```
+
+Trying to generate the API doc in markdown and including it in docusaurus content fails with the following error:
+
+
+```
+  434 | <tr parentName="tbody">
+  435 | <td parentName="tr" {...{"align":null}}>{`transaction.2.body.inputs`}</td>
+> 436 | <td parentName="tr" {...{"align":null}}>{`array`}<string></td>
+      |                                                          ^
+  437 | <td parentName="tr" {...{"align":null}}>{`A list of inputs for this transaction. Technically, this is actually a Set, eg. the order of elements does not matter and they must be unique.`}</td>
+  438 | <td parentName="tr" {...{"align":null}}>{`-`}</td>
+  439 | <td parentName="tr" {...{"align":null}}>{`-`}</td>
+```
+
+To unblock the current situation, the double doc generation is reactivated with [#902](https://github.com/input-output-hk/hydra/pull/902).
+
+
 ## 2023-05-31
 
 #### PG/AB Publishing the monthly report
