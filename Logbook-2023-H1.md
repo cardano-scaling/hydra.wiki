@@ -6,6 +6,20 @@
 
 # May 2023
 
+## 2023-06-05
+
+#### Publishing the monthly report
+
+Today the monthly seem broken again. Reloading the page, it was fixed. Probably a cache issue on my machine but surprising because I was seeing the right page last week.
+
+We notice that there is also a problem with one picture. This is not the picture we should see:
+
+<img width="760" alt="Capture d’écran 2023-06-05 à 09 30 11" src="https://github.com/input-output-hk/hydra/assets/378506/537cee69-6725-43ce-80e4-98b98d3c8011">
+
+Reloading the page does not fix it, on the contrary.
+
+The source code of the monthly is correct but the rendered version is broken for some reason.
+
 ## 2023-06-01
 
 #### Publishing the monthly report
