@@ -19,7 +19,9 @@
   + Not sure what happened, let’s create a new head and see if the issue happens again
   + Open a new head at 3pm
 
+#### PG on Publishing the monthly report
 
+We saw that adding a new line in the right place fixes the issue. To see if I can file an issue on docusaurus, I try to reproduce on a brand new small project and it does reproduce.
 
 #### Publishing the monthly report
 
