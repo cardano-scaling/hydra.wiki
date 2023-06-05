@@ -106,6 +106,39 @@ Introducing a newline at a very different place of the file fixes the issue:
 
 Pushing a quick fix commit to master to fix the monthly report.
 
+#### SN on failing benchmarks
+
+-   Investigating the benchmark failures with arnaud
+-   On my machine they are consistently failing with `--scaling-factor 100` after `~2` minutes
+-   We notice a significant delay between the server sent `timestamp` and the one added on client side for tracing? (maybe a red herring)
+-   Could confirm the exception visible is ultimately from the `receiveData` call in `waitNext`
+-   Trying inheritted stdout and stderr to see if anything is printed by the `hydra-node` on error (which is not caught by the `proc` call)
+-   Nope. Just as before:
+    ```
+    Closing the Head
+    {"timestamp":"2023-06-05T16:39:16.732920841Z","threadId":315,"namespace":"HydraNode-\"0\"","message":{"api":{"reason":"Warp: Client closed connection prematurely","tag":"APIConnectionError"},"tag":"APIServer"}}
+    Logfile written to: /tmp/bench-0f110ba838d65887/logs/hydra-node-0.log
+    Logfile written to: /tmp/bench-0f110ba838d65887/logs/cardano-node.log
+    Load test on 1 local nodes in /tmp/bench-0f110ba838d65887 [✘]
+
+    Failures:
+
+      bench/Bench/EndToEnd.hs:115:29:
+      1) Load test on 1 local nodes in /tmp/bench-0f110ba838d65887
+          uncaught exception: ErrorCall
+          receiveData failed: Network.Socket.recvBuf: resource vanished (Connection reset by peer)
+    ```
+-   The exception gets thrown from around here: <https://hackage.haskell.org/package/network-3.1.4.0/docs/src/Network.Socket.Buffer.html#recvBuf>
+-   Looking at the server side, what happens before the Warp exception handler?
+-   The error text is coming from Warp and seems to be a `ConnectionClosedByPeer` exception.
+-   Try to trace before trying to send a response on server side to see if this is happening.
+-   Logging the request in the warp handler confirms it&rsquo;s the websocket connection that saw the exception:
+    ```
+    Just Request {requestMethod = "GET", httpVersion = HTTP/1.1, rawPathInfo = "/", rawQueryString = "", requestHeaders = [("Host","127.0.0.1:4000"),("Connection","Upgrade"),("Upgrade","websocket"),("Sec-WebSocket-Key","5gwg2rTMTrRpSaWexFTx4w=="),("Sec-WebSocket-Version","13")], isSecure = False, remoteHost = 127.0.0.1:36138, pathInfo = [], queryString = [], requestBody = <IO ByteString>, vault = <Vault>, requestBodyLength = KnownLength 0, requestHeaderHost = Just "127.0.0.1:4000", requestHeaderRange = Nothing}
+    Warp: Client closed connection prematurely
+    ```
+-   Searching the exception in the warp code base: <https://github.com/search?q=repo%3Ayesodweb%2Fwai%20ConnectionClosedByPeer&type=code>
+
 ## 2023-06-01
 
 #### Publishing the monthly report
