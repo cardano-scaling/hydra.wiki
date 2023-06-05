@@ -73,6 +73,22 @@ This does not fix the problem.
 
 Just in case, testing with another _fresh_ browser (brave instead of safari) reproduces the issue.
 
+Introducing a newline at a very different place of the file fixes the issue:
+
+```
+--- a/docs/monthly/2023-05-monthly.md
++++ b/docs/monthly/2023-05-monthly.md
+@@ -16,7 +16,8 @@ This month the team released version 0.10.0 which includes many important featur
+ The project [roadmap](https://github.com/orgs/input-output-hk/projects/21) was
+ only slightly updated this month and already saw one more feature completed:
+ 
+-![The roadmap without idea items](./img/2023-05-roadmap-ex-ideas.png) <small><center>The roadmap without idea items</center></small>
++![The roadmap without idea items](./img/2023-05-roadmap-ex-ideas.png)
++<small><center>The roadmap without idea items</center></small>
+```
+
+Pushing a quick fix commit to master to fix the monthly report.
+
 ## 2023-06-01
 
 #### Publishing the monthly report
