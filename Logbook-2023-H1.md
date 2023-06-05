@@ -23,6 +23,8 @@
 
 We saw that adding a new line in the right place fixes the issue. To see if I can file an issue on docusaurus, I try to reproduce on a brand new small project and it does reproduce.
 
+https://github.com/facebook/docusaurus/issues/9036
+
 #### Publishing the monthly report
 
 Today the monthly seem broken again. Reloading the page, it was fixed. Probably a cache issue on my machine but surprising because I was seeing the right page last week.
