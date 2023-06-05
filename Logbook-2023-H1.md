@@ -37,6 +37,15 @@ Asking SB, he also see the following:
 * Reloading the page, now, it's the wrong picture
 * The html code has changed between both page loadings
 
+
+Looking at the html files on the gh-pages branch we can see the appropriate html code, referencing the right image, in both the stable and unstable monthly:
+
+```
+git switch gh-pages
+grep images head-protocol/monthly/2023-05/index.html
+grep images head-protocol/unstable/monthly/2023-05/index.html
+```
+
 ## 2023-06-01
 
 #### Publishing the monthly report
