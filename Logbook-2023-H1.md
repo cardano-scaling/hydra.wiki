@@ -8,6 +8,19 @@
 
 ## 2023-06-05
 
+#### Tactical
+
+* Benchmarks and timeout issue on connection
+  + Pairing with someone else!
+  + Errors on large / long running benchmarks, connections get dropped
+* Worked a bit on picking json instance in the api server (for tx and utxo exclusion) using reflection lib
+* Opening a head?
+  + What do we want to do about it?
+  + Not sure what happened, let’s create a new head and see if the issue happens again
+  + Open a new head at 3pm
+
+
+
 #### Publishing the monthly report
 
 Today the monthly seem broken again. Reloading the page, it was fixed. Probably a cache issue on my machine but surprising because I was seeing the right page last week.
