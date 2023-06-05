@@ -71,6 +71,8 @@ yarn upgrade @docusaurus/core@latest @docusaurus/plugin-content-docs@latest @doc
 
 This does not fix the problem.
 
+Just in case, testing with another _fresh_ browser (brave instead of safari) reproduces the issue.
+
 ## 2023-06-01
 
 #### Publishing the monthly report
