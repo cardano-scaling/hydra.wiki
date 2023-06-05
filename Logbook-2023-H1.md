@@ -19,6 +19,16 @@
   + Not sure what happened, let’s create a new head and see if the issue happens again
   + Open a new head at 3pm
 
+#### FT
+
+- [Link](https://github.com/asyncapi/bindings/blob/master/http/README.md#channel) url for async-api channel http bindings.
+
+- The `yarn validate` command (under docs) needs to be extended every time we introduce a new channel to the api.
+
+- Aeson adds a `tag` attribute on sum types by default.
+
+- Seems the best final troubleshooting to overcome a broken head is to: everybody backup and delete their persistence state and start the chain from a point in time in the past, before the head is initialised. This throws away all the off-chain operations but is better than to close and re-open it later.
+
 #### PG on Publishing the monthly report
 
 We saw that adding a new line in the right place fixes the issue. To see if I can file an issue on docusaurus, I try to reproduce on a brand new small project and it does reproduce.
