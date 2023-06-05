@@ -46,7 +46,7 @@ grep images head-protocol/monthly/2023-05/index.html
 grep images head-protocol/unstable/monthly/2023-05/index.html
 ```
 
-On the browser, we disable caching and look at network. We can see that the html does, indeed, point to the **right** picture. But The page displays the wrong one and inspecting this wrong picture, we can see that, here, the html is wrong. Is there some JS messing with the source page?
+On the browser, we disable caching and look at network. We can see that the html does, indeed, point to the **right** picture. But The page displays the wrong one and inspecting this wrong picture, we can see that, here, the html is wrong. There is something wrong with JS messing with the source page: we put a breakpoint to prevent Javascript to run and we see the appropriate picture. We let Javascript run and the picture changes.
 
 ## 2023-06-01
 
