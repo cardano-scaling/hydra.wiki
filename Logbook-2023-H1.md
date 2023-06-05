@@ -63,6 +63,14 @@ yarn serve
 
 We reproduce the problem here: right picture first, then wrong picture.
 
+There is a docusaurus upgrade, let see
+
+```
+yarn upgrade @docusaurus/core@latest @docusaurus/plugin-content-docs@latest @docusaurus/preset-classic@latest @docusaurus/theme-mermaid@latest
+```
+
+This does not fix the problem.
+
 ## 2023-06-01
 
 #### Publishing the monthly report
