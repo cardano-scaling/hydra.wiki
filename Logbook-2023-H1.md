@@ -18,7 +18,14 @@ We notice that there is also a problem with one picture. This is not the picture
 
 Reloading the page does not fix it, on the contrary.
 
-The source code of the monthly is correct but the rendered version is broken for some reason.
+The source code of the monthly is correct but the rendered version is broken for some reason: the same picture is displayed twice.
+
+Looking at the html we can see that the html does, indeed, include the same picture twice:
+```
+<img loading="lazy" alt="CI perf" src="/head-protocol/assets/images/2023-05-ci-perf-6f40f4793f448feae776a3e87c1c4d59.png" width="1942" height="1142" class="img_ev3q">
+...
+<img loading="lazy" alt="CI perf" src="/head-protocol/assets/images/2023-05-ci-perf-6f40f4793f448feae776a3e87c1c4d59.png" width="1942" height="1142" class="img_ev3q">
+```
 
 ## 2023-06-01
 
