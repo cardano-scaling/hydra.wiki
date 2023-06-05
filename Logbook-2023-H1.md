@@ -12,20 +12,30 @@
 
 Today the monthly seem broken again. Reloading the page, it was fixed. Probably a cache issue on my machine but surprising because I was seeing the right page last week.
 
-We notice that there is also a problem with one picture. This is not the picture we should see:
+Looking into the details, SN notices that there is also a problem with one picture. This is not the picture we should see:
 
 <img width="760" alt="Capture d’écran 2023-06-05 à 09 30 11" src="https://github.com/input-output-hk/hydra/assets/378506/537cee69-6725-43ce-80e4-98b98d3c8011">
 
-Reloading the page does not fix it, on the contrary.
-
-The source code of the monthly is correct but the rendered version is broken for some reason: the same picture is displayed twice.
-
-Looking at the html we can see that the html does, indeed, include the same picture twice:
+Reloading the page does not fix it this time. Looking at the html we can see that the html does, indeed, include the same picture twice:
 ```
 <img loading="lazy" alt="CI perf" src="/head-protocol/assets/images/2023-05-ci-perf-6f40f4793f448feae776a3e87c1c4d59.png" width="1942" height="1142" class="img_ev3q">
 ...
 <img loading="lazy" alt="CI perf" src="/head-protocol/assets/images/2023-05-ci-perf-6f40f4793f448feae776a3e87c1c4d59.png" width="1942" height="1142" class="img_ev3q">
 ```
+
+Looking at the source code of the monthly on master we see, on the contrary, that we use two different pictures here:
+```
+![CI perf](./img/2023-05-ci-perf.png) <small><center>C.I. execution total execution time</center></small>
+...
+![Two instances of HydraNow (in browser) connected via a hydra-pay channel](./img/2023-05-hydra-now.png) <small><center>Two instances of HydraNow (in browser) connected via a hydra-pay channel</center></small>
+```
+
+Asking SB, he also see the following:
+* Wrong monthly page without may
+* Reloading shows the right page with may
+* Clicking on may he can see the right picture
+* Reloading the page, now, it's the wrong picture
+* The html code has changed between both page loadings
 
 ## 2023-06-01
 
