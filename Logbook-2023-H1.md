@@ -132,12 +132,12 @@ Problem:
 
     + filtering unstructured logs is complicated
 
-    + related logs are hard to trace togheter
+    + related logs are hard to trace together
 
 - The recovery of the hydra-node when using a --start-chain-from far in the
 past is too slow.
 
-Oportunity:
+Opportunity:
 
 I think persisting events partitioned by type would give us some benefits:
 
@@ -150,21 +150,20 @@ on improving logging tracing
 
 3. means to create read side views
 
-4. means to implememnt the recovery of the hydra-node based on events.
+4. means to implement the recovery of the hydra-node based on events.
 
 5. also means to replay client inputs after restarting the node.
 > since inputs would be persisted before processing, we can resume the queue
 to its state avoiding the need for the user to re-submit in-flight transactions.
 
-6. means to implememnt the recovery of the chain-state based on persisted 
+6. means to implement the recovery of the chain-state based on persisted 
 observations.
 > I think this may solve the problem of slow recovery when using a 
 --start-chain-from far in the past.
 
-We should evaluate this oportunity and think wheter we should implement such
-tooling as hydra-tools or as a pluging architecture to the hydra node (allowing
-the use to decide which infrastrucutre tool to use, from supported ones, for its
-node operations)
+We should evaluate this opportunity and think whether we should implement such
+tooling as hydra-tools or as a plug-in architecture to the hydra node (allowing
+the user to choose from supported infrastructure tools)
 
 ## 2023-06-05
 
