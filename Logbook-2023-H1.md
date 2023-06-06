@@ -6,6 +6,41 @@
 
 # May 2023
 
+## 2023-96-06
+
+#### walking through the CI
+
+We have a check-documentation workflow which seems to have never worked in the CI. Quickly fixing it and let’s see if it can find problems on our website:  https://github.com/input-output-hk/hydra/actions/runs/5185911492
+
+Anyway, CI is still exposing strong performance discrepencies. In particular for the haddock job. It seems that it’s coming from the _Prepare tools_ step. Let’s compare two runs:
+* [33'28"](https://github.com/input-output-hk/hydra/actions/runs/5173121090/jobs/9318088998) and 1409 lines ouf output
+* [5'54"](https://github.com/input-output-hk/hydra/actions/runs/5184458481/jobs/9345901140) and 1410 lines out output
+
+Both runs seem to do pretty much the same so it should come either from a runner performance issue or bandwidth problem with the nix cache.
+
+Looking at just the first 9 lines of output which download the same things:
+* [33'28"](https://github.com/input-output-hk/hydra/actions/runs/5173121090/jobs/9318088998) took 19" to run them
+* [5'54"](https://github.com/input-output-hk/hydra/actions/runs/5184458481/jobs/9345901140) took 9" to run them
+
+We can try to reduce that by generating the doc with nix instead of cabal, hence downloading less stuff from the nix cache.
+
+Doing so for hydra-node seem to work out of the box:
+
+```
+nom build .?submodules=1#hydraProject.x86_64-linux.hsPkgs.hydra-node.components.library.doc --print-out-paths
+```
+
+But, for some we reason we have failure with hydra-plutus (although calling `cabal haddock hyrda-plutus` works):
+
+```
+nom build .?submodules=1#hydraProject.x86_64-linux.hsPkgs.hydra-plutus.components.library.doc
+…
+hydra-plutus-lib-hydra-plutus-0.11.0-haddock> GHC Core to PLC plugin: E043:Error: Reference to a name which is not a local, a builtin, or an external INLINABLE function: Variable Plutus.Extras.wrapValidator
+...
+```
+
+There is a very [similar issue](https://github.com/input-output-hk/haskell.nix/issues/1525#issuecomment-1578194939) in Haskell.nix that's been open for a while. We may be stuck until it's fixed, at least for hydra-plutus.
+
 ## 2023-06-05
 
 #### Tactical
