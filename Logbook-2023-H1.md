@@ -115,9 +115,9 @@ tcp   ESTAB 0      248                      127.0.0.1:4000        127.0.0.1:5952
 Context:
 
 Components provide the means to react based on different type of events:
-    - ServerCallback gets trigger on every ClientInput
-    - ChainCallback gets trigger on every ChainEvent
-    - NetworkCallback gets trigger on every network msg
+- ServerCallback gets trigger on every ClientInput
+- ChainCallback gets trigger on every ChainEvent
+- NetworkCallback gets trigger on every network msg
 
 The implementation for all these callbacks basically push events into a single
 queue, thus sequencing the events.
