@@ -6,7 +6,7 @@
 
 # May 2023
 
-## 2023-96-06
+## 2023-06-06
 
 #### Tactical
 
@@ -51,6 +51,64 @@ hydra-plutus-lib-hydra-plutus-0.11.0-haddock> GHC Core to PLC plugin: E043:Error
 ```
 
 There is a very [similar issue](https://github.com/input-output-hk/haskell.nix/issues/1525#issuecomment-1578194939) in Haskell.nix that's been open for a while. We may be stuck until it's fixed, at least for hydra-plutus.
+
+#### Troubleshooting Benchmarks Run
+
+Trying to replace `sendTextData` with `sendBinaryData` in the `HydraNode` WS client: Perhaps the encoded message breaks the sending in some ways?
+* Sending binary data does not help, still having the same issue
+
+It's as if the `Close` message never reached the server... Perhaps the message killed the trhead on the other side?
+* Trying to trace the raw messages received from the client by the server to see where it fails
+* Also ensure that we use binary data on the server side, replacing `sendTextData` with `sendBinaryData`.
+* Does not seem to have much effect though...
+
+Trying to use low-level socket handling and pass it to WS client to have better control over what's happening in the network communication
+By using a socket directly, I can see the following log entries:
+
+```
+{"timestamp":"2023-06-06T14:19:51.043198764Z","threadId":395,"namespace":"Test","message":{"contents":"<socket: 13>","tag":"SocketClosed"}}
+{"timestamp":"2023-06-06T14:19:51.043205638Z","threadId":395,"namespace":"Test","message":{"contents":"<socket: 13>","tag":"SocketClosed"}}
+{"timestamp":"2023-06-06T14:19:51.043534025Z","threadId":387,"namespace":"Test","message":{"message":{"tag":"Close"},"nodeId":0,"tag":"SentMessage"}}
+```
+
+So this seems to indicate somehow the `action` is ending?
+
+So indeed the action wrapped with the connection terminates:
+
+```
+{"timestamp":"2023-06-06T15:08:05.321220113Z","threadId":2514,"namespace":"Test","message":{"nodeId":0,"tag":"NodeStopped"}}
+{"timestamp":"2023-06-06T15:08:05.32125931Z","threadId":2514,"namespace":"Test","message":{"contents":"<socket: 13>","tag":"SocketClosed"}}
+{"timestamp":"2023-06-06T15:08:05.321576676Z","threadId":2506,"namespace":"Test","message":{"message":{"tag":"Close"},"nodeId":0,"tag":"SentMessage"}}
+```
+
+Looking at the result of the action: It's a huge map from txids to events, eg. the output of `processTransactions`. Why is this the "result" of the action?
+
+We just realised that there's actually 2 connections open to the node: One for the main body of the test, and one for each client that submits tx!
+When the `processTransactions` stops, the other thread has to reread the whole list of server outputs which takes a while. Yet it's not clear why the test crashes :thinking:
+* With a single connection, it works!
+
+With the old version of the code (eg. 2 clients) I can see the data is accumulated in socket buffers:
+
+```
+$ ss  | grep 4000
+tcp   ESTAB 87167  0                        127.0.0.1:59504         127.0.0.1:4000
+tcp   ESTAB 0      253903                   127.0.0.1:4000          127.0.0.1:59504
+tcp   ESTAB 0      0                        127.0.0.1:59520         127.0.0.1:4000
+tcp   ESTAB 0      248                      127.0.0.1:4000          127.0.0.1:59520
+```
+
+Lessons learnt:
+1. You should consume the data from an open connection/Socket!
+2. If you're having "random" connection crashes, check accumulation of unread/buffered data on both ends
+
+After a while, the socket with accumulated unread buffer gets closed:
+
+```
+$ ss  | grep 4000
+tcp   ESTAB 87167  0                        127.0.0.1:59504       127.0.0.1:4000
+tcp   ESTAB 0      0                        127.0.0.1:59520       127.0.0.1:4000
+tcp   ESTAB 0      248                      127.0.0.1:4000        127.0.0.1:59520
+```
 
 ## 2023-06-05
 
@@ -154,7 +212,7 @@ Introducing a newline at a very different place of the file fixes the issue:
 @@ -16,7 +16,8 @@ This month the team released version 0.10.0 which includes many important featur
  The project [roadmap](https://github.com/orgs/input-output-hk/projects/21) was
  only slightly updated this month and already saw one more feature completed:
- 
+
 -![The roadmap without idea items](./img/2023-05-roadmap-ex-ideas.png) <small><center>The roadmap without idea items</center></small>
 +![The roadmap without idea items](./img/2023-05-roadmap-ex-ideas.png)
 +<small><center>The roadmap without idea items</center></small>
