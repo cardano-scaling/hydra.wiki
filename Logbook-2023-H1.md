@@ -8,6 +8,17 @@
 
 ## 2023-96-06
 
+#### Tactical
+
+* What about event store alternatives: https://redpanda.com/ and https://www.scylladb.com/
+  + Could improve operations (persistence, backups, analytics, debugging, etc)
+  + Provide views
+* Concerns about website management
+  + https://github.com/input-output-hk/hydra/issues/908
+* Error handling in draft tx
+  + Should we have dedicated exceptions for draftTx, different from the ones from postTx?
+  + MonadThrow vs. Either
+
 #### walking through the CI
 
 We have a check-documentation workflow which seems to have never worked in the CI. Quickly fixing it and let’s see if it can find problems on our website:  https://github.com/input-output-hk/hydra/actions/runs/5185911492
