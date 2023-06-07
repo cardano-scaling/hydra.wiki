@@ -6,6 +6,28 @@
 
 # May 2023
 
+## 2023-06-07
+
+#### Tactical
+
+* Using the internal utxos of the node as collateral
+  + Are we ok with anyone being able to spend money from the node?
+  + The node can check that the transaction “passes” so it does look safe to use hydra-node funds as collateral as this collateral should not be spent at the end of the day.
+  + Also, the client having access to the hydra-node might be legit to spend fuel from the node.
+* Switching to openapi?
+  + Hard to make regular HTTP Rest request into async api tooling
+  + Maybe would be easier to insert websocket approach into open API tooling
+  + github discussion + user feedback + grooming to address that
+* How far to go on commit from scripts? Native, multiple plutus versions, from reference inputs?
+  + Multiple PR with reduced scope
+  + Incrementally increase features on this aspect should not be so much of breaking changes
+  + Have multiple small PR
+* Should we close external commit normal utxo pr?
+  + Would not close the feature but would be releasable though
+  + The api is still going to change, probably
+  + It might be valuable enough to merge it even though the api will change later
+  + Let’s merge it!
+
 ## 2023-06-06
 
 #### Tactical
