@@ -6,6 +6,129 @@
 
 # May 2023
 
+## 2023-06-08
+
+#### AB & PG on [#186](https://github.com/input-output-hk/hydra/issues/186)
+
+Trying to generate CPU profile for hydra-node process spawned by benchmarks but this does not work. There this [SO](https://stackoverflow.com/questions/25214181/empty-prof-file-with-crashing-haskell-program-on-windows) question that seems to imply SIGINT could work but it doesn't
+
+Trying the simple way: Add a timeout around hydra-node main to exit "gracefully" but this does not work either => No easy way to get CPU profiling for the node
+```
+      void $ timeout 60_000_000 (run (identifyNode options))
+```
+
+Notes on how to build everything with profiling:
+
+```
+nix develop .#cabalOnly
+cabal build all --enable-profiling
+```
+
+or
+```
+cabal bench hydra-cluster --enable-profiling
+```
+to just build the dependencies of bench with profiling
+
+After a while we realise we are missing an important parameter: Our code does not run on more than 1 core because, even though we compiled it with `-threaded` we have not activated the `+RTS -N` to leverage SMP!
+
+Then staring at the code, we find another "culprit" for the surprising low performance: Saving the state
+
+Removing state persistence divides timing by an order of magniture (more or less)...
+
+```
+{"event":"NewTx","id":"aa4c8568d7a2665f41387793aea3f5f1b9f185eedf2d715ec84e7d137f375429","tag":"TraceEvent","timestamp":"2023-06-08T08:23:17.047801498Z","us":16.332}
+{"event":"ReqTx","id":"aa4c8568d7a2665f41387793aea3f5f1b9f185eedf2d715ec84e7d137f375429","tag":"TraceEvent","timestamp":"2023-06-08T08:23:17.047845564Z","us":1093.13}
+{"event":"ReqSn","id":"aa4c8568d7a2665f41387793aea3f5f1b9f185eedf2d715ec84e7d137f375429","tag":"TraceEvent","timestamp":"2023-06-08T08:23:17.048943092Z","us":441.386}
+{"event":"NewTx","id":"7c17bbfa52458f8c7c0fe9afd32e1212471377e254f96154dd561946c7316800","tag":"TraceEvent","timestamp":"2023-06-08T08:23:17.054012977Z","us":16.381}
+{"event":"ReqTx","id":"7c17bbfa52458f8c7c0fe9afd32e1212471377e254f96154dd561946c7316800","tag":"TraceEvent","timestamp":"2023-06-08T08:23:17.054057723Z","us":2621.656}
+{"event":"ReqSn","id":"7c17bbfa52458f8c7c0fe9afd32e1212471377e254f96154dd561946c7316800","tag":"TraceEvent","timestamp":"2023-06-08T08:23:17.056683677Z","us":441.336}
+{"event":"NewTx","id":"8da1a94337061b996e609317e76b2ca9ed8dd6cb1942a19badd5de093c951015","tag":"TraceEvent","timestamp":"2023-06-08T08:23:17.062108269Z","us":17.844}
+{"event":"ReqTx","id":"8da1a94337061b996e609317e76b2ca9ed8dd6cb1942a19badd5de093c951015","tag":"TraceEvent","timestamp":"2023-06-08T08:23:17.062161843Z","us":997.384}
+{"event":"ReqSn","id":"8da1a94337061b996e609317e76b2ca9ed8dd6cb1942a19badd5de093c951015","tag":"TraceEvent","timestamp":"2023-06-08T08:23:17.063163505Z","us":509.228}
+```
+
+Trying to remove persistence in API server too does lead to the same impact.
+
+Let's evaluate the impact of a combination of variations:
+
+| Persistence | Logs | Multicore | Conf time |
+| N           | Y    | N         | 18ms      |
+| N           | Y    | Y         | 10ms      |
+| Y           | Y    | N         | 30ms      |
+| N           | N    | N         | 5ms       |
+| N           | N    | Y         | 2.15ms    |
+| Y           | Y    | Y         | 40ms      |
+
+Then we realise the profiling is still on, let's try to compute performance without profiling enabled and see if it makes a difference.
+
+Logging has a significant impact too, but it's actually becuase of the lame `LogicOutcome` log entry which is way too large. Removing persistence (saving state) and logging of `LogicOutcome` already yields as significant improvement:
+
+```
+{"event":"NewTx","id":"bb1d045c609a9e91e0c40f6eb567b0b71bd939954e1402060e5c5224f496e2fa","tag":"TraceEvent","timestamp":"2023-06-08T10:03:19.530643018Z","us":5.179}
+{"effect":"TxValid","id":"bb1d045c609a9e91e0c40f6eb567b0b71bd939954e1402060e5c5224f496e2fa","tag":"TraceEffect","timestamp":"2023-06-08T10:03:19.530795207Z","us":70.614}
+{"event":"ReqTx","id":"bb1d045c609a9e91e0c40f6eb567b0b71bd939954e1402060e5c5224f496e2fa","tag":"TraceEvent","timestamp":"2023-06-08T10:03:19.530656443Z","us":210.43}
+{"event":"ReqSn","id":"bb1d045c609a9e91e0c40f6eb567b0b71bd939954e1402060e5c5224f496e2fa","tag":"TraceEvent","timestamp":"2023-06-08T10:03:19.530868226Z","us":128.805}
+{"effect":"SnapshotConfirmed","id":"bb1d045c609a9e91e0c40f6eb567b0b71bd939954e1402060e5c5224f496e2fa","tag":"TraceEffect","timestamp":"2023-06-08T10:03:19.531200748Z","us":179.562}
+{"effect":"ReqTx","id":"e40ec70102ba99608e4ede86592c02773cf6fb5c671eabe4d01ad735fa2c2492","tag":"TraceEffect","timestamp":"2023-06-08T10:03:19.531624615Z","us":1.933}
+{"event":"NewTx","id":"e40ec70102ba99608e4ede86592c02773cf6fb5c671eabe4d01ad735fa2c2492","tag":"TraceEvent","timestamp":"2023-06-08T10:03:19.531623082Z","us":3.857}
+{"effect":"TxValid","id":"e40ec70102ba99608e4ede86592c02773cf6fb5c671eabe4d01ad735fa2c2492","tag":"TraceEffect","timestamp":"2023-06-08T10:03:19.531758179Z","us":68.69}
+{"event":"ReqTx","id":"e40ec70102ba99608e4ede86592c02773cf6fb5c671eabe4d01ad735fa2c2492","tag":"TraceEvent","timestamp":"2023-06-08T10:03:19.531633331Z","us":194.64}
+{"event":"ReqSn","id":"e40ec70102ba99608e4ede86592c02773cf6fb5c671eabe4d01ad735fa2c2492","tag":"TraceEvent","timestamp":"2023-06-08T10:03:19.531829134Z","us":217.674}
+{"effect":"SnapshotConfirmed","id":"e40ec70102ba99608e4ede86592c02773cf6fb5c671eabe4d01ad735fa2c2492","tag":"TraceEffect","timestamp":"2023-06-08T10:03:19.532247429Z","us":85.944}
+{"effect":"ReqTx","id":"5fe5c7d87e657d4c035cc4f8f66e2cb65d11ca796f1472a6e235e1b78a8881f7","tag":"TraceEffect","timestamp":"2023-06-08T10:03:19.53259484Z","us":1.914}
+{"event":"NewTx","id":"5fe5c7d87e657d4c035cc4f8f66e2cb65d11ca796f1472a6e235e1b78a8881f7","tag":"TraceEvent","timestamp":"2023-06-08T10:03:19.532593127Z","us":4.007}
+{"effect":"TxValid","id":"5fe5c7d87e657d4c035cc4f8f66e2cb65d11ca796f1472a6e235e1b78a8881f7","tag":"TraceEffect","timestamp":"2023-06-08T10:03:19.532727873Z","us":63.681}
+{"event":"ReqTx","id":"5fe5c7d87e657d4c035cc4f8f66e2cb65d11ca796f1472a6e235e1b78a8881f7","tag":"TraceEvent","timestamp":"2023-06-08T10:03:19.532603997Z","us":188.469}
+{"event":"ReqSn","id":"5fe5c7d87e657d4c035cc4f8f66e2cb65d11ca796f1472a6e235e1b78a8881f7","tag":"TraceEvent","timestamp":"2023-06-08T10:03:19.532793738Z","us":116.662}
+```
+
+Running the benchmark without profiling, saving state nor logging the logic outcome, but with other logging on gives:
+```
+Starting benchmark
+Seeding network
+Initializing Head
+Comitting initialUTxO from dataset
+HeadIsOpen
+[2023-06-08 10:08:35.810846141 UTC] Client 1 (node 0): 0/3000 (0.00%)
+[2023-06-08 10:08:40.812716298 UTC] Client 1 (node 0): 2737/3000 (91.23%)
+All transactions confirmed. Sweet!
+[2023-06-08 10:08:45.813345134 UTC] Closing the Head
+Finalizing the Head
+Writing results to: /tmp/bench-39dec0ad3b3ab69d/results.csv
+Confirmed txs: 3000
+Average confirmation time (ms): 1.6892676483333335
+```
+
+which is pretty good and actually in our target of 500-1000tps
+
+With multithreading  on by default (in the build), we get the following results:
+
+| log outcome | persistence (statE) | persistence (output) | time (ms) |
+|-------------|---------------------|----------------------|-----------|
+| N           | Y                   | Y                    | 30        |
+| Y           | Y                   | Y                    | 31        |
+| Y           | N                   | Y                    | 4         |
+| Y           | N                   | N                    | 2.5       |
+| N           | N                   | N                    | 1.2       |
+
+
+Confirmation time without any logging nor persistence: 0.75
+
+Here is a summary of this effort:
+
+1. We noticed very early that the CPU usage running the benchmarks (~50%) did not make sense and was too low. Turns out we had not turned on _effective use_ of multi-core CPUs for running the benchmark and the hydra-node. While we _compiled_ code with SMP processing (`-threaded`) we did not activate it `+RTS -N`, which made all our code single-threaded
+2. Evolving the log-filter we were able to extract main events and effects duration from the logs, which showed the timings for ReqTx, ReqSn, or SnapshotConfirmed to be very long (~10ms). Looking at the code in `Hydra.Node` one of the obvious time sink seemed to be the _persistence_: We `save` the state upon nearly each event as most of them entail a state change, and we do this very naively by dumping the whole state in a file.
+3. Logs should not have an impact on production but of course, when execution is single-threaded it does! Also, we are logging very large structure when we log the `LogicOutcome` with the full state of the head, whose serialisation is very heavy
+4. We ran benchmarks with various combinations of logging/persistence/multi-threading to assess the impact of all these elements and identify the main bottlenecks to work on
+
+Ultimately, here are the outcomes from these experiments:
+1. Make state persistence smarter, using an append-only mechanism just like we do for server output (the impact of storing server output is minimal on performance)
+2. Simplify logging of state changes (`LogicOutcome`) content
+3. Ensure SMP is active (although it can be detrimental with lot of IO)
+
+We have started working on 1. with a simple goal: Persist the stream of events in an append-only way, then replay them at load time. While this is fine, it's still annoying we have to go through the `update` function to restore the state, so we think a better solution would be to have the `NewState` outcome contain a _diff_, eg. an actual _event_ in the _Event Sourcing_ sense of the word, that contains very few semantics and can be applied straightforwardly to update the state. This will then make it clear in the logs what's changed in the state, and what "event" (or rather a _command_ actually)  caused it.
+
 ## 2023-06-07
 
 #### Tactical
