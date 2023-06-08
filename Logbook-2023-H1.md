@@ -147,6 +147,8 @@ Note: recommended GitHub-cache setup: https://github.com/actions/cache/blob/main
 
 I create this project to better understand how gh cache works: https://github.com/pgrange/to_remove_cache
 
+The issue is reproduced in this build: https://github.com/pgrange/to_remove_cache/actions/runs/5215793729/jobs/9413776978
+
 ## 2023-06-07
 
 #### Tactical
