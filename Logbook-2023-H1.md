@@ -129,6 +129,24 @@ Ultimately, here are the outcomes from these experiments:
 
 We have started working on 1. with a simple goal: Persist the stream of events in an append-only way, then replay them at load time. While this is fine, it's still annoying we have to go through the `update` function to restore the state, so we think a better solution would be to have the `NewState` outcome contain a _diff_, eg. an actual _event_ in the _Event Sourcing_ sense of the word, that contains very few semantics and can be applied straightforwardly to update the state. This will then make it clear in the logs what's changed in the state, and what "event" (or rather a _command_ actually)  caused it.
 
+#### PG Experimenting with CI
+
+Experimenting with CI
+
+What if we setup a dev environment on CI and just build and test on it?
+
+This script sets up a dev environment over Ubuntu (cardano not installed yet, though):
+https://github.com/input-output-hk/hydra/blob/alternative_ci/.github/workflows/bin/setup_dev_ubuntu
+
+This job was successful in build the hydra project with this setup:
+https://github.com/input-output-hk/hydra/actions/runs/5210718929/jobs/9402138030
+
+It took 1h39m and, of course, the GitHub cache setup did not work so can’t benefit from it in another run :)
+
+Note: recommended GitHub-cache setup: https://github.com/actions/cache/blob/main/examples.md#haskell---cabal
+
+I create this project to better understand how gh cache works: https://github.com/pgrange/to_remove_cache
+
 ## 2023-06-07
 
 #### Tactical
