@@ -132,61 +132,6 @@ tcp   ESTAB 0      0                        127.0.0.1:59520       127.0.0.1:4000
 tcp   ESTAB 0      248                      127.0.0.1:4000        127.0.0.1:59520
 ```
 
-#### FT
-
-Context:
-
-Components provide the means to react based on different type of events:
-- ServerCallback gets trigger on every ClientInput
-- ChainCallback gets trigger on every ChainEvent
-- NetworkCallback gets trigger on every network msg
-
-The implementation for all these callbacks basically push events into a single
-queue, thus sequencing the events.
-Then the `Node` pull and process events from that queue one at the time.
-Every processed event results in a head state outcome along with a list of
-effects to be executed by the node before processing the next event.
-Finally, the node persist the outcome and repeats the process.
-
-Problem: 
-
-- Our logs are hard to work with.
-
-    + filtering unstructured logs is complicated
-
-    + related logs are hard to trace together
-
-- The recovery of the hydra-node when using a --start-chain-from far in the
-past is too slow.
-
-Opportunity:
-
-I think persisting events partitioned by type would give us some benefits:
-
-1. means to compare different party observations
-> members can share and compare each others list of events
-
-2. persisting (head-id, event, outcome, effects) will give us better tracking.
-> This [PR](https://github.com/input-output-hk/hydra/pull/896) is a first step
-on improving logging tracing
-
-3. means to create read side views
-
-4. means to implement the recovery of the hydra-node based on events.
-
-5. also means to replay client inputs after restarting the node.
-> since inputs would be persisted before processing, we can resume the queue
-to its state avoiding the need for the user to re-submit in-flight transactions.
-
-6. means to implement the recovery of the chain-state based on persisted 
-observations.
-> I think this may solve the problem of slow recovery when using a 
---start-chain-from far in the past.
-
-We should evaluate this opportunity and think whether we should implement such
-tooling as hydra-tools or as a plug-in architecture to the hydra node (allowing
-the user to choose from supported infrastructure tools)
-
 ## 2023-06-05
 
 #### Tactical
