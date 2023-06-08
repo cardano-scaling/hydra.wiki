@@ -149,6 +149,10 @@ I create this project to better understand how gh cache works: https://github.co
 
 The issue is reproduced in this build: https://github.com/pgrange/to_remove_cache/actions/runs/5215793729/jobs/9413776978
 
+Actually cabal does not store stuff where I thought it was and, by the way, the GitHub doc is wrong.
+
+At the end of day, the best I can get for _compiling_ a dummy project when nothing changed since the last run is 26": https://github.com/pgrange/to_remove_cache/actions/runs/5216337562/jobs/9414956883
+
 ## 2023-06-07
 
 #### Tactical
