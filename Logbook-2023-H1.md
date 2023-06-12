@@ -21,10 +21,18 @@
 - I guess I'll see the implications of this change as I am not really sure of
   all of them. Seems like if you mark some utxos as fuel then you don't need to
   worry about what to show in the client app for the users to pick when sending
-  new Hydra tx. With fuel removed we are probably going to show all utxos
-  available but then how to make sure there is enough ada so we can do the
-  abort tx for example? Maybe we just need to make sure there is some ada
-  always left to drive Head txs?
+  new Hydra tx since you know there is some ada left to pay for Head state
+  transitions.
+
+- With fuel removed we are probably going to show all utxos available but then
+  how to make sure there is enough ada so we can do the abort tx for example?
+  Maybe we just need to make sure there is some ada always left to drive Head
+  txs? Or we make it the users responsibility to take care of that?
+
+- I will proceed with removing the mandatory fuel (still keeping the option to
+  accomodate for the old workflow) and it seems there is not much to do in case
+  Head txs don't have enough outputs to spend a part from returning
+  `NotEnoughFuel`.
 
 ## 2023-06-09
 
