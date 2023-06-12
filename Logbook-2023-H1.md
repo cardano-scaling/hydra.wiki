@@ -6,6 +6,35 @@
 
 # May 2023
 
+## 2023-06-09
+
+#### SB on commit script utxo from external wallet
+
+- I am very sorry I didn't keep the logbook entry while working on this task :(
+  There were many transaction errors we experienced while making it work and
+  this would probably be useful to someone but here we are.
+
+- Continuing work, one of the tasks is to prevent the user to commit a utxo
+  addressed to internal wallet. 
+
+- Since user/operator of the hydra node are assumed to be the same person (at
+  least for the time being) we want to prevent spending in the commit tx a utxo
+  that is supposed to be used to pay for the L1 Hydra transactions.
+
+- In the chain handle we do have access to the wallet so it looks like we could
+  easily get the wallet utxos and make sure the user provided utxos are not one
+  of these.
+
+- This worked nicely. I feel guilty for jumping into code immediately but
+  hopefuly test gods will forgive me since I wrote the test right after I made
+  everything compile.
+
+- I see in the test that api server returns correctly
+  `FailedToDraftTxWalletUtxoDetected` which is the new error I added.
+
+- Writing such expectation was not so straight forward so I stole some test
+  code from the req lib we are using for http requests.
+
 ## 2023-06-08
 
 #### AB & PG on [#186](https://github.com/input-output-hk/hydra/issues/186)
