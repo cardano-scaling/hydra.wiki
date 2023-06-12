@@ -34,6 +34,27 @@
   Head txs don't have enough outputs to spend a part from returning
   `NotEnoughFuel`.
 
+- My plan is to first remove the constructor with name `NoFuelUTXOFound` which
+  would reveal all places in code where we handle this type of error. This
+  should no longer be the error since it is not mandatory to mark some utxos as
+  fuel.
+
+- I also renamed `NotEnoughFuel` to `NotEnoughFunds`
+
+- This change highlighted the need to provide the inputs and outputs in the
+  `ErrNotEnoughFunds` since it wraps `ChangeError`. We really need to do some
+  refactoring to get away from _translating_ errors from one component to
+  another.
+
+- Renaming `findFuelUTxO` to `findLargestUTxO`. We are selecting the largest
+  utxo to be used to pay the fees here. Wondering if this is the right
+  approach...
+
+- Next changes in line are the ones to actually purge all usages of `Fuel` in
+  the codebase. My plan is to add a test that proves that we still support this
+  _feature_ but it is not mandatory and future Hydra does not require any fuel
+  marking.
+
 ## 2023-06-09
 
 #### SB on commit script utxo from external wallet
