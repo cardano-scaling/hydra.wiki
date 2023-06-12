@@ -6,6 +6,26 @@
 
 # May 2023
 
+## 2023-06-12
+
+#### SB on commit script utxo from external wallet
+
+- The next thing I'd like to do is to make the fueling optional in Hydra internal wallet.
+
+- So far we needed fuel to make sure there are some utxos available for paying
+  the Hydra transactions (e.g. collectCom, abort) but as we are moving to
+  external commits it is not strictly mandatory to mark anything as fuel. We
+  just need to make sure there is enough ADA available for driving the Hydra
+  Head transactions as well as transacting with other participants. 
+
+- I guess I'll see the implications of this change as I am not really sure of
+  all of them. Seems like if you mark some utxos as fuel then you don't need to
+  worry about what to show in the client app for the users to pick when sending
+  new Hydra tx. With fuel removed we are probably going to show all utxos
+  available but then how to make sure there is enough ada so we can do the
+  abort tx for example? Maybe we just need to make sure there is some ada
+  always left to drive Head txs?
+
 ## 2023-06-09
 
 #### SB on commit script utxo from external wallet
