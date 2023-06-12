@@ -8,6 +8,12 @@
 
 ## 2023-06-12
 
+#### FT
+- [link](https://www.asyncapi.com/docs/reference/specification/v2.4.0#definitionsBindings) to async api docs
+- when we run `yarn validate` this [script](https://github.com/input-output-hk/hydra/blob/714f0e473425a850e1327d41bb953418370231e0/docs/validate-api.js#L18) is executed under the hood and requires a TAG to be present on every sample to work.
+- [link](https://github.com/WaleedAshraf/asyncapi-validator/blob/master/src/MessageValidator.js) to the async api validator we are using.
+- logs are verified against the logs.yaml spec using plain json schema validation tool called [jsonschema](https://json-schema.org/).
+
 #### SB on commit script utxo from external wallet
 
 - The next thing I'd like to do is to make the fueling optional in Hydra internal wallet.
