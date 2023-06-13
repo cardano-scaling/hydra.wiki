@@ -29,6 +29,9 @@ uncaught exception: ErrorCall
        Illegal value in txout
 ```
 
+- After tracing I found out it is coming from usage of `fromLedgerTxOut` which
+  internally calls `fromShelleyTxOut` of cardano-api.
+
 #### FT
 - [link](https://www.asyncapi.com/docs/reference/specification/v2.4.0#definitionsBindings) to async api docs
 - when we run `yarn validate` this [script](https://github.com/input-output-hk/hydra/blob/714f0e473425a850e1327d41bb953418370231e0/docs/validate-api.js#L18) is executed under the hood and requires a TAG to be present on every sample to work.
