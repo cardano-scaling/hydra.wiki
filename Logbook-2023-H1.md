@@ -29,8 +29,8 @@ uncaught exception: ErrorCall
        Illegal value in txout
 ```
 
-- After tracing I found out it is coming from usage of `fromLedgerTxOut` which
-  internally calls `fromShelleyTxOut` of cardano-api.
+- After tracing I found out it is coming from usage of our own `minUTxOValue` which
+  internally calls `evaluateMinLovelaceOutput` of cardano-api and that one throws.
 
 #### FT
 - [link](https://www.asyncapi.com/docs/reference/specification/v2.4.0#definitionsBindings) to async api docs
