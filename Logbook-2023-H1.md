@@ -14,7 +14,7 @@
 - [link](https://github.com/WaleedAshraf/asyncapi-validator/blob/master/src/MessageValidator.js) to the async api validator we are using.
 - logs are verified against the logs.yaml spec using a plain json schema validation tool called [jsonschema](https://json-schema.org/).
 
-#### SB on commit script utxo from external wallet
+#### SB on Removing Fuel 
 
 - The next thing I'd like to do is to make the fueling optional in Hydra internal wallet.
 
