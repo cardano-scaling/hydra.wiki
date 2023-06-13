@@ -6,7 +6,28 @@
 
 # May 2023
 
-## 2023-06-12
+## 2023-06-13
+
+#### SB on Removing Fuel 
+
+- Come to think of it maybe it was a bit rushed to remove all fuel occurrences
+  from the code. We probably want to deprecate fuel instead of forcing new
+  changes to the users. My rationale was that you can still use fuel but all
+  the code around it was removed so if the users have any test code that
+  depends on hydra functions they would need to adjust it.
+
+- Anyway one last thing I wanted to do was to resolve a fixme in the wallet
+  code since I am already touching code around it. Fixme is related to
+  including the min utxo amount when calculating delta between input and output
+  value when specifying a change output.
+
+- I already wrote the code that compiles and supposedly does the right thing but one
+wallet test was failing with:
+
+```
+uncaught exception: ErrorCall
+       Illegal value in txout
+```
 
 #### FT
 - [link](https://www.asyncapi.com/docs/reference/specification/v2.4.0#definitionsBindings) to async api docs
