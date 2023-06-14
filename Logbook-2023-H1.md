@@ -8,6 +8,81 @@
 
 ## 2023-06-14
 
+### PG on odd CI
+
+Just taking note here of something strange I observed today on CI with this [job](https://github.com/input-output-hk/hydra/actions/runs/5267447829/attempts/1): hydra-cluster did not compile on [attempt 1](https://github.com/input-output-hk/hydra/actions/runs/5267447829/jobs/9522713560) and then compiled on [attempt 2](https://github.com/input-output-hk/hydra/actions/runs/5267447829/jobs/9523551931).
+
+Both run used the same source code version:
+
+attempt 1:
+```
+/usr/bin/git log -1 --format='%H'
+'142478d6e1a68465cf7b397561611d4c5c67810c'
+```
+
+attempt 2:
+```
+/usr/bin/git log -1 --format='%H'
+'142478d6e1a68465cf7b397561611d4c5c67810c'
+```
+
+The first attempt dit not compile with the following error:
+
+```
+      > Building test suite 'tests' for hydra-cluster-0.10.0..
+       > [ 1 of 11] Compiling Paths_hydra_cluster ( dist/build/tests/autogen/Paths_hydra_cluster.hs, dist/build/tests/tests-tmp/Paths_hydra_cluster.o )
+       > [ 2 of 11] Compiling Test.CardanoNodeSpec ( test/Test/CardanoNodeSpec.hs, dist/build/tests/tests-tmp/Test/CardanoNodeSpec.o )
+       > [ 3 of 11] Compiling Test.DirectChainSpec ( test/Test/DirectChainSpec.hs, dist/build/tests/tests-tmp/Test/DirectChainSpec.o )
+       > [ 4 of 11] Compiling Test.EndToEndSpec ( test/Test/EndToEndSpec.hs, dist/build/tests/tests-tmp/Test/EndToEndSpec.o )
+       >
+       > test/Test/EndToEndSpec.hs:425:51: error:
+       >     • No instance for (Arbitrary
+       >                          (Hydra.Chain.ChainStateType
+       >                             (cardano-api-1.36.0:Cardano.Api.Tx.Tx
+       >                                Hydra.Cardano.Api.Prelude.Era)))
+       >         arising from a use of ‘arbitrary’
+       >     • In the first argument of ‘generate’, namely ‘arbitrary’
+       >       In a stmt of a 'do' block:
+       >         openState :: OpenState Tx <- generate arbitrary
+       >       In the expression:
+       >         do hydraScriptsTxId <- publishHydraScriptsAs node Faucet
+       >            let persistenceDir = dir </> "persistence"
+       >            let cardanoSK = dir </> "cardano.sk"
+       >            let hydraSK = dir </> "hydra.sk"
+       >            ....
+       >     |
+       > 425 |             openState :: OpenState Tx <- generate arbitrary
+       >     |                                                   ^^^^^^^^^
+       > 
+       > test/Test/EndToEndSpec.hs:444:59: error:
+       >     • No instance for (ToJSON
+       >                          (Hydra.Chain.ChainStateType
+       >                             (cardano-api-1.36.0:Cardano.Api.Tx.Tx
+       >                                Hydra.Cardano.Api.Prelude.Era)))
+       >         arising from a use of ‘Aeson.encode’
+       >     • In the second argument of ‘BSL.writeFile’, namely
+       >         ‘(Aeson.encode alteredNodeState)’
+       >       In a stmt of a 'do' block:
+       >         BSL.writeFile
+       >           (persistenceDir </> "state") (Aeson.encode alteredNodeState)
+       >       In the second argument of ‘($)’, namely
+       >         ‘do createDirectoryIfMissing True persistenceDir
+       >             BSL.writeFile
+       >               (persistenceDir </> "state") (Aeson.encode alteredNodeState)’
+       >     |
+       > 444 |               BSL.writeFile (persistenceDir </> "state") (Aeson.encode alteredNodeState)
+       >     |                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       > [ 6 of 11] Compiling Test.GeneratorSpec ( test/Test/GeneratorSpec.hs, dist/build/tests/tests-tmp/Test/GeneratorSpec.o )
+       > [ 7 of 11] Compiling Test.Hydra.Cluster.FaucetSpec ( test/Test/Hydra/Cluster/FaucetSpec.hs, dist/build/tests/tests-tmp/Test/Hydra/Cluster/FaucetSpec.o )
+       > [ 8 of 11] Compiling Test.Ledger.Cardano.ConfigurationSpec ( test/Test/Ledger/Cardano/ConfigurationSpec.hs, dist/build/tests/tests-tmp/Test/Ledger/Cardano/ConfigurationSpec.o )
+       > [ 9 of 11] Compiling Test.LogFilterSpec ( test/Test/LogFilterSpec.hs, dist/build/tests/tests-tmp/Test/LogFilterSpec.o )
+       For full logs, run 'nix log /nix/store/fkjlmfybgp6kvy9z58spyi4sz5z455ag-hydra-cluster-test-tests-0.10.0.drv'.
+error: 1 dependencies of derivation '/nix/store/dx1kgc160c99icxm646vlwd1kvkja7xc-hydra-cluster-tests-env.drv' failed to build
+Error: Process completed with exit code 1.
+```
+
+#### SN on doc
+
 -   When working on versioned docs and building the haddocks via nix, I realize
     that the cache misses come from a &ldquo;too big&rdquo; source derivation
     given to `haskell.nix`. Filtering the source and removing some of the often
