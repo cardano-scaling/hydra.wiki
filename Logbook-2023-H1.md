@@ -6,6 +6,30 @@
 
 # May 2023
 
+## 2023-06-14
+
+-   When working on versioned docs and building the haddocks via nix, I realize
+    that the cache misses come from a &ldquo;too big&rdquo; source derivation
+    given to `haskell.nix`. Filtering the source and removing some of the often
+    changing, but not Haskell impacting to files should help.
+
+-   To further speed up the documentation build in CI we could stick to building
+    an english website only.
+
+#### SN on investigating broken head
+
+-   Looking for `AckSn` in logs
+-   Checking the persisted head state to see who signed the last `seenSnapshot`. Turns out, only arnaud and sebastian&rsquo;s node signed it. Signatures of franco and sasha are missing.
+-   Both, franco and sasha nodes produce errors like the following on `AckSn` received from sebastian/arnaud:
+    
+        {"timestamp":"2023-06-13T09:30:46.245123067Z","threadId":72,"namespace":"HydraNode-\"Sasha\"","message":{"node":{"by":{"vkey":"a65dd1af5d938e394b05198b97870a33343d3dd2ec8feb8906a2cbbd2cc0ac96"},"outcome":{"error":{"contents":"requireValidAckSn","tag":"RequireFailed"},"tag":"Error"},"tag":"LogicOutcome"},"tag":"Node"}}
+    
+-   Too long log lines which are not json parsable messed up my analysis. Should really get rid of the scripts in the chainstate
+-   Sashas node was in a fresh open state at 11:10, naturally they did not accept the ReqSn or any AckSn at 11:30
+-   There were multiple rollbacks, and a node restart at 6:00
+-   The node is usting `--start-chain-from` and re-observing things from L1 was all ignored by the head logic with `InvalidEvent`
+-   All but the `CloseTx` .. in fact, it was an old head that has been re-observed and the close, finalize and later correct observation of the actual head did result in a wiped L2 state.
+
 ## 2023-06-13
 
 #### PG Investigating on a broken Head
