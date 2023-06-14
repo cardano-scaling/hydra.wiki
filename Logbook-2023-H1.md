@@ -91,6 +91,12 @@ Error: Process completed with exit code 1.
 -   To further speed up the documentation build in CI we could stick to building
     an english website only.
 
+#### SN on resetting a broken head 
+
+- Resetting `seenSnapshot` to `{"tag": "LastSeenSnapshot","lastSeen": 5}`, i.e. the last confirmed snapshot number.
+- `seenTxs` are the transactions requested, but not yet snapshotted.. we can make it empty
+- Finally, the `seenUTxO` cannot be just cleared like `seenTxs`, but they basically should just represent the same `utxo` as the last confirmed snapshot.
+
 #### SN on investigating broken head
 
 -   Looking for `AckSn` in logs
