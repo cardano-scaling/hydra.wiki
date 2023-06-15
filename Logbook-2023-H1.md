@@ -6,6 +6,19 @@
 
 # May 2023
 
+## 2023-06-15
+
+#### PG/AB on odd CI
+
+Failure with segfault on this [attempt](https://github.com/input-output-hk/hydra/actions/runs/5276951884/jobs/9544351801) to test the tui:
+
+```
+Hydra.TUI
+  end-to-end smoke tests
+/home/runner/work/_temp/d9ec2df2-1735-46ac-9f6b-995341d559ef: line 2:  2280 Segmentation fault      (core dumped) nix develop .?submodules=1#tests.hydra-tui --command tests
+Error: Process completed with exit code 139.
+```
+
 ## 2023-06-14
 
 ### PG on odd CI
