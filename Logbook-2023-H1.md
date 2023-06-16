@@ -6,6 +6,12 @@
 
 # May 2023
 
+## 2023-06-16
+
+#### SN on removing fuel
+
+Changing the wallet to select the largest UTxO is problematic whenever we have some to-be-committed output in the wallet when we initialize as the wallet selects it as a seed and when it comes to committing the utxo is not there anymore.
+
 ## 2023-06-15
 
 #### PG/AB on odd CI
