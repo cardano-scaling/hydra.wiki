@@ -29,6 +29,12 @@
   any value. If there is a token with a large quantity we would pick this one
   by mistake!
 
+#### SN on versioned website
+
+- Now as we have a nice nix expression to build all the haddocks, let's revisit building a versioned docusaurus website from multiple artifacts in a single job.
+- Making the hydra-spec versioned does not bode well with wanting a nice link like `hydra.fmily/head-protocol/hydra-spec.pdf`
+- Similarly, html files or a directory of html files is not automatically versioned by docusaurus, which is a challenge for the `/haddock` documentation. This would be definitely versioned, but not clear how to do it best. Maybe just copy it into the final `build/` directory still?
+
 ## 2023-06-16
 
 #### SN on removing fuel
