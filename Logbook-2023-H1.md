@@ -10,10 +10,24 @@
 
 #### SB on removing fuel
 
-- After a really fun pairing session on Friday with SB I am finalizing the deprecation of the fuel in Hydra codebase.
+- After a really fun pairing session on Friday with SB I am finalizing the
+  deprecation of the fuel in Hydra codebase.
 
-- I need to write a unit test for the `findFuelOrLargestUTxO` to assert things are working as expected.
+- I need to write a unit test for the `findFuelOrLargestUTxO` to assert things
+  are working as expected.
 
+- The test itself is pretty simple:
+  + Generate normal utxo and utxo containing the correct marker datum
+  + Merge utxos and pass them onto `findFuelOrLargestUTxO` function
+  + Assert that the function picked correctly the utxo containing the datum
+
+- Now I'll add one more test to assert the largest value utxo is picked if
+  there is no utxo with marker datum.
+
+- What I notice is the we have a bug in the implementation where if we want to
+  pick the largest utxo we need to take a look at the Lovelace value not just
+  any value. If there is a token with a large quantity we would pick this one
+  by mistake!
 
 ## 2023-06-16
 
