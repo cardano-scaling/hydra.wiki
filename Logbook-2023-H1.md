@@ -6,6 +6,15 @@
 
 # May 2023
 
+## 2023-06-19
+
+#### SB on removing fuel
+
+- After a really fun pairing session on Friday with SB I am finalizing the deprecation of the fuel in Hydra codebase.
+
+- I need to write a unit test for the `findFuelOrLargestUTxO` to assert things are working as expected.
+
+
 ## 2023-06-16
 
 #### SN on removing fuel
