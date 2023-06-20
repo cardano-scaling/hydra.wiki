@@ -14,6 +14,24 @@ I'm trying to reduce the cache size by using the same cache for dist-newstyle in
 
 https://github.com/pgrange/hydra/actions/runs/5324124624
 
+This is very surprising. To double check what's happening, I create a simple Dockerfile to build all and then, I run haddock and look at the docker diff to check what does haddock that's different from build all in terms of cache.
+
+```
+#> cat Dockerfile
+FROM ghcr.io/pgrange/cabal_test:main
+
+RUN apt-get update && \
+    apt-get install -y git && \
+    rm -rf /var/lib/apt/lists/*
+
+WORKDIR /srv/
+RUN git clone https://github.com/input-output-hk/hydra.git
+
+WORKDIR /srv/hydra
+RUN cabal update
+RUN cabal build all
+```
+
 ## 2023-06-19
 
 #### SB on removing fuel
