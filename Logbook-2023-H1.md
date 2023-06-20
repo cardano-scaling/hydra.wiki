@@ -32,6 +32,8 @@ RUN cabal update
 RUN cabal build all
 ```
 
+(need to wait as it can take around an hour to build)
+
 ## 2023-06-19
 
 #### SB on removing fuel
