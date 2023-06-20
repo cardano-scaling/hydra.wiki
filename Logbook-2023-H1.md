@@ -8,6 +8,14 @@
 
 ## 2023-06-19
 
+#### PG on CI experimentation
+
+I'm trying to reduce the cache size by using the same cache for dist-newstyle in the build all job and the haddock job but, for some reason, the haddock job look like it does not take any benefit out of using the same cache as the one build from the build all:
+
+https://github.com/pgrange/hydra/actions/runs/5324124624
+
+## 2023-06-19
+
 #### SB on removing fuel
 
 - After a really fun pairing session on Friday with SB I am finalizing the
