@@ -50,6 +50,25 @@ Finished in 385.7940 seconds
 
 ## 2023-06-19
 
+#### Tactical
+
+* Signing the cobra returned by Hydra API for external commit
+  + Hydra api returns only a cbor formatted transaction
+  + If you want to sign it with cardano-cli, need to wrap it in TextEnveloppe format
+  + Can try type: “Tx AlonzoEra” (coming from our API on NewTx input)
+  + Shouldn’t this be “Tx BabbageEra” in our API?
+  + Follow the error message
+* Off-chain benchmarks / on website
+  + Avg. Confirmation Time displayed on website:  (ms)	300.036740977
+  + [Locally](https://github.com/input-output-hk/hydra/pull/935#issue-1759150586) Arnaud got 2ms
+  + The github runners are slow and… that’s fine, is it?
+  + Make it clear, with a big warning that’s it’s slow because of infrastructure
+  + Use the dedicated runner?
+* Git revision injection
+  + Figure out that only the git commit hash has changed and do not run nix build then
+  + ok but how to do that?
+  + Cardano-node patches the binary
+
 #### PG on CI experimentation
 
 I'm trying to reduce the cache size by using the same cache for dist-newstyle in the build all job and the haddock job but, for some reason, the haddock job look like it does not take any benefit out of using the same cache as the one build from the build all:
