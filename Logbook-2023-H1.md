@@ -111,7 +111,15 @@ real    5m0.656s
 user    33m59.674s
 sys     5m7.751s
 ```
-So it only took 5 minutes... why on earth does it take more than an hour on CI? 😭
+~~So it only took 5 minutes... why on earth does it take more than an hour on CI? 😭~~
+
+Actually it only took 5 minutes to **fail**:
+
+```
+Error: cabal: Failed to build documentation for basement-0.0.15 (which is
+required by test:tests from hydra-node-0.11.0, test:tests from
+hydra-tui-0.10.0 and others).
+```
 
 Also, looking at the docker diff to see what haddock did add to the image:
 
