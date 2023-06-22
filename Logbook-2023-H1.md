@@ -8,6 +8,14 @@
 
 ## 2023-06-22
 
+#### SB on Update TUI to reflect external commits 
+
+- This is one of the outstanding tasks to get _Commit from external wallet_ done. 
+
+- I removed the **c** command for committing but we have one test that wants to
+  do full head lifecycle so I either come up with a workaround or just nuke the
+  test since these tests are flaky anyway.
+
 #### PG on flaky test
 
 This run failed for obscure reason and pass when run again:
