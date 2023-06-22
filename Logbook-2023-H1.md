@@ -6,6 +6,15 @@
 
 # June 2023
 
+## 2023-06-22
+
+#### PG on flaky test
+
+This run failed for obscure reason and pass when run again:
+https://github.com/input-output-hk/hydra/actions/runs/5343637049/jobs/9687064065?pr=923
+
+To rerun use: `--match "/Hydra.Logging/HydraLog/" --seed 1184570036`
+
 ## 2023-06-21
 
 #### Tactical
