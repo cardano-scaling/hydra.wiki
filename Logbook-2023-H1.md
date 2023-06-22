@@ -16,6 +16,13 @@
   do full head lifecycle so I either come up with a workaround or just nuke the
   test since these tests are flaky anyway.
 
+- Ok, turns out I misunderstood what the task is about. I should be supporting
+  the new way of committing in the TUI instead of removing it from the tui.
+
+- Back to the drawing board, we use `ClientInput` messages from the tui and
+  they are sent using websockets. I need to add support for a REST http call to
+  get a draft commit transaction and sign it.
+
 #### PG on flaky test
 
 This run failed for obscure reason and pass when run again:
