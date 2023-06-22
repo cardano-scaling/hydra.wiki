@@ -8,6 +8,10 @@
 
 ## 2023-06-22
 
+#### Tactical
+
+* External commit using script utxo PR has become hard to review: let's meet this afternoon to walk through the changes
+
 #### SB on Update TUI to reflect external commits 
 
 - This is one of the outstanding tasks to get _Commit from external wallet_ done. 
