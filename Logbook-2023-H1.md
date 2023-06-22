@@ -8,6 +8,12 @@
 
 ## 2023-06-21
 
+#### Tactical
+
+* We should a head on preview with external commits before the release
+  + We have not dog fed it already
+
+
 #### PG/AB on CI experimentation
 
 When running `cabal haddock hydra-node` on a built hydra-node, it needs to rebuild 369 dependencies which have already been compiled and so it's taking forever:
