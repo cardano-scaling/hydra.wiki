@@ -4,7 +4,7 @@
 - [March 2023](./Logbook-2023-H1#march-2023)
 - [Older entries](./Logbook-2022-H2)
 
-# May 2023
+# June 2023
 
 ## 2023-06-21
 
@@ -1360,6 +1360,7 @@ Trying to generate the API doc in markdown and including it in docusaurus conten
 
 To unblock the current situation, the double doc generation is reactivated with [#902](https://github.com/input-output-hk/hydra/pull/902).
 
+# May 2023
 
 ## 2023-05-31
 
