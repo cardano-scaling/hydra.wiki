@@ -28,8 +28,8 @@ the recursive generator using:
 ```hs
   sized $ \n -> do
     k <- choose (0, n)
-    -- make use of `k` to build the recursive data structure sized and
-    -- arbitrarly
+    -- make use of `resize k` or  `resize (n-1)` to build the recursive data structure sized and
+    -- arbitrarly.
 ```
 
 #### SB on Update TUI to reflect external commits 
