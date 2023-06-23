@@ -6,6 +6,14 @@
 
 # June 2023
 
+## 2023-06-23
+
+#### SB on Update TUI to reflect external commits 
+
+- Yesterday I ran into a problem where we can't just issue a http request from
+  the tui client code since the transaction type is abstract there (`UTxOType
+  tx`) so need to find a workaround.
+
 ## 2023-06-22
 
 #### Tactical
