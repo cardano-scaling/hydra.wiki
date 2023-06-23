@@ -14,6 +14,30 @@
   the tui client code since the transaction type is abstract there (`UTxOType
   tx`) so need to find a workaround.
 
+- So after banging my head for 30 minutes I decided to call my superhero
+  colleague AB and see if he can help out. Our problem is, and we did run into
+  it a couple of times, is that ghc can't tell if `tx` in `IsTx tx` is the same
+  one in `UTxOType tx`. When we call functions abstract over the `tx` type
+  variable we need to fix the type to be either `@Tx` or `@SimpleTx`. In this
+  case ghc could not unify the tx type and I would errors similar to when there
+  is no `ScopedTypeVariables` enabled (`could not match the type tx with
+  tx0...`). 
+
+- One solution is to add a `IsTx tx` constraint to all functions needed and at
+  the call site fix the type to `@tx` (note the lowercase tx for the type
+  variable). 
+
+- Another more generalized one is to make `UTxoType tx` type family injective
+  which is exactly what we did.
+
+- All code compiles and I am always left with this weird feeling of _I like to
+  play around with abstract stuff like this in Haskell but is it worth it in
+  the long run?_ IMO if the code is just simple plain value level Haskell then
+  you can train or hire people more easily and the abstract code is hard to
+  follow and maintain.
+
+- Anyway I am happy to have this thing working now.
+
 ## 2023-06-22
 
 #### Tactical
