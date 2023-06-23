@@ -8,6 +8,30 @@
 
 ## 2023-06-23
 
+#### FT
+- Defining Arbitrary instances for newtype can lead to more expressive code
+because the name of the newtype makes it clearer what we are generating.
+
+- Never create an Arbitrary ByteString, as it could lead to confusion.
+Orphans are never okay (only sometimes acceptable) and should be avoided.
+ByteString is such an ubiquitous type that having a "random" instance in scope
+is annoying.
+It's good to have Arbitrary for our own types because that eases writing
+properties. Not so much for "generic" types.
+
+- If you define an arbitrary instance which contains recursive data structures
+beware `roundtripAndGoldenSpecs` may never end and take all your memory.
+Moreover, even if you kill the terminal running the spec, a process by the name
+of `test` will continue running on the background until it takes all your swap.
+To avoid this, when defining the recursive arbitrary instance we need to create
+the recursive generator using:
+```hs
+  sized $ \n -> do
+    k <- choose (0, n)
+    -- make use of `k` to build the recursive data structure sized and
+    -- arbitrarly
+```
+
 #### SB on Update TUI to reflect external commits 
 
 - Yesterday I ran into a problem where we can't just issue a http request from
