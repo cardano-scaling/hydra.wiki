@@ -6,6 +6,21 @@
 
 # June 2023
 
+## 2023-06-26
+
+#### AB + PG on [#904](https://github.com/input-output-hk/hydra/pull/904)
+
+* We wrote a test on [Thursday](./Logbook-2023-H1#2023-06-22) that highlights the fact that, under proposed change to only circulate txIds in snapshots and wait for those transactions to have been _seen_ by the node in order to be able to resolve them, _conflicting txs_ (eg. transactions spending same UTxO) could easily led to a deadlock of the Head
+* We discussed the issue throughout the day and realised this was already discussed a few months ago in the spec and with researchers: To be able to resolve any transaction proposed by the leader in a `ReqSn` requires to maintain a proper map of all transactions ever seen by the node, and not only the ones that apply cleanly on the current state (`seenUTxO`).
+* This does not solve the problem of the leader being able to front-run transactions proposed by other nodes, which was somehow the intention behind this development
+  * This problem could be "solved" by _assuming_ all transactions submitted must be non conflicting which is the initial formulation in the paper and accepting the only way out of such a situation would be to close the head
+  * Or we could solve it by preventing conflicting transactions altogether by serialising all transactions and snapshots
+* We decided to make the failing test pass first, before discussing its implications in more details
+* In doing so, we realised we needed to refactor the `Outcome` and how it's handled, because we need to be able to have both a `NewState` and a `Wait` outcome.
+  * We introduced a `Combined` outcome constructor which offers the nice property of simplifying `NewState`
+* Then we made the test pass by introducing an `allTxs` map in the `CoordinatedHeadState` that indexes all transactions received through a `ReqTx`.
+* We still need to clean up the map...
+
 ## 2023-06-23
 
 #### Tactical
@@ -46,7 +61,7 @@ the recursive generator using:
     -- make use of `resize k` or `resize (n-1)` to build the recursive data structure sized and arbitrarly.
 ```
 
-#### SB on Update TUI to reflect external commits 
+#### SB on Update TUI to reflect external commits
 
 - Yesterday I ran into a problem where we can't just issue a http request from
   the tui client code since the transaction type is abstract there (`UTxOType
@@ -59,11 +74,11 @@ the recursive generator using:
   variable we need to fix the type to be either `@Tx` or `@SimpleTx`. In this
   case ghc could not unify the tx type and I would errors similar to when there
   is no `ScopedTypeVariables` enabled (`could not match the type tx with
-  tx0...`). 
+  tx0...`).
 
 - One solution is to add a `IsTx tx` constraint to all functions needed and at
   the call site fix the type to `@tx` (note the lowercase tx for the type
-  variable). 
+  variable).
 
 - Another more generalized one is to make `UTxoType tx` type family injective
   which is exactly what we did.
@@ -82,9 +97,9 @@ the recursive generator using:
 
 * External commit using script utxo PR has become hard to review: let's meet this afternoon to walk through the changes
 
-#### SB on Update TUI to reflect external commits 
+#### SB on Update TUI to reflect external commits
 
-- This is one of the outstanding tasks to get _Commit from external wallet_ done. 
+- This is one of the outstanding tasks to get _Commit from external wallet_ done.
 
 - I removed the **c** command for committing but we have one test that wants to
   do full head lifecycle so I either come up with a workaround or just nuke the
@@ -506,7 +521,7 @@ Failures:
 
 
 
-  test/Hydra/LoggingSpec.hs:28:5: 
+  test/Hydra/LoggingSpec.hs:28:5:
 
   1) Hydra.Logging HydraLog
 
@@ -516,7 +531,7 @@ Failures:
 
          {'node': {'by': {'vkey': 'e5ed627ae3b2ca9805a93398a57d8106073576b0b25c99ace6d100b6f1aef4ad'}, 'event': {'chainEvent': {'newChainState': {'chainState': {'contents': {'closedThreadOutput': {'closedContestationDeadline': 83679000, 'closedContesters': [], 'closedParties': [{'vkey': '60ad0c0e364fc8fd2327ada5cc316da8439c9bd605c7e56f86b6bc74f1e2374e'}, {'vkey': '94e794dc92c742e118d8000af19dab4e5a5a08797fbf8560773262f91eb1006c'}], 'closedThreadUTxO': ['895b6a1d8ee17b34c545302dbf852a456e12ff48318dad657a6b3dad8e4f74fd#0', {'address': 'addr_test1wz9wp9wu5ng55xuwmlan074xep8vvq6ql0ecnf30qflqkasj32pkc', 'datum': None, 'datumhash': '80f1afc8499f888418b63a5064fff5cbafe4f7cd15786552a8d164ea7676dc51', 'inlineDatum': None, 'referenceScript': None, 'value': {'950ab6be42af2f48c80cc83fa1ecd96684a3f848fd9e12d85ece169d': {'27ea1052bf6b90dd85c51668195b0f9f960d2cdbce32d363eb6c730a': 1, '4879647261486561645631': 1, '5cfaf617af5f2fc4e32200e994a2798f84cc4517406b02decda172d0': 1}, 'lovelace': 6000000}}, 'd87b9f9f582060ad0c0e364fc8fd2327ada5cc316da8439c9bd605c7e56f86b6bc74f1e2374e582094e794dc92c742e118d8000af19dab4e5a5a08797fbf8560773262f91eb1006cff015820aab642eb3519aa7290add94bf6c2e9e77163874e01bee2560db3e363b1a268401a04fcd718d8799f1a04198f80ff581c950ab6be42af2f48c80cc83fa1ecd96684a3f848fd9e12d85ece169d80ff']}, 'headId': '950ab6be42af2f48c80cc83fa1ecd96684a3f848fd9e12d85ece169d', 'seedTxIn': '0101000100010101000100000101010100000101000001010100000000010101#66'}, 'tag': 'Closed'}, 'previous': None, 'recordedAt': None}, 'observedTx': {'contestationDeadline': '1864-05-09T22:41:38.390801215733Z', 'headId': '00010001000000000100010000000100', 'snapshotNumber': 0, 'tag': 'OnCloseTx'}, 'tag': 'Observation'}, 'tag': 'OnChainEvent'}, 'eventId': 0, 'tag': 'BeginEvent'}, 'tag': 'Node'}: {'node': {'by': {'vkey': 'e5ed627ae3b2ca9805a93398a57d8106073576b0b25c99ace6d100b6f1aef4ad'}, 'event': {'chainEvent': {'newChainState': {'chainState': {'contents': {'closedThreadOutput': {'closedContestationDeadline': 83679000, 'closedContesters': [], 'closedParties': [{'vkey': '60ad0c0e364fc8fd2327ada5cc316da8439c9bd605c7e56f86b6bc74f1e2374e'}, {'vkey': '94e794dc92c742e118d8000af19dab4e5a5a08797fbf8560773262f91eb1006c'}], 'closedThreadUTxO': ['895b6a1d8ee17b34c545302dbf852a456e12ff48318dad657a6b3dad8e4f74fd#0', {'address': 'addr_test1wz9wp9wu5ng55xuwmlan074xep8vvq6ql0ecnf30qflqkasj32pkc', 'datum': None, 'datumhash': '80f1afc8499f888418b63a5064fff5cbafe4f7cd15786552a8d164ea7676dc51', 'inlineDatum': None, 'referenceScript': None, 'value': {'950ab6be42af2f48c80cc83fa1ecd96684a3f848fd9e12d85ece169d': {'27ea1052bf6b90dd85c51668195b0f9f960d2cdbce32d363eb6c730a': 1, '4879647261486561645631': 1, '5cfaf617af5f2fc4e32200e994a2798f84cc4517406b02decda172d0': 1}, 'lovelace': 6000000}}, 'd87b9f9f582060ad0c0e364fc8fd2327ada5cc316da8439c9bd605c7e56f86b6bc74f1e2374e582094e794dc92c742e118d8000af19dab4e5a5a08797fbf8560773262f91eb1006cff015820aab642eb3519aa7290add94bf6c2e9e77163874e01bee2560db3e363b1a268401a04fcd718d8799f1a04198f80ff581c950ab6be42af2f48c80cc83fa1ecd96684a3f848fd9e12d85ece169d80ff']}, 'headId': '950ab6be42af2f48c80cc83fa1ecd96684a3f848fd9e12d85ece169d', 'seedTxIn': '0101000100010101000100000101010100000101000001010100000000010101#66'}, 'tag': 'Closed'}, 'previous': None, 'recordedAt': None}, 'observedTx': {'contestationDeadline': '1864-05-09T22:41:38.390801215733Z', 'headId': '00010001000000000100010000000100', 'snapshotNumber': 0, 'tag': 'OnCloseTx'}, 'tag': 'Observation'}, 'tag': 'OnChainEvent'}, 'eventId': 0, 'tag': 'BeginEvent'}, 'tag': 'Node'} is not valid under any of the given schemas
 
-         
+
 
          {"messages":[{"message":{"node":{"by":{"vkey":"e5ed627ae3b2ca9805a93398a57d8106073576b0b25c99ace6d100b6f1aef4ad"},"event":{"chainEvent":{"newChainState":{"chainState":{"contents":{"closedThreadOutput":{"closedContestationDeadline":83679000,"closedContesters":[],"closedParties":[{"vkey":"60ad0c0e364fc8fd2327ada5cc316da8439c9bd605c7e56f86b6bc74f1e2374e"},{"vkey":"94e794dc92c742e118d8000af19dab4e5a5a08797fbf8560773262f91eb1006c"}],"closedThreadUTxO":["895b6a1d8ee17b34c545302dbf852a456e12ff48318dad657a6b3dad8e4f74fd#0",{"address":"addr_test1wz9wp9wu5ng55xuwmlan074xep8vvq6ql0ecnf30qflqkasj32pkc","datum":null,"datumhash":"80f1afc8499f888418b63a5064fff5cbafe4f7cd15786552a8d164ea7676dc51","inlineDatum":null,"referenceScript":null,"value":{"950ab6be42af2f48c80cc83fa1ecd96684a3f848fd9e12d85ece169d":{"27ea1052bf6b90dd85c51668195b0f9f960d2cdbce32d363eb6c730a":1,"4879647261486561645631":1,"5cfaf617af5f2fc4e32200e994a2798f84cc4517406b02decda172d0":1},"lovelace":6000000}},"d87b9f9f582060ad0c0e364fc8fd2327ada5cc316da8439c9bd605c7e56f86b6bc74f1e2374e582094e794dc92c742e118d8000af19dab4e5a5a08797fbf8560773262f91eb1006cff015820aab642eb3519aa7290add94bf6c2e9e77163874e01bee2560db3e363b1a268401a04fcd718d8799f1a04198f80ff581c950ab6be42af2f48c80cc83fa1ecd96684a3f848fd9e12d85ece169d80ff"]},"headId":"950ab6be42af2f48c80cc83fa1ecd96684a3f848fd9e12d85ece169d","seedTxIn":"0101000100010101000100000101010100000101000001010100000000010101#66"},"tag":"Closed"},"previous":null,"recordedAt":null},"observedTx":{"contestationDeadline":"1864-05-09T22:41:38.390801215733Z","headId":"00010001000000000100010000000100","snapshotNumber":0,"tag":"OnCloseTx"},"tag":"Observation"},"tag":"OnChainEvent"},"eventId":0,"tag":"BeginEvent"},"tag":"Node"},"namespace":"","threadId":0,"timestamp":"1864-05-09T12:15:01.628863580524Z"}]}
 
@@ -766,7 +781,7 @@ The first attempt dit not compile with the following error:
        >     |
        > 425 |             openState :: OpenState Tx <- generate arbitrary
        >     |                                                   ^^^^^^^^^
-       > 
+       >
        > test/Test/EndToEndSpec.hs:444:59: error:
        >     • No instance for (ToJSON
        >                          (Hydra.Chain.ChainStateType
@@ -804,7 +819,7 @@ Error: Process completed with exit code 1.
 -   To further speed up the documentation build in CI we could stick to building
     an english website only.
 
-#### SN on resetting a broken head 
+#### SN on resetting a broken head
 
 - Resetting `seenSnapshot` to `{"tag": "LastSeenSnapshot","lastSeen": 5}`, i.e. the last confirmed snapshot number.
 - `seenTxs` are the transactions requested, but not yet snapshotted.. we can make it empty
@@ -815,9 +830,9 @@ Error: Process completed with exit code 1.
 -   Looking for `AckSn` in logs
 -   Checking the persisted head state to see who signed the last `seenSnapshot`. Turns out, only arnaud and sebastian&rsquo;s node signed it. Signatures of franco and sasha are missing.
 -   Both, franco and sasha nodes produce errors like the following on `AckSn` received from sebastian/arnaud:
-    
+
         {"timestamp":"2023-06-13T09:30:46.245123067Z","threadId":72,"namespace":"HydraNode-\"Sasha\"","message":{"node":{"by":{"vkey":"a65dd1af5d938e394b05198b97870a33343d3dd2ec8feb8906a2cbbd2cc0ac96"},"outcome":{"error":{"contents":"requireValidAckSn","tag":"RequireFailed"},"tag":"Error"},"tag":"LogicOutcome"},"tag":"Node"}}
-    
+
 -   Too long log lines which are not json parsable messed up my analysis. Should really get rid of the scripts in the chainstate
 -   Sashas node was in a fresh open state at 11:10, naturally they did not accept the ReqSn or any AckSn at 11:30
 -   There were multiple rollbacks, and a node restart at 6:00
@@ -883,7 +898,7 @@ Then we only see the node receiving `ReqTx`, starting yesterday at 9:30:51
 
 
 
-#### SB on Removing Fuel 
+#### SB on Removing Fuel
 
 - Come to think of it maybe it was a bit rushed to remove all fuel occurrences
   from the code. We probably want to deprecate fuel instead of forcing new
@@ -913,7 +928,7 @@ uncaught exception: ErrorCall
 - [link](https://github.com/WaleedAshraf/asyncapi-validator/blob/master/src/MessageValidator.js) to the async api validator we are using.
 - logs are verified against the logs.yaml spec using a plain json schema validation tool called [jsonschema](https://json-schema.org/).
 
-#### SB on Removing Fuel 
+#### SB on Removing Fuel
 
 - The next thing I'd like to do is to make the fueling optional in Hydra internal wallet.
 
@@ -921,7 +936,7 @@ uncaught exception: ErrorCall
   the Hydra transactions (e.g. collectCom, abort) but as we are moving to
   external commits it is not strictly mandatory to mark anything as fuel. We
   just need to make sure there is enough ADA available for driving the Hydra
-  Head transactions as well as transacting with other participants. 
+  Head transactions as well as transacting with other participants.
 
 - I guess I'll see the implications of this change as I am not really sure of
   all of them. Seems like if you mark some utxos as fuel then you don't need to
@@ -969,7 +984,7 @@ uncaught exception: ErrorCall
   this would probably be useful to someone but here we are.
 
 - Continuing work, one of the tasks is to prevent the user to commit a utxo
-  addressed to internal wallet. 
+  addressed to internal wallet.
 
 - Since user/operator of the hydra node are assumed to be the same person (at
   least for the time being) we want to prevent spending in the commit tx a utxo
