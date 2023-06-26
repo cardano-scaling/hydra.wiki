@@ -8,6 +8,21 @@
 
 ## 2023-06-23
 
+#### Tactical
+
+- Should we try to compute costs for script utxos too?
+  + Not in scope of the external commit work
+  + Good idea, maybe for some well-known (always true) scripts
+  + Maybe not so useful? Scripts are so different.
+  + If we do this, we should keep the results separate from the more comprehensible ADA-only results.
+  + If we do this, we could/should also do multi-asset outputs (less variable than scripts)
+  + Maybe add a github discussion (idea) on this
+- What is going to happen with CommitTx post tx? Are we going to deprecate it or expand it to allow committing scripts?
+  + Planned to deprecated in 0.12.0 right now
+  + Should we deprecate code? No, it would raise warning and we don’t publish a library (right now)
+  + Be very clear on Release notes and API reference though!
+- This repository holds some latex markup about tracking all transactions on L2 somewhere in history: https://github.com/ch1bo/hydra-spec
+
 #### FT
 - Defining Arbitrary instances for newtype can lead to more expressive code
 because the name of the newtype makes it clearer what we are generating.
