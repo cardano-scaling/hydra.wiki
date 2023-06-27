@@ -6,6 +6,39 @@
 
 # June 2023
 
+## 2023-06-27
+
+#### SN acceptance testing external commits
+
+- As we are opening a head on `preview` right now, I was trying to use the new external commits feature for it.
+- Output of `cardano-cli query utxo --testnet-magic 2 --tx-in
+  8da5f321ea588edffe10e5d905e098fe241f93bb615e672e19513be615530c91#3 --out-file
+  /dev/stdout` should be usable for the request body directly. That is: just a
+  `UTxO` object without the wrapping object.
+- Using the latest `master` makes things a bit simpler as there is no \"tag\" on
+    the request payload.
+
+- Trying to use the Eternl as the external wallet: 
+  + As I want to use the eternl wallet key to commit from external, I switched
+    it to \"single address mode\" to make the address/key setup simpler and used
+    the single receive address then to query the UTxOs.
+  + Eternl seemingly uses the `TextEnvelope`{.verbatim} for exporting/importing
+    transactions.
+  + Although the Eternl import works after crafting such an envelope json, it
+    shows an error about TTL (\"Unable to submit! Transaction life time has
+    expired. Please recreate the transaction with a new expiration date
+    (TTL).\"). Seemingly they don\'t allow importing non-timed transactions..
+    too bad. Maybe we can just add an upper bound validity of 2-3 hours in the
+    future to satisfy that?
+  + Using the BIP39 seed / extended key directly is not straight-forward. At
+    least I didn't know how to convert that into something th `cardano-cli` can
+    use (to sign and submit tx that way)
+    
+- Using a separate key pair to send funds to first and then commit from there
+  was working just fine as we demonstrated in the monthly.
+
+
+
 ## 2023-06-26
 
 #### AB + PG on [#904](https://github.com/input-output-hk/hydra/pull/904)
@@ -811,7 +844,7 @@ Error: Process completed with exit code 1.
 
 #### SN on doc
 
--   When working on versioned docs and building the haddocks via nix, I realize
+- When working on versioned docs and building the haddocks via nix, I realize
     that the cache misses come from a &ldquo;too big&rdquo; source derivation
     given to `haskell.nix`. Filtering the source and removing some of the often
     changing, but not Haskell impacting to files should help.
