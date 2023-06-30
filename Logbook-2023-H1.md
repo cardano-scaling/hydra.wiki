@@ -6,6 +6,23 @@
 
 # June 2023
 
+## 2023-06-30
+
+### SB on Authenticate network messages
+
+- Started looking into this a bit since our release will be out today and
+  finally I can work on something new.
+
+- Seems like external commits feature was taking forever, we really need to
+  practise having bunch of smaller PRs instead of one big that is hard to
+  review and work on.
+
+- Anyway, this issue is about signing network messages (`ReqTx`, `ReqSn` and
+  `AckSn`) to make sure party knows it came from the trusted source.
+
+- I would like to start writing a test but probably need to read a bit more
+  about what we are trying to do so that I don't miss the scope of this task.
+
 ## 2023-06-27
 
 #### SN acceptance testing external commits
