@@ -23,6 +23,13 @@
 - I would like to start writing a test but probably need to read a bit more
   about what we are trying to do so that I don't miss the scope of this task.
 
+- Seems like we will need to have the instance for `SignableRepresentation` for
+  `Tx` since this type is present in the network messages we are sending so
+  let's start there.
+
+- Actually we might want to sign the complete message so the instance should be for 
+a `Message` type? I will try to implement this instance and see how it goes.
+
 ## 2023-06-27
 
 #### SN acceptance testing external commits
