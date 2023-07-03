@@ -24,6 +24,14 @@
   messages in the running node (look at `NodeSpec` for example) so what I need
   to do is make sure the existing tests still work even with message signing.
 
+- One more finding is that `AckSn` messages are already signed (there is
+  actually a `signed` field) so we are not missing the `SignableRepresentation`
+  instance for the 'Message' type but just for the abstract `tx` type parameter
+  which can be either `Tx` or `SimpleTx`.
+
+- After adding this instance we should be able to populate `signed` field for
+  `ReqTx` and `ReqSn` constructors and check it when receiving a message.
+
 ## 2023-06-30
 
 ### SB on Authenticate network messages
