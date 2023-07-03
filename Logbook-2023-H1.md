@@ -30,6 +30,13 @@
 - Actually we might want to sign the complete message so the instance should be for 
 a `Message` type? I will try to implement this instance and see how it goes.
 
+- Okay, writing an instance for Message type didn't seem hard at all but now I
+  need to check if it is doing the correct thing. I'll write a test that signs
+  some network messages and tries to verify the signature.
+
+- For now I don't need to add the _signed contents_ field in the `Message` constructors 
+since this test can be really low level one.
+
 ## 2023-06-27
 
 #### SN acceptance testing external commits
