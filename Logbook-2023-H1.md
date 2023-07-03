@@ -6,6 +6,19 @@
 
 # June 2023
 
+## 2023-07-03
+
+### SB on Authenticate network messages
+
+- Continuing the work from last week I'd like to plug in the functionality 
+of signing/verifying messages somewhere in the HeadLogic module.
+
+- Starting with a test I can probably try to assert that some network 
+message was not seen since the message itself was not properly signed.
+
+- Plan is to just drop unsigned messages like nothing happenned and this 
+should be easy to test out. 
+
 ## 2023-06-30
 
 ### SB on Authenticate network messages
