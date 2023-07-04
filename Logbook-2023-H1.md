@@ -8,29 +8,28 @@
 
 ## 2023-07-03
 
+### Tactical
+
+- AB:
+  - Meeting with SundaeSwap
+     - Catalyst proposals for Hydra additions (overview of needed features)
+
+- PG:
+  - Hydraw alternative
+      - Should we run other hydraw instances? Arnaud will check if head is live.
+  - 6/4 in review items
+      - More reviews needed.
+
 ### SB on Authenticate network messages
 
-- Continuing the work from last week I'd like to plug in the functionality of
-  signing/verifying messages somewhere in the HeadLogic module.
+- We had the whole ensemble today and complete change of plans occured. 
 
-- Starting with a test I can probably try to assert that some network message
-  was not seen since the message itself was not properly signed.
+- Plan changed and what we did is implement a middleware in the newtworking
+  part of hydra-node. This middleware would accept all incoming messages and
+  verify them and at the same time sign all outgoing messages.
 
-- Plan is to just drop unsigned messages like nothing happenned and this should
-  be easy to test out. 
-
-- I realize when drafting this test that we actually don't need to write it.
-  There are some test that send some messages and expect to have seen the same
-  messages in the running node (look at `NodeSpec` for example) so what I need
-  to do is make sure the existing tests still work even with message signing.
-
-- One more finding is that `AckSn` messages are already signed (there is
-  actually a `signed` field) so we are not missing the `SignableRepresentation`
-  instance for the 'Message' type but just for the abstract `tx` type parameter
-  which can be either `Tx` or `SimpleTx`.
-
-- After adding this instance we should be able to populate `signed` field for
-  `ReqTx` and `ReqSn` constructors and check it when receiving a message.
+- We did proper TDD and had fun implementing this feature in like an hour or
+  two.
 
 ## 2023-06-30
 
