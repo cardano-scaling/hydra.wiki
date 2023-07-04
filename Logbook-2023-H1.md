@@ -8,6 +8,30 @@
 
 ## 2023-07-03
 
+### SB on Smoke test failed to recollect funds#960
+
+- The issue appeared in our smoke tests where in the end, upon successful run
+  we are sending back all the actor funds back to our faucet. This makes sense
+  since we would like to reuse this sweet tADA.
+ 
+- All of the sudden we started experiencing things like: 
+
+```
+FaucetFailedToBuildTx {reason = TxBodyErrorAdaBalanceTooSmall (TxOutInAnyEra BabbageEra (TxOut (AddressInEra (ShelleyAddressInEra ShelleyBasedEraBabbage) (ShelleyAddress Testnet (KeyHashObj (KeyHash "9783be7d3c54f11377966dfabc9284cd6c32fca1cd42ef0a4f1cc45b")) StakeRefNull)) (TxOutValue MultiAssetInBabbageEra (valueFromList [(AssetId "c0f8644a01a6bf5db02f4afe30d604975e63dd274f1098a1738e561d" "Mona Lisa by Leonardo da Vinci",20)])) TxOutDatumNone ReferenceScriptNone)) (Lovelace 1124910) (Lovelace 0)}
+```
+
+- This started happening after our work on external commits and the way we
+  generate utxos, so here we see that some "Mona Lisa" token  is present in the
+  output but this output has got no ada but we need to have at least 1124910
+  Lovelace.
+
+- Since we are selecting all of the lovelace when sending back funds to the
+  faucet the most simple solution can be to just also send all arbitrary tokens
+  back to the faucet.
+
+- More durable solution would be to burn the tokens we don't want to see in the
+  faucet or to send them back to the actor.
+
 ### Tactical
 
 - AB:
