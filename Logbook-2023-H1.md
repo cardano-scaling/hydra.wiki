@@ -6,6 +6,32 @@
 
 # June 2023
 
+## 2023-07-05
+
+#### Ensemble session on [#969](https://github.com/input-output-hk/hydra/pull/969)
+
+* We realise that to introduce `Signed`/`Authenticated` messages separation cleanly, we need to refactor `Heartbeat` which uses hardcoded `Message tx` and could be made more polymorphic.
+* We introduce a `ConnectionMessage` handle that will "listen" to `Connected/Disconnected` notifications  as a first baby step, to disconnect from the `HeadLogic`.
+  * As a first step, we simply use the same logic than for network messages, eg. wrapping the `Connected/Disconnected` messages into `NetworkEvent` and putting them in the queue
+* In the `HeadLogic` we see that those `Message` are just passed directly as `ClientEffect` and the `HeadLogic` has nothing to do with them, so we could do that directly in the `Heartbeat` handler.
+  * We can then separate the `Connected` messages from the core network `Message`, which cleans up the `HeadLogic` of the handling
+  * Last step is to wire in the direct transformation of `Connectivity -> ServerOutput` into the `withHeartbeat`
+* `withHeartbeat` now becomes independent of `Message tx` and can wrap arbitrary messages coming from the underlying transport layer, so its type becomes much cleaner:
+  ```
+  withHeartbeat ::
+    NodeId ->
+    NetworkComponent m (Heartbeat msg) a ->
+    NetworkComponent m msg a
+  ```
+
+### Ensemble session on [#727](https://github.com/input-output-hk/hydra/issues/727)
+
+* With the heartbeat decorrelated from the `Message tx`, we are now ready to implement the separation between `Signed` and `Authenticated` message in the `Authenticate` network "middleware"
+* We can remove the `Party` from the `Message` and put it in the `NetworkEvent`. It's injected as part of the "wiring" of the various layers, in teh [`Main` file](https://github.com/input-output-hk/hydra/blob/2cfe136fc353d33be193b52fb8b13b46b1f61fbe/hydra-node/exe/hydra-node/Main.hs#L107)
+* Change is pretty mechanical and ripples over various modules, mainly in `HeadLogic` and `HeadLogicSpec`
+  * We should refactor the latter to introduce _builders_ in order to reduce the number of occurences relying on the detials of how a `NetworkEvent` is built
+* Everything is fine but some tests end up being stuck (`BehaviorSpec` and `ModelSpec`) => need to fix the messages dispatching in the mock networks we are using
+
 ## 2023-07-03
 
 ### SB on Smoke test failed to recollect funds#960
