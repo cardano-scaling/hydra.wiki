@@ -6,6 +6,16 @@
 
 # June 2023
 
+## 2023-07-06
+
+### Ensemble session on [#727](https://github.com/input-output-hk/hydra/issues/727)
+
+* With the heartbeat decorrelated from the `Message tx`, we are now ready to implement the separation between `Signed` and `Authenticated` message in the `Authenticate` network "middleware"
+* We can remove the `Party` from the `Message` and put it in the `NetworkEvent`. It's injected as part of the "wiring" of the various layers, in teh [`Main` file](https://github.com/input-output-hk/hydra/blob/2cfe136fc353d33be193b52fb8b13b46b1f61fbe/hydra-node/exe/hydra-node/Main.hs#L107)
+* Change is pretty mechanical and ripples over various modules, mainly in `HeadLogic` and `HeadLogicSpec`
+  * We should refactor the latter to introduce _builders_ in order to reduce the number of occurences relying on the detials of how a `NetworkEvent` is built
+* Everything is fine but some tests end up being stuck (`BehaviorSpec` and `ModelSpec`) => need to fix the messages dispatching in the mock networks we are using
+
 ## 2023-07-05
 
 #### Ensemble session on [#969](https://github.com/input-output-hk/hydra/pull/969)
@@ -24,14 +34,6 @@
     NetworkComponent m msg a
   ```
 
-### Ensemble session on [#727](https://github.com/input-output-hk/hydra/issues/727)
-
-* With the heartbeat decorrelated from the `Message tx`, we are now ready to implement the separation between `Signed` and `Authenticated` message in the `Authenticate` network "middleware"
-* We can remove the `Party` from the `Message` and put it in the `NetworkEvent`. It's injected as part of the "wiring" of the various layers, in teh [`Main` file](https://github.com/input-output-hk/hydra/blob/2cfe136fc353d33be193b52fb8b13b46b1f61fbe/hydra-node/exe/hydra-node/Main.hs#L107)
-* Change is pretty mechanical and ripples over various modules, mainly in `HeadLogic` and `HeadLogicSpec`
-  * We should refactor the latter to introduce _builders_ in order to reduce the number of occurences relying on the detials of how a `NetworkEvent` is built
-* Everything is fine but some tests end up being stuck (`BehaviorSpec` and `ModelSpec`) => need to fix the messages dispatching in the mock networks we are using
-
 ## 2023-07-03
 
 ### SB on Smoke test failed to recollect funds#960
@@ -39,8 +41,8 @@
 - The issue appeared in our smoke tests where in the end, upon successful run
   we are sending back all the actor funds back to our faucet. This makes sense
   since we would like to reuse this sweet tADA.
- 
-- All of the sudden we started experiencing things like: 
+
+- All of the sudden we started experiencing things like:
 
 ```
 FaucetFailedToBuildTx {reason = TxBodyErrorAdaBalanceTooSmall (TxOutInAnyEra BabbageEra (TxOut (AddressInEra (ShelleyAddressInEra ShelleyBasedEraBabbage) (ShelleyAddress Testnet (KeyHashObj (KeyHash "9783be7d3c54f11377966dfabc9284cd6c32fca1cd42ef0a4f1cc45b")) StakeRefNull)) (TxOutValue MultiAssetInBabbageEra (valueFromList [(AssetId "c0f8644a01a6bf5db02f4afe30d604975e63dd274f1098a1738e561d" "Mona Lisa by Leonardo da Vinci",20)])) TxOutDatumNone ReferenceScriptNone)) (Lovelace 1124910) (Lovelace 0)}
@@ -72,7 +74,7 @@ FaucetFailedToBuildTx {reason = TxBodyErrorAdaBalanceTooSmall (TxOutInAnyEra Bab
 
 ### SB on Authenticate network messages
 
-- We had the whole ensemble today and complete change of plans occured. 
+- We had the whole ensemble today and complete change of plans occured.
 
 - Plan changed and what we did is implement a middleware in the newtworking
   part of hydra-node. This middleware would accept all incoming messages and
@@ -102,14 +104,14 @@ FaucetFailedToBuildTx {reason = TxBodyErrorAdaBalanceTooSmall (TxOutInAnyEra Bab
   `Tx` since this type is present in the network messages we are sending so
   let's start there.
 
-- Actually we might want to sign the complete message so the instance should be for 
+- Actually we might want to sign the complete message so the instance should be for
 a `Message` type? I will try to implement this instance and see how it goes.
 
 - Okay, writing an instance for Message type didn't seem hard at all but now I
   need to check if it is doing the correct thing. I'll write a test that signs
   some network messages and tries to verify the signature.
 
-- For now I don't need to add the _signed contents_ field in the `Message` constructors 
+- For now I don't need to add the _signed contents_ field in the `Message` constructors
 since this test can be really low level one.
 
 ## 2023-06-27
@@ -124,7 +126,7 @@ since this test can be really low level one.
 - Using the latest `master` makes things a bit simpler as there is no \"tag\" on
     the request payload.
 
-- Trying to use the Eternl as the external wallet: 
+- Trying to use the Eternl as the external wallet:
   + As I want to use the eternl wallet key to commit from external, I switched
     it to \"single address mode\" to make the address/key setup simpler and used
     the single receive address then to query the UTxOs.
@@ -139,7 +141,7 @@ since this test can be really low level one.
   + Using the BIP39 seed / extended key directly is not straight-forward. At
     least I didn't know how to convert that into something th `cardano-cli` can
     use (to sign and submit tx that way)
-    
+
 - Using a separate key pair to send funds to first and then commit from there
   was working just fine as we demonstrated in the monthly.
 
