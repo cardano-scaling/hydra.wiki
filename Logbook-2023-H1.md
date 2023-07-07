@@ -6,6 +6,19 @@
 
 # June 2023
 
+## 2023-07-07
+
+### Ensemble session on [#904](https://github.com/input-output-hk/hydra/pull/904)
+
+* As always, it's been a bit painful to keep rebasing the PR on top of master as other stuff touching the Head logic was merged
+  * We really should stop having this kind of long running branches and stick to PRs lasting at most a couple of days
+  * There's no need to wait for some "feature" to be completed as long as it's not wired in the Node
+* While reviewing the code we uncover a couple issues related to multisignatures that lead us to submit a security report
+  * We kept it in draft to experiment with the process of qualifying and handling these type of issues
+  * There's a PR in a private dedicated repository that fix the issues. along with unit tests manifesting it
+* Docker builds take ages which increase the lead time for the CI to stratospheric values (eg > 1.5 hour)
+* Issue is ultimately merged :tada:
+
 ## 2023-07-06
 
 ### Ensemble session on [#727](https://github.com/input-output-hk/hydra/issues/727)
