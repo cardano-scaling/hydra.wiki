@@ -21,6 +21,25 @@
 * Remove commit client input vs. new endpoint to submit tx?
   + shall we do both?
 
+## 2023-07-10
+
+### Tactical
+
+
+* side stepping head logic -> architecture change, where to discuss? ADR?
+  + https://github.com/input-output-hk/hydra/pull/969/files#diff-d33f38dff3cd4435d33c1f7a0f717b40b4b6a901f83fd8d61ab87ac9ccddc14bR122-R127
+  + Are we missing an ADR?
+  + Shall we update some picture somewhere?
+  + https://hydra.family/head-protocol/core-concepts/architecture/
+* security issue? Links? https://github.com/input-output-hk/hydra/wiki/Logbook-2023-H1#2023-07-07
+  + this? https://github.com/input-output-hk/hydra-ghsa-c8qp-cv4h-vcc4/pull/1
+* No weekly update on https://input-output-hk.github.io/cardano-updates/tags/hydra?
+  + PR is in review
+* https://github.com/input-output-hk/hydra/pull/904 not updated the spec .. follow-up?
+* How to get the uptime robot to send slack notifications again?
+  + See that together with PG this afternoon
+
+
 ## 2023-07-07
 
 ### Ensemble session on [#904](https://github.com/input-output-hk/hydra/pull/904)
