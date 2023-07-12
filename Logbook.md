@@ -20,7 +20,7 @@ later be searched, analyzed, reviewed in more formal retrospectives.
   
 To reduce broken links, we started using half-yearly logbooks right away:
 
-**[:point_right: Start here :point_left:](./Logbook-2023-H1)**
+**[:point_right: Start here :point_left:](./Logbook-2023-H2)**
 
 ## Monthly index
 - [March 2023](./Logbook-2023-H1#march-2023)
