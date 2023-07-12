@@ -3,6 +3,24 @@
 
 # July 2023
 
+## 2023-07-11
+
+### Tactical
+
+* Worried about diverging the spec from implementation
+  + #974 for instance
+  + Parts of code and spec don’t look aligned now (snapshot emitting for instance)
+  + The best we have now is reading spec and code line by line to check they align
+  + Alternative to ease this alignment?
+  + Formal tool (Agda) from which to derive Haskell code
+  + Really small and clear Haskell core code directly used in the spec
+
+* Let's tackle the `emitSnapshot` concern
+  + weird already on master, let’s simplify it to make persistency easier
+  + Need to  change the spec accordingly?
+* Remove commit client input vs. new endpoint to submit tx?
+  + shall we do both?
+
 ## 2023-07-07
 
 ### Ensemble session on [#904](https://github.com/input-output-hk/hydra/pull/904)
