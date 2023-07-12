@@ -3,6 +3,15 @@
 
 # July 2023
 
+## 2023-07-12
+
+### Tactical
+* What to do if the refactor to the emit snapshot logic does not go as expected?
+  + I.e. what if we cannot take the decision on the not-yet-updated state
+  + emitSnapshot was done “outside” of update at one point in the past
+  + Emitting snapshot is also changing the state
+  + Not strictly against modeling snapshotting as a event/command + logic acting on it
+
 ## 2023-07-11
 
 ### Tactical
