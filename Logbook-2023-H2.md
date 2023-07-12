@@ -1,6 +1,7 @@
 - [What ### is this about?](./Logbook)
 - [Older entries](./Logbook#monthly-index)
 
+# July 2023
 
 ## 2023-07-07
 
