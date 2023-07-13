@@ -3,9 +3,27 @@
 
 # July 2023
 
+## 2023-07-13
+
+### Tactical
+
+* Had a team learning session about waste today, what's next?
+   + Ideas
+     + Something on nix
+     + Specification / code equivalence
+     + Agda - overview and some intuition
+     + Explore more the cardano ecosystem (tools, products, ideas, catalyst proposals?)
+     + Something on GHC?
+   + Schedule
+     + On demand
+* Draft PRs not covered by metrics .. I think they are waste, shall we track them?
+  + Update the metric to include them?
+  + We decided to put them in progress instead and tackle them now
+
 ## 2023-07-12
 
 ### Tactical
+
 * What to do if the refactor to the emit snapshot logic does not go as expected?
   + I.e. what if we cannot take the decision on the not-yet-updated state
   + emitSnapshot was done “outside” of update at one point in the past
