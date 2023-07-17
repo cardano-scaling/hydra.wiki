@@ -5,6 +5,8 @@
 
 ## 2023-07-17
 
+* Found this to time module compile times: https://github.com/codedownio/time-ghc-modules
+
 ### SN on protocol logic
 
 - Investigate how we could write a test to not drop transactions from
