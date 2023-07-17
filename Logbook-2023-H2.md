@@ -3,6 +3,28 @@
 
 # July 2023
 
+## 2023-07-17
+
+### SN on protocol logic
+
+- Investigate how we could write a test to not drop transactions from
+  `allTxs`{.verbatim} upon ttl going to zero.
+- The key seems to be that we want to have conflicting transactions and each
+  node see one of them first, the other one timing out (ttl).. only then, we
+  should request a snapshot of them. In this situation, we would expect that the
+  leader could decide which one is the valid transaction.
+- A first test was to pause a node processing events for some time, but that
+  does not play out well.
+- Another idea would be to \"disconnect\" the simulated network and reconnect
+  it, only delivering messages later. But that would model a behavior which is
+  not present in the current networking stack (buffering and/or retransmission).
+- Another idea I had was to make two conflicting transactions first stay invalid
+  until expiry (internally only kept in `allTxs`{.verbatim}), then upon
+  unlocking them, the leader to decide which one they want to have snapshotted.
+  This is kind of a \"resurrecting\" semantic of previously deemed invalid
+  transactions.. which is super weird to have!?
+
+
 ## 2023-07-13
 
 ### Tactical
