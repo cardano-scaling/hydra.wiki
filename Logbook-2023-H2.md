@@ -26,6 +26,23 @@
   This is kind of a \"resurrecting\" semantic of previously deemed invalid
   transactions.. which is super weird to have!?
 
+### Tactical
+
+FT:
+  Why do we send ReqSn during AckSn handling?
+   + If we remove it, all tests are still passing
+   + Should also check if this is the case on master
+   + There is also snapshot emission when handling ReqTx (the other situation)
+   + Intuitively: we need to request snapshots on new transactions and also after a snapshot got signed by everyone
+   + Snapshot emission logic may be sensitive to order and timing of L2 messages received
+   + Maybe create tests where messages are artificially delayed or shuffled?
+
+SB:
+  Test failure on our new PR https://github.com/input-output-hk/hydra/actions/runs/5555603860/jobs/10180521542 
+SN:
+  How to progress #974?
+   + Updating the LaTeX to match implementation v.s. logic based on TTL
+   + Using seenTxs to resolve would change high-level behavior to before (as we were resolving conflicts with ReqSn)
 
 ## 2023-07-13
 
