@@ -3,6 +3,132 @@
 
 # July 2023
 
+## 2023-07-19
+
+### ensemble on emit-snapshot refactoring perf issue
+
+The [emit snapshot refactoring PR](https://github.com/input-output-hk/hydra/pull/980) gives poor performances.
+
+For instance this is the output when running on master:
+
+```
+#> git switch master 
+...
+#> cabal bench bench-e2e --benchmark-options="datasets datasets/3-nodes.json  --output-directory $(pwd)/benchmarks --timeout 1000s"
+...
+Running 1 benchmarks...
+Benchmark bench-e2e: RUNNING...
+Test logs available in: /tmp/bench-2ba5d061db070e82/1/test.log
+Starting benchmark
+Seeding network
+Initializing Head
+Comitting initialUTxO from dataset
+HeadIsOpen
+Client 1 (node 0): 0/300 (0.00%)
+Client 2 (node 1): 0/300 (0.00%)
+Client 3 (node 2): 0/300 (0.00%)
+Client 1 (node 0): 62/300 (20.67%)
+Client 2 (node 1): 63/300 (21.00%)
+Client 3 (node 2): 65/300 (21.67%)
+Client 1 (node 0): 125/300 (41.67%)
+Client 2 (node 1): 131/300 (43.67%)
+Client 3 (node 2): 131/300 (43.67%)
+Client 1 (node 0): 191/300 (63.67%)
+Client 2 (node 1): 197/300 (65.67%)
+Client 3 (node 2): 192/300 (64.00%)
+Client 1 (node 0): 249/300 (83.00%)
+Client 2 (node 1): 257/300 (85.67%)
+Client 3 (node 2): 261/300 (87.00%)
+All transactions confirmed. Sweet!
+All transactions confirmed. Sweet!
+All transactions confirmed. Sweet!
+Closing the Head
+Finalizing the Head
+Writing results to: /tmp/bench-2ba5d061db070e82/1/results.csv
+Benchmark bench-e2e: FINISH
+```
+
+When running on the branch:
+
+```
+#> git switch ensemble/emit-snapshot
+...
+#> cabal bench bench-e2e --benchmark-options="datasets datasets/3-nodes.json  --output-directory $(pwd)/benchmarks --timeout 1000s"
+...
+Running 1 benchmarks...
+Benchmark bench-e2e: RUNNING...
+Test logs available in: /tmp/bench-6e16725638a73b65/1/test.log
+Starting benchmark
+Seeding network
+Initializing Head
+Comitting initialUTxO from dataset
+HeadIsOpen
+Client 2 (node 1): 0/300 (0.00%)
+Client 3 (node 2): 0/300 (0.00%)
+Client 1 (node 0): 0/300 (0.00%)
+Client 2 (node 1): 51/300 (17.00%)
+Client 3 (node 2): 50/300 (16.67%)
+Client 1 (node 0): 52/300 (17.33%)
+Client 2 (node 1): 84/300 (28.00%)
+Client 3 (node 2): 86/300 (28.67%)
+Client 1 (node 0): 90/300 (30.00%)
+Client 2 (node 1): 109/300 (36.33%)
+Client 3 (node 2): 112/300 (37.33%)
+Client 1 (node 0): 116/300 (38.67%)
+Client 2 (node 1): 134/300 (44.67%)
+Client 3 (node 2): 136/300 (45.33%)
+Client 1 (node 0): 137/300 (45.67%)
+Client 2 (node 1): 149/300 (49.67%)
+Client 3 (node 2): 154/300 (51.33%)
+Client 1 (node 0): 153/300 (51.00%)
+Client 2 (node 1): 166/300 (55.33%)
+Client 3 (node 2): 169/300 (56.33%)
+Client 1 (node 0): 169/300 (56.33%)
+Client 2 (node 1): 181/300 (60.33%)
+Client 3 (node 2): 185/300 (61.67%)
+Client 1 (node 0): 183/300 (61.00%)
+Client 2 (node 1): 194/300 (64.67%)
+Client 3 (node 2): 197/300 (65.67%)
+Client 1 (node 0): 198/300 (66.00%)
+Client 2 (node 1): 206/300 (68.67%)
+Client 1 (node 0): 210/300 (70.00%)
+Client 3 (node 2): 210/300 (70.00%)
+Client 2 (node 1): 217/300 (72.33%)
+Client 3 (node 2): 221/300 (73.67%)
+Client 1 (node 0): 222/300 (74.00%)
+Client 2 (node 1): 226/300 (75.33%)
+Client 1 (node 0): 233/300 (77.67%)
+Client 3 (node 2): 231/300 (77.00%)
+Client 2 (node 1): 236/300 (78.67%)
+Client 1 (node 0): 243/300 (81.00%)
+Client 3 (node 2): 241/300 (80.33%)
+Client 1 (node 0): 253/300 (84.33%)
+Client 3 (node 2): 251/300 (83.67%)
+Client 2 (node 1): 246/300 (82.00%)
+Client 1 (node 0): 263/300 (87.67%)
+Client 3 (node 2): 261/300 (87.00%)
+Client 2 (node 1): 255/300 (85.00%)
+Client 3 (node 2): 269/300 (89.67%)
+Client 1 (node 0): 272/300 (90.67%)
+Client 2 (node 1): 263/300 (87.67%)
+Client 3 (node 2): 278/300 (92.67%)
+Client 1 (node 0): 279/300 (93.00%)
+Client 2 (node 1): 272/300 (90.67%)
+Client 1 (node 0): 286/300 (95.33%)
+Client 2 (node 1): 281/300 (93.67%)
+Client 3 (node 2): 286/300 (95.33%)
+Client 2 (node 1): 288/300 (96.00%)
+Client 1 (node 0): 292/300 (97.33%)
+Client 3 (node 2): 294/300 (98.00%)
+All transactions confirmed. Sweet!
+All transactions confirmed. Sweet!
+Client 2 (node 1): 296/300 (98.67%)
+All transactions confirmed. Sweet!
+Closing the Head
+Finalizing the Head
+Writing results to: /tmp/bench-6e16725638a73b65/1/results.csv
+```
+
 ## 2023-07-17
 
 * Found this to time module compile times: https://github.com/codedownio/time-ghc-modules
