@@ -129,6 +129,106 @@ Finalizing the Head
 Writing results to: /tmp/bench-6e16725638a73b65/1/results.csv
 ```
 
+We tried:
+* Changing the order of the effects to mimic master: no improvement
+* Changing the if with a if/guard to mimic master: no improvement
+* Putting all the Effects in a single list instead of Combining them: no improvement
+* building with ghc-9.2.7: performance improve drastically but still not as good as on master
+
+### ensemble on emit-snapshot refactoring perf issue with GHC 2.9.7
+
+We tried our new branch with GHC 2.9.7, the original GHC 2.9.7 branch being the reference implementation to compare performance.
+
+Running the bench on abailly-iohk/ghc-9.2.7:
+
+```
+#> git switch abailly-iohk/ghc-9.2.7
+...
+#> cabal bench bench-e2e --benchmark-options="datasets datasets/3-nodes.json --output-directory $(pwd)/benchmarks --timeout 1000s"
+...
+Running 1 benchmarks...
+Benchmark bench-e2e: RUNNING...
+Test logs available in: /tmp/bench-fd90dc5a088b5aba/1/test.log
+Starting benchmark
+Seeding network
+
+Initializing Head
+Comitting initialUTxO from dataset
+HeadIsOpen
+Client 1 (node 0): 0/300 (0.00%)
+Client 2 (node 1): 0/300 (0.00%)
+Client 3 (node 2): 0/300 (0.00%)
+Client 1 (node 0): 64/300 (21.33%)
+Client 2 (node 1): 68/300 (22.67%)
+Client 3 (node 2): 65/300 (21.67%)
+Client 1 (node 0): 130/300 (43.33%)
+Client 2 (node 1): 142/300 (47.33%)
+Client 3 (node 2): 133/300 (44.33%)
+Client 1 (node 0): 196/300 (65.33%)
+Client 2 (node 1): 210/300 (70.00%)
+Client 3 (node 2): 206/300 (68.67%)
+Client 1 (node 0): 263/300 (87.67%)
+Client 2 (node 1): 278/300 (92.67%)
+Client 3 (node 2): 274/300 (91.33%)
+All transactions confirmed. Sweet!
+All transactions confirmed. Sweet!
+All transactions confirmed. Sweet!
+Closing the Head
+Finalizing the Head
+Writing results to: /tmp/bench-fd90dc5a088b5aba/1/results.csv
+Benchmark bench-e2e: FINISH
+```
+
+Running the bench on the emit-snapshot branch after rebasing it to use GHC 9.2.7:
+
+```
+#> git switch ensemble/emit-snapshot
+...
+#> cabal bench bench-e2e --benchmark-options="datasets datasets/3-nodes.json --output-directory $(pwd)/benchmarks --timeout 1000s"
+...
+Running 1 benchmarks...
+Benchmark bench-e2e: RUNNING...
+Test logs available in: /tmp/bench-ff2c8c6fafeae1a0/1/test.log
+Starting benchmark
+Seeding network
+Initializing Head
+Comitting initialUTxO from dataset
+HeadIsOpen
+Client 2 (node 1): 0/300 (0.00%)
+Client 1 (node 0): 0/300 (0.00%)
+Client 3 (node 2): 0/300 (0.00%)
+Client 2 (node 1): 55/300 (18.33%)
+Client 1 (node 0): 56/300 (18.67%)
+Client 3 (node 2): 58/300 (19.33%)
+Client 2 (node 1): 106/300 (35.33%)
+Client 1 (node 0): 92/300 (30.67%)
+Client 3 (node 2): 108/300 (36.00%)
+Client 2 (node 1): 149/300 (49.67%)
+Client 1 (node 0): 123/300 (41.00%)
+Client 3 (node 2): 149/300 (49.67%)
+Client 2 (node 1): 181/300 (60.33%)
+Client 1 (node 0): 145/300 (48.33%)
+Client 3 (node 2): 180/300 (60.00%)
+Client 2 (node 1): 214/300 (71.33%)
+Client 1 (node 0): 174/300 (58.00%)
+Client 3 (node 2): 211/300 (70.33%)
+Client 2 (node 1): 245/300 (81.67%)
+Client 1 (node 0): 204/300 (68.00%)
+Client 3 (node 2): 240/300 (80.00%)
+Client 2 (node 1): 274/300 (91.33%)
+Client 1 (node 0): 228/300 (76.00%)
+Client 3 (node 2): 264/300 (88.00%)
+Client 1 (node 0): 254/300 (84.67%)
+Client 3 (node 2): 281/300 (93.67%)
+All transactions confirmed. Sweet!
+All transactions confirmed. Sweet!
+Client 1 (node 0): 286/300 (95.33%)
+All transactions confirmed. Sweet!
+Closing the Head
+
+Finalizing the Head
+Writing results to: /tmp/bench-ff2c8c6fafeae1a0/1/results.csv
+```
 ## 2023-07-17
 
 * Found this to time module compile times: https://github.com/codedownio/time-ghc-modules
