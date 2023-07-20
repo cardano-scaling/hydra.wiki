@@ -5,6 +5,16 @@
 
 ## 2023-07-19
 
+## 2023-07-19
+
+### Tactical
+
+- PG:
+ + Automatically add draft PR in the in review column: done already?
+- SN:
+ + Flip the metric to a "days without accident" ->
+    "days without an incident" enabled. We will see the higher numbers now hopefully
+
 ### ensemble on emit-snapshot refactoring perf issue
 
 The [emit snapshot refactoring PR](https://github.com/input-output-hk/hydra/pull/980) gives poor performances.
@@ -229,6 +239,17 @@ Closing the Head
 Finalizing the Head
 Writing results to: /tmp/bench-ff2c8c6fafeae1a0/1/results.csv
 ```
+## 2023-07-18
+
+### Tactical
+
+- SN:
+  + Module compile time tool
+  + Discussion on how to split things
+  + Also recompilation is necessary
+  + File sizes are a concern as well (e.g. for vscode / franco)
+  + https://www.parsonsmatt.org/2019/11/27/keeping_compilation_fast.html
+
 ## 2023-07-17
 
 * Found this to time module compile times: https://github.com/codedownio/time-ghc-modules
