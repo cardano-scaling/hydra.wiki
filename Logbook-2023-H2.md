@@ -3,7 +3,38 @@
 
 # July 2023
 
-## 2023-07-19
+## 2023-07-20
+
+### SB on [Return Protocol parameters in REST
+endpoint](https://github.com/input-output-hk/hydra/issues/735)
+
+- To please our users hydra HTTP server needs to have one extra endpoint which
+  provides protocol parameters to the callers.
+
+- We didn't groom this user issue but it seems pretty straight forward.
+
+- We could perhaps advertise issues like this on discord so somebody from the
+  community takes a stab at this? Feels like you could do it even if not very
+  familiar with hydra protocol but only some haskell?
+  
+- Steps:
+ + Writing a test that will issue a request to this new endpoint and see it fail.
+
+### Tactical
+
+- PG:
+ + Scaling tribe final plan review, what is it? Make sure we are aligned in our goals for the next quarter.
+ + Muda of the day: #982
+   + Description: trying to figure out why the seenSnapshot wouldn’t be the same thing in two different contexts
+   + Category: motion
+   + Hypotheses: none
+   + Experiment: none
+- SN:
+  + SundaeSwap shared a tentative ADR
+  + Scary situation / protocol?
+  + Suggested they should do a PR instead as well
+  + There are 32 catalyst proposals mentioning Hydra!
+  + https://cardano.ideascale.com/c/search?query=hydra
 
 ## 2023-07-19
 
