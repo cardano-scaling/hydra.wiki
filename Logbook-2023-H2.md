@@ -19,6 +19,11 @@ endpoint](https://github.com/input-output-hk/hydra/issues/735)
   
 - Steps:
  + Writing a test that will issue a request to this new endpoint and see it fail.
+ + Pass protocol parameters to the api code in the main.
+ + This brings the question of why are we having so many arguments to the function that 
+ runs the websocket/rest server? Reader?
+ + Simply json encode protocol parameters and return it from the server.
+ + Adjust the test to make sure response body contains appropriate PP.
 
 ### Tactical
 
