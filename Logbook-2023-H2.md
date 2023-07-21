@@ -3,6 +3,33 @@
 
 # July 2023
 
+## 2023-07-21
+
+### SB on Remove commit from internal wallet
+
+- It is a nice Friday afternoon and I wanted to start investigating related code changes.
+
+- I'll start by leveraging the GHC here. So if I remove the `Commit` client
+  input I should get compilation errors all over the place.
+
+- Looking at BehaviorSpec - can we alter the `Commit` occurences to use
+  externalCommit function and commit externally? 
+
+- `externalCommit` is part of the hydra-cluster package so we need to move it
+  to hydra-node package and use it in hydra-cluster and hydra-tui.
+
+-  Seems like we would need to also run the api server as part of this piece of
+   code to be able to commit externally and keep the specs pretty much the
+   same.
+
+- These tests are valuable and I wouldn't want to just nuke them because they
+  are tied to _internal_ commits.
+
+- It seems like the most tricky changes will need to land in the test code.
+  I'll keep the changes related to library changes since we will need to do
+  them anyway and than have a pairing session where we will think what is the
+  best course of action for the tests.
+
 ## 2023-07-20
 
 ### SB on [Return Protocol parameters in REST
