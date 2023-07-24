@@ -3,6 +3,24 @@
 
 # July 2023
 
+## 2023-07-24
+
+### Ensemble on event sourced persistence
+
+- We started implementing the actual changes now incorporating the knowledge from previous spikes
+- Adding the first event `onInitialChainCommitTx`
+  + How much logic, where? Let's keep it as close to current implementation.
+  + Should we add the `headId`? We did use the one from state in current implementation, so no.
+- How should the `aggregate` function handle a commit when the head is actually
+  not in `Initial` state concretely and generically? Decided policy: ignore the
+  event and keep the function total
+- We realize that the `HeadLogicSpec` tests are asserting often on the state.
+  While we could make these now assert on the `StateChanged` event (which would
+  simplify things often), we do not have tests covering the `aggregate` function
+  and hence these would be untested.
+  + Can we come up with nice properties for `aggregate`?
+  + We hope we would remove the combinatorial explosion we saw in the past
+
 ## 2023-07-21
 
 ### SB on Remove commit from internal wallet
