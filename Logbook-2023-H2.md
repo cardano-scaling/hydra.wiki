@@ -1,7 +1,28 @@
 - [What ### is this about?](./Logbook)
 - [Older entries](./Logbook#monthly-index)
 
+# August 2023
+
+### 2023-08-01
+
 # July 2023
+
+## 2023-07-31
+
+### Tactical
+
+- AB:
+ - Versioning persisted events
+   + New ADR? 
+   + Might say this version is version 1
+   + https://github.com/input-output-hk/hydra/issues/191
+   + Let’s groom
+- SN: 
+  - CH is youtubing again.. Not sure if content is relevant to us:
+      https://twitter.com/i/broadcasts/1lPJqBbyBjbxb
+- FT:
+ - Need help to run the e2e locally (e.g. single-full-life-cycle) 
+    + Arnaud comes to assistance
 
 ## 2023-07-24
 
