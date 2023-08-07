@@ -152,3 +152,23 @@ cat << EOF > pascal_demeter.hydra.vk
 }
 EOF
 ```
+
+## Dan
+
+193.16.42.19:5001
+
+```
+{
+    "type": "PaymentVerificationKeyShelley_ed25519",
+    "description": "Payment Verification Key",
+    "cborHex": "5820cc1fe2f572d0a73e5f0abbcbc11474534e411c637b18800037b55376a6700920"
+}
+```
+
+```
+{
+    "type": "HydraVerificationKey_ed25519",
+    "description": "",
+    "cborHex": "58200f23a3124d401d89e8f6cfb724eb00ac073c74edc93a4db9b0889c999f2415fe"
+}
+```
