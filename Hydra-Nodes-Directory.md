@@ -43,7 +43,7 @@ Updated at: 2022-10-19
 
 ## Franco
 
-IP/port: 13.39.148.175:5001
+IP/port: 15.237.178.21:5001
 
 ```bash
 cat << EOF >franco.cardano.vk
