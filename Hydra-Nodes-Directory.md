@@ -42,7 +42,7 @@ Updated at: 2022-10-19
 
 ## Franco
 
-* IP/port: 13.38.189.209:5001
+* IP/port: 13.39.148.175:5001
 
 * Cardano VK: 
   ```bash
