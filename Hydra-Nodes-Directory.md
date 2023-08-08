@@ -153,7 +153,7 @@ EOF
 
 ## Dan
 
-193.16.42.19:5005
+hydra.horizon-haskell.net:5005
 
 ```
 {
