@@ -22,7 +22,8 @@ This page contains public information about Hydra nodes run by the dev team:
 
 ## Sebastian
 Updated at: 2022-10-19
-* Peer: fk.ncoding.at:5001
+* Mainnet node: fk.ncoding.at:5001
+* Testnet node: fk.ncoding.at:5101
 * Cardano VK:
   ```
   {
