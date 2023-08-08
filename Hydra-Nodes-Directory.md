@@ -159,7 +159,7 @@ hydra.horizon-haskell.net:5005
 {
     "type": "PaymentVerificationKeyShelley_ed25519",
     "description": "Payment Verification Key",
-    "cborHex": "5820cc1fe2f572d0a73e5f0abbcbc11474534e411c637b18800037b55376a6700920"
+    "cborHex": "582032a1809179372d87cb118785fa9f415fd2dd2f3dda66b9fea47def53a20bed99"
 }
 ```
 
