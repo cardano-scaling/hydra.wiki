@@ -42,36 +42,33 @@ Updated at: 2022-10-19
 
 ## Franco
 
-* IP/port: 13.39.148.175:5001
+IP/port: 13.39.148.175:5001
 
-* Cardano VK: 
-  ```bash
-  cat << EOF >franco.cardano.vk
-  {
-    "type": "PaymentVerificationKeyShelley_ed25519",
-    "description": "",
-    "cborHex": "58200eab16b5198cb5d9556112749f7e7fdb3c6129b32a792989a25a04283b7bfb62"
-  }
-  EOF
-  ```
+```bash
+cat << EOF >franco.cardano.vk
+{
+  "type": "PaymentVerificationKeyShelley_ed25519",
+  "description": "",
+  "cborHex": "58200eab16b5198cb5d9556112749f7e7fdb3c6129b32a792989a25a04283b7bfb62"
+}
+EOF
+```
 
-* Cardano Address:
-  ```bash
-  cat << EOF >franco.cardano.addr
-  addr1v8dqa7exewdsn3j2xujhq3sf60k7d4edexzazrssm34pn3c9z7ult
-  EOF
-  ```
+```bash
+cat << EOF >franco.cardano.addr
+addr1v8dqa7exewdsn3j2xujhq3sf60k7d4edexzazrssm34pn3c9z7ult
+EOF
+```
 
-* Hydra VK: 
-  ```bash
-  cat << EOF >franco.hydra.vk
-  {
-    "type": "HydraVerificationKey_ed25519",
-    "description": "",
-    "cborHex": "5820935df47d312772df391cc7a934702e13e9f4263c611cc275b93f76ec6d31d02c"
-  }
-  EOF
-  ```
+```bash
+cat << EOF >franco.hydra.vk
+{
+  "type": "HydraVerificationKey_ed25519",
+  "description": "",
+  "cborHex": "5820935df47d312772df391cc7a934702e13e9f4263c611cc275b93f76ec6d31d02c"
+}
+EOF
+```
 
 ## Pascal
 
