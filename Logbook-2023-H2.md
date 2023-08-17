@@ -3,7 +3,15 @@
 
 # August 2023
 
-### 2023-08-01
+### 2023-08-17
+
+### Open a head on preprod
+
+We open a four member head on preprod. Long story short, one of the members of the head had different protocol parameters than the 3 others so that the first transaction submitted is rejected by this node, hence the node refuses to sign the snapshot that includes it. Since the other 3 nodes have accepted and signed the snapshot, the head is stuck. We fixed the misconfiguration issue but then the closing seems to be problematic. Need to see what's happening there.
+
+* docker image for hydra node: `http://ghcr.io/input-output-hk/hydra-node@sha256:6234d12419d27456a13f68c34ed8c67468f79e3caab7dd8a3e66263023a96b43`
+* docker image for cardano node: `inputoutput/cardano-node:8.1.2`
+* script tx id: `e5eb53b913e274e4003692d7302f22355af43f839f7aa73cb5eb53510f564496`
 
 # July 2023
 
