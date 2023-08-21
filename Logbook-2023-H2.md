@@ -3,6 +3,25 @@
 
 # August 2023
 
+### 2023-08-18
+
+### SB on Hydra-tools gen-hydra-key should be available in hydra-node
+
+- After doing a 0.12.0 release I wanted to pick something fun and easy to work
+  on this Friday. 
+
+- Moving one command to hydra-node is not a hard task so let's do it!
+
+- Write a failing test in hydra-node that mentions this new command line
+  argument that we will port.
+
+- Move the command implementation to hydra-node  
+
+- Remove the hydra-tools executable
+
+- This one was short and easy to do, wondering if I should have left it as a _good first issue_ for somebody 
+to fix it that would like to start to work with Hydra...
+
 ### 2023-08-17
 
 ### Fanout on preprod
