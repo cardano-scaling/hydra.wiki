@@ -3,6 +3,16 @@
 
 # August 2023
 
+### 2023-08-21
+
+### SB on Chain state in head state not updated on replayed observation
+
+- We started to work on this item which came out as a consequence of running
+  the Head ourselves.
+
+- When you restart your hydra-node and use `--start-chain-from` flag ideally your
+starting state would actually be one you are expecting at that point.
+
 ### 2023-08-18
 
 ### SB on Hydra-tools gen-hydra-key should be available in hydra-node
