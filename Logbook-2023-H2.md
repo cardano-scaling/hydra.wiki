@@ -13,6 +13,11 @@
 - When you restart your hydra-node and use `--start-chain-from` flag ideally your
 starting state would actually be one you are expecting at that point.
 
+- What we observed happenning was that you would end up in Idle state but also have some 
+existing previous state.
+
+- It is a bit hard to write a test for this.
+
 ### 2023-08-18
 
 ### SB on Hydra-tools gen-hydra-key should be available in hydra-node
