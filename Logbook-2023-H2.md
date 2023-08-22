@@ -3,7 +3,38 @@
 
 # August 2023
 
-### 2023-08-21
+## 2023-08-22
+
+### ensemble on broken Hydraw
+
+When trying to paint a pixel on Hydraw we observe an HTTP/500 error. Restarting the Hydraw container does not fix the issue.
+
+In the log of Hydraw we can see `ParseException "not enough bytes"` but not sure if it's [related](https://github.com/jaspervdj/websockets/issues/48)
+
+The next morning, it just happens to work although nothing as change except time passing.
+
+Then, using Hydraw a bit, it breaks again and we see the following errors in logs:
+
+```
+hydra_setup2-hydraw-1  | 2023-08-22T07:31:30.538716000Z CloseRequest 1002 "Protocol Error"
+hydra_setup2-hydraw-1  | 2023-08-22T07:31:30.570880000Z ParseException "Unknown opcode: 6"
+```
+
+Later, we can see:
+```
+hydra_setup2-hydraw-1  | 2023-08-22T07:32:22.861741000Z ConnectionClosed
+hydra_setup2-hydraw-1  | 2023-08-22T07:32:32.597767000Z ParseException "Unknown opcode: 6"
+hydra_setup2-hydraw-1  | 2023-08-22T07:32:41.108658000Z ParseException "Unknown opcode: 6"
+hydra_setup2-hydraw-1  | 2023-08-22T07:34:58.020600000Z ParseException "Unknown opcode: 6"
+hydra_setup2-hydraw-1  | 2023-08-22T07:35:28.232343000Z ParseException "Unknown opcode: 6"
+hydra_setup2-hydraw-1  | 2023-08-22T07:38:34.414077000Z ParseException "Control Frames must not be fragmented!"
+```
+
+Restarting both hydra-node and hydraw fixes the problem this time but later, restarting both of them did not fix the problem although the application was, again, working later in the day.
+
+Clicking fast in hydraw seems to reproduce the issue.
+
+## 2023-08-21
 
 ### SB on Chain state in head state not updated on replayed observation
 
