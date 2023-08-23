@@ -3,6 +3,17 @@
 
 # August 2023
 
+## 2023-08-23
+
+### SB on P2P Network 
+
+- One possible improvement over our _fire and forget_ strategy for Ouroboros network stack is 
+implementing a P2P network between Hydra parties.
+
+- Looking into what exists regading Haskell p2p implentations just to get the feel for it.
+
+- Ended up copying over p2p implementation using pipes library to test it out.
+
 ## 2023-08-22
 
 ### PG on broken Hydraw
