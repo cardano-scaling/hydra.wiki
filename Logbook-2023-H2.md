@@ -88,6 +88,10 @@ DiffusionError thread killed
 - I tried searching the cardano-node codebase to try and figure out what is
   happening but without any luck.
 
+- I decided to run the smoke-tests on preview to see if the actual Head state machine goes through 
+all possible states before Fanning out and what I observed is that indeed all works but then it seems 
+that hydra-node is re-spawn again! After this there are no errors in the logs but this is a good lead.
+
 ## 2023-08-22
 
 ### PG on broken Hydraw
