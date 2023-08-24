@@ -14,6 +14,21 @@ implementing a P2P network between Hydra parties.
 
 - Ended up copying over p2p implementation using pipes library to test it out.
 
+- After some exploration I decided to just implement a network protocol over tcp as a solution idea.
+
+- Things should not be very complex imo, so hydra-node should run a tcp server on a specified port as well 
+as clients for each of the peers. We use the server to send the messages to our peers and clients to receive 
+incoming messages.
+
+- Network.Simple.TCP exposes functions needed to do this and what I want to do is plug it in and see 
+what comes out of this experiment.
+
+- What we want in the end is to have at least some assurance the messages would reach the peers and 
+tcp should provide this better than fire-and-forget flavor of Ouroboros.
+
+- One thing I would also like to explore is using ouroboros p2p network between the nodes but I am not 
+sure at this point how involved this is and wouldn't want to spend too much time on it right now.
+
 ## 2023-08-22
 
 ### PG on broken Hydraw
