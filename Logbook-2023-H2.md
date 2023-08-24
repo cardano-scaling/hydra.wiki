@@ -40,27 +40,53 @@ The cardano-node has a bunch of them, and they are all pull-based; the [ChainSyn
 
 ### SB on P2P Network 
 
-- One possible improvement over our _fire and forget_ strategy for Ouroboros network stack is 
-implementing a P2P network between Hydra parties.
+- One possible improvement over our _fire and forget_ strategy for Ouroboros
+  network stack is implementing a P2P network between Hydra parties.
 
-- Looking into what exists regading Haskell p2p implentations just to get the feel for it.
+- Looking into what exists regading Haskell p2p implentations just to get the
+  feel for it.
 
 - Ended up copying over p2p implementation using pipes library to test it out.
 
-- After some exploration I decided to just implement a network protocol over tcp as a solution idea.
+- After some exploration I decided to just implement a network protocol over
+  tcp as a solution idea.
 
-- Things should not be very complex imo, so hydra-node should run a tcp server on a specified port as well 
-as clients for each of the peers. We use the server to send the messages to our peers and clients to receive 
-incoming messages.
+- Things should not be very complex imo, so hydra-node should run a tcp server
+  on a specified port as well as clients for each of the peers. We use the
+  server to send the messages to our peers and clients to receive incoming
+  messages.
 
-- Network.Simple.TCP exposes functions needed to do this and what I want to do is plug it in and see 
-what comes out of this experiment.
+- Network.Simple.TCP exposes functions needed to do this and what I want to do
+  is plug it in and see what comes out of this experiment.
 
-- What we want in the end is to have at least some assurance the messages would reach the peers and 
-tcp should provide this better than fire-and-forget flavor of Ouroboros.
+- What we want in the end is to have at least some assurance the messages would
+  reach the peers and tcp should provide this better than fire-and-forget
+  flavor of Ouroboros.
 
-- One thing I would also like to explore is using ouroboros p2p network between the nodes but I am not 
-sure at this point how involved this is and wouldn't want to spend too much time on it right now.
+- One thing I would also like to explore is using ouroboros p2p network between
+  the nodes but I am not sure at this point how involved this is and wouldn't
+  want to spend too much time on it right now.
+
+- Ended up just using functions from the `Network.Simple.TCP` to do this
+  experiment.
+
+- Had some problems tweaking async calls to spin up the server and clients but
+  it worked nicely at least for hydra-node tests I added.
+
+- These tests are basically the same as the one in the `NetworkSpec` except I
+  am now calling the new `withP2PNetwork` function instead.
+
+- hydra-cluster tests now fail consistently (example test is "two heads on the
+  same network do not conflict") with a surprising message from cardano-node:
+
+```
+DiffusionError thread killed
+
+```
+- So I suspect there is a conflict between this tcp network I am now using and cardano node.
+
+- I tried searching the cardano-node codebase to try and figure out what is
+  happening but without any luck.
 
 ## 2023-08-22
 
