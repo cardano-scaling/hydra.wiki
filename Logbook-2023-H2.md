@@ -6,7 +6,7 @@
 ## 2023-08-28
 
 ### FT, SB and PG on: Network Resilience [#188](https://github.com/input-output-hk/hydra/issues/188)
-# Proposal
+#### Proposal
 
 To tackle this issue, we propose to adapt the current architecture to a pull-based approach:
 
@@ -26,12 +26,12 @@ So is the server, which maintains the state of its clients, e.g., knows which me
 The ouroboros-framework can be used to implement one or more mini protocols ([spec](https://input-output-hk.github.io/ouroboros-network/pdfs/network-spec/network-spec.pdf)).
 The cardano-node has a bunch of them, and they are all pull-based; the [ChainSync](https://github.com/input-output-hk/ouroboros-network/tree/master/ouroboros-network-protocols/src/Ouroboros/Network/Protocol/ChainSync) protocol in particular is very close to the above-proposed pull-based architecture.
 
-## Notes
+##### Notes
 + Nothing against the pull-bases protocol though! Maybe realizing it through protobufs, grpc, http/websockets,...? something more open?
 + the pulling process only makes sense after the head is open
 + while the `--start-chain-from` option only makes sense before head is open
 
-## Concers
+##### Concers
 + do we need synchronization between chain slots and messages? (i.e.: to support timed transactions)
 
 ## 2023-08-23
