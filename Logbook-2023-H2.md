@@ -3,6 +3,37 @@
 
 # August 2023
 
+## 2023-08-28
+
+### FT, SB and PG on: Network Resilience [#188](https://github.com/input-output-hk/hydra/issues/188)
+# Proposal
+
+To tackle this issue, we propose to adapt the current architecture to a pull-based approach:
+
+The current network code architecture relies on the broadcast and callback handles to, respectively, send and receive messages to and from peers.
+
+The proposed pull-based architecture will expose the following interface:
+- publishMessage just stores the message locally and makes it available to the peers to pull. Of course, we still need to authenticate the peers to avoid external parties to pull messages from us.
+- onMessageCallback is activated by some thread that is in charge of pulling messages from peers. Again, we keep the authentication layer to ensure the messages we pull are still legit.
+
+To ensure robustness on the writing side, published messages are persisted on disk before being enqueued in memory.
+So if the the node restarts, it can recover the state of the queues.
+Optionally, we can define a retention period in order to garbage collect old messages that have already been pulled by all peers.
+
+Also, to ensure robustness on the reading side, the index (sequence number) of the pulled messages by party is stored on disk so that, upon a peer restart and request to pull messages, the server knows from where to start sending.
+So is the server, which maintains the state of its clients, e.g., knows which messages have been sent.
+
+The ouroboros-framework can be used to implement one or more mini protocols ([spec](https://input-output-hk.github.io/ouroboros-network/pdfs/network-spec/network-spec.pdf)).
+The cardano-node has a bunch of them, and they are all pull-based; the [ChainSync](https://github.com/input-output-hk/ouroboros-network/tree/master/ouroboros-network-protocols/src/Ouroboros/Network/Protocol/ChainSync) protocol in particular is very close to the above-proposed pull-based architecture.
+
+## Notes
++ Nothing against the pull-bases protocol though! Maybe realizing it through protobufs, grpc, http/websockets,...? something more open?
++ the pulling process only makes sense after the head is open
++ while the `--start-chain-from` option only makes sense before head is open
+
+## Concers
++ do we need synchronization between chain slots and messages? (i.e.: to support timed transactions)
+
 ## 2023-08-23
 
 ### SB on P2P Network 
