@@ -5,7 +5,7 @@
 
 ## 2023-08-28
 
-### FT, SB and PG on: Network Resilience [#188](https://github.com/input-output-hk/hydra/issues/188)
+### FT, PG and SB on: Network Resilience [#188](https://github.com/input-output-hk/hydra/issues/188)
 #### Proposal
 
 To tackle this issue, we propose to adapt the current architecture to a pull-based approach:
