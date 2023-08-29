@@ -30,6 +30,7 @@ The cardano-node has a bunch of them, and they are all pull-based; the [ChainSyn
 + Nothing against the pull-bases protocol though! Maybe realizing it through protobufs, grpc, http/websockets,...? something more open?
 + the pulling process only makes sense after the head is open
 + while the `--start-chain-from` option only makes sense before head is open
++ special care needs to be taken for those transactions with TTL
 
 ##### Concers
 + do we need synchronization between chain slots and messages? (i.e.: to support timed transactions)
