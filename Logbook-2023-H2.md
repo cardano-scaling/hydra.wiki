@@ -5,6 +5,30 @@
 
 ## 2023-08-28
 
+## Tactical 
+
+- AB:
+  - Security issues disclosure/release strategy
+     + Following the node strategy?
+     + GHSA is good
+     + Restricting ourselves to talk about it and hiding fixes - is it really worth it?
+     + We are not in 1.0.0 yet
+     + Write down a first, simple strategy in SECURITY..md and discuss later
+
+ - FT:
+   - Are we going to groom about network resilience? 
+     + Yes!
+ - SN
+  - Monthly report
+    + What’s left to do?
+    + Noticed that we are re-summarizing features -> feels redundant
+    + Maybe only focus on the engineering details (show off / brag) again
+
+  - RareEvo insights
+    + Big expectations & excitement
+    + Workshop: good attendance
+    + Interesting / challenging use cases
+
 ### FT, PG and SB on: Network Resilience [#188](https://github.com/input-output-hk/hydra/issues/188)
 #### Proposal
 
