@@ -33,6 +33,7 @@ The cardano-node has a bunch of them, and they are all pull-based; the [ChainSyn
 
 ##### Concers
 + do we need synchronization between chain slots and messages? (i.e.: to support timed transactions)
++ can we throw away the Heartbeat and/or the Authentication middleware using `ouroboros-network-protocols`?
 
 ## 2023-08-23
 
