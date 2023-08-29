@@ -39,7 +39,7 @@
        If so, then don’t we have to have the headId on every event?
        or is it enough to group head state events based on reference points, like init and final states?
 
-### SB on Support inline datums in the commit endpoint 
+### SB on Support inline datums in the commit endpoint
 
 - We have a new user issue which mentiones they would like to be able to use a
   script with inline datums.
@@ -61,23 +61,23 @@
 - Maybe we can alter our api so if you provide the `datum` field of
   `ScriptInfo` we set the `ScriptDatumForTxIn` with the datum hash and if it is
   not present then you assume the datum is inlined and we build the witness
-  using `InlineScriptDatum`? 
+  using `InlineScriptDatum`?
 
 - In this case we would also check the sent `TxOut` to match on the
   `TxOutDatum` and in case we get `TxOutDatumHash` then the `datum` in the
   `ScriptInfo` needs to be populated. If we get `TxOutDatumInline` we proceede
   creating the witness using `InlineScriptDatum`.
 
-- Not sure if we need to tackle right now `NoScriptDatumForMint`? 
+- Not sure if we need to tackle right now `NoScriptDatumForMint`?
 
 - I made initial changes and now let's run the test to see what failure do we get.
 
 - We get the `MissingDatum` error from our api, sweet, we got ourselves a failing test.
 
-- I checked also that the tests that use `TxOutDatumHash` also work. 
+- I checked also that the tests that use `TxOutDatumHash` also work.
 
 - Now it is time to rewrite the failing test to use the inline datum when
-  constructing the request and see it green. 
+  constructing the request and see it green.
 
 - Moving the datum construction outside of `createOutputAtAddress` and
   providing the wanted datum type before calling this function yields a green
@@ -121,27 +121,27 @@ sequenceDiagram
     actor A as Alice
     actor B as Bob
     actor C as Carol
-    
+
     note over A: leader
-    
+
     B ->> A: ReqTx T1
     B ->> C: ReqTx T1
-    
+
     note over B: crash
-    
+
     A ->> C : ReqSn 1 [T1]
     A -->> B : ReqSn 1 [T1]
     note over A: connection from Bob down
     note over C: connection from Bob down
-    
+
     note over B: restart
     note over B: Bob rolls back to ledger snapshot 0
 
     note over A: connection from Bob up
     note over A: Alice rolls back to ledger snapshot 0
-    
+
     note over C: connection from Bob up
-    note over C: Carol rolls back to ledger snapshot 0  
+    note over C: Carol rolls back to ledger snapshot 0
 ```
 
 With Bob crashing, we can not be sure which messages where handled by Bob and which where not. Since Bob missed `reqSn` for snapshot 1, the head could well be stuk with Bob waiting forever to receive this reqSn. But with this solution, all the nodes are back to the state they all agreed upon with snapshot 0 and can restart safely from there.
@@ -155,33 +155,33 @@ sequenceDiagram
     actor A as Alice
     actor B as Bob
     actor C as Carol
-    
+
     note over A: leader
-    
+
     B ->> A: ReqTx T1
     B ->> C: ReqTx T1
-    
+
     A ->> C : ReqSn 1 [T1]
-    
+
     A -->> B : ReqSn 1 [T1]
     note over A: connection to Bob down
     note over A: Alice rolls back to ledger snapshot 0
-    
+
     note over A: connection to Bob up
     note over B: connection from Alice up
     note over B: Bob rolls back to ledger snapshot 0
-    
-    
+
+
     note over A: connection to Carol re-initialized
     note over C: connection from Alice up
     note over C: Carol rolls back to ledger snapshot 0
-    
+
     B ->> A: ReqTx T2
-    B ->> C: ReqTx T2    
+    B ->> C: ReqTx T2
 ```
 
 All looks fine and well but focus on the last ReqTx messages from Bob. Would this message reach Carol just before Carol decides to rollback then the head would be stuck again. We did not see no easy way to ensure this never happens.
-    
+
 #### AckSn not received
 
 What if we did not receive the AckSn of snapshot signed by everybody?
@@ -191,12 +191,12 @@ sequenceDiagram
     actor A as Alice
     actor B as Bob
     actor C as Carol
-    
+
     note over A: leader
-    
+
     B ->> A: ReqTx T1
     B ->> C: ReqTx T1
-    
+
     A ->> C : ReqSn 1 [T1]
     A ->> B : ReqSn 1 [T1]
     B ->> A : AckSn 1
@@ -206,7 +206,7 @@ sequenceDiagram
     C ->> A : AckSn 1
     note over B: crashes
     C -->> B : AckSn 1
-    
+
     note over B: nobody will agree to revert to snapshot 0 know that they've seen snapshot 1
 ```
 
@@ -235,25 +235,25 @@ sequenceDiagram
     actor A as Alice
     actor B as Bob
     actor C as Carol
-    
+
     note over A: leader
-    
+
     B ->> A: ReqTx T1
     B ->> C: ReqTx T1
     B ->> B: ReqTx T1
-    
+
     note over B: crash
-    
+
     A ->> C : ReqSn 1 [T1]
     A -->> B : ReqSn 1 [T1]
     note over A: connection to Bob down
     note over C: connection to Bob down
-    
+
     note over B: restart
-    
+
     note over A: connection to Bob up
     note over C: connection to Bob up
-    
+
     B ->> B: ReqTx T1
     A ->> B : ReqSn 1 [T1]
 ```
@@ -269,32 +269,32 @@ sequenceDiagram
     actor A as Alice
     actor B as Bob
     actor C as Carol
-    
+
     note over C: leader
-    
+
     A ->> B: reqTx T20
     A ->> C: reqTx T20
-    
+
     C ->> A: reqSn 9 [T20]
     C ->> B: reqSn 9 [T20]
-    
+
     C ->> B: ackSn 9
     C ->> A: ackSn 9
     A ->> B: ackSn 9
     A ->> C: ackSn 9
     B ->> A: ackSn 9
     B ->> C: ackSn 9
-    
+
     note over A: leader
-    
+
     C ->> A: ReqTx T21
     C ->> B: ReqTx T21
-    
+
     A ->> C : ReqSn 10 [T21]
-    
+
     A -->> B : ReqSn 10 [T21]
     note over A: connection to Bob down
-    
+
     note over A: connection to Bob up
     A ->> B: ackSn 9
     A ->> C: ReqSn 10 [T21]
@@ -312,39 +312,39 @@ sequenceDiagram
     actor A as Alice
     actor B as Bob
     actor C as Carol
-    
+
     note over A: leader
-    
+
     B ->> A: reqTx T1
     B ->> C: reqTx T1
-    
+
     A ->> B: reqSn 10 [T1]
     A ->> C: reqSn 10 [T1]
-    
+
     A ->> B: ackSn 10
     A ->> C: ackSn 10
     B ->> A: ackSn 10
     B ->> C: ackSn 10
     C ->> A: ackSn 10
-    
+
     note over B: crashes
-    
+
     C -->> B: ackSn 10
-    
+
     note over B: restart
     note over B: connection to Carol is up
     note over B: connection to Alice is up
     note over A: connection to Bob is up
     note over C: connection to Bob is up
-    
+
     A ->> B: ackSn 10
     C ->> B: ackSn 10
-    
+
     B ->> A: reqTx T1
     B ->> C: reqTx T1
     B ->> A: ackSn 10
     B ->> C: ackSn 10
-    
+
 ```
 
 Here, note that Bob also sends its messages concerning snapshot 10 althoug Carol and Alice don't care about them.
@@ -358,36 +358,36 @@ sequenceDiagram
     actor A as Alice
     actor B as Bob
     actor C as Carol
-    
+
     note over A: leader
-    
+
     A ->> B: reqTx T1
     A ->> C: reqTx T1
-    
+
     A ->> B: reqSn 10 [T1]
     A ->> C: reqSn 10 [T1]
-    
+
     A ->> B: ackSn 10
     A ->> C: ackSn 10
     B ->> A: ackSn 10
     B ->> C: ackSn 10
-    
+
     note over B: crashes
-    
+
     C ->> A: reqTx T2
     C -->> B: reqTx T2
-    
+
     C ->> A: ackSn 10
     C -->> B: ackSn 10
-    
+
     note over B: restart
     note over B: connection to Carol is up
     note over B: connection to Alice is up
     note over A: connection to Bob is up
     note over C: connection to Bob is up
-    
+
     A ->> B: ackSn 10
-    
+
     C ->> B: reqTx T2
     C ->> B: ackSn 10
 ```
@@ -396,11 +396,35 @@ Since Alice knows that snapshot 10 has been signed, she knows that Bob has seen 
 
 But note how Carol has to also send `reqTx T2` to Bob although it's been sent before her AckSn. This is needed because T2 is not included in snapshot 10 but should be in a later one so Carol has no way of knowing that Bob received this message.
 
-Saying that all peers have received all your messages up until your AckSn of the last signed snapshot is an approximation. What is important here is that you send your peers all the messages you would have sent to them to construct the next snapshot. 
+Saying that all peers have received all your messages up until your AckSn of the last signed snapshot is an approximation. What is important here is that you send your peers all the messages you would have sent to them to construct the next snapshot.
+
+## 2023-08-29
+
+#### Notes about RareEvo
+
+* Discussion w/ [book.io](https://book.io) on supporting their use case on Cardano w/ layer 2
+  * They want to represent ownership of every single book as a NFT, which implies minting and tracking _a lot_ of NFTs (eg. 10s of millions potentially)
+  * Come from the publishing industry, partner with publishers, printers, book distributors
+  * We discussed various ideas, generally converging towards having the NFTs in the L2 and posting proof on the L1
+  * Biggest question would be: Why do that on a blockchain or a L2? Who would be running nodes? Is there an interest in including other parties in the process/network?
+  * We agreed a deeper dive in the envisioned business process would be useful before tackling the tech challenge
+* Got into a similar discussion with some guy already met in Lausanne who is the wine business, and a musician (http://cullah.com) who wants to handle rights and payments distribution for music
+* Workshop feedback:
+  * We did not really gather formal feedback at the end of the workshop as we spend a significant amount of time on Hydra auctions
+  * There was a lot of attendants at the beginning and we even have Charles joining, but as soon as we went into the tech/hands-on part of the workshop, we only kept about 10-12 people
+  * 2 pairs managed to open a head, one locally and the other one on remote VMs
+  * We did not provide pre-built binaries for x86-darwin which 2 participants actually had!
+  * Overall, the setup part took the most time and was the most complicated, as expected, but most people at least managed to have a cardano-node up and running and primed with Mithril snapshot!
+  * We probably want to improve how we distribute our software and make it easier to install on a variety of platforms. [Wireguard install](https://www.wireguard.com/install/) is a good reference point, even though we probably won't be supporting so many platforms but major ones should be in our reach
+  * Being able to spin a node as a service would greatly simplify setup in such workshops => demeter.run or provide a simpler homemade solution
+  * Having a head explorer would have been quite useful to share what's going on
+* There would be an interest in having a dedicated event for developers which would host workshops and talks from actual devs and tech people
+  * At least 2 people mentioned that to me
+* It would have been great to demo HydraPay but unfortunately noone from Obsidian was around
 
 ## 2023-08-28
 
-### Tactical 
+### Tactical
 
 - AB:
   - Security issues disclosure/release strategy
@@ -411,7 +435,7 @@ Saying that all peers have received all your messages up until your AckSn of the
      + Write down a first, simple strategy in SECURITY..md and discuss later
 
  - FT:
-   - Are we going to groom about network resilience? 
+   - Are we going to groom about network resilience?
      + Yes!
  - SN
   - Monthly report
@@ -490,7 +514,7 @@ The cardano-node has a bunch of them, and they are all pull-based; the [ChainSyn
 - Locking funds into hydra pay requires more than 30 ADA at address.
 - Both wallet need to fund and prepare UTxO before a head is opened
 
-### SB on P2P Network 
+### SB on P2P Network
 
 - One possible improvement over our _fire and forget_ strategy for Ouroboros
   network stack is implementing a P2P network between Hydra parties.
@@ -540,8 +564,8 @@ DiffusionError thread killed
 - I tried searching the cardano-node codebase to try and figure out what is
   happening but without any luck.
 
-- I decided to run the smoke-tests on preview to see if the actual Head state machine goes through 
-all possible states before Fanning out and what I observed is that indeed all works but then it seems 
+- I decided to run the smoke-tests on preview to see if the actual Head state machine goes through
+all possible states before Fanning out and what I observed is that indeed all works but then it seems
 that hydra-node is re-spawn again! After this there are no errors in the logs but this is a good lead.
 
 ## 2023-08-22
@@ -636,7 +660,7 @@ Clicking fast in hydraw seems to reproduce the issue.
 - When you restart your hydra-node and use `--start-chain-from` flag ideally your
 starting state would actually be one you are expecting at that point.
 
-- What we observed happenning was that you would end up in Idle state but also have some 
+- What we observed happenning was that you would end up in Idle state but also have some
 existing previous state.
 
 - It is a bit hard to write a test for this.
@@ -646,18 +670,18 @@ existing previous state.
 ### SB on Hydra-tools gen-hydra-key should be available in hydra-node
 
 - After doing a 0.12.0 release I wanted to pick something fun and easy to work
-  on this Friday. 
+  on this Friday.
 
 - Moving one command to hydra-node is not a hard task so let's do it!
 
 - Write a failing test in hydra-node that mentions this new command line
   argument that we will port.
 
-- Move the command implementation to hydra-node  
+- Move the command implementation to hydra-node
 
 - Remove the hydra-tools executable
 
-- This one was short and easy to do, wondering if I should have left it as a _good first issue_ for somebody 
+- This one was short and easy to do, wondering if I should have left it as a _good first issue_ for somebody
 to fix it that would like to start to work with Hydra...
 
 ### 2023-08-17
@@ -765,15 +789,15 @@ We open a four member head on preprod. Long story short, one of the members of t
 
 - AB:
  - Versioning persisted events
-   + New ADR? 
+   + New ADR?
    + Might say this version is version 1
    + https://github.com/input-output-hk/hydra/issues/191
    + Let’s groom
-- SN: 
+- SN:
   - CH is youtubing again.. Not sure if content is relevant to us:
       https://twitter.com/i/broadcasts/1lPJqBbyBjbxb
 - FT:
- - Need help to run the e2e locally (e.g. single-full-life-cycle) 
+ - Need help to run the e2e locally (e.g. single-full-life-cycle)
     + Arnaud comes to assistance
 
 ## 2023-07-24
@@ -804,7 +828,7 @@ We open a four member head on preprod. Long story short, one of the members of t
   input I should get compilation errors all over the place.
 
 - Looking at BehaviorSpec - can we alter the `Commit` occurences to use
-  externalCommit function and commit externally? 
+  externalCommit function and commit externally?
 
 - `externalCommit` is part of the hydra-cluster package so we need to move it
   to hydra-node package and use it in hydra-cluster and hydra-tui.
@@ -834,11 +858,11 @@ endpoint](https://github.com/input-output-hk/hydra/issues/735)
 - We could perhaps advertise issues like this on discord so somebody from the
   community takes a stab at this? Feels like you could do it even if not very
   familiar with hydra protocol but only some haskell?
-  
+
 - Steps:
  + Writing a test that will issue a request to this new endpoint and see it fail.
  + Pass protocol parameters to the api code in the main.
- + This brings the question of why are we having so many arguments to the function that 
+ + This brings the question of why are we having so many arguments to the function that
  runs the websocket/rest server? Reader?
  + Simply json encode protocol parameters and return it from the server.
  + Adjust the test to make sure response body contains appropriate PP.
@@ -876,7 +900,7 @@ The [emit snapshot refactoring PR](https://github.com/input-output-hk/hydra/pull
 For instance this is the output when running on master:
 
 ```
-#> git switch master 
+#> git switch master
 ...
 #> cabal bench bench-e2e --benchmark-options="datasets datasets/3-nodes.json  --output-directory $(pwd)/benchmarks --timeout 1000s"
 ...
@@ -1139,7 +1163,7 @@ FT:
    + Maybe create tests where messages are artificially delayed or shuffled?
 
 SB:
-  Test failure on our new PR https://github.com/input-output-hk/hydra/actions/runs/5555603860/jobs/10180521542 
+  Test failure on our new PR https://github.com/input-output-hk/hydra/actions/runs/5555603860/jobs/10180521542
 SN:
   How to progress #974?
    + Updating the LaTeX to match implementation v.s. logic based on TTL
