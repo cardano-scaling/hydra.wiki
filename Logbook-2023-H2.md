@@ -5,7 +5,7 @@
 
 ## 2023-08-28
 
-## Tactical 
+### Tactical 
 
 - AB:
   - Security issues disclosure/release strategy
@@ -30,6 +30,7 @@
     + Interesting / challenging use cases
 
 ### FT, PG and SB on: Network Resilience [#188](https://github.com/input-output-hk/hydra/issues/188)
+
 #### Proposal
 
 To tackle this issue, we propose to adapt the current architecture to a pull-based approach:
@@ -60,7 +61,39 @@ The cardano-node has a bunch of them, and they are all pull-based; the [ChainSyn
 + do we need synchronization between chain slots and messages? (i.e.: to support timed transactions)
 + can we throw away the Heartbeat and/or the Authentication middleware using `ouroboros-network-protocols`?
 
+### SN on incremental commits
+
+- Read up on (compact) sparse merkle trees (C-SMT)
+- Any of the SMT variants can prove inclusion/exclusion of values (or keys)
+- Assuming SMT holding UTxO, `out-ref` as keys or $H(i, o)$ as key
+- Increment:
+  0. Head is open, $U_0$ locked, off-chain busy transacting
+  1. `incrementTx`
+    - evolves on-chain head state $\eta_0$ with an
+     inputs spending UTxO $U_\alpha$, and
+    - given some inclusion proofs for each entry in $U_\alpha$,
+    - leading to head state $\eta_1$
+  2. Head participants observe tx with added $U_\alpha$
+  3. Snapshot leader requests inclusion: $ReqSn(sn, txids, U_\alpha)$
+  4. All pariticipants acknwoledge snapshot (some $\bar{U}$ incl. $U_\alpha$) by
+     checking that they also observed the increment $U_\alpha$
+
+- Decrement:
+  0. Head is open, $\eta_0$ locked, off-chain busy transacting
+  1. Snapshot leader requests exclusion of some UTxO $U_\omega$: $ReqSn(sn, txids, U_\alpha, U_\omega)$
+  2. All participants acknowledge $\bar{U}$ excl. $U_\omega$
+  3. `decrementTx`
+    - evolves head state $\eta_0$,
+    - given an off-chain certificate $\xi_1$ + exclusion proofs for each entry in $U_\omega$ for new (SMT root)
+     $\eta_1$,
+    - leading to head state $\eta_1$ + outputs equivalent to $U_\omega$
+
 ## 2023-08-23
+
+### SN on hydra-pay
+
+- Locking funds into hydra pay requires more than 30 ADA at address.
+- Both wallet need to fund and prepare UTxO before a head is opened
 
 ### SB on P2P Network 
 
@@ -185,6 +218,21 @@ Clicking fast in hydraw seems to reproduce the issue.
 
 ## 2023-08-21
 
+### SN on stateless observation
+
+- Idea: `onRollForward` not only provides `Tx`, but a `UTxO` which contains
+  it's inputs.
+- Instead of changing all interfaces, let&rsquo;s work from the inside out by
+  using `getKnownUTxO chainState` and see what `UTxO` we are missing in the end.
+- A `UTxO` alone will not be enough, but a &ldquo;spendable&rdquo; `UTxO`
+- When moving away from state-ful types to a more generic `SpendableUTxO`, the
+  tx construction can fail now. For example: `fanout` will need to take a
+  `HeadId` and the `SpendableUTxO` which is not necessarily including the right
+  head output.
+- It's a bit annoying that the `HeadId` is not enough. We also need the
+  `seedTxIn` (at least on fanout) and this one is not (yet) represented on the
+  head logic layer.
+
 ### SB on Chain state in head state not updated on replayed observation
 
 - We started to work on this item which came out as a consequence of running
@@ -198,7 +246,7 @@ existing previous state.
 
 - It is a bit hard to write a test for this.
 
-### 2023-08-18
+## 2023-08-18
 
 ### SB on Hydra-tools gen-hydra-key should be available in hydra-node
 
