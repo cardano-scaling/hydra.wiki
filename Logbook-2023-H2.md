@@ -121,6 +121,190 @@ When Bob comes online again, it needs to see the AckSn from Carol or it'll be st
 
 The only way out of this situation is to, either close the head or replay message `AckSn 1` from Carol to Bob. By replaying messages we can solve our problems without relying on rollback strategy so let's forget about this.
 
+### FT/PG Recovering from connection errors by replaying messages leveraging AckSn
+
+Each node has a notion of the last signed snapshot. Knowing that snapshot n has been signed by everyone is enough to know that all peers have received every messages up until the reqSn for snapshot n. We can leverage this information to only replay the messages we sent after this reqSn.
+
+Doing that we should consider that it's ok to send a message twice to a peer, that is the messages are idempotent. This seem to be the case with the current implementation and, if not, the changes seem quite lightweight.
+
+So when Alice connects to Bob she will push to Bob all the messages she sent since the last signed snapshot she knows of (including AckSn for snapshot n-1).
+
+Note that it also means that the node should send the messages to itself too on startup.
+
+With this approach:
+
+* we leverage on the existing protocol information
+* we don't have to store any state of any peer as we only rely on our view of the head state
+* on startup, we could reconstruct the messages to send to our peers (and ourself) just by looking at the persisted event store
+
+```mermaid
+sequenceDiagram
+    actor A as Alice
+    actor B as Bob
+    actor C as Carol
+    
+    note over A: leader
+    
+    B ->> A: ReqTx T1
+    B ->> C: ReqTx T1
+    B ->> B: ReqTx T1
+    
+    note over B: crash
+    
+    A ->> C : ReqSn 1 [T1]
+    A -->> B : ReqSn 1 [T1]
+    note over A: connection to Bob down
+    note over C: connection to Bob down
+    
+    note over B: restart
+    
+    note over A: connection to Bob up
+    note over C: connection to Bob up
+    
+    B ->> B: ReqTx T1
+    A ->> B : ReqSn 1 [T1]
+```
+
+In this case, Bob sent the message `ReqTx T1` so it needs to send it to itself again on startup (when it _reconnects to itslef_) to ensure it handles this transaction nicely. That would involve some persistence here but note that this list of messages could well be computed from the event stream used to restore the node on startup.
+
+#### Split brain
+
+Let's see what happens when connection form Alice to Bob is interrupted and then restored:
+
+```mermaid
+sequenceDiagram
+    actor A as Alice
+    actor B as Bob
+    actor C as Carol
+    
+    note over C: leader
+    
+    A ->> B: reqTx T20
+    A ->> C: reqTx T20
+    
+    C ->> A: reqSn 9 [T20]
+    C ->> B: reqSn 9 [T20]
+    
+    C ->> B: ackSn 9
+    C ->> A: ackSn 9
+    A ->> B: ackSn 9
+    A ->> C: ackSn 9
+    B ->> A: ackSn 9
+    B ->> C: ackSn 9
+    
+    note over A: leader
+    
+    C ->> A: ReqTx T21
+    C ->> B: ReqTx T21
+    
+    A ->> C : ReqSn 10 [T21]
+    
+    A -->> B : ReqSn 10 [T21]
+    note over A: connection to Bob down
+    
+    note over A: connection to Bob up
+    A ->> B: ackSn 9
+    A ->> C: ReqSn 10 [T21]
+    A -->> B: ReqSn 10 [T21]
+```
+
+Here, all looks fine.
+
+#### AckSn not received
+
+What happens if, for some reason, some ackSn message is not received?
+
+```mermaid
+sequenceDiagram
+    actor A as Alice
+    actor B as Bob
+    actor C as Carol
+    
+    note over A: leader
+    
+    B ->> A: reqTx T1
+    B ->> C: reqTx T1
+    
+    A ->> B: reqSn 10 [T1]
+    A ->> C: reqSn 10 [T1]
+    
+    A ->> B: ackSn 10
+    A ->> C: ackSn 10
+    B ->> A: ackSn 10
+    B ->> C: ackSn 10
+    C ->> A: ackSn 10
+    
+    note over B: crashes
+    
+    C -->> B: ackSn 10
+    
+    note over B: restart
+    note over B: connection to Carol is up
+    note over B: connection to Alice is up
+    note over A: connection to Bob is up
+    note over C: connection to Bob is up
+    
+    A ->> B: ackSn 10
+    C ->> B: ackSn 10
+    
+    B ->> A: reqTx T1
+    B ->> C: reqTx T1
+    B ->> A: ackSn 10
+    B ->> C: ackSn 10
+    
+```
+
+Here, note that Bob also sends its messages concerning snapshot 10 althoug Carol and Alice don't care about them.
+
+#### reqTx for the next snapshot
+
+Let's consider the case where a node would send a reqTx just before receiving a reqSn, meaning the transaction would be included in the next snapshot, not this one. Here we ignore messages sent by Bob on restart for clarity:
+
+```mermaid
+sequenceDiagram
+    actor A as Alice
+    actor B as Bob
+    actor C as Carol
+    
+    note over A: leader
+    
+    A ->> B: reqTx T1
+    A ->> C: reqTx T1
+    
+    A ->> B: reqSn 10 [T1]
+    A ->> C: reqSn 10 [T1]
+    
+    A ->> B: ackSn 10
+    A ->> C: ackSn 10
+    B ->> A: ackSn 10
+    B ->> C: ackSn 10
+    
+    note over B: crashes
+    
+    C ->> A: reqTx T2
+    C -->> B: reqTx T2
+    
+    C ->> A: ackSn 10
+    C -->> B: ackSn 10
+    
+    note over B: restart
+    note over B: connection to Carol is up
+    note over B: connection to Alice is up
+    note over A: connection to Bob is up
+    note over C: connection to Bob is up
+    
+    A ->> B: ackSn 10
+    
+    C ->> B: reqTx T2
+    C ->> B: ackSn 10
+```
+
+Since Alice knows that snapshot 10 has been signed, she knows that Bob has seen all her messages, at least, up until `AckSn 10`.
+
+But note how Carol has to also send `reqTx T2` to Bob although it's been sent before her AckSn. This is needed because T2 is not included in snapshot 10 but should be in a later one so Carol has no way of knowing that Bob received this message.
+
+Saying that all peers have received all your messages up until your AckSn of the last signed snapshot is an approximation. What is important here is that you send your peers all the messages you would have sent to them to construct the next snapshot. 
+
 ## 2023-08-28
 
 ### Tactical 
