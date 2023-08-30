@@ -53,7 +53,7 @@ sequenceDiagram
 
 With Bob crashing, we can not be sure which messages where handled by Bob and which where not. Since Bob missed `reqSn` for snapshot 1, the head could well be stuk with Bob waiting forever to receive this reqSn. But with this solution, all the nodes are back to the state they all agreed upon with snapshot 0 and can restart safely from there.
 
-### Split brain
+#### Split brain
 
 What happens in case of split brain? Here, the connection from Alice to Bob is dead for some reason but all the other connections and the peers are all fine.
 
@@ -89,7 +89,7 @@ sequenceDiagram
 
 All looks fine and well but focus on the last ReqTx messages from Bob. Would this message reach Carol just before Carol decides to rollback then the head would be stuck again. We did not see no easy way to ensure this never happens.
     
-### AckSn not received
+#### AckSn not received
 
 What if we did not receive the AckSn of snapshot signed by everybody?
 
