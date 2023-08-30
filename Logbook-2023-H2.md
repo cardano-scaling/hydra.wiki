@@ -3,6 +3,124 @@
 
 # August 2023
 
+## 2023-08-30
+
+### FT/PG on recovering from connection errors with rollbacks
+
+A strategy to recover from a connection error could be for all the peers to rollback to the last agreed snapshot and forget about everything that happened since then. Long story short: this can't work. But let's share the exploration here.
+
+A peer has two types of TCP connections: outgoing connections to every peer and incoming connection from every peer.
+
+When a peer receives a new incoming connection it will always rollback, setting its ledger to the state of the last signed snapshot.
+
+When a peer (re-)open an outgoing connection, it will rollback and re-open all its other outgoing connections. This will make the other peers to rollback thanks to the previous rule.
+
+With this strategy:
+
+* we do not need specific messages or state management
+* We ensure cohesive view of the world between peers
+* Pending transactions need to be posted again by the clients
+
+Here is an example with Bob crashing:
+
+```mermaid
+sequenceDiagram
+    actor A as Alice
+    actor B as Bob
+    actor C as Carol
+    
+    note over A: leader
+    
+    B ->> A: ReqTx T1
+    B ->> C: ReqTx T1
+    
+    note over B: crash
+    
+    A ->> C : ReqSn 1 [T1]
+    A -->> B : ReqSn 1 [T1]
+    note over A: connection from Bob down
+    note over C: connection from Bob down
+    
+    note over B: restart
+    note over B: Bob rolls back to ledger snapshot 0
+
+    note over A: connection from Bob up
+    note over A: Alice rolls back to ledger snapshot 0
+    
+    note over C: connection from Bob up
+    note over C: Carol rolls back to ledger snapshot 0  
+```
+
+With Bob crashing, we can not be sure which messages where handled by Bob and which where not. Since Bob missed `reqSn` for snapshot 1, the head could well be stuk with Bob waiting forever to receive this reqSn. But with this solution, all the nodes are back to the state they all agreed upon with snapshot 0 and can restart safely from there.
+
+### Split brain
+
+What happens in case of split brain? Here, the connection from Alice to Bob is dead for some reason but all the other connections and the peers are all fine.
+
+```mermaid
+sequenceDiagram
+    actor A as Alice
+    actor B as Bob
+    actor C as Carol
+    
+    note over A: leader
+    
+    B ->> A: ReqTx T1
+    B ->> C: ReqTx T1
+    
+    A ->> C : ReqSn 1 [T1]
+    
+    A -->> B : ReqSn 1 [T1]
+    note over A: connection to Bob down
+    note over A: Alice rolls back to ledger snapshot 0
+    
+    note over A: connection to Bob up
+    note over B: connection from Alice up
+    note over B: Bob rolls back to ledger snapshot 0
+    
+    
+    note over A: connection to Carol re-initialized
+    note over C: connection from Alice up
+    note over C: Carol rolls back to ledger snapshot 0
+    
+    B ->> A: ReqTx T2
+    B ->> C: ReqTx T2    
+```
+
+All looks fine and well but focus on the last ReqTx messages from Bob. Would this message reach Carol just before Carol decides to rollback then the head would be stuck again. We did not see no easy way to ensure this never happens.
+    
+### AckSn not received
+
+What if we did not receive the AckSn of snapshot signed by everybody?
+
+```mermaid
+sequenceDiagram
+    actor A as Alice
+    actor B as Bob
+    actor C as Carol
+    
+    note over A: leader
+    
+    B ->> A: ReqTx T1
+    B ->> C: ReqTx T1
+    
+    A ->> C : ReqSn 1 [T1]
+    A ->> B : ReqSn 1 [T1]
+    B ->> A : AckSn 1
+    B ->> C : AckSn 1
+    A ->> B : AckSn 1
+    A ->> C : AckSn 1
+    C ->> A : AckSn 1
+    note over B: crashes
+    C -->> B : AckSn 1
+    
+    note over B: nobody will agree to revert to snapshot 0 know that they've seen snapshot 1
+```
+
+When Bob comes online again, it needs to see the AckSn from Carol or it'll be stuck forever, and so the head, for this message. But we only want to rely on rolling back to the previous agreed snapshot. But it happened that Carol and Alice have seen the AckSn from all the peers so, for these nodes, the snapshot is valid and they should never agree to cancel this snapshot and go back to the previous one as it could be an attack vector.
+
+The only way out of this situation is to, either close the head or replay message `AckSn 1` from Carol to Bob. By replaying messages we can solve our problems without relying on rollback strategy so let's forget about this.
+
 ## 2023-08-28
 
 ### Tactical 
