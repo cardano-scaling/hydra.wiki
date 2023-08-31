@@ -23,6 +23,20 @@
        If so, then don’t we have to have the headId on every event?
        or is it enough to group head state events based on reference points, like init and final states?
 
+### SB on Support inline datums in the commit endpoint 
+
+- We have a new user issue which mentiones they would like to be able to use a
+  script with inline datums.
+
+- Currently when we construct the datum in commit tx we use `TxOutDatumInTx`
+  pattern to construct `TxOutDatum`.
+
+- I thought of supporting directly `TxOutDatum` but I don't see json or cbor
+  instances for this type.
+
+- So let's start with writing a new end-to-end scenario where we will try to
+  hit the commit endpoint using a script utxo with inline datum to see a red
+  test.
 
 ## 2023-08-30
 
