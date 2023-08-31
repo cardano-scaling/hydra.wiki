@@ -38,6 +38,16 @@
   hit the commit endpoint using a script utxo with inline datum to see a red
   test.
 
+- Seems like writing a test for this would not work so easily since we
+  basically need to first change our api since it is restrictive in this sense
+  (we basically need to construct `ScriptInfo` type).
+
+- Maybe we can alter our api so if you provide the `datum` field of
+  `ScriptInfo` we set the `ScriptDatumForTxIn` with the datum hash and if it is
+  not present then you assume the datum is inlined and we build the witness
+  using `InlineScriptDatum`? 
+
+
 ## 2023-08-30
 
 ### Tactical
