@@ -3,6 +3,27 @@
 
 # August 2023
 
+## 2023-08-31
+
+### Tactical
+
+- SN:
+  - Had a chat with NMKR about book.io
+  - The protocol logic approach on ensuring liveness reminds me of: https://github.com/input-output-hk/hydra/issues/612#issuecomment-1415197707
+- SB:
+  - Reminder: Cannot find the link for the security advisory on changing the contestation period Open -> Close transition
+- PG:
+  - Restarting hydraw did not help
+  - See last exploration in the logbook
+- FT:
+  - What should we do with the state after a head gets closed?
+   + create a backup and start fresh
+   + delete it and start fresh
+   + nothing: continue appending on top of the history
+       If so, then don’t we have to have the headId on every event?
+       or is it enough to group head state events based on reference points, like init and final states?
+
+
 ## 2023-08-30
 
 ### Tactical
