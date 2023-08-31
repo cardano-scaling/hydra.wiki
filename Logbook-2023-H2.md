@@ -71,6 +71,9 @@
   commit tx further in `Tx` but might happen that we just reuse the witness we
   constructed. I am starting the investigation.
 
+- Ok, it seems we are just re-using the provided witnesses in the commit utxo
+  so no changes are needed in how we handle the datums inside of `commitTx`.
+
 ## 2023-08-30
 
 ### Tactical
