@@ -60,6 +60,9 @@
 
 - I checked also that the tests that use `TxOutDatumHash` also work. 
 
+- Now it is time to rewrite the failing test to use the inline datum when
+  constructing the request and see it green.
+
 ## 2023-08-30
 
 ### Tactical
