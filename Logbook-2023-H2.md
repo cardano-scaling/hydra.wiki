@@ -61,7 +61,15 @@
 - I checked also that the tests that use `TxOutDatumHash` also work. 
 
 - Now it is time to rewrite the failing test to use the inline datum when
-  constructing the request and see it green.
+  constructing the request and see it green. 
+
+- Moving the datum construction outside of `createOutputAtAddress` and
+  providing the wanted datum type before calling this function yields a green
+  test.
+
+- I am kinda surprised since I was expecting to see the errors comming from a
+  commit tx further in `Tx` but might happen that we just reuse the witness we
+  constructed. I am starting the investigation.
 
 ## 2023-08-30
 
