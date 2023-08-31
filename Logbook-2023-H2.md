@@ -47,6 +47,18 @@
   not present then you assume the datum is inlined and we build the witness
   using `InlineScriptDatum`? 
 
+- In this case we would also check the sent `TxOut` to match on the
+  `TxOutDatum` and in case we get `TxOutDatumHash` then the `datum` in the
+  `ScriptInfo` needs to be populated. If we get `TxOutDatumInline` we proceede
+  creating the witness using `InlineScriptDatum`.
+
+- Not sure if we need to tackle right now `NoScriptDatumForMint`? 
+
+- I made initial changes and now let's run the test to see what failure do we get.
+
+- We get the `MissingDatum` error from our api, sweet, we got ourselves a failing test.
+
+- I checked also that the tests that use `TxOutDatumHash` also work. 
 
 ## 2023-08-30
 
