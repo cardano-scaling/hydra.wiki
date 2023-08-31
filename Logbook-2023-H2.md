@@ -5,6 +5,12 @@
 
 ## 2023-08-30
 
+### Tactical
+- DF:
+  + Is there an open issue for incremental commits? Yes, it is in our roadmap but now moved to 0.13 release.
+- PG:
+  + How to move forward with network resilience?
+
 ### FT/PG on recovering from connection errors with rollbacks
 
 A strategy to recover from a connection error could be for all the peers to rollback to the last agreed snapshot and forget about everything that happened since then. Long story short: this can't work. But let's share the exploration here.
