@@ -1,6 +1,22 @@
 - [What ### is this about?](./Logbook)
 - [Older entries](./Logbook#monthly-index)
 
+# September 2023
+
+## 2023-09-04
+
+### Ensemble on stateless observation
+- Using the `ModelSpec` as a driver, started by updating the `onRollForward`
+  callback to use a new `ResolvedTx`
+- After fixing compilation issues and implementing an `undefined`, we realized
+  we cannot just directly use the `utxo` of the mockchain to `resolveTx`
+- Surprised that `resolveTx` fails after `applyTransactions`. Reason: we were
+  evaluating transactions in the wrong order and a `reverse` was missing.
+- Model fails to resolve transactions still. After some digging, it is the
+  competing `collectComTx`, where each nodes tries to collect. Our `resolveTx`
+  is now acting like a ledger and we have \"unknown TxIn\" for the \"losing\"
+  collect transactions after the \"winning\" tx spent the head output.
+
 # August 2023
 
 ## 2023-08-31
@@ -1095,7 +1111,7 @@ Writing results to: /tmp/bench-ff2c8c6fafeae1a0/1/results.csv
 ### SN on protocol logic
 
 - Investigate how we could write a test to not drop transactions from
-  `allTxs`{.verbatim} upon ttl going to zero.
+  `allTxs` upon ttl going to zero.
 - The key seems to be that we want to have conflicting transactions and each
   node see one of them first, the other one timing out (ttl).. only then, we
   should request a snapshot of them. In this situation, we would expect that the
@@ -1106,7 +1122,7 @@ Writing results to: /tmp/bench-ff2c8c6fafeae1a0/1/results.csv
   it, only delivering messages later. But that would model a behavior which is
   not present in the current networking stack (buffering and/or retransmission).
 - Another idea I had was to make two conflicting transactions first stay invalid
-  until expiry (internally only kept in `allTxs`{.verbatim}), then upon
+  until expiry (internally only kept in `allTxs`), then upon
   unlocking them, the leader to decide which one they want to have snapshotted.
   This is kind of a \"resurrecting\" semantic of previously deemed invalid
   transactions.. which is super weird to have!?
