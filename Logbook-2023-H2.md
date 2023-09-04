@@ -5,7 +5,40 @@
 
 ## 2023-09-04
 
+### Network resilience discussion
+
+* After spending some time discussing over
+  https://github.com/input-output-hk/hydra/pull/1050 and
+  https://hackmd.io/ir-9KyDcQZyB8cXm3vae1Q, we acknowledge that the
+  topic is heavily loaded, with everyone having different ideas,
+  expectations, assumptions, mental model, of what's needed and what
+  should be implemented
+* We tried to start writing a q-d based test to express what's the
+  property we want, at this stage, from this feature, something along
+  the line: All messages sent by Alice are ultimately received by Bob
+  given Bob recovers from crashes. Ideally those tests should be
+  indepednent of the actual Transport layer used and could run in
+  `IOSim` which would allow us to explore much more possible
+  interleavings
+* This formulation highlighted, or permitted the emergence, of a
+  disagreement or rather a misalignment, on what we really want:
+  * This statement says nothing about Bob's actually processing of the
+    messages received from Alice, so in essence it expresses a desired
+    propert of the system at something like OSI Layer 5 (eg. session)
+  * We might want to express a (stronger?) property at the level of
+    the `HeadLogic`, eg. OSI Layer 7, like _All network messages
+    emitted by Alice are ultimately processed by Bob_
+  * Theses properties might depend on assumptions about the behaviour
+    of lower levels (eg. might require messages are delivered
+    reliably, whatever their content may be) that can be mocked for
+    testing purposes, and tested separately. Eg. they are not
+    exclusive of each others'
+* A lot of things depend about the overall "vision" of where hydra and
+  hydra-node should be going, in which environment they should be able
+  to operate, and how they should be able to form a cluster...
+
 ### Ensemble on stateless observation
+
 - Using the `ModelSpec` as a driver, started by updating the `onRollForward`
   callback to use a new `ResolvedTx`
 - After fixing compilation issues and implementing an `undefined`, we realized
