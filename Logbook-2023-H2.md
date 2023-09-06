@@ -3,6 +3,13 @@
 
 # September 2023
 
+## 2023-09-06
+
+### FT & SB on Refactor chain state
+
+* Idle actually records information that we are in Idle just after Abort and Fanout.
+  This is in fact the reason why we can't just say we should never be on a Maybe ChainState.
+
 ## 2023-09-04
 
 ### Network resilience discussion
