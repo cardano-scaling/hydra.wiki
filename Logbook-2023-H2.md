@@ -3,6 +3,62 @@
 
 # September 2023
 
+## 2023-09-11
+
+### SB on Network Resilience
+
+- Had some fun with AB working on the network resilience problem.
+
+- What we aim to do is improve robustness of the hydra networking layer so that
+  we are able to detect which messages reached which party and resend them if
+  necessary.
+
+- Current situation is that all tests are green and we are trying to _break_
+  this code if we can. 
+
+- For this purpose I am running the demo using nix. When three nodes are spun
+  we use the tui to interact between them and I will add some iptables rules to
+  make one of the nodes drop incoming/outgoing messages.
+
+- I have the head opened and I can send some new txs and see the snapshots get
+  confirmed.
+
+- One note is that when I try to send `NewTx` for some reason I am seeing only
+  2 recipients and not three (perhaps some iptables rules leftover while I was
+  blocking the incoming/outgoing connections?)
+
+- I am now going to drop the outgoing connections for `Alice` on port 5001: 
+
+```
+sudo iptables -A OUTPUT -p tcp -d 127.0.0.1 --dport 5001 -j DROP
+```
+
+- This should prevent `Alice` from seeing the `NewTx`.
+
+- I see in the `Alices` logs a new tx but no snapshot confirmation which is good.
+
+- Other two nodes already confirmed the snapshot no 5.
+
+- I expect when I remove the added rule that `Alice` will also confirm snapshot no 5. 
+
+- And indeed `Alice` confirms snapshot no 5! great!
+
+- Ok, now I will try to block both incoming and outgoing connections on port
+  5002 (Bob's node). After some delay when I enable the port's connectivity I
+  expect Bob's node to catch up. I'll send two transactions while Bob is down.
+
+```
+sudo iptables -A OUTPUT -p tcp -d 127.0.0.1 --dport 5002 -j DROP
+sudo iptables -A INPUT -p tcp -d 127.0.0.1 --dport 5002 -j DROP
+```
+
+- After I sent the first `NewTx` I see `Alice` and `Carol` received this tx while 
+bob didn't see anything (as expected). The same happens for another tx I just did.
+
+- Let's enable Bob's node connectivity and observe what happens.
+
+- I observe new snapshots 6 and 7 confirmed! Whoo-ho!
+
 ## 2023-09-06
 
 ### FT & SB on Refactor chain state
