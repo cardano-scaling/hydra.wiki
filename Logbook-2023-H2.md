@@ -59,6 +59,28 @@ bob didn't see anything (as expected). The same happens for another tx I just di
 
 - I observe new snapshots 6 and 7 confirmed! Whoo-ho!
 
+- Now it is time to take a look at the newly added logs and make sure they make
+  sense.
+
+- First thing I noticed is that we need some knowledge to figure out which peer is which in 
+the list of acknowledged messages:
+
+```
+{"timestamp":"2023-09-11T15:07:05.82541267Z","threadId":85,"namespace":"HydraNode-\"1\"","message":{"reliability":{"localCounter":[0,1,0],"tag":"BroadcastCounter"},"tag":"Reliability"}}
+{"timestamp":"2023-09-11T15:07:05.83087419Z","threadId":85,"namespace":"HydraNode-\"1\"","message":{"reliability":{"localCounter":[2,2,0],"tag":"BroadcastCounter"},"tag":"Reliability"}}
+{"timestamp":"2023-09-11T15:07:05.831095188Z","threadId":3131,"namespace":"HydraNode-\"1\"","message":{"reliability":{"acknowledged":[2,1,1],"localCounter":[2,2,0],"missing":[2],"party":{"vkey":"f68e5624f885d521d2f43c3959a0de70496d5464bd3171aba8248f50d5d72b41"},"tag":"Resending"},"tag":"Reliability"}}
+{"timestamp":"2023-09-11T15:07:05.831505733Z","threadId":3131,"namespace":"HydraNode-\"1\"","message":{"reliability":{"acknowledged":[2,1,1],"localCounter":[2,2,1],"missing":[2],"party":{"vkey":"f68e5624f885d521d2f43c3959a0de70496d5464bd3171aba8248f50d5d72b41"},"tag":"Resending"},"tag":"Reliability"}}
+{"timestamp":"2023-09-11T15:07:25.088206461Z","threadId":85,"namespace":"HydraNode-\"1\"","message":{"reliability":{"localCounter":[2,3,2],"tag":"BroadcastCounter"},"tag":"Reliability"}}
+```
+
+- So when looking at this `[0,1,0]` I don't have the knowledge of the party
+  order in this list which is something we should improve.
+
+- We could probably add a friendly name to the party so that when we log there
+  is no need to search for the verification key through the logs, we could have
+  a party name. 
+
+
 ## 2023-09-06
 
 ### FT & SB on Refactor chain state
