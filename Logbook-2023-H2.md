@@ -3,6 +3,22 @@
 
 # September 2023
 
+## 2023-09-12
+
+### SB on Network Resilience
+
+- Continuation from the yesterdays work: I am not happy since I couldn't break
+  _master_ branch with the iptables changes I did yesterday on the _network
+  resilience_ branch. So I didn't prove anything and we need to witness that
+  this network changes are actually making the network more resilient.
+
+- Arnaud had another idea: replace ouroboros-network we are using with UDP.
+  This should make it a bit easy to make the main branch fail while our new
+  code should still continue to work.
+
+- There was some prior work/experiment related to UDP network so I'll just plug
+  this in and run the demo again.
+
 ## 2023-09-11
 
 ### SB on Network Resilience
