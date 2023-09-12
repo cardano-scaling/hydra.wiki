@@ -19,6 +19,18 @@
 - There was some prior work/experiment related to UDP network so I'll just plug
   this in and run the demo again.
 
+- Ok after plugging the udp network layer I am running the demo on code from master.
+
+- It is a bit hard to simulate network going down since if I kill `outgoing`
+  connection on a node then the other node sending a tx gets killed with the
+  permission denied error. 
+
+```
+hydra-node: RunServerException {ioException = Network.Socket.sendBuf: permission denied (Operation not permitted), host = 127.0.0.1, port = 4003}
+```
+
+- Let's try to kill `incoming` connections and see the results.
+
 ## 2023-09-11
 
 ### SB on Network Resilience
