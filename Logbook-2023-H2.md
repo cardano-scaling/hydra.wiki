@@ -32,17 +32,26 @@ hydra-node: RunServerException {ioException = Network.Socket.sendBuf: permission
 - Let's try to kill `incoming` connections and see the results.
 
 - I can't say the things I do are reliable way of stress testing this thing at
-  all. When killing incoming connnections on node 1 I somehow cause node 2 and
-  3 to not see each other. I was trying to submit new txs from all three
-  clients and observe no new snapshots created with occassional tx errors or
-  successfully submitted txs but definitely no new snapshots. My hope is to not
-  experience this with the new code we wrote. Just sorry I can't make a
-  reliable set of steps since it is hard to get everything right.
+  all. ~~When killing incoming connnections on node 1 I somehow cause node 2
+  and 3 to not see each other~~ (I had spun the tui clients wrongly derp). I
+  was trying to submit new txs from all three clients and observe no new
+  snapshots created with occassional tx errors or successfully submitted txs
+  but definitely no new snapshots. My hope is to not experience this with the
+  new code we wrote. Just sorry I can't make a reliable set of steps since it
+  is hard to get everything right.
+
+- I can close with the latest snapshot and also fanout.
 
 - One note from FT - there is a [pumba](https://github.com/alexei-led/pumba)
   docker stress test app that we could use. I think this is something I'd like
   to try tomorrow also.
 
+- Now I am running the new code using the same udp network.
+
+- What I observe after killing the incoming connection to one node is that
+  transaction is successfully created but no snapshot. As soon as I connect the
+  client I see the new snapshot and it seems that the message resending works
+  and all nodes see the tx created while one was down!
 
 ## 2023-09-11
 
