@@ -30,6 +30,7 @@ hydra-node: RunServerException {ioException = Network.Socket.sendBuf: permission
 ```
 
 - Let's try to kill `incoming` connections and see the results.
+  `sudo iptables -A INPUT -p udp -d 127.0.0.1 --dport 5001 -j DROP`
 
 - I can't say the things I do are reliable way of stress testing this thing at
   all. ~~When killing incoming connnections on node 1 I somehow cause node 2
@@ -52,6 +53,9 @@ hydra-node: RunServerException {ioException = Network.Socket.sendBuf: permission
   transaction is successfully created but no snapshot. As soon as I connect the
   client I see the new snapshot and it seems that the message resending works
   and all nodes see the tx created while one was down!
+
+- I need to re-do all these steps again and make sure to run the same steps on
+  both versions of the code in order to get something deterministic.
 
 ## 2023-09-11
 
