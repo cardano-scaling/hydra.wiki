@@ -28,6 +28,84 @@ Error relocating /nix/store/0kng9q4xk57w2f399vmxxlb15881m55w-plutus-ledger-api-l
   interacting with the network to stop the connectivity on one of the nodes and
   assert it is able to catch up with the messages send while it was down.
 
+- Running the demo with three nodes I created three new txs and see three
+  snapshots confirmed. sweet! Now it's time to bring alice's node down:
+
+  ```
+  sudo iptables -A INPUT -p tcp -d 127.0.0.1 --dport 5001 -j DROP
+  sudo iptables -A OUTPUT -p tcp -d 127.0.0.1 --dport 5001 -j DROP
+  ```
+
+- After this change I don't see anybody connected to alice any more. Let's
+  submit a new tx from bob to alice (while alice is down).
+
+- This yields _Transaction submitted successfully_ in the tui client.
+
+- Now let's do one more tx, from carol to bob.
+
+- This succeeds and now I see two new tx submissions in the history log for bob
+  and carol:
+
+  ```
+  2023-09-13 08:56:20.750442372 UTC | Transaction submitted successfully!                                                                               
+  2023-09-13 08:55:19.772470448 UTC | Transaction submitted successfully!                                                                               
+  2023-09-13 08:51:10.766242255 UTC | Snapshot #3 confirmed.
+  ```
+  while alice only sees _Snapshot #3 confirmed_.
+
+- I expect from the current master that alice will not be able to catch up and
+  see these new txs and I could close using a Snapshot #3 now.
+
+- Let's bring alice's connectivity up again: 
+
+  ```
+  sudo iptables -D INPUT -p tcp -d 127.0.0.1 --dport 5001 -j DROP
+  sudo iptables -D OUTPUT -p tcp -d 127.0.0.1 --dport 5001 -j DROP
+  
+  ```
+- Ok this didnt work since I see that alice caught up and saw the txs while the
+  node was down.
+
+- Now let's try to submit a tx from alice's node while it is down and see if
+  this breaks the networking.
+
+- I sent out a tx from alice (while it was down) to bob and see in the tui log
+  for all parties that tx submitted successfully.
+
+- Seems like I will not be able to break this networking that easily using
+  ouroboros-network. Let's switch the network stack to use udp instead and try
+  the same. But first let's bring the alices node up to see new snapshot
+  confirmed.
+
+- Ok, interesting. Now I see the Snapshot #6 confirmed by bob and carol but not
+  from alice. Might be the tui problem?
+
+- Let's try to close from alice and see which snapshot get's used.
+
+- So the head got contested and we closed using a Snapshot #6 instead.
+- Trying to fanout from alice I see this error:
+
+  ```
+  2023-09-13 09:10:17.08378109 UTC | An error happened while trying to post a transaction on-chain: ScriptFailedInWallet {redeemerPtr = "RdmrPtr Spend 0", failureReason = "ValidationFailure (ValidationFailedV2 (CekError An error has occurred:  User error:\nThe machine terminated because of an error, either from a built-in function or from an explicit use of 'error'.) [\"H25\",\"PT5\"] PlutusDebug Omitted)"}
+  ```
+- The same error is displayed in other two clients when trying to fanout. Interesting. 
+
+- Let's see what is this `H25` error about...
+
+- So this error happens in `checkFanout` function and it seems like the utxo
+  hash we are trying to close with (that is coming from the `Closed` datum) is
+  not the same as the outputs we get from a fanout transaction. 
+
+  ```
+  hasSameUTxOHash =
+    traceIfFalse $(errorCode FannedOutUtxoHashNotEqualToClosedUtxoHash) $
+      fannedOutUtxoHash == utxoHash
+
+  fannedOutUtxoHash = hashTxOuts $ take numberOfFanoutOutputs txInfoOutputs
+  ```
+- Ok this is nice. I could run the same demo on the proper branch and at least
+  make sure this fanout error is not happening there before trying udp network.
+
 ## 2023-09-12
 
 ### SB on Network Resilience
