@@ -139,6 +139,19 @@ Error relocating /nix/store/0kng9q4xk57w2f399vmxxlb15881m55w-plutus-ledger-api-l
 
 - It is very hard to test run these networking changes.
 
+- The outcome of the same steps that I did this morning on master branch and
+  now replayed them on the network-model branch lead to the head actually not
+  getting stuck. So I could fanout without any problems and didn't run into the 
+  hashes missmatch or tx lower bound problems like before.
+
+- Now the thing is: how do I convince myself this was not some interminent thing 
+that happened acidentally? :headbangingagainstthewall:
+
+- Still not happy.
+
+- Let's try to write a test that disables networking on one of the nodes for some time 
+and try to reason about and also look at the logs to see `Reliability` logs.
+
 ## 2023-09-12
 
 ### SB on Network Resilience
