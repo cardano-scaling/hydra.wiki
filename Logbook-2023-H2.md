@@ -88,8 +88,6 @@ Error relocating /nix/store/0kng9q4xk57w2f399vmxxlb15881m55w-plutus-ledger-api-l
   ```
   2023-09-13 09:10:17.08378109 UTC | An error happened while trying to post a transaction on-chain: ScriptFailedInWallet {redeemerPtr = "RdmrPtr Spend 0", failureReason = "ValidationFailure (ValidationFailedV2 (CekError An error has occurred:  User error:\nThe machine terminated because of an error, either from a built-in function or from an explicit use of 'error'.) [\"H25\",\"PT5\"] PlutusDebug Omitted)"}
   ```
-- The same error is displayed in other two clients when trying to fanout. Interesting. 
-
 - Let's see what is this `H25` error about...
 
 - So this error happens in `checkFanout` function and it seems like the utxo
@@ -103,8 +101,43 @@ Error relocating /nix/store/0kng9q4xk57w2f399vmxxlb15881m55w-plutus-ledger-api-l
 
   fannedOutUtxoHash = hashTxOuts $ take numberOfFanoutOutputs txInfoOutputs
   ```
+- There is a different error when trying to fanout from bob or carol `H26`
+  which is `LowerBoundBeforeContestationDeadline`.
+
+- This happens on fanout in the head contract here: 
+
+   ```
+     afterContestationDeadline =
+       case ivFrom (txInfoValidRange txInfo) of
+         LowerBound (Finite time) _ ->
+           traceIfFalse $(errorCode LowerBoundBeforeContestationDeadline) $
+             time > contestationDeadline
+   ```
+   So it seems that the fanout tx lower validity bound is after the
+   contestation deadline and for us to contest this lower bound needs to be
+   after the deadline. So something is off there.
+
 - Ok this is nice. I could run the same demo on the proper branch and at least
   make sure this fanout error is not happening there before trying udp network.
+
+- Since FT is around we decided to give a shot to do a docker demo option using
+  pumba software.
+
+- We tried running the master version of the demo restarting alice's container
+  every 10 seconds. So submitting a new txs from two different clients and
+  restarting alice node constantly leads to closing using the last known
+  snapshot and ignoring the new txs that alice didn't see.
+
+- This is not optimal so let's see what happens when we run the same using the
+  new code.
+  
+- The results are pretty similar and I witnessed some of the txs being ignored
+  by some client and closing only with the last known snapshot.
+
+- Now I could run the nix version of the demo to make sure I don't end up with
+  a stuck head like this morning.
+
+- It is very hard to test run these networking changes.
 
 ## 2023-09-12
 
