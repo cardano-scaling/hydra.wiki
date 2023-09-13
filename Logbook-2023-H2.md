@@ -3,6 +3,31 @@
 
 # September 2023
 
+## 2023-09-13
+
+### SB on Network Resilience
+
+- Back to the laboratory! What we want is to be able to say that the new code
+  outperforms the current master when it comes to network reliability.
+
+- We had the idea of using the _pumba_ software to stress test our hydra-nodes 
+docker images but experienced problems building the docker image:
+
+```
+Error relocating /nix/store/0kng9q4xk57w2f399vmxxlb15881m55w-plutus-ledger-api-lib-plutus-ledger-api-x86_64-unknown-linux-musl-1.7.0.1/lib/x86_64-linux
+```
+
+- To resolve this we forked the project and run the CI for building docker
+  images and this takes some sweet time (> 1 hour) 
+
+- In the meantime I will go through running the demo locally one more time and
+  make sure all the steps are correct between two runs on two different
+  branches (yestarday I had spun one of the tui clients wrong)
+
+- There is also option to write a test and use some linux binary capable of
+  interacting with the network to stop the connectivity on one of the nodes and
+  assert it is able to catch up with the messages send while it was down.
+
 ## 2023-09-12
 
 ### SB on Network Resilience
