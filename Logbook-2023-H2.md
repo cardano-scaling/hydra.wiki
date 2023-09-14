@@ -3,6 +3,25 @@
 
 # September 2023
 
+## 2023-09-14
+### SB on Network Resilience
+
+- I noticed that the benchmarks are failing on our CI.
+
+- That is understandable since our code is just POC and suboptimal. We are
+  still trying to access list indices and keep the messages in the Sequence
+  data structure.
+  
+- Rewrote Reliability module to use `Vectors` everywhere and I am noticing
+  improvement when running the benchmarks but the code is still slow.
+
+- Don't want to profile this code but at the same time I'd like to see green
+  CI.
+
+- Perhaps I could do some simple improvement by deleting already seen messages
+  and see if that helps enough so we see green benchmarks.
+
+
 ## 2023-09-13
 
 ### SB on Network Resilience
