@@ -21,6 +21,37 @@
 - Perhaps I could do some simple improvement by deleting already seen messages
   and see if that helps enough so we see green benchmarks.
 
+### SB on Running Hydraw 
+
+- We currently use PG's instance of Hydraw and it is broken for a week now so
+  we are not able to run the daily checks on tactical meetings.
+
+- Head is still alive and we can do `NewTx` using the tui clients.
+
+- Trying to run Hydraw on my aws instance the container just wont start: 
+
+   ```
+   OCI runtime execution failed executable "hydraw" not found in $PATH
+   ```
+- We use `entrypoint` in our docker-compose. 
+
+- Since I am familiar with docker (not) I ofcourse try to bruteforce my way out
+  of this.
+  
+- I compiled hydraw on the machine and copied the binary to the folder I added
+  as the new volume in the docker-compose file.
+
+- Still it doesn't work so I dig around the internet searching for something
+  that could help me out.
+
+- I switched from using `entrypoint` to `command` and voila it works!
+
+- Testing that I can actually draw and I see pixels! Yay!
+
+- Updating tactical document to use this new instance.
+
+- Tempted to rewrite hydraw frontend in haskell completely and see if this
+  solves our concurrency issues.
 
 ## 2023-09-13
 
