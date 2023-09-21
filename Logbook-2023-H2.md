@@ -35,6 +35,23 @@
     transactions and retrieving them later by id (exactly once)
   + Could/should unit test this
 
+## 2023-09-21
+
+### SB on Network Resilience delete sent messages
+
+- Now that we have a sceleton working let's improve by deleting old/already
+  seen messages.
+
+- Algorithm should be fairly simple - we need a data structure to record if all
+  parties have seen the message we sent out. When this happens we need to
+  remove this message index.
+
+- Since right now messages are stored in a `Vector` we should convert it to
+  `Map` probably since vector will re-index after deleting messages and we will
+  loose track of our indices.
+
+- Let's start by writing a test TM 
+
 ## 2023-09-14
 
 ### SB on Network Resilience
