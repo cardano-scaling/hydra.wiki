@@ -3,7 +3,30 @@
 
 # September 2023
 
+## 2023-09-22
+
+### SN/SB on Hydra support in Kupo
+
+- To test kupo integration, a `hydra-cluster` command that spins up a devnet,
+  opens a head with some `UTxO` inside and just waits, would be handy to have.
+- Hacking it quickly into `hydra-cluster --devnet` at first and see what is
+  needed for a more polished command line later.
+- `waitSlot` requires `/checkpoints` to be non-empty, however these only
+  get set `onRollForward` and our hydra client currently only does that on
+  `SnapshotConfirmed`. Do it also on `HeadIsOpen`?
+- We wanted to represent the `HeadIsOpen` as the `GenesisPoint`, but the
+  `insertCheckpoints` functions fails on using `pointToRow` as it seemingly does
+  not expect to insert a genesis point to the db.
+- By producing a "normal block" point we get a checkpoint at slot 0
+- Now to add some utxo, we must handle `TxValid` messages, store them and yield
+  a "hydra block" with those transactions whenever we see a `SnapshotConfirmed`
+  message
+  + We introduced a `TransactionStore` handle which captures the idea of pushing
+    transactions and retrieving them later by id (exactly once)
+  + Could/should unit test this
+
 ## 2023-09-14
+
 ### SB on Network Resilience
 
 - I noticed that the benchmarks are failing on our CI.
