@@ -3,6 +3,16 @@
 
 # September 2023
 
+## 2023-09-25
+
+### SN on Kupo
+
+- Many tests depend on a busy node, which is synchronizing (or already a
+  synchronized) quite some history. How to replicate that for Hydra?
+- For a basic, idle Hydra head we can use `hydra-cluster --devnet`
+- For a busy Hydra head we could maybe use a variant of the `cabal bench
+  hydra-cluster` run?
+
 ## 2023-09-22
 
 ### SN/SB on Hydra support in Kupo
