@@ -5,6 +5,25 @@
 
 ## 2023-09-25
 
+### Tactical notes
+
++ FT: 
+  - Plutus errors when trying to load file commit.commit.uplc as compiled code
+
++ PG:
+  - Can’t compile anymore 🙁 -> we need libblst dependency
+  - Close the head? Yes, let’s close
+
++ SN:
+  - Monthly report reminder (let’s finish soon)
+     - Next monthly? All clear?
+     - Arnaud owns the organization
+     - Franco does the demo
+  - Weekly updates
+     - Just do on cardano-updates
+     - Aiken script discussion - shall we have one already?
+        -> Grooming Tomorrow
+
 ### SN on Kupo
 
 - Many tests depend on a busy node, which is synchronizing (or already a
