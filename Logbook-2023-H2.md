@@ -18,7 +18,7 @@ sudo iptables -A OUTPUT -p tcp -d 127.0.0.1 --dport 5001 -j REJECT --reject-with
 ```
 - Alice doesn't see anybody connecting.
 
-- Other peers see Alice is stil connected because we didn't kill outgoing
+- Other peers see Alice is still connected because we didn't kill outgoing
   connection.
 
 - While alice incoming connection is down we issue a new tx from bob or carol.
@@ -41,6 +41,8 @@ sudo iptables -D OUTPUT -p tcp -d 127.0.0.1 --dport 5001 -j REJECT --reject-with
 - When we submit new txs from Bob and Carol we observe that no new snapshots get confirmed and 
 the Head can be closed with the first snapshot seen by all parties.
 
+- When we do all of the steps above on `network_model` branch we do observe Alice is able to _recover_ 
+once it is up and the snapshots continue to get confirmed.
 
 ## 2023-09-25
 
