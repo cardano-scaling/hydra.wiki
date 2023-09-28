@@ -3,6 +3,45 @@
 
 # September 2023
 
+## 2023-09-28
+
+### PG and SB on Network resilience testing
+
+- Open a head 
+
+- Issue NewTx and see snapshot confirmed
+
+- Use this iptables rule to shutdown Alice's incoming connections
+
+```
+sudo iptables -A OUTPUT -p tcp -d 127.0.0.1 --dport 5001 -j REJECT --reject-with tcp-reset
+```
+- Alice doesn't see anybody connecting.
+
+- Other peers see Alice is stil connected because we didn't kill outgoing
+  connection.
+
+- While alice incoming connection is down we issue a new tx from bob or carol.
+
+- Transaction submitted successfully for Bob and Carol but Alice ofcourse don't
+  see this one.
+
+- Delete the iptables rule for alice:
+
+```
+sudo iptables -D OUTPUT -p tcp -d 127.0.0.1 --dport 5001 -j REJECT --reject-with tcp-reset
+```
+
+- Bob and Carol reconnect to Alice but Alice doesn't see this new tx
+  submitted which is expected and no snapshot is produced.
+
+- This already should be fine to demonstrate that the network is not working
+  optimally on current master.
+
+- When we submit new txs from Bob and Carol we observe that no new snapshots get confirmed and 
+the Head can be closed with the first snapshot seen by all parties.
+
+
 ## 2023-09-25
 
 ### Tactical notes
