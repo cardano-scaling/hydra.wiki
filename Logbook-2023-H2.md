@@ -3,11 +3,29 @@
 
 # September 2023
 
+## 2023-10-02
+
+### AB and SB on Network Resilience
+
+* We realised that PR [#1074](https://github.com/input-output-hk/hydra/pull/1074) has been red since last Wednesday: The hydra-cluster benchmarks are not able to run to completion anymore. There's been quite a few new commits pushed on top of a red CI without us noticing and it's now really hard to troubleshoot
+* We `git bisect` the `cabal bench hydra-cluster` run that's failing and find the ["guilty" commit](https://github.com/input-output-hk/hydra/commit/2e3aed05f95619f79f44c51399028d8a796c728f): This commit fixed the "network stress test" but broke the benchmark
+* Trying to troubleshoot the issue, experimenting with different changes but without much success initially. It seems the problems has its root in the _messages garbage collection_ and the way it updates various counters but it's unclear why. Reverting the change on top of the branch's HEAD does not help and we either can run the benchmarks or make the test pass but not both
+* Investigating a bit more we found several issues:
+  * The benchmark can fail because of a "resend storm": The nodes are so busy resending messages they cannot make progress anymore. This appears to be caused by the fact we don't check anymore for node's quiescence before deciding to resend messages
+  * The tests can fail because one or the other peer stops earlier and the other peer's timeout is triggered
+  * Somewhere in the refactoring atomicity of counter updates has been lost which means that messages can be "lost" by duplicating their ids (this is observable sometimes in the benchmark runs)
+  * The underlying network layer runs one thread per connection which means `callback` **must** be threadsafe. This is not observable in the stress test because we have only 2 parties and the network layer is a simple queue
+
+* Created another [draft PR](https://github.com/input-output-hk/hydra/pull/1094) to restart from a sane base, eg. the last commit with a [green benchmarks](https://github.com/input-output-hk/hydra/commit/15bf75f7f38df4e7a899ee61f3057a2d4418acf8), then slowly cherry-picked and adapted various changes:
+  * Remove all messages garbage collection logic which seems problematic. Also, tracking messages with an `IntMap` seems a bit odd as a `Sequence` with an offset would be simpler and more efficient but we leave that aside rn
+  * Only check messages resending when the peer is quiescent, eg. upon a `Ping`
+  * Update comments
+
 ## 2023-09-28
 
 ### PG and SB on Network resilience testing
 
-- Open a head 
+- Open a head
 
 - Issue NewTx and see snapshot confirmed
 
@@ -38,17 +56,17 @@ sudo iptables -D OUTPUT -p tcp -d 127.0.0.1 --dport 5001 -j REJECT --reject-with
 - This already should be fine to demonstrate that the network is not working
   optimally on current master.
 
-- When we submit new txs from Bob and Carol we observe that no new snapshots get confirmed and 
+- When we submit new txs from Bob and Carol we observe that no new snapshots get confirmed and
 the Head can be closed with the first snapshot seen by all parties.
 
-- When we do all of the steps above on `network_model` branch we do observe Alice is able to _recover_ 
+- When we do all of the steps above on `network_model` branch we do observe Alice is able to _recover_
 once it is up and the snapshots continue to get confirmed.
 
 ## 2023-09-25
 
 ### Tactical notes
 
-+ FT: 
++ FT:
   - Plutus errors when trying to load file commit.commit.uplc as compiled code
 
 + PG:
@@ -110,7 +128,7 @@ once it is up and the snapshots continue to get confirmed.
   `Map` probably since vector will re-index after deleting messages and we will
   loose track of our indices.
 
-- Let's start by writing a test TM 
+- Let's start by writing a test TM
 
 ## 2023-09-14
 
@@ -121,7 +139,7 @@ once it is up and the snapshots continue to get confirmed.
 - That is understandable since our code is just POC and suboptimal. We are
   still trying to access list indices and keep the messages in the Sequence
   data structure.
-  
+
 - Rewrote Reliability module to use `Vectors` everywhere and I am noticing
   improvement when running the benchmarks but the code is still slow.
 
@@ -131,23 +149,23 @@ once it is up and the snapshots continue to get confirmed.
 - Perhaps I could do some simple improvement by deleting already seen messages
   and see if that helps enough so we see green benchmarks.
 
-### SB on Running Hydraw 
+### SB on Running Hydraw
 
 - We currently use PG's instance of Hydraw and it is broken for a week now so
   we are not able to run the daily checks on tactical meetings.
 
 - Head is still alive and we can do `NewTx` using the tui clients.
 
-- Trying to run Hydraw on my aws instance the container just wont start: 
+- Trying to run Hydraw on my aws instance the container just wont start:
 
    ```
    OCI runtime execution failed executable "hydraw" not found in $PATH
    ```
-- We use `entrypoint` in our docker-compose. 
+- We use `entrypoint` in our docker-compose.
 
 - Since I am familiar with docker (not) I ofcourse try to bruteforce my way out
   of this.
-  
+
 - I compiled hydraw on the machine and copied the binary to the folder I added
   as the new volume in the docker-compose file.
 
@@ -170,7 +188,7 @@ once it is up and the snapshots continue to get confirmed.
 - Back to the laboratory! What we want is to be able to say that the new code
   outperforms the current master when it comes to network reliability.
 
-- We had the idea of using the _pumba_ software to stress test our hydra-nodes 
+- We had the idea of using the _pumba_ software to stress test our hydra-nodes
 docker images but experienced problems building the docker image:
 
 ```
@@ -178,7 +196,7 @@ Error relocating /nix/store/0kng9q4xk57w2f399vmxxlb15881m55w-plutus-ledger-api-l
 ```
 
 - To resolve this we forked the project and run the CI for building docker
-  images and this takes some sweet time (> 1 hour) 
+  images and this takes some sweet time (> 1 hour)
 
 - In the meantime I will go through running the demo locally one more time and
   make sure all the steps are correct between two runs on two different
@@ -207,8 +225,8 @@ Error relocating /nix/store/0kng9q4xk57w2f399vmxxlb15881m55w-plutus-ledger-api-l
   and carol:
 
   ```
-  2023-09-13 08:56:20.750442372 UTC | Transaction submitted successfully!                                                                               
-  2023-09-13 08:55:19.772470448 UTC | Transaction submitted successfully!                                                                               
+  2023-09-13 08:56:20.750442372 UTC | Transaction submitted successfully!
+  2023-09-13 08:55:19.772470448 UTC | Transaction submitted successfully!
   2023-09-13 08:51:10.766242255 UTC | Snapshot #3 confirmed.
   ```
   while alice only sees _Snapshot #3 confirmed_.
@@ -216,12 +234,12 @@ Error relocating /nix/store/0kng9q4xk57w2f399vmxxlb15881m55w-plutus-ledger-api-l
 - I expect from the current master that alice will not be able to catch up and
   see these new txs and I could close using a Snapshot #3 now.
 
-- Let's bring alice's connectivity up again: 
+- Let's bring alice's connectivity up again:
 
   ```
   sudo iptables -D INPUT -p tcp -d 127.0.0.1 --dport 5001 -j DROP
   sudo iptables -D OUTPUT -p tcp -d 127.0.0.1 --dport 5001 -j DROP
-  
+
   ```
 - Ok this didnt work since I see that alice caught up and saw the txs while the
   node was down.
@@ -252,7 +270,7 @@ Error relocating /nix/store/0kng9q4xk57w2f399vmxxlb15881m55w-plutus-ledger-api-l
 
 - So this error happens in `checkFanout` function and it seems like the utxo
   hash we are trying to close with (that is coming from the `Closed` datum) is
-  not the same as the outputs we get from a fanout transaction. 
+  not the same as the outputs we get from a fanout transaction.
 
   ```
   hasSameUTxOHash =
@@ -264,7 +282,7 @@ Error relocating /nix/store/0kng9q4xk57w2f399vmxxlb15881m55w-plutus-ledger-api-l
 - There is a different error when trying to fanout from bob or carol `H26`
   which is `LowerBoundBeforeContestationDeadline`.
 
-- This happens on fanout in the head contract here: 
+- This happens on fanout in the head contract here:
 
    ```
      afterContestationDeadline =
@@ -290,7 +308,7 @@ Error relocating /nix/store/0kng9q4xk57w2f399vmxxlb15881m55w-plutus-ledger-api-l
 
 - This is not optimal so let's see what happens when we run the same using the
   new code.
-  
+
 - The results are pretty similar and I witnessed some of the txs being ignored
   by some client and closing only with the last known snapshot.
 
@@ -301,15 +319,15 @@ Error relocating /nix/store/0kng9q4xk57w2f399vmxxlb15881m55w-plutus-ledger-api-l
 
 - The outcome of the same steps that I did this morning on master branch and
   now replayed them on the network-model branch lead to the head actually not
-  getting stuck. So I could fanout without any problems and didn't run into the 
+  getting stuck. So I could fanout without any problems and didn't run into the
   hashes missmatch or tx lower bound problems like before.
 
-- Now the thing is: how do I convince myself this was not some interminent thing 
+- Now the thing is: how do I convince myself this was not some interminent thing
 that happened acidentally? :headbangingagainstthewall:
 
 - Still not happy.
 
-- Let's try to write a test that disables networking on one of the nodes for some time 
+- Let's try to write a test that disables networking on one of the nodes for some time
 and try to reason about and also look at the logs to see `Reliability` logs.
 
 ## 2023-09-12
@@ -332,7 +350,7 @@ and try to reason about and also look at the logs to see `Reliability` logs.
 
 - It is a bit hard to simulate network going down since if I kill `outgoing`
   connection on a node then the other node sending a tx gets killed with the
-  permission denied error. 
+  permission denied error.
 
 ```
 hydra-node: RunServerException {ioException = Network.Socket.sendBuf: permission denied (Operation not permitted), host = 127.0.0.1, port = 4003}
@@ -377,7 +395,7 @@ hydra-node: RunServerException {ioException = Network.Socket.sendBuf: permission
   necessary.
 
 - Current situation is that all tests are green and we are trying to _break_
-  this code if we can. 
+  this code if we can.
 
 - For this purpose I am running the demo using nix. When three nodes are spun
   we use the tui to interact between them and I will add some iptables rules to
@@ -390,7 +408,7 @@ hydra-node: RunServerException {ioException = Network.Socket.sendBuf: permission
   2 recipients and not three (perhaps some iptables rules leftover while I was
   blocking the incoming/outgoing connections?)
 
-- I am now going to drop the outgoing connections for `Alice` on port 5001: 
+- I am now going to drop the outgoing connections for `Alice` on port 5001:
 
 ```
 sudo iptables -A OUTPUT -p tcp -d 127.0.0.1 --dport 5001 -j DROP
@@ -402,7 +420,7 @@ sudo iptables -A OUTPUT -p tcp -d 127.0.0.1 --dport 5001 -j DROP
 
 - Other two nodes already confirmed the snapshot no 5.
 
-- I expect when I remove the added rule that `Alice` will also confirm snapshot no 5. 
+- I expect when I remove the added rule that `Alice` will also confirm snapshot no 5.
 
 - And indeed `Alice` confirms snapshot no 5! great!
 
@@ -415,7 +433,7 @@ sudo iptables -A OUTPUT -p tcp -d 127.0.0.1 --dport 5002 -j DROP
 sudo iptables -A INPUT -p tcp -d 127.0.0.1 --dport 5002 -j DROP
 ```
 
-- After I sent the first `NewTx` I see `Alice` and `Carol` received this tx while 
+- After I sent the first `NewTx` I see `Alice` and `Carol` received this tx while
 bob didn't see anything (as expected). The same happens for another tx I just did.
 
 - Let's enable Bob's node connectivity and observe what happens.
@@ -425,7 +443,7 @@ bob didn't see anything (as expected). The same happens for another tx I just di
 - Now it is time to take a look at the newly added logs and make sure they make
   sense.
 
-- First thing I noticed is that we need some knowledge to figure out which peer is which in 
+- First thing I noticed is that we need some knowledge to figure out which peer is which in
 the list of acknowledged messages:
 
 ```
@@ -441,7 +459,7 @@ the list of acknowledged messages:
 
 - We could probably add a friendly name to the party so that when we log there
   is no need to search for the verification key through the logs, we could have
-  a party name. 
+  a party name.
 
 
 ## 2023-09-06
