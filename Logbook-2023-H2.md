@@ -1,7 +1,7 @@
 - [What ### is this about?](./Logbook)
 - [Older entries](./Logbook#monthly-index)
 
-# September 2023
+# October 2023
 
 ## 2023-10-20
 
@@ -276,6 +276,8 @@ Checking impact of new script:
     efficient but we leave that aside rn
   * Only check messages resending when the peer is quiescent, eg. upon a `Ping`
   * Update comments
+
+# September 2023
 
 ## 2023-09-28
 
