@@ -3,21 +3,107 @@
 
 # September 2023
 
+## 2023-10-06
+
+### Weekly Update
+
+#### Achievements
+
+* 🎉Release 0.13.0
+* 🦺Published vulnerability reports
+* 📶Merged network resilience work part I
+* 📣Planning for Cardano Summit participation
+* 💸Discussions with funded Catalyst projects wanting to build on Hydra for support
+* 📄Merged typos fix PR from @omahs
+
+#### Plan for next week
+
+* Complete Aiken commit validator script
+* Complete Kupo integration
+* 🧱Brick upgrade on TUI
+* 🧹Clean backlog
+* 🎭Prepare and rehearse demo and talk for Cardano Summit
+
+## 2023-10-05
+
+### Aiken Commit script
+
+* Mutation tests for commit are passing whereas they should fail: When we change the error code for commit validator, the `Commit` mutations succeeds even though we change the error code
+  * Actually the commit validator is not run in the `Commit` transaction :facepalm:
+  * running `Abort` or `CollectCom` yields the same problem though
+  * We don't have a mutation check in place for the `νCommit` validator !!
+
+We want to write mutation tests in the `Abort` and `CollectCom` context to check this validator is correctly run
+* We add a test to the `Abort` for the commit validator by not burning the ST. The validators fail for different reasons
+
+Checking that νCommit fails in `CollectCom` tx because the ST is not present requires changing the value
+
+Now we want to tackle the same for the `νInitial` script which fails for same reason in the `Abort` tx case -> we realise it's a bit cumbersome and perhaps it would be just fine to check a _list of errors_ and use the same mutation to handle several cases.
+
+Rebased the aiken branch on top of our PR for commit/initial mutation tests, those fail because the expected error is not there.
+* This seems to be related to a comment made in passing by SN that aiken strips away all error strings from the produced script by default
+* Need to add the `-k` flag to aiken to keep the failure strings around because otherwise the tests fail
+
+Checking impact of new script:
+* We checked with the benchmarks that the maximum parties for `Abort` and `CollectCom` transactions is 10.
+* The size of the `νCommit` script is about 1100 bytes and using inlined strings in the `traceError` does not change it significantly.
+  What has a drastic impact is the complete removal of `trace` but this means we don't get any error reporting.
+* Note that even though the benchmarks say we can host 10 parties, the `StateSpec` tests fail above 7 parties.
+
+### Tactical - Discussion about [Chess game proposal](https://github.com/input-output-hk/hydra/issues/1098)
+
+* Could be ready for Dubaï if we start now, at least with very simple TUI?
+* We want to clean the backlog first and work on this showcase
+* Q: Is this worthwhile for attendees at Dubaï? People might be more interested in payments, auctions,... In Lausanne people were asking questions about those topics
+
+* What would chess prove that auctions wouldn't prove?
+  * Auctions is not runnable rn, nobody is working on it anymore
+  * ➡️Running a game requires moving scripts to/from the Head
+  * Chess is an application that's usable by "anyone"
+  * It would prove real-world applications can be built on top of Hydra
+  * It would lead us to do the work to have it running and used by us
+
 ## 2023-10-02
 
 ### AB and SB on Network Resilience
 
-* We realised that PR [#1074](https://github.com/input-output-hk/hydra/pull/1074) has been red since last Wednesday: The hydra-cluster benchmarks are not able to run to completion anymore. There's been quite a few new commits pushed on top of a red CI without us noticing and it's now really hard to troubleshoot
+* We realised that PR
+  [#1074](https://github.com/input-output-hk/hydra/pull/1074) has been
+  red since last Wednesday: The hydra-cluster benchmarks are not able
+  to run to completion anymore. There's been quite a few new commits
+  pushed on top of a red CI without us noticing and it's now really
+  hard to troubleshoot
 * We `git bisect` the `cabal bench hydra-cluster` run that's failing and find the ["guilty" commit](https://github.com/input-output-hk/hydra/commit/2e3aed05f95619f79f44c51399028d8a796c728f): This commit fixed the "network stress test" but broke the benchmark
-* Trying to troubleshoot the issue, experimenting with different changes but without much success initially. It seems the problems has its root in the _messages garbage collection_ and the way it updates various counters but it's unclear why. Reverting the change on top of the branch's HEAD does not help and we either can run the benchmarks or make the test pass but not both
+* Trying to troubleshoot the issue, experimenting with different
+  changes but without much success initially. It seems the problems
+  has its root in the _messages garbage collection_ and the way it
+  updates various counters but it's unclear why. Reverting the change
+  on top of the branch's HEAD does not help and we either can run the
+  benchmarks or make the test pass but not both
 * Investigating a bit more we found several issues:
-  * The benchmark can fail because of a "resend storm": The nodes are so busy resending messages they cannot make progress anymore. This appears to be caused by the fact we don't check anymore for node's quiescence before deciding to resend messages
-  * The tests can fail because one or the other peer stops earlier and the other peer's timeout is triggered
-  * Somewhere in the refactoring atomicity of counter updates has been lost which means that messages can be "lost" by duplicating their ids (this is observable sometimes in the benchmark runs)
-  * The underlying network layer runs one thread per connection which means `callback` **must** be threadsafe. This is not observable in the stress test because we have only 2 parties and the network layer is a simple queue
+  * The benchmark can fail because of a "resend storm": The nodes are
+    so busy resending messages they cannot make progress anymore. This
+    appears to be caused by the fact we don't check anymore for node's
+    quiescence before deciding to resend messages
+  * The tests can fail because one or the other peer stops earlier and
+    the other peer's timeout is triggered
+  * Somewhere in the refactoring atomicity of counter updates has been
+    lost which means that messages can be "lost" by duplicating their
+    ids (this is observable sometimes in the benchmark runs)
+  * The underlying network layer runs one thread per connection which
+    means `callback` **must** be threadsafe. This is not observable in
+    the stress test because we have only 2 parties and the network
+    layer is a simple queue
 
-* Created another [draft PR](https://github.com/input-output-hk/hydra/pull/1094) to restart from a sane base, eg. the last commit with a [green benchmarks](https://github.com/input-output-hk/hydra/commit/15bf75f7f38df4e7a899ee61f3057a2d4418acf8), then slowly cherry-picked and adapted various changes:
-  * Remove all messages garbage collection logic which seems problematic. Also, tracking messages with an `IntMap` seems a bit odd as a `Sequence` with an offset would be simpler and more efficient but we leave that aside rn
+* Created another [draft
+  PR](https://github.com/input-output-hk/hydra/pull/1094) to restart
+  from a sane base, eg. the last commit with a [green
+  benchmarks](https://github.com/input-output-hk/hydra/commit/15bf75f7f38df4e7a899ee61f3057a2d4418acf8),
+  then slowly cherry-picked and adapted various changes:
+  * Remove all messages garbage collection logic which seems
+    problematic. Also, tracking messages with an `IntMap` seems a bit
+    odd as a `Sequence` with an offset would be simpler and more
+    efficient but we leave that aside rn
   * Only check messages resending when the peer is quiescent, eg. upon a `Ping`
   * Update comments
 
