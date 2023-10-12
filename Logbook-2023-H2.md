@@ -3,6 +3,12 @@
 
 # September 2023
 
+## 2023-10-12
+
+### Building a DApp on Hydra
+
+We brainstorm what it would look like to build a DApp (game) on top of Hydra that would be mostly like another app for end-users, eg. a [Chess game](https://github.com/input-output-hk/hydra/issues/1098). We spent some time on Miro trying to [storymap](https://miro.com/app/board/uXjVMA_OXQ0=/?moveToWidget=3458764566602788714&cot=14) a 2 players game, and [high-level architecture](https://miro.com/app/board/uXjVMA_OXQ0=/?moveToWidget=3458764561779396079&cot=14).
+
 ## 2023-10-11
 
 ### R&D meeting
@@ -13,6 +19,35 @@
   * Another based on "Transaction Multisig" where the parties agree out-of-band on an Open->Open transition, craft and multisign relevant transaction, and then reflect the result off-chain
 * Reached out to @chak to check whether or not the latter solution still makes sense
 
+## 2023-10-10
+
+### Grooming session
+
+* Discussing remaining work to be done on [Network resilience](https://github.com/input-output-hk/hydra/issues/1079), we think it's "good enough" for now and we need more evidence to go the extra mile and guarantee the node can always pick up in cases of crashes
+  * We close the issue and create a [follow-up](https://github.com/input-output-hk/hydra/issues/1106) issue to implement some tests that will explicitly try to expose those issues and test the cluster for consistency in face of non-byzantine failures
+* Discussed incremental commit/decommits, whether there's more grooming to be done, and where to put them on the roadmap
+  * We agree it's a feature that quite a few people expressed interest in but it would be great to have some (one) concrete use case demonstrating the need and how to use that feature
+  * SB mentions that we experienced a problem incremental commits would have solved on Hydraw, namely the situation where one party holds all UTxOs therefore preventing other parties to post a tx
+
+Getting the list of versions along with their release dates, seems like we consistently have a 6 weeks rhythm, so next version (0.14.0) would be due mid-November:
+
+```
+% for t in $(git tag ) ; do echo "$t $(git log -n 1 --format=%ad --date=short $t)"; done | sort -V
+0.1.0 2021-09-30
+0.2.0 2021-12-14
+0.3.0 2022-02-02
+0.4.0 2022-03-23
+0.5.0 2022-05-06
+0.6.0 2022-06-22
+0.7.0 2022-08-23
+0.8.0 2022-10-27
+0.8.1 2022-11-17
+0.9.0 2023-03-02
+0.10.0 2023-05-11
+0.11.0 2023-06-30
+0.12.0 2023-08-18
+0.13.0 2023-10-03
+```
 
 ## 2023-10-06
 
