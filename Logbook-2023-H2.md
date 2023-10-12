@@ -3,6 +3,17 @@
 
 # September 2023
 
+## 2023-10-11
+
+### R&D meeting
+
+* Short meeting to discuss incremental commits and [decommits](https://github.com/input-output-hk/hydra/issues/1057) with Mathias and Sandro
+* There seems to be 2 competing approaches:
+  * One approach based on "Snapshot Preparation" whereby the parties prepare off-chain a snapshot that's multisigned and authorises the Open -> Open transition
+  * Another based on "Transaction Multisig" where the parties agree out-of-band on an Open->Open transition, craft and multisign relevant transaction, and then reflect the result off-chain
+* Reached out to @chak to check whether or not the latter solution still makes sense
+
+
 ## 2023-10-06
 
 ### Weekly Update
