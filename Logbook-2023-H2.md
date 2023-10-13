@@ -127,6 +127,30 @@ Trying to do the same for hydra-node, I realise (again) how cumbersome configuri
 * It needs a bunch of keys, both private and public
 * It needs a cardano-node running with an open socket otherwise it just crashes
 
+## 2023-10-13
+
+## SB on Hydra Poll
+
+- One nice idea for the Dubai summit is to have a poll dApp running on Hydra  
+
+- Since we are Haskell developers building frontend is not an easy task for us.
+
+- Our findings are that to use any frontend library for building transactions
+  you need to have your wallet loaded.
+
+- We have the frontend talking to a hydra-node over websocket and we loaded nami wallet 
+to build the new tx to send to open hydra Head.
+
+- How to load key address to nami? 
+
+- Hydra doesn't understand extended key format so it seems like a good idea to
+  add that functionality.
+
+- This would provide us with a way of having cardano key generated from some
+  recovery phrase. This key could be loaded into hydra-node and also recovered
+  in the nami wallet so that we could build a tx on frontend and have it
+  recognized by hydra-node in an open head.
+
 ## 2023-10-12
 
 ### Building a DApp on Hydra
