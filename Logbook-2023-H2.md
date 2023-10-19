@@ -3,6 +3,55 @@
 
 # September 2023
 
+## 2023-10-18
+
+### [Summit slides](https://github.com/input-output-hk/hydra/issues/1109)
+
+* Start from RareEvo slidedeck
+* Include content from last Cardano Summit and presentation at the CF in March 2023
+* Add room for 3 or even 4 demos
+  * Basic tutorial walkthrough to show the components in action (eg. _Basic Hydra Head_ topology)
+  * Hydraw + [HydraPoll](https://github.com/input-output-hk/hydra/issues/1110) to demonstrate a dApp using _Delegated Hydra Head_
+  * HydraNow
+* We include a section on Mithril which is reaped from some high-level presentation
+* We update the "branding" to use _Scaling Tribe_ logo and name
+
+### TUI tests issues
+
+As part of [#590](https://github.com/input-output-hk/hydra/issues/590#issuecomment-1307421209) we decided to ignore the TUI tests failure and this is biting us in the back.
+
+2 PRs are failing because the TUISpec tests are failing and their output crashes the JUnit reporter:
+* https://github.com/input-output-hk/hydra/pull/1119/checks?check_run_id=17832266763 : failure caused by TUISpec output not being correctly escaped
+* https://github.com/input-output-hk/hydra/pull/1121/checks?check_run_id=17832359325 : same
+
+We also discovered that some PRs have been green and merged while the TUISpec tests were not even compiling, or sometimes even crashing. This is caused by the CI ignoring the errors, but because of how we run the tests, this not only ignores the tests failure which _could_ be fine, but also ignoring the compilation errors.
+
+```
+      # TUI specs are flaky. They are failing because of SIGSEGV.
+      # There is an open issue to tackle this problem. https://github.com/input-output-hk/hydra/issues/590
+      continue-on-error: true
+```
+
+Wrote an [issue](https://github.com/input-output-hk/hydra/issues/1126) to clarify what is the problem, namely the fact that tests failures output non-escaped ANSI code which breaks
+
+## 2023-10-16
+
+### AB tinkering
+
+Writing a games app, trying to provide a turnkey installation experience to run a hydra-node and cardano-node, leveraging mithril-client
+* Wrapping the cardano-node was relatively straightforward, got it to install binaries in `~/.local/share/cardano`, config in XDG config directory, and DB in XDG data directory, and logs in XDG cache dir.
+* Did not do the retrieval through mithril-client but it should be straightforward
+* Having released artifacts for Mac OS is very useful, and surprisingly it works out of the box even though they are probably compiled for x86 on the cardano-node
+
+Trying to do the same for hydra-node, I realise (again) how cumbersome configuring and running a hydra-node is:
+* It needs the protocol parameters which can only be retrieved from the node, which requires the cardano-cli...
+* It needs to expose a port for connections which is extremely annoying, as this port must be known in advance and advertised to peers
+  * I realised the using UDP would alleviate a lot of those problems thanks to [hole punching](https://tailscale.com/blog/how-nat-traversal-works/) techniques. It might require us runnign a STUN/TURN service but that's probably easy to do, and does not need any trust
+  * With UDP, a hydra-node could easily initialise a Head dynamically, binding to single possibly even randomly allocated port and then allowing the user to select its peers before starting the head
+  * This could be coupled with sharing some symetric encryption key in the Head inittx so that participants can actually extract the off-chain connection information from the chain
+* It needs a bunch of keys, both private and public
+* It needs a cardano-node running with an open socket otherwise it just crashes
+
 ## 2023-10-12
 
 ### Building a DApp on Hydra
