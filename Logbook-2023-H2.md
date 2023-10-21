@@ -3,6 +3,81 @@
 
 # September 2023
 
+## 2023-10-20
+
+### AB + FT on fixing dev environment on Mac OS
+
+* Trying to run the docker-based demo from `master` but it fails: the version number says 0.14.0 which does not exist as this is the _next_ version to be released. This was changed by running the `release.sh` script _after_ the release was made, passing the future version
+  * We [change it back](https://github.com/input-output-hk/hydra/pull/1134) to `unstable` on master, expecting it to be set correctly at next release tag, but we should probably clarify the release proces
+  * Anyhow, Docker is not working reliably on newer M1/M2 MBPs !
+* We resort to use locally built binaries for both hydra-node and cardano-node which "just works"
+
+### AB Fixing red master
+
+* Build of static executables (and docker) has been _red_ without anyone noticing since we [merged ghc 9.6.2](https://github.com/input-output-hk/hydra/actions/runs/6558028968) upgrade
+* The build is failing because of the lack of a musl-built GHC.
+* This seems to be a [known issue](https://github.com/input-output-hk/cardano-db-sync/blob/20952ca316d03d2f27ea1212f3399e961e6c55dc/flake.nix#L194) in newer GHC versions which is fixed in nix using some attribute
+* The [PR](https://github.com/input-output-hk/hydra/pull/1133) fixes the build issue but also removes branch filtering on static executables build job so that they are now executed on every PR
+
+### Protocol parameters for Demo/Devnet
+
+* We merged a [PR](https://github.com/input-output-hk/hydra/pull/1122) to upgrade the checked-in `protocol-parameters.json` file to the latest serialisation format used by the ledger
+* We should probably [remove hardcoded parameters](https://github.com/input-output-hk/hydra/issues/1124) file and extract it from the devnet cardano-node when starting up the demo in order to keep it in sync
+
+## 2023-10-19
+
+### AB on Flaky ETE tests
+
+Some ETE tests are failing unreliably, namely the ones related to misconfiguration: https://github.com/input-output-hk/hydra/actions/runs/6571475876/job/17850707077?pr=1128#step:5:305
+This is an ETE test because we call the `checkHeadState` function that verifies the parameters mismatch into the `Main.hs`:
+
+```
+        withCardanoLedger chainConfig pparams $ \ledger -> do
+          persistence <- createPersistenceIncremental $ persistenceDir <> "/state"
+          (hs, chainStateHistory) <- loadState (contramap Node tracer) persistence initialChainState
+          checkHeadState (contramap Node tracer) env hs
+          nodeState <- createNodeState hs
+```
+
+This code feels very imperative and hard to understand, also mixing various responsibilities
+
+We had some ETE test checking misconfiguration that were failing
+frequently. These tests were checking the hydra-node process would
+crash in the event of a misconfiguration and would log the issue, by:
+* Capturing the process output and check some string is present
+* Capturing the process' logs and checking some log entries are present
+
+These tests are run in ETE because the checks are done during the
+"startup" phase in the `Main.hs`, but they are actually implemented by
+a function called `checkHeadState` which could more easily be tested
+independently, so this is what I did: [Create several unit tests](https://github.com/input-output-hk/hydra/pull/1130) to
+expose the behaviour of this function and remove the ETE tests.
+
+In earnest, I should add a test that checks the hydra-node actually
+does this check when starting up but this would require extracting the
+"boot" function from the Main module
+
+### AB on TUISpec tests breaking the build
+
+The upgrade to GHC 9.6.2 and brick 1.1 surfaced various problems with the `TUISpec` tests:
+* They sometimes segfault: https://github.com/input-output-hk/hydra/actions/runs/6569639856/job/17845836466?pr=1128#step:6:4502
+* We ignore when they fail in CI, but the way we run them means we also ignore when the _build_ fails
+* When the tests run and fail, they [break the XML](https://github.com/input-output-hk/hydra/issues/1126) file used to report tests execution
+
+Trying to fix the CI in order to ensure the [TUI code _builds_](https://github.com/input-output-hk/hydra/pull/1131) but we skip the tests _execution_. Finally found the right command to only build the hydra-tui derivation:
+
+```
+nix develop .?submodules=1#tests.hydra-tui --build
+```
+
+Kinda makes sense :shrug:
+
+Let's discuss the strategy moving forward. I see 3 paths:
+
+1. drop the TUI in favor of a simpler REPL-like CLI, perhaps based on [hint](https://hackage.haskell.org/package/hint) although I fail to see the added value for the added weight (hint basically embeds a whole GHC)
+2. Work to improve brick testing strategy (see [this issue](https://github.com/jtdaugherty/brick/issues/447), contributing upstream
+3. Find a way to run those tests in a proper terminal in CI (which probably requires a custom runner?)
+
 ## 2023-10-18
 
 ### [Summit slides](https://github.com/input-output-hk/hydra/issues/1109)
