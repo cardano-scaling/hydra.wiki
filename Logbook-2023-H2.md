@@ -45,6 +45,15 @@ which altered my hydra keys silently!
   this last stage I would like to be able to run a production build of the
   frontend app not just lame `npm run dev`.
 
+- We used Franco's knowledge of the frontend to convert the app to use React.
+  Stubbed a nice websocket interface and had to fix few bugs along the way but
+  overall we are in much better position to extend the app now.
+
+- Everything works, I exposed the remote ports so you can even run the frontend
+  locally. The plan is to try and build a transaction on the frontend now and
+  hopefully if this works we will commit _always returns true_ script into a
+  Head and use that utxo to build a frontend transaction. 
+
 ## 2023-10-20
 
 ### AB + FT on fixing dev environment on Mac OS
