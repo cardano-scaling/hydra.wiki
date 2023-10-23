@@ -3,6 +3,48 @@
 
 # October 2023
 
+## 2023-10-23
+
+### SB on gen-hydra-key 
+
+- While working on Hydra Poll I noticed that our long running Head on preprod
+  stopped working.
+
+- Initial exploration revealed that the docker container for hydra-node keeps
+  restarting because of Misconfiguration error where loaded parties keys don't
+  match.
+
+- When looking at the logs I noticed one of the keys is not having the same
+  hash.
+
+- Realized that by accident I ran `gen-hydra-keys` on this server instead of Hydra poll one 
+which altered my hydra keys silently!
+
+- Luckily I had the same keys localy and re-uploaded them to the server which
+  made the Head live again and I opened this issue to prevent someone else from
+  running into the same problem
+  https://github.com/input-output-hk/hydra/issues/1136
+
+- Fix should be simple and we should issue a warning if we detect that a key
+  file already exists.
+
+### SB on Hydra Poll
+
+- Mentioned extended key format for hydra-node is not really needed right now
+  since we are building the transaction on the backend (we suck at frontend
+  basically).
+
+- The nice idea of building a transaction on the frontend for Hydra Poll is on
+  hold since it takes time for us to explore and implement the frontend code
+  and we just don't want to spend this time now on for this purpose.
+
+- Plan is to try and get help from our colleagues at IOG since what we have is
+  already working but it isn't optimal.
+
+- When deploying the app on aws all sorts of problems were arising and now at
+  this last stage I would like to be able to run a production build of the
+  frontend app not just lame `npm run dev`.
+
 ## 2023-10-20
 
 ### AB + FT on fixing dev environment on Mac OS
