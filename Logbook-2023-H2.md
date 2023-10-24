@@ -27,6 +27,65 @@
   fees so wasn't able to contruct a valid tx because of min utxo rule so just
   had to query the node to obtain pparams. 
 
+  ```
+
+submitTestScript :: SocketPath -> FilePath -> NetworkId -> IO TxId
+submitTestScript socketPath skPath networkId = do
+  (vk, sk) <- readKeyPair skPath
+  utxo <- queryUTxOFor networkId socketPath QueryTip vk
+  pparams <- queryProtocolParameters networkId socketPath QueryTip
+  let script = examplePlutusScriptAlwaysSucceeds WitCtxTxIn
+      scriptAddress = mkScriptAddress networkId script
+      changeAddress = mkVkAddress networkId vk
+  let output =
+        mkTxOutAutoBalance
+          pparams
+          scriptAddress
+          mempty
+          TxOutDatumNone
+          ReferenceScriptNone
+
+      totalDeposit = selectLovelace $ txOutValue output
+      someUTxO =
+        maybe mempty UTxO.singleton $
+          UTxO.find (\o -> selectLovelace (txOutValue o) > totalDeposit) utxo
+
+  buildTransaction
+    networkId
+    socketPath
+    changeAddress
+    someUTxO
+    []
+    [output]
+    >>= \case
+      Left e -> do
+        print (renderUTxO someUTxO)
+        error $ show e
+      Right body -> do
+        let tx = makeSignedTransaction [makeShelleyKeyWitness body (WitnessPaymentKey sk)] body
+        print $ renderTx tx
+        submitTransaction networkId socketPath tx
+        void $ awaitTransaction networkId socketPath tx
+        return $ getTxId body
+  ```
+
+- This function I called using ghci like so:
+
+```
+
+ghci> submitTestScript  "db/node.socket" "alice.sk" (Testnet (NetworkMagic 1))
+
+```
+
+- In the explorer we can see this transaction
+  https://preprod.cexplorer.io/tx/8f45e5dfd5475baaea15b157e8975d303199268f10655f4485fa312bdc033334
+  and now I need to spin hydra-node to obtain commit transaction using this
+  script utxo. That should give me a transaction that I can sign and submit to
+  get the head opened using just Alice as a party. 
+
+- Then we'll connect Hydra Poll frontend to this head and test out the browser
+  wallet functionality.
+
 ## 2023-10-23
 
 ### SB on gen-hydra-key 
