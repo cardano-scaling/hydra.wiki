@@ -3,6 +3,30 @@
 
 # October 2023
 
+## 2023-10-24
+
+### SB on Commiting a Script to a Head
+
+- In order to make Hydra Poll a bit better in a sense that we would like to
+  make transactions on the frontend our plan is to create a always spendable
+  script output, commit that to a Head and then from the browser wallet we
+  should be able to construct a transaction that consumes this utxo and also
+  has it in the output which should work inside of a Head (NewTx).
+
+- When constructing a NewTx there are no further checks but one where you are
+  actually allowed to spend some utxo belonging to a open Head.
+
+- So theoretically if you are able to produce always spendable utxo and commit
+  it to a head, any wallet could produce a valid NewTx since we don't check if
+  signing key is part of the Head (we assume that if you can consume the head
+  utxo that should be enough) 
+
+- I added some Haskell code to produce a script output that is always spendable. 
+
+- Had minor problems because I was using protocol parameters file with zeroed
+  fees so wasn't able to contruct a valid tx because of min utxo rule so just
+  had to query the node to obtain pparams. 
+
 ## 2023-10-23
 
 ### SB on gen-hydra-key 
