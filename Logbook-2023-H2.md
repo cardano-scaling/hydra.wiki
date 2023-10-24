@@ -86,6 +86,12 @@ ghci> submitTestScript  "db/node.socket" "alice.sk" (Testnet (NetworkMagic 1))
 - Then we'll connect Hydra Poll frontend to this head and test out the browser
   wallet functionality.
 
+- I would need to do this on the aws server where I am actually planning to run
+  a Head since the hydra-node needs to be in the initializing phase. 
+
+- Actually it is really nice to use hydra-node from the user perspective, it
+  makes us see all the pain points.
+
 ## 2023-10-23
 
 ### SB on gen-hydra-key 
