@@ -92,6 +92,17 @@ ghci> submitTestScript  "db/node.socket" "alice.sk" (Testnet (NetworkMagic 1))
 - Actually it is really nice to use hydra-node from the user perspective, it
   makes us see all the pain points.
 
+- I had to expose the port for the Hydra's api server so that I could hit it
+  using the request body constructed from the script utxo.
+
+- Now we come to the problem of how to serialize transaction we see on the
+  cardano explorer to json our hydra-node expects.
+
+- We have nice docs when it comes to `commit` api endpoint and just using the
+  json from there works but of course I need to construct one from the script
+  utxo and the main problem here is how to obtain `cborHex` field of the
+  `witness` part.
+
 ## 2023-10-23
 
 ### SB on gen-hydra-key 
