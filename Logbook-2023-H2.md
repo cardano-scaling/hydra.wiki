@@ -19,13 +19,13 @@
 - So theoretically if you are able to produce always spendable utxo and commit
   it to a head, any wallet could produce a valid NewTx since we don't check if
   signing key is part of the Head (we assume that if you can consume the head
-  utxo that should be enough) 
+  utxo that should be enough)
 
-- I added some Haskell code to produce a script output that is always spendable. 
+- I added some Haskell code to produce a script output that is always spendable.
 
 - Had minor problems because I was using protocol parameters file with zeroed
   fees so wasn't able to contruct a valid tx because of min utxo rule so just
-  had to query the node to obtain pparams. 
+  had to query the node to obtain pparams.
 
   ```
 
@@ -81,13 +81,13 @@ ghci> submitTestScript  "db/node.socket" "alice.sk" (Testnet (NetworkMagic 1))
   https://preprod.cexplorer.io/tx/8f45e5dfd5475baaea15b157e8975d303199268f10655f4485fa312bdc033334
   and now I need to spin hydra-node to obtain commit transaction using this
   script utxo. That should give me a transaction that I can sign and submit to
-  get the head opened using just Alice as a party. 
+  get the head opened using just Alice as a party.
 
 - Then we'll connect Hydra Poll frontend to this head and test out the browser
   wallet functionality.
 
 - I would need to do this on the aws server where I am actually planning to run
-  a Head since the hydra-node needs to be in the initializing phase. 
+  a Head since the hydra-node needs to be in the initializing phase.
 
 - Actually it is really nice to use hydra-node from the user perspective, it
   makes us see all the pain points.
@@ -103,9 +103,43 @@ ghci> submitTestScript  "db/node.socket" "alice.sk" (Testnet (NetworkMagic 1))
   utxo and the main problem here is how to obtain `cborHex` field of the
   `witness` part.
 
+
+### Ensemble on stateless observation
+
+Starting work on stateless observation, looking at SN's work and ADR, trying to find what tests would be interesting to write or modify. We currently do not have direct tests for `observeXXXTx`, those functions are only indirectly used in some other tests.
+* Seems like [#529](https://github.com/input-output-hk/hydra/issues/529) would be a good start: We want to notify the user when an `InitTx` fails, which is hard to tell from the logs or messages because we need to wait for the tx to be observed which can happen after a significant amount of time depending on the network conditions.
+* The problem with the proposed design is that moving _All_ the observations into the `HeadLogic` will bloat it significantly, and I am pretty sure this will make it harder and harder to understand over time. The `HeadLogic` should be dedicated to handling a _single_ head lifecycle which is already intricate (and will become even more so with incremental commits and decommits)
+
+Interestingly, there's another way to notify clients of things happening in the node than having to go through the `HeadLogic`, which is used by the network layer:
+
+```
+  connectionMessages Server{sendOutput} = \case
+    Connected nodeid -> sendOutput $ PeerConnected nodeid
+    Disconnected nodeid -> sendOutput $ PeerDisconnected nodeid
+```
+
+Here `connectionMessages` is passed to the network layer to propagate connection informations direclty, without having the need to add those messages in the `HeadLogic`. We could apply the same logic to the observations made on-chain that might or might not be relevant to the user. We could even channel the logs directly to the client, much like we do for the monitoring stuff?
+
+And we have the same couple of types in the `Chain` interface than we have in `Network` so we could compose them easily:
+
+```
+withChainObserver (withDirectChain ....) callback action = ...
+```
+
+We start writing an ETE test to manifest the problem with [#529](https://github.com/input-output-hk/hydra/issues/529) hoping this will lead us into needing stateless observation for InitTx
+* Trying to write a proper ETE is not easy, the hydra-node is crashing without a log...
+* Seems like we need to generate a proper key? We had some odd test failures because we were using the wrong key for `bob`, thanks to the `--Wno-name-shadowing` option being present in `EndToEndSpec` file, meaning we were using the wrong vkey/party id for Bob
+* Now node 3 is not observing the head initialising because we are passing its own vk in the `ChainConfig` so it cannot observe the initTx either
+
+In the observation code, we mix 2 concerns:
+* Observing transactions that "look like" Head transactions
+* Filtering those txs according to our context
+
+We introduce a `ServerOutput` constructor to expose a `SomeHeadInitializing` messages.
+
 ## 2023-10-23
 
-### SB on gen-hydra-key 
+### SB on gen-hydra-key
 
 - While working on Hydra Poll I noticed that our long running Head on preprod
   stopped working.
@@ -117,7 +151,7 @@ ghci> submitTestScript  "db/node.socket" "alice.sk" (Testnet (NetworkMagic 1))
 - When looking at the logs I noticed one of the keys is not having the same
   hash.
 
-- Realized that by accident I ran `gen-hydra-keys` on this server instead of Hydra poll one 
+- Realized that by accident I ran `gen-hydra-keys` on this server instead of Hydra poll one
 which altered my hydra keys silently!
 
 - Luckily I had the same keys localy and re-uploaded them to the server which
@@ -152,7 +186,7 @@ which altered my hydra keys silently!
 - Everything works, I exposed the remote ports so you can even run the frontend
   locally. The plan is to try and build a transaction on the frontend now and
   hopefully if this works we will commit _always returns true_ script into a
-  Head and use that utxo to build a frontend transaction. 
+  Head and use that utxo to build a frontend transaction.
 
 ## 2023-10-20
 
@@ -282,17 +316,17 @@ Trying to do the same for hydra-node, I realise (again) how cumbersome configuri
 
 ## SB on Hydra Poll
 
-- One nice idea for the Dubai summit is to have a poll dApp running on Hydra  
+- One nice idea for the Dubai summit is to have a poll dApp running on Hydra
 
 - Since we are Haskell developers building frontend is not an easy task for us.
 
 - Our findings are that to use any frontend library for building transactions
   you need to have your wallet loaded.
 
-- We have the frontend talking to a hydra-node over websocket and we loaded nami wallet 
+- We have the frontend talking to a hydra-node over websocket and we loaded nami wallet
 to build the new tx to send to open hydra Head.
 
-- How to load key address to nami? 
+- How to load key address to nami?
 
 - Hydra doesn't understand extended key format so it seems like a good idea to
   add that functionality.
