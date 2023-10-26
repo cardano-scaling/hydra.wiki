@@ -3,7 +3,101 @@
 
 # October 2023
 
+## 2023-10-25
+### SB on Commiting a Script to a Head
+
+- Coming back to continue with committing a script to a head... 
+
+- AB points that I am not actually creating a proper script utxo since 
+  I am not setting any datum and redeemer in the producing tx.
+
+- So the script produced needs to specify the datum and shouldn't use reference
+  script since we would like to be able to consume the output over and over and
+  if we use referenced script than the user would need to know its address in
+  order to use it which we want to avoid. 
+
+- I had to actually add a function to print the script utxo so that I could use
+  it in a curl call.
+```
+curl -i \
+    -H "Accept: application/json" \
+    -H "Content-Type: application/json" \
+    -X POST -d '{"e020bac0c84b9f317ecbab2f8632f085579e3becb4d990f28b13eb4d8e9ef0c5#0":{"address":"addr_test1wrrjcfmvzn3tjuwa92yagf079lfh7xfpawak47jxjmjm62snxuzpf","datum":null,"inlineDatum":{"constructor":0,"fields":[]},"inlineDatumhash":"923918e403bf43c34b4ef6b48eb2ee04babed17320d8d1b9ff9ad086e86f44ec","referenceScript":null,"value":{"lovelace":913720}}}' \
+    http://localhost:4001/commit
+
+```
+and BAM! we got the commit script back:
+
+```
+
+{"cborHex":"84a700838258205deab14528dca483af678779af037fec26f2cb42d1cb381ec9808738d062bbf401825820e020bac0c84b9f317ecbab2f8632f085579e3becb4d990f28b13eb4d8e9ef0c500825820e020bac0c84b9f317ecbab2f8632f085579e3becb4d990f28b13eb4d8e9ef0c5010d81825820e020bac0c84b9f317ecbab2f8632f085579e3becb4d990f28b13eb4d8e9ef0c5011281825820f917dcd1fa2653e33d6d0ca5a067468595b546120c3085fab60848c34f92c265000182a300581d708dcc1fb34d1ba168dfb0b82e7d1a31956a2db5856f268146b0fd7f2a01821a002c75b8a1581c44e32df2ca810d3b9190acadc5469f0b0b48e8d7814bc4236d30e44fa1581cf8a68cd18e59a6ace848155a0e967af64f4d00cf8acee8adc95a6b0d0102820058201bce4115046ca8dc59dc19070976178e1169e7b098d79e57448fe76c8f628efda200581d60f8a68cd18e59a6ace848155a0e967af64f4d00cf8acee8adc95a6b0d011b0000000248b47790021a0035d8600e81581cf8a68cd18e59a6ace848155a0e967af64f4d00cf8acee8adc95a6b0d0b5820e44102692bd73ded9b73661862fc3e011ffbca1e337d040a773b37e17f9b95dea30081825820eb94e8236e2099357fa499bfbc415968691573f25ec77435b7949f5fdfaa5da058402e9c2f764d706992b7853b8999ba8aff538f4be61ba2dd93393de91b08ea1cfc796f5a2a99bd04f3207d91c3f6a95814afdf91ecf1543f499a81f4fc3120a5040482d8799f58208e4522169051101c4675c92a9a21fe11e4fc6f1ad57903efa4ff273f995b0d2b9fd8799fd8799fd8799f5820e020bac0c84b9f317ecbab2f8632f085579e3becb4d990f28b13eb4d8e9ef0c5ff00ff5840d8799fd8799fd87a9f581cc72c276c14e2b971dd2a89d425fe2fd37f1921ebbb6afa4696e5bd2affd87a80ffa140a1401a000df138d87b9fd87980ffd87a80ffffff581c44e32df2ca810d3b9190acadc5469f0b0b48e8d7814bc4236d30e44fff581c44e32df2ca810d3b9190acadc5469f0b0b48e8d7814bc4236d30e44f0581840000d87a9f9fd8799fd8799f5820e020bac0c84b9f317ecbab2f8632f085579e3becb4d990f28b13eb4d8e9ef0c5ff00ffffff821a00d59f801b00000002540be400f5f6","description":"Hydra commit transaction","type":"Tx BabbageEra"}
+
+```
+- Now I signed the tx with alice's key using cardano-cli  which worked but when trying to submit this is the error:
+
+```
+
+Command failed: transaction submit  Error: Error while submitting tx: ShelleyTxValidationError ShelleyBasedEraBabbage (ApplyTxError [UtxowFailure (AlonzoInBabbageUtxowPredFailure (ShelleyInAlonzoUtxowPredFailure (MissingScriptWitnessesUTXOW (fromList [ScriptHash "c72c276c14e2b971dd2a89d425fe2fd37f1921ebbb6afa4696e5bd2a"]))))])
+```
+
+- After inspecting our API code (I worked on it but I am obviously forgetfull
+  zombie) we realize that there is a field to specify script witnesses. If you
+  don't populate this field hydra-node will just provide the payment key
+  witness for the transaction.
+
+- This is how the final curl call looks:
+
+```
+
+curl -i \
+    -H "Accept: application/json" \
+    -H "Content-Type: application/json" \
+    -X POST -d '{"e020bac0c84b9f317ecbab2f8632f085579e3becb4d990f28b13eb4d8e9ef0c5#0":{"address":"addr_test1wrrjcfmvzn3tjuwa92yagf079lfh7xfpawak47jxjmjm62snxuzpf","datum":null,"inlineDatum":{"constructor":0,"fields":[]},"inlineDatumhash":"923918e403bf43c34b4ef6b48eb2ee04babed17320d8d1b9ff9ad086e86f44ec","referenceScript":null,"value":{"lovelace":913720}, "witness": { "plutusV2Script": { "cborHex": "59064559064201000032323232332222253353332221220023333573466e1cd55ce9baa0034800080208c98c8028cd5ce0038040041999ab9a3370e6aae74dd5001240004010464c6401466ae7001c020020c8cccd5cd19b8735573a0029000119191919191919910919800801801191999ab9a3370e6aae74005200023232323232323232323232323232323232323232323232323232323333332222221233333333333300100701200600500400e00d00c00300a0020083300d2323333573466e1cd55ce800a4000464646466442466002006004604c00460280026ae84d5d128011aba15001135573c004464c6406266ae700b80bc0bcdd5000806198068070051998083ae500f00933301075ca01e0106601aeb8010ccc041d710008011aba135744a0206ae85403cd5d0a8079aba1500f35742a01e6ae85403cd5d0a8079aba1500f35742a01e6ae85403cd5d0a8079aba1500f2322300237580026044446666aae7c00480848cd4080c010d5d080118019aba20020222323333573466e1cd55ce800a4000464646464646464646666444424666600200a008006004646666ae68cdc39aab9d001480008c8c8c8cc8848cc00400c008c090008cc02808c004d5d09aba2500235742a00226aae780088c98c80b4cd5ce0150158159baa00433300d75ca01800664646666ae68cdc3800a4008464244460040086ae84d55cf00191999ab9a3370e0049001119091118008021bae357426aae780108cccd5cd19b87003480008488800c8c98c80c0cd5ce0168170170168161aab9d00137540046600aeb8004d5d09aba2500535742a0086ae854010d5d0a8021119191999ab9a3370e002900011919091180100198030009aba135573c00646666ae68cdc3801240044244002464c6405866ae700a40a80a80a4d55ce8009baa001135744a00226ae8940044d55cf00111931901199ab9c0200210213754002266002eb9d69119118011bab00130202233335573e002403e46466a03e66442466002006004600c6aae754004c014d55cf280098021aba200313574200404026ae8940044d5d1280089aba25001135744a00226ae8940044d5d1280089aba25001135744a00226ae8940044d5d1280089aab9e0022326320133357380200220226ea8008c8c8cccd5cd19b87001480188c848888c010014c8c8cccd5cd19b870014803084888888800c8c8c8c8cccd5cd19b87005480288488888880108cccd5cd19b87006480208c8c8cc8848888888cc004024020dd70011bad001357426ae894010d5d0a80191999ab9a3370e00e900311919199109111111198010048041bae002375c0026ae84d5d128031aba1500523333573466e1c021200423232332212222222330060090083013002375c0026ae84d5d128041aba1500723333573466e1c0252002232321222222230070083013001357426aae7802c8cccd5cd19b8700a480008c8c848888888c014020c050004d5d09aab9e00c23263202033573803a03c03c03a03803603403226aae780144d55cf00209aab9e00301535573a0026ea8d5d09aab9e00323333573466e1c0092004232321222230020053009001357426aae780108cccd5cd19b87003480088c8c848888c004014c024004d5d09aab9e00523333573466e1c0112000232122223003005375c6ae84d55cf00311931900b99ab9c01401501501401301235573a0026ea8004d5d09aba2500535742a0084646666ae68cdc39aab9d001480008c8c8c8cc8848cc00400c008c8cccd5cd19b8735573a002900011bae357426aae780088c98c8058cd5ce00980a00a1baa002375a0026ae84d5d128011aba15001135573c004464c6402266ae7003803c03cdd5000919191999ab9a3370e0029001119191919191999110911998008028020019bad003375a0046eb4004d5d09aba2500335742a0046ae8540084d5d1280089aab9e00323333573466e1c00920002323212230020033007001357426aae780108c98c8048cd5ce0078080080079aab9d0013754002464646666ae68cdc3800a400446424460020066eb8d5d09aab9e00323333573466e1c00920002321223002003375c6ae84d55cf00211931900899ab9c00e00f00f00e35573a0026ea80044d55cf00111931900599ab9c0080090093754002200e264c6401266ae7124103505435000071220021221223300100400349010350543100120014988c8c00400488cc00cc0080080041", "description": "", "type": "PlutusScriptV2" }, "redeemer": "d87980" }}}' \
+    http://localhost:4001/commit
+
+```
+
+- And voila! HeadIsOpened!
+
+- This is probably the first script being committed to a Hydra head.
+
+- Now back to the frontend problems with browser wallet...
+
+
 ## 2023-10-24
+
+### Ensemble on stateless observation
+
+Starting work on stateless observation, looking at SN's work and ADR, trying to find what tests would be interesting to write or modify. We currently do not have direct tests for `observeXXXTx`, those functions are only indirectly used in some other tests.
+* Seems like [#529](https://github.com/input-output-hk/hydra/issues/529) would be a good start: We want to notify the user when an `InitTx` fails, which is hard to tell from the logs or messages because we need to wait for the tx to be observed which can happen after a significant amount of time depending on the network conditions.
+* The problem with the proposed design is that moving _All_ the observations into the `HeadLogic` will bloat it significantly, and I am pretty sure this will make it harder and harder to understand over time. The `HeadLogic` should be dedicated to handling a _single_ head lifecycle which is already intricate (and will become even more so with incremental commits and decommits)
+
+Interestingly, there's another way to notify clients of things happening in the node than having to go through the `HeadLogic`, which is used by the network layer:
+
+```
+  connectionMessages Server{sendOutput} = \case
+    Connected nodeid -> sendOutput $ PeerConnected nodeid
+    Disconnected nodeid -> sendOutput $ PeerDisconnected nodeid
+```
+
+Here `connectionMessages` is passed to the network layer to propagate connection informations direclty, without having the need to add those messages in the `HeadLogic`. We could apply the same logic to the observations made on-chain that might or might not be relevant to the user. We could even channel the logs directly to the client, much like we do for the monitoring stuff?
+
+And we have the same couple of types in the `Chain` interface than we have in `Network` so we could compose them easily:
+
+```
+withChainObserver (withDirectChain ....) callback action = ...
+```
+
+We start writing an ETE test to manifest the problem with [#529](https://github.com/input-output-hk/hydra/issues/529) hoping this will lead us into needing stateless observation for InitTx
+* Trying to write a proper ETE is not easy, the hydra-node is crashing without a log...
+* Seems like we need to generate a proper key? We had some odd test failures because we were using the wrong key for `bob`, thanks to the `--Wno-name-shadowing` option being present in `EndToEndSpec` file, meaning we were using the wrong vkey/party id for Bob
+* Now node 3 is not observing the head initialising because we are passing its own vk in the `ChainConfig` so it cannot observe the initTx either
+
+In the observation code, we mix 2 concerns:
+* Observing transactions that "look like" Head transactions
+* Filtering those txs according to our context
+
+We introduce a `ServerOutput` constructor to expose a `SomeHeadInitializing` messages.
 
 ### SB on Commiting a Script to a Head
 
@@ -103,39 +197,50 @@ ghci> submitTestScript  "db/node.socket" "alice.sk" (Testnet (NetworkMagic 1))
   utxo and the main problem here is how to obtain `cborHex` field of the
   `witness` part.
 
-
-### Ensemble on stateless observation
-
-Starting work on stateless observation, looking at SN's work and ADR, trying to find what tests would be interesting to write or modify. We currently do not have direct tests for `observeXXXTx`, those functions are only indirectly used in some other tests.
-* Seems like [#529](https://github.com/input-output-hk/hydra/issues/529) would be a good start: We want to notify the user when an `InitTx` fails, which is hard to tell from the logs or messages because we need to wait for the tx to be observed which can happen after a significant amount of time depending on the network conditions.
-* The problem with the proposed design is that moving _All_ the observations into the `HeadLogic` will bloat it significantly, and I am pretty sure this will make it harder and harder to understand over time. The `HeadLogic` should be dedicated to handling a _single_ head lifecycle which is already intricate (and will become even more so with incremental commits and decommits)
-
-Interestingly, there's another way to notify clients of things happening in the node than having to go through the `HeadLogic`, which is used by the network layer:
+- I am struggling to create json in expected format: 
 
 ```
-  connectionMessages Server{sendOutput} = \case
-    Connected nodeid -> sendOutput $ PeerConnected nodeid
-    Disconnected nodeid -> sendOutput $ PeerDisconnected nodeid
+
+ubuntu@ip-172-31-45-153:~$ curl -i \
+    -H "Accept: application/json" \
+    -H "Content-Type: application/json" \
+    -X POST -d '{"8f45e5dfd5475baaea15b157e8975d303199268f10655f4485fa312bdc033334#0":{"address":"addr_test1wpv9qwsa3x3plj0u20t20nxw73e5z9663arkxm6hej7u5tg954ruz", "datum":null, "inlineDatum":null, "inlineDatumHash":null, "referenceScript":null, "value":{ "lovelace": 874930}, "witness": {"datum": null, "plutusV2Script":{"cborHex": "84a30081825820f5f17200d9cdd7dbb002e6026ca13a27bba6b5ae841c43a078bee6427b45479e010182a200581d7058503a1d89a21fc9fc53d6a7cccef47341175a8f47636f57ccbdca2d011a000d59b2a200581d60f8a68cd18e59a6ace848155a0e967af64f4d00cf8acee8adc95a6b0d011b00000002491aa5eb021a00028ff1a10081825820eb94e8236e2099357fa499bfbc415968691573f25ec77435b7949f5fdfaa5da0584094a2c4419a00b4d0894ae36a8b277400ed2494d6d27055f62514cdddb5ae477a653ca606010f092e4b158ae6daff5af98ae37bc528bdeddb0682d8448c1a5107f5f6", "description": "", "type": "PlutusScriptV2"}, "redeemer": "02" }}}' \
+    http://localhost:4001/commit
+HTTP/1.1 400 Bad Request
+Transfer-Encoding: chunked
+Date: Tue, 24 Oct 2023 15:02:01 GMT
+Server: Warp/3.3.29
+
+"Error in $['8f45e5dfd5475baaea15b157e8975d303199268f10655f4485fa312bdc033334#0'].witness.plutusV2Script: TextEnvelopeDecodeError (DecoderErrorDeserialiseFailure \"UsingRawBytes (PlutusScript PlutusScriptV2)\" (DeserialiseFailure 0 \"expected bytes\"))"
 ```
 
-Here `connectionMessages` is passed to the network layer to propagate connection informations direclty, without having the need to add those messages in the `HeadLogic`. We could apply the same logic to the observations made on-chain that might or might not be relevant to the user. We could even channel the logs directly to the client, much like we do for the monitoring stuff?
+- Just realized that I need TextEnvelope serialization for a script not complete tx, derp... 
 
-And we have the same couple of types in the `Chain` interface than we have in `Network` so we could compose them easily:
-
-```
-withChainObserver (withDirectChain ....) callback action = ...
+- Always succeeding script is actually PlutusV1 script so now I need to see what changed between versions:
 ```
 
-We start writing an ETE test to manifest the problem with [#529](https://github.com/input-output-hk/hydra/issues/529) hoping this will lead us into needing stateless observation for InitTx
-* Trying to write a proper ETE is not easy, the hydra-node is crashing without a log...
-* Seems like we need to generate a proper key? We had some odd test failures because we were using the wrong key for `bob`, thanks to the `--Wno-name-shadowing` option being present in `EndToEndSpec` file, meaning we were using the wrong vkey/party id for Bob
-* Now node 3 is not observing the head initialising because we are passing its own vk in the `ChainConfig` so it cannot observe the initTx either
+ubuntu@ip-172-31-45-153:~$ curl -i \
+    -H "Accept: application/json" \
+    -H "Content-Type: application/json" \
+    -X POST -d '{"8f45e5dfd5475baaea15b157e8975d303199268f10655f4485fa312bdc033334#0":{"address":"addr_test1wpv9qwsa3x3plj0u20t20nxw73e5z9663arkxm6hej7u5tg954ruz", "datum":null, "inlineDatum":null, "inlineDatumHash":null, "referenceScript":null, "value":{ "lovelace": 874930}, "witness": {"datum": null, "plutusV1Script":{"cborHex": "484701000022220011", "description": "", "type": "PlutusScriptV1"}, "redeemer": "02" }}}' \
+    http://localhost:4001/commit
+HTTP/1.1 400 Bad Request
+Transfer-Encoding: chunked
+Date: Tue, 24 Oct 2023 15:09:52 GMT
+Server: Warp/3.3.29
 
-In the observation code, we mix 2 concerns:
-* Observing transactions that "look like" Head transactions
-* Filtering those txs according to our context
+"Error in $['8f45e5dfd5475baaea15b157e8975d303199268f10655f4485fa312bdc033334#0'].witness: parsing Hydra.API.HTTPServer.ScriptInfo(ScriptInfo) failed, key \"plutusV2Script\" not found"
+```
 
-We introduce a `ServerOutput` constructor to expose a `SomeHeadInitializing` messages.
+- Ok, I could just write the simple validator myself and construct a tx using this one.
+
+- I added a Dummy validator that does nothing but return True and after issuing the request I got this response:
+
+```
+ubuntu-hydra-node-1  | {"timestamp":"2023-10-24T16:12:56.782777486Z","threadId":10014,"namespace":"HydraNode-\"Sasha\"","message":{"api":{"reason":"ScriptFailedInWallet {redeemerPtr = \"RdmrPtr Spend 0\", failureReason = \"RedeemerPointsToUnknownScriptHash (RdmrPtr Spend 0)\"}","tag":"APIConnectionError"},"tag":"APIServer"}}
+```
+
+>>>>>>> bd3db14 (Update logbook)
 
 ## 2023-10-23
 
