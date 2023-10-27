@@ -3,18 +3,117 @@
 
 # October 2023
 
+## 2023-10-26
+
+### [Poll dApp](https://github.com/input-output-hk/hydra/issues/1110)
+
+* We are switching back and forth between Lucid and [Meshjs](https://meshjs.dev/apis/transaction/smart-contract) to build and submit txs _into_ the head from the frontend Poll dApp
+* The main problem we are facing is that those frameworks are not intended for people wanting to build transactions "by hand" and therefore we don't have access to a lot of fields in a Tx
+
+We spend time debugging and investigating the various options to build a Tx and finally end up with the following structure:
+
+```
+            const tx: any = new Transaction({ initiator: wallet, parameters })
+              .redeemValue({
+                  value: utxo,
+                  script,
+                  datum: { alternative: 0, fields: [] },
+                  redeemer: { alternative: 0, fields: [] }
+              })
+              .sendLovelace({
+                  address: scriptAddress,
+                  datum: {
+                      value: { alternative: 0, fields: [] }, inline: true
+                  }
+              }, 98000000')
+              .setCollateral([utxo])
+
+          // HACK
+          tx["__visits"].push("setTxInputs");
+          const unsignedTx = await tx.build()
+          const signedTx = await wallet.signTx(unsignedTx, true)
+```
+
+Key points:
+* the `redeemValue` is the meshjs method to consume a script, it takes care of adding the script and the hashes
+* the `sendLovelace` is the simplest method to pay to an address, here a script
+* we use the script input itself as collateral
+* the "hack" is there to prevent the builder from trying to balance the tx and adding inputs from our wallet which of course won't be spendable in the Head
+* the `true` argument to `signTx` is a _partial signature_ for the case of txs with multiple required signers. It's not the case for our tx so not sure why we need this
+
+The produced transaction looks OK:
+
+```
+$ ./cardano-cli transaction view --tx-file tx.raw
+auxiliary scripts: null
+certificates: null
+collateral inputs:
+- 8dcd2cf83a72b4f3891e5acb8984bef599f56a8a1ddfef2b7a4a364b9be87361#0
+era: Babbage
+fee: 0 Lovelace
+inputs:
+- 8dcd2cf83a72b4f3891e5acb8984bef599f56a8a1ddfef2b7a4a364b9be87361#0
+metadata: null
+mint: null
+outputs:
+- address: addr_test1wrrjcfmvzn3tjuwa92yagf079lfh7xfpawak47jxjmjm62snxuzpf
+  address era: Shelley
+  amount:
+    lovelace: 98000000
+  datum:
+    constructor: 0
+    fields: []
+  network: Testnet
+  payment credential script hash: c72c276c14e2b971dd2a89d425fe2fd37f1921ebbb6afa4696e5bd2a
+  reference script: null
+  stake reference: null
+reference inputs: []
+required signers (payment key hashes needed for scripts):
+- c1bad7b2e02d94573e0dbdae531927cfd3ed33c6aab9dbc76e6c5edc
+return collateral: null
+total collateral: null
+update proposal: null
+validity range:
+  lower bound: null
+  upper bound: null
+withdrawals: null
+witnesses: []
+```
+
+After much fiddling the tx is still rejected by the Head with an error related to fees! So it seems the head has been opened with a ledger requiring fees, eg. default parameters.
+
+```
+  ApplyTxError
+    [ UtxowFailure (AlonzoInBabbageUtxowPredFailure (NonOutputSupplimentaryDatums (fromList [SafeHash "923918e403bf43c34b4ef6b48eb2ee04babed17320d8d1b9ff9ad086e86f44ec"]) (fromList [])))
+    , UtxowFailure (AlonzoInBabbageUtxowPredFailure (PPViewHashesDontMatch (SJust (SafeHash "0a354d10d96547b543a22f8be5fe9c1c0953d5d230f69b0279fd42ac3dfce97a")) (SJust (SafeHash "5f272c20ed07e9634e7bd811910936f9936e7d17778c6ef1bc432065f4b813ac"))))
+    , UtxowFailure (UtxoFailure (AlonzoInBabbageUtxoPredFailure (UtxosFailure (CollectErrors [NoCostModel PlutusV2]))))
+    , UtxowFailure (UtxoFailure (AlonzoInBabbageUtxoPredFailure (ScriptsNotPaidUTxO (UTxO (fromList [(TxIn (TxId{unTxId = SafeHash "8dcd2cf83a72b4f3891e5acb8984bef599f56a8a1ddfef2b7a4a364b9be87361"}) (TxIx 0), (Addr Testnet (ScriptHashObj (ScriptHash "c72c276c14e2b971dd2a89d425fe2fd37f1921ebbb6afa4696e5bd2a")) StakeRefNull, MaryValue 98000000 (MultiAsset (fromList [])), Datum "\216y\128", SNothing))])))))
+    , UtxowFailure (UtxoFailure (AlonzoInBabbageUtxoPredFailure (FeeTooSmallUTxO (Coin 620200) (Coin 0))))
+    ]
+```
+
+There are other errors we need to cater for.
+
 ## 2023-10-25
-### SB on Commiting a Script to a Head
 
-- Coming back to continue with committing a script to a head... 
+### AB on [#529](https://github.com/input-output-hk/hydra/issues/529)
 
-- AB points that I am not actually creating a proper script utxo since 
+Found a way to separate the 2 parts of `observeInitTx`:
+
+* `observeRawInitTx` only takes on-chain information, mostly the raw tx and the network id to resolve script addresses and produces, if it matches a `RawInitTxObservation` which has extracted all the relevant information to qualify the `tx` as a head init tx
+* then `observeInitTx` takes a `RawInitTxObservation` and, using the `ChainContext` which is all the static information about the head I am interested in, tells whether or not the tx is relevant and the actual initialisation of the head we want to be part of
+
+### [Poll dApp](https://github.com/input-output-hk/hydra/issues/1110)
+
+- Coming back to continue with committing a script to a head...
+
+- AB points that I am not actually creating a proper script utxo since
   I am not setting any datum and redeemer in the producing tx.
 
 - So the script produced needs to specify the datum and shouldn't use reference
   script since we would like to be able to consume the output over and over and
   if we use referenced script than the user would need to know its address in
-  order to use it which we want to avoid. 
+  order to use it which we want to avoid.
 
 - I had to actually add a function to print the script utxo so that I could use
   it in a curl call.
@@ -62,7 +161,6 @@ curl -i \
 - This is probably the first script being committed to a Hydra head.
 
 - Now back to the frontend problems with browser wallet...
-
 
 ## 2023-10-24
 
@@ -197,7 +295,7 @@ ghci> submitTestScript  "db/node.socket" "alice.sk" (Testnet (NetworkMagic 1))
   utxo and the main problem here is how to obtain `cborHex` field of the
   `witness` part.
 
-- I am struggling to create json in expected format: 
+- I am struggling to create json in expected format:
 
 ```
 
@@ -214,7 +312,7 @@ Server: Warp/3.3.29
 "Error in $['8f45e5dfd5475baaea15b157e8975d303199268f10655f4485fa312bdc033334#0'].witness.plutusV2Script: TextEnvelopeDecodeError (DecoderErrorDeserialiseFailure \"UsingRawBytes (PlutusScript PlutusScriptV2)\" (DeserialiseFailure 0 \"expected bytes\"))"
 ```
 
-- Just realized that I need TextEnvelope serialization for a script not complete tx, derp... 
+- Just realized that I need TextEnvelope serialization for a script not complete tx, derp...
 
 - Always succeeding script is actually PlutusV1 script so now I need to see what changed between versions:
 ```
