@@ -1,6 +1,19 @@
 - [What ### is this about?](./Logbook)
 - [Older entries](./Logbook#monthly-index)
 
+# November 2023
+
+## 2023-11-06
+
+### From Tactical
+
+* There's a [PR in the making](https://github.com/input-output-hk/hydra/pull/1154) to ensure formatting CI check in place in order to ensure consistency. Question is: Should there be one workflow with multiple tools, or could we use something like [treefmt](https://github.com/numtide/treefmt) to provide a single entry point?
+  * We need to format different languages (haskell, cabal, nix), also need to run hlint
+  * Linters and formatters should be easily runnable from the command-line in order to minimise frictions with the CI and shorten feedback loop
+  * Having another binary be part of the devshell does not seem like a big issue, let's experiment and timebox it
+* SN has put up a [contribution to foliage](https://github.com/input-output-hk/foliage/pull/89) to enable retrieval of git submodules. This is useful in general not only for us
+  * Perhaps we do not really need/want submodules. We are using cardano-configurations in the smoke test and we could either pull them from cardano world, or check them in if we really want to guarantee they are not pulled under our feet
+
 # October 2023
 
 ## 2023-10-26
