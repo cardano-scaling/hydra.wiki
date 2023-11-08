@@ -3,6 +3,30 @@
 
 # November 2023
 
+## 2023-11-07
+
+### Ensemble on [#1096](https://github.com/input-output-hk/hydra/issues/1096)
+
+Working on stateless chain observer tool, starting from existing ETE test:
+* We make the test pass for observing a raw `InitTx` easily, then work on the commit tx observation.
+* It seems we could reuse the `CommitTxObservation` directly but we need to pass a list of `TxIn` which we don't have.
+* Those `initials` are used only as a sanity check, leading to an `error` (and therefore a potential DoS) if we observe something which does not match what we expect
+* As a first step we separate the raw observation from the specific head observation, following the same pattern than in the `initTx` introducing a `RawCommitObservation`. We notice that all of the information in the `CommitObservation` is extracted from the outputs of the tx, so there would be no need to pass additional information to observe it.
+* Passing the expected TxIns would be useful as an additional filter and we could just ignore a `RawCommitObservation` that does not match what we expect
+
+Trying to implement raw observation for CollectComTx, we observe we actually _need_ the `ResolvedTx` there, because we want to check the datum and redeemer for the spent inputs:
+* We could kick the can a bit more for the collectCom, using only the head output's datum, but in the close and contest case we would need that anyway
+* Looking at previous work implementing observation on top of `ResolvedTx`
+
+Discussing more what information we need to observe CollectCom/Close/Contest, we observe that we probably don't need the tx inputs' resolved `TxOut`, but we need to know the seed for the head policy id, which implies we need to add it to the datum
+* By induction, if we have an output that has a valid `ST` token for some seed, then it must have been produced from a valid output
+* This means we could simplify our observation
+
+Next steps:
+* Keep on with current strategy to separate "raw" observations from "per-head" observations
+* In the context of a single head we could do the TxIn resolution easily by keeping the Head's transactions outputs resolved, e.g maintaining an evolving map of TxIn ↦ TxOut as we observe the various txs
+* We could also do it in the chain observer to maintain a broader context, or just do a state query to resolve TxIns on the fly
+
 ## 2023-11-06
 
 ### From Tactical
