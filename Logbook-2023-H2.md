@@ -3,6 +3,29 @@
 
 # November 2023
 
+## 2023-11-08
+
+### Ensemble on [#1096](https://github.com/input-output-hk/hydra/issues/1096)
+
+While implementing observation of `CollectComTx` we realise we only need the `UTxO` to observe all transaction types, and this is all the state we need to carry around.
+* We introduce a `utxo` argument to `observeHeadTx` function and reuse the existing `CollectComObservation` directly
+* In the `ChainSync` implementation we pass around the known UTxO set and update it with transaction we observe
+* Et voilà :tada:
+
+From that point on, adding more transaction types is very mechanical so does not need to be done in the ensemble -> We decide to work on a property based test for the observation code as we now have all the lements to make it, which would alleviate the need to make the ETE test more complex
+
+We cover more of the lifecycle in our `ChainObserverSpec` but then the test fails unexpectedly to observe the CloseTx
+* We fail to observe properly the `CloseTx` from the `ChainObserver` even though the node emits it and observes it
+* We suspect there's something wrong in the way to maintain the `UTxO` set passed to the observation functions. We add some traces to the `ChainObserver` to list the txIds and render the Tx
+
+:warning: We keep accumulating UTxOs in a map, but then when we resolve the head output from this UTxO, we can find another output than the one we are expecting, e.g a UTxO that's been consumed but is still in our map.
+
+Reusing the `adjustUTxO` function from `MockChain` allowed us to have the `ChainObserver` ETE test to pass :champagne: as now it's properly updated when new Tx are observed
+* Added a test to ensure the `ChainObserver` covers all type of transaction from the Head. There's some redundancy with a `TxSpec` test but it's useful on its own as it covers us in case we add more transaction types, which we will when we work on incremental commits and decommits
+* Added another test (or rather 2 properties) to check we only update the UTxO upon seeing a Head lifecycle transaction
+  * This is done in order to avoid the UTxO set to grow too large and include every single tx we see
+  * The code to do that is quite ugly and would benefit from some love
+
 ## 2023-11-07
 
 ### Ensemble on [#1096](https://github.com/input-output-hk/hydra/issues/1096)
