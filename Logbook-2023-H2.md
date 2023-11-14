@@ -3,6 +3,60 @@
 
 # November 2023
 
+## 2023-11-14
+
+### AB fixing  [#1161](https://github.com/input-output-hk/hydra/pulls/1161)
+
+Fixing review comments and failing tests:
+* Changing the ordering of serialisation of the snapshot's content
+  obviously ripples in various tests: It changes the plutus scripts
+  and the online representation which has an impact on a few golden
+  tests
+* Needed to add a `HeadId` parameter to `genConfirmedSnapshot`
+  function in order for it to be consistent with previous state of the
+  head. We still need to refactor the state and transitions generators
+  to take into account new observation stuff
+* Maintaining the spec in sync is burdensome: I thought there was no
+  need to update them, because it states the `cid` is used for
+  signing, but there's a subtle coloring in play to identify gaps
+  :rolling_eyes:
+
+## 2023-11-13
+
+### AB & SB on [#1087](https://github.com/input-output-hk/hydra/issues/1087)
+
+Starting work on the issue, looking at the corresponding GHSA.
+Now need to write a failing test...
+* How to write a test to ensure the CID is also signed as part of the
+  close transaction? Ideally I would produce a signature with a
+  different CID through a mutation and it would be caught by the test,
+  but this means the signature needs to have the right structure?
+* This test would be green for the "Wrong reason" because the
+  signatures wouldn't match from the get go is the structure is
+  already different
+* There are property tests that check the on-chain `verifySignature`
+  functions, they could be a good start
+
+Current plan:
+* Adapt unit tests for on-chain verification
+* Observe mutation/higher level tests now failing beacuse off-chain signing is off
+* Change HeadLogic to produce the right signatures (including the CID)
+* Introduce a Mutation for the CID???
+
+While writing unit tests with CID tacked in on-chain we realise we
+also need the headId in the snapshot, which is a significant change as
+it impacts a lot of components.
+* Need to break some cycle as `HeadId` is defined in `Chain` which depends on `Snapshot` -> extract to own module
+* We make the unit tests for on-chain validation functions pass by ensuring we use the correct HeadId
+
+Some tests are now hanging forever although they seem unrelated
+* Tests were hanging becuase they failed to observe the right value
+  and the wait time was incorrectly scaled by 1000000. There's been
+  some changes in the io-classes API's handling of time, where
+  `threadDelay` moved from usign a `DiffTime` to an `Integer` number
+  of microseconds which is more consistent with the existing API, but
+  the `timeout` function still used a `DiffTime`
+
 ## 2023-11-08
 
 ### Ensemble on [#1096](https://github.com/input-output-hk/hydra/issues/1096)
