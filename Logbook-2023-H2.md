@@ -5,6 +5,37 @@
 
 ## 2023-11-14
 
+### Ensemble on stateless observation
+
+* Put `observeHeadTx` into the `hydra-node` chain handler
+* No `ChainState` is produced by an observation
+* Switched `ChainStateAt` to be a slot-indexed `UTxO` only
+* Mocking out all usage sites of `ChainState` into a form where we would not do any state switching, but just construct transactions given the last known `ChainStateAt` holding a `UTxO`
+* When considering the `abort` tx creation we see three options to come up with the right inputs to `abortTx`
+
+1.  Add more parameters and construct the necessary datums to spend
+    UTxOs (HeadParameters etc.)
+    -   Con: the committed UTxOs might be tricky (and other
+        transactions? all seem possible though)
+    -   Pro: Most flexible tracking of UTxOs, no need to keep track of
+        datums
+2.  Track a \"spendable\" UTxO which not only holds `TxIn`
+    and `TxOut`, but also a `ScriptData` for each
+    entry
+    -   Outlined in ADR25
+    -   Basically what we do right now, but generalized
+    -   Pro: similar to current \"ThreadOutput\" chain state
+    -   Con: Quite some code changes
+3.  Switch the head protocol to using inline datums so the normal
+    `UTxO` can hold everything needed to spend.
+    -   Would need to update the ADR25 (or a separate)
+    -   Pro: Simpler protocol and easier exploration (explorers do show
+        inline datums)
+    -   Con: Need to put a ADA deposit into tx out (but: we currently
+        overpay that already with 2 ADA)
+    -   Maybe: smaller transactions when spending from a tx out with
+        inline datum?
+
 ### AB fixing  [#1161](https://github.com/input-output-hk/hydra/pulls/1161)
 
 Fixing review comments and failing tests:
