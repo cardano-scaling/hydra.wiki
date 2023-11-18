@@ -71,35 +71,6 @@ cat << EOF >franco.hydra.vk
 EOF
 ```
 
-## Pascal
-
-IP/port: 13.37.15.211:5001
-
-```bash
-cat << EOF >pascal.cardano.vk
-{
-    "type": "PaymentVerificationKeyShelley_ed25519",
-    "description": "Payment Verification Key",
-    "cborHex": "582082300ea5e0ad5d9318999c3b8814347453648101aceef9fef8c09d8aeeca60ff"
-}
-EOF
-```
-
-```bash
-cat << EOF >pascal.cardano.addr
-addr_test1vrku3qc3jnm8c9cdjpr55pnng7ck0qtuup8gk6lfj85z3dg2n57j8
-EOF
-```
-
-```bash
-cat << EOF > pascal.hydra.vk
-{
-    "type": "HydraVerificationKey_ed25519",
-    "description": "",
-    "cborHex": "5820737b232d388e9666af437440f4962eda30e42bfff826906145c1816249a91340"
-}
-```
-
 ## Sasha
 * Peer: 13.37.150.125:5001
 * Cardano VK:
