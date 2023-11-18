@@ -92,36 +92,6 @@ EOF
   }
 ```
 
-## Pascal on DEMETER
-
-IP/port: faithful-internet-z245au-testing-hydra-88c5a5.us1.demeter.run:5001
-
-```bash
-cat << EOF >pascal_demeter.cardano.vk
-{
-    "type": "PaymentVerificationKeyShelley_ed25519",
-    "description": "Payment Verification Key",
-    "cborHex": "5820d5beecd2fd891dd7c23e6584a71f9741dd917a41df4329f5a836a9b6e4c519a7"
-}
-EOF
-```
-
-```bash
-cat << EOF >pascal_demeter.cardano.addr
-addr_test1vz6dgsz6j5mthhf5kzp825qf5cq44mdt9wef0s8e4tt789su9qm7j
-EOF
-```
-
-```bash
-cat << EOF > pascal_demeter.hydra.vk
-{
-    "type": "HydraVerificationKey_ed25519",
-    "description": "",
-    "cborHex": "58206cb7d28b2b85c694455ea9a70dc867476bce581ae423eb90ed127ecf9007d582"
-}
-EOF
-```
-
 ## Dan
 
 hydra.horizon-haskell.net:5005
