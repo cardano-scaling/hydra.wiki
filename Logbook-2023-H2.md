@@ -3,6 +3,39 @@
 
 # November 2023
 
+## 2023-11-22
+
+### Debugging min utxo values
+
+- Debugging why min utxo value is too low on `mainnet` while it is seems
+  to be enough for our local devnets in e2e tests?
+- Running the smoke test on preview
+  `hydra_cluster_datadir=hydra-cluster cabal exec hydra-cluster -- --preview --state-directory state-preview --publish-hydra-script`
+  - Learning: `cabal run` does not work with the `hydra_cluster_datadir`
+    override
+  - Learning: When using the `hydra-cluster` locally against a
+    persistent directory, make sure to clean up the persisted `state`
+- With preview network protocol parameters we compute also low min utxo
+  values for the `initTx`:
+  `StrictSeq {fromStrict = fromList [Coin 1611940,Coin 1293000,Coin 857690]}`
+- Can't reproduce. On all networks tested I saw min utxo values `< 2`
+  ADA.
+
+<br/>
+  
+- Instead of fixing the hard-coded value and hoping this will not occurr
+  on mainnet again, let's remove the hard-coded ada value and add a
+  proper min utxo value calculation to the internal wallet.
+- Suprise: commit transactions fail on the initial script. Reason:
+  equality in value required, but it should be okay if the ADA deposit
+  is higher than before.
+- Encountered another problem where the initial script was failing in
+  end-to-end tests. Checked output values (no debug log from plutus) and
+  realized that the min commit output value was lower than committed +
+  initial value -\> the wallet was reducing it again and we need to make
+  sure to use `ensureMinCoinTxOut`!
+
+
 ## 2023-11-14
 
 ### Ensemble on stateless observation
