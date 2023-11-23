@@ -33,9 +33,16 @@ Expected one of: TxUnsignedByron, TxUnsignedShelley, TxBodyAllegra, TxBodyMary, 
 
 - So how can we fix this?
 
+### SN Reason why min utxo value was off on mainnet
+
+- Extracted the transaction output from the error from yesterday and ran it through `getMinCoinTxOut` and it yields the same coins
+- Double and tripple checked protocol paramters 
+- After some further debugging and rubber-ducking the whole #ledger channel, it dawned on me why the cost is higher..
+- 💡 The head we tried to open on mainnet has 5 participants, also we are using inline datums now.. so that is 5 public keys in the datum.. which is more costly than only 1 or 3 keys (as used in our tests)
+
 ## 2023-11-22
 
-### Debugging min utxo values
+### SN Debugging min utxo values
 
 - Debugging why min utxo value is too low on `mainnet` while it is seems
   to be enough for our local devnets in e2e tests?
