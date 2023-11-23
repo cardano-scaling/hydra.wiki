@@ -3,6 +3,36 @@
 
 # November 2023
 
+## 2023-11-23
+
+### SB: TextEnvelope description not compatible with cardano-cli
+
+- While working on Hydra-Poll I noticed that our draft commit tx is no longer
+  compatible with the cardano-cli version we have in scope `8.1.2`. cardano-cli
+  throws an error related to the text envelope description which it thinks
+  should be `Witnessed Tx BabbageEra` while what our `Tx` text envelope
+  instance produces as a description is `Tx BabbageEra`. 
+
+- When looking at the cardano-api and the `HasTextEnvelope` instance for `Tx`
+  type for the version Hydra uses `cardano-api >=8.20.0 && <8.21` I can assert
+  that it is indeed what we
+  (produce)[https://github.com/input-output-hk/cardano-api/blob/cardano-api-8.20.0.0/cardano-api/internal/Cardano/Api/Tx.hs#L247].
+
+- So now why does cardano-cli doesn't accept this format and fails with:
+
+```
+Command failed: transaction sign  Error: Failed to decode neither the cli's serialisation format nor the ledger's CDDL serialisation format.
+TextEnvelope error: /tmp/cardano-cli-0f44de8773765037/tx.raw: TextEnvelope type error:
+Expected one of: TxUnsignedByron, TxUnsignedShelley, TxBodyAllegra, TxBodyMary, TxBodyAlonzo, TxBodyBabbage Actual: Tx BabbageEra
+```
+
+- Investigating `cardano-cli` package and it's bounds on the `cardano-api`
+  reveals that they have much looser constraint `cardano-api ^>=8.2` and they
+  don't set the upper bound
+  (here)[https://input-output-hk.github.io/cardano-haskell-packages/package/cardano-cli-8.1.2/].
+
+- So how can we fix this?
+
 ## 2023-11-22
 
 ### Debugging min utxo values
