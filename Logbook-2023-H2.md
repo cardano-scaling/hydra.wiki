@@ -31,7 +31,10 @@ Expected one of: TxUnsignedByron, TxUnsignedShelley, TxBodyAllegra, TxBodyMary, 
   don't set the upper bound
   (here)[https://input-output-hk.github.io/cardano-haskell-packages/package/cardano-cli-8.1.2/].
 
-- So how can we fix this?
+- So how can we fix this? We don't!
+
+- I was using the wrong flag :( it should be `tx-file` instead of `tb-body-file` derp...This is just one example of how you can loose 
+time on dumb errors like this one but that's life. Live and learn.
 
 ### SN Reason why min utxo value was off on mainnet
 
