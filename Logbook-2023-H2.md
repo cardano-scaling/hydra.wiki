@@ -1,6 +1,25 @@
 - [What ### is this about?](./Logbook)
 - [Older entries](./Logbook#monthly-index)
 
+# December 2023
+
+## 2023-12-04
+
+### SB on commit mutation debugging
+
+- Looking to finish work on the stateless-observation we ran into one red test:
+  `commit/only proper head is observed`
+
+- The commit tx is valid but when trying to apply a mutation to it we see the error
+  `not found redeemer` when trying to find the initial input redeemer.
+
+- Hypothesis: We observe initial transaction. After that we generate a commit
+  utxo (empty or belonging to some generated key). When trying to mutate commit
+  tx together with the known/spendable utxo + the committed utxo the tx
+  reedeemer was not found because we didn't generate correctly this committed
+  utxo e.g. we didn't properly create initial output for the party to consume
+  in the commit tx.
+
 # November 2023
 
 ## 2023-11-23
