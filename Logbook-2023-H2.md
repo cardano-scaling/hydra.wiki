@@ -3,6 +3,28 @@
 
 # December 2023
 
+## 2023-12-11
+
+### Pair on debugging the non-processing head on mainnet
+
+- Investigating why mainnet stopped processing transactions
+- Check who signed the last snapshot and who is missing in state changed
+  stream -> Sasha is missing
+- Sashas node has the `SnapshotRequested` in `state`, but is missing
+  it's own signature
+- At this point the `state` persistence is not revealing anything
+  further, but the logs are: Quickly after processing the `ReqSn` event
+  into the `SnapshotRequestd` state changed, sashas node seemingly
+  restarted because we see a `NodeOptions` log
+- There are some stderr hints where we see a `PersistenceException`. The
+  only location where that type is used and thrown is when loading
+  messages and decoding failed (with a NOTE of partial writes). As this
+  `loadAll` is used with `append` in the reliability layer on
+  `network-messages`, it could be possible that a load when
+  `resentMessagesIfLagging` was still processing the file while we do
+  already `appendMessage`.
+- Ironically, the `Reliability` layer likely had Sashas node crash..
+
 ## 2023-12-04
 
 ### SB on commit mutation debugging
