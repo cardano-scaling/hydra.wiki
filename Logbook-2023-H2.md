@@ -25,6 +25,45 @@
   already `appendMessage`.
 - Ironically, the `Reliability` layer likely had Sashas node crash..
 
+## SB on committing from eternl wallet
+
+- Spinning the node on prepod so that I can test what is preventing us from
+  using eternl to commit to a Head.
+
+- For this I am using this (tool)[https://github.com/Devnull-org/easy-rider]
+
+- I have cardano-node running on preprod and I am experimenting with a single
+  party Hydra Head.
+
+- Head is in the initializing state and seems like the eternl requires of us to
+  set the lower and upper validity bounds -> related
+  (issue)[https://github.com/orgs/input-output-hk/projects/25/views/2?filterQuery=eternl&pane=issue&itemId=31875917]
+
+- I don't want to change the code yet so I just added the lower/upper validity
+  slots in the `commitTx` manually.
+
+- Now eternl imports the transaction! But we get invalid signatures error:
+
+```
+Some transactions failed to submit (400)
+failed:
+c05ddb19eee7b30c151a513acb7821a9d354b8761fd95551fe9b26d1b2b5f1b4
+Some signatures are invalid. 'data.invalidSignatories' contains a list of keys for which the signature didn't verify. As a reminder, you must only sign the serialised transaction *body*, without metadata or witnesses.
+
+- Seems like eternl does not support signing with multiple keys yet since the
+  commit tx needs to be already signed by the hydra-node.
+
+```
+
+This is the commit Tx Cbor for the reference:
+
+```
+84a9008382582086257012e2185cd0234d980cba014289af3ac522f35dec6bfd86b522081213b500825820dcde9a5ff7efee28999f391dad4a5a2fa51909192af81463f86b8cbc53a3857d01825820dcde9a5ff7efee28999f391dad4a5a2fa51909192af81463f86b8cbc53a3857d020d81825820dcde9a5ff7efee28999f391dad4a5a2fa51909192af81463f86b8cbc53a3857d021281825820f917dcd1fa2653e33d6d0ca5a067468595b546120c3085fab60848c34f92c265000182a300581d708dcc1fb34d1ba168dfb0b82e7d1a31956a2db5856f268146b0fd7f2a01821b00000002542a6880a1581c5d82894940af39859b76983501941661a3f51569cf8065eeaf5f449ba1581cf8a68cd18e59a6ace848155a0e967af64f4d00cf8acee8adc95a6b0d010282005820bdc6480864cd21b1aa4adbd9d5833e94c44256795af2db6e869f49f8b1299428a200581d60f8a68cd18e59a6ace848155a0e967af64f4d00cf8acee8adc95a6b0d011b000000022c21d652021a0035d860031a02c8ee92081a02c767f20e81581cf8a68cd18e59a6ace848155a0e967af64f4d00cf8acee8adc95a6b0d0b5820802e05eca956063227bafd16e6458564467f25270f89dbc2a6564d6a7df822f1a30081825820eb94e8236e2099357fa499bfbc415968691573f25ec77435b7949f5fdfaa5da05840c43b5cbc595be17f6385166379022d5a9697869c49cf11430a8d7dd16a36db84de4a2e344452f5f4436646fa28b631cd78f284a3d57d8839645db1b36a0284090482581c5d82894940af39859b76983501941661a3f51569cf8065eeaf5f449bd8799f5820b37aabd81024c043f53a069c91e51a5b52e4ea399ae17ee1fe3cb9c44db707eb9fd8799fd8799fd8799f582086257012e2185cd0234d980cba014289af3ac522f35dec6bfd86b522081213b5ff00ff5f5840d8799fd8799fd8799f581c4b8bff029bc5382d236278c70b4c64a2a5ee0d0f5a87f4bb0f1c2d1bffd8799fd8799fd8799f581ccefb9314e2a2c369f01fc678525827294b26f21c118fd481af420d937ae6ffffffffa140a1401b00000002540be400d87980d87a80ffffffff581c5d82894940af39859b76983501941661a3f51569cf8065eeaf5f449bff0581840001d87a9f9fd8799fd8799f582086257012e2185cd0234d980cba014289af3ac522f35dec6bfd86b522081213b5ff00ffffff821a00d59f801b00000002540be400f5f6
+```
+
+- I asked on their discord so let's see. Perhaps we can use some other wallet
+  that supports multiple vkey signatures?
+
 ## 2023-12-04
 
 ### SB on commit mutation debugging
@@ -597,7 +636,6 @@ Server: Warp/3.3.29
 ubuntu-hydra-node-1  | {"timestamp":"2023-10-24T16:12:56.782777486Z","threadId":10014,"namespace":"HydraNode-\"Sasha\"","message":{"api":{"reason":"ScriptFailedInWallet {redeemerPtr = \"RdmrPtr Spend 0\", failureReason = \"RedeemerPointsToUnknownScriptHash (RdmrPtr Spend 0)\"}","tag":"APIConnectionError"},"tag":"APIServer"}}
 ```
 
->>>>>>> bd3db14 (Update logbook)
 
 ## 2023-10-23
 
