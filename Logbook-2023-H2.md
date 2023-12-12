@@ -64,6 +64,22 @@ This is the commit Tx Cbor for the reference:
 - I asked on their discord so let's see. Perhaps we can use some other wallet
   that supports multiple vkey signatures?
 
+### SN on markdown spec
+
+- Further converting markdown with latex to markdown rendered by
+  docusaurus.
+- Fixed rendering of figures by upgrading docusaurus to version 3, which
+  uses mdxjs 3, which seemingly treats markdown in between `<figure>`
+  html better.
+- Fixing the references which had weird url (from .bib) rendering.
+- Suddenly everything stops working as docusaurus chokes with
+  `Error: MDX compilation failed for file "/home/ch1bo/code/iog/hydra/docs/docs/core-concepts/hydra-spec.md" Cause: Could not parse expression with acorn`
+  on seemingly random points of the markdown.
+- Removing the sections in the offending file keeps the error with same
+  line.. this can't be right.
+- It was a remainder of a copied `hydra-spec.md` from a previous run ..
+  I need to clean the working copy better.
+
 ## 2023-12-04
 
 ### SB on commit mutation debugging
