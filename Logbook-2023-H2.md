@@ -5,6 +5,25 @@
 
 ## 2023-12-11
 
+## SB on incremental decommits 
+
+- The workflow we would most probably like in the end is to have the user
+  submit a decommit request with the UTxO they want to decommit using the
+  `/decommit` http route.
+
+- The response should contain decommit tx which the user then needs to sign and
+  and re-submit to the hydra-node. This is a bit of a pain in the ass for the
+  users probably but what we need to make sure is the user is able to spend
+  aforementioned UTxO. Otherwise someone could DDoS a Head by continuously
+  submitting requests to decommit some UTxO which they don't own. This is
+  because our previous plan is to provide a command to decommit some UTxO but
+  we discovered the shortcomings of this approach.
+
+- If we make the users sign a tx and then try to apply it to the Hydra local
+  ledger (without modifying the ledger state) then we would know specific UTxO
+  can be spend by this user and could continue further with processing the
+  decommit from a Head. 
+
 ### Pair on debugging the non-processing head on mainnet
 
 - Investigating why mainnet stopped processing transactions
