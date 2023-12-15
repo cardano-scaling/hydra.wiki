@@ -5,6 +5,45 @@
 
 ## 2023-12-11
 
+## SB on removing protocol-parameters from hydra-cluster 
+
+- The final piece of work for this is to use ledger PParams everywhere 
+instead of cardano-api ProtocolParameters.
+
+- Problem with this is that cardano-ledger is missing `FromJSON` instance for
+  BabbagePParams type.
+
+- Easy-peasy, I'll just add the orphan instance, submit the upstram pr to add
+  it to cardano-ledger and then remove the orphan once the pr is merged...NOT
+
+- When adding an orphan instance and running the tests I observe error related
+  to `protocoVersion` json field:
+
+```
+user error (Error in $: key "protocolVersion" not found)
+```
+
+- This happens on hydra-node start when we try to read passed in pparams file.
+  We construct this file in cluster tests by querying cardano-node and then
+  saving them to a file which is later on used by hydra-node.
+
+- Observing the `PParams` I get from the cardano-node I see that there is a
+  protocol version field BUT when encoding them to json string the version is
+  stripped for some reason.
+
+- When I just want to use `emptyBabbagePParams` from `cardano-ledger` in the
+  repl I get this:
+
+```
+<interactive>:10:1: error: [GHC-64725]
+    • Cannot satisfy: Cardano.Ledger.Binary.Version.MinVersion <= ProtVerHigh
+                                                                    era0
+    • In the first argument of 'System.IO.print', namely 'it'
+      In a stmt of an interactive GHCi command: System.IO.print it
+```
+
+So there is definitely something funny going on.
+
 ## SB on incremental decommits 
 
 - The workflow we would most probably like in the end is to have the user
