@@ -22,6 +22,16 @@ all parties observe the request and alter their local state with the utxo to dec
   when we see a `ReqSn` we would like to check if it actually applies. The only
   check we do on `ReqDec` is to make sure there is no decommit in flight already.
 
+- Added some more tests to cover the decommit logic, like one where we check
+  that the local state is updated and that we issue `ReqSn` on observing valid
+  `ReqDec`.
+
+- Came to a point where I should make sure to update the confirmed snapshot on
+  decommit but what I see is that if you can apply a decommit tx to local
+  ledger state then the resulting UTxO is already removed from this state and
+  we don't need to do anything special?
+
+
 ## 2023-12-11
 
 ## SB on removing protocol-parameters from hydra-cluster 
