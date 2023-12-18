@@ -3,6 +3,25 @@
 
 # December 2023
 
+## 2023-12-18
+
+## SB on incremental decommits 
+
+- Current work so far gives us a way of requesting a decommit and then have 
+all parties observe the request and alter their local state with the utxo to decommmit.
+
+- When `ReqDec` event occurs we also issue a `ReqSn` since all parties need to
+  agree on decommitting something from a head and that requires all of them to
+  sign new Snapshot that will actually do the decrement.
+
+- I'd like to write more tests around the existing logic so far before moving
+  to changes in the `AckSn`.
+
+- Added tests to make sure the local state is updated when `ReqDec` is
+  observed. We want to record the utxo someone wants to decommit and later on
+  when we see a `ReqSn` we would like to check if it actually applies. The only
+  check we do on `ReqDec` is to make sure there is no decommit in flight already.
+
 ## 2023-12-11
 
 ## SB on removing protocol-parameters from hydra-cluster 
