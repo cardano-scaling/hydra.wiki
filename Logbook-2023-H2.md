@@ -5,8 +5,8 @@
 
 ## 2023-12-19
 
-## FT on [macOS updates often break nix installation](https://github.com/NixOS/nix/issues/3616)
-This is still present and I stumble upon this error after upgrading my system to `Sonoma v14.2`.
+## FT on: macOS updates often break nix installation
+This [issue](https://github.com/NixOS/nix/issues/3616) is still present and I stumble upon this error after upgrading my system to `Sonoma v14.2`.
 Basically the problem is that after upgrading the system `nix` will become a `command not found`.
 To avoid re-installing the tool, the workaround for me was to follow [this comment](https://github.com/NixOS/nix/issues/3616#issuecomment-1655785404).
 
