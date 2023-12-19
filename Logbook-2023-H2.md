@@ -10,8 +10,6 @@ This [issue](https://github.com/NixOS/nix/issues/3616) is still present and I st
 Basically the problem is that after upgrading the system `nix` will become a `command not found`.
 To avoid re-installing the tool, the workaround for me was to follow [this comment](https://github.com/NixOS/nix/issues/3616#issuecomment-1655785404).
 
-- 
-
 ## 2023-12-18
 
 ## SB on incremental decommits 
