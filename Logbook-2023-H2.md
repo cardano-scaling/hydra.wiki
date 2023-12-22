@@ -17,6 +17,11 @@
   writing some code but in this case I think I'd like to see what kind of
   things would I need first for this tx to work.
 
+- Implemented decrement by using the similar pattern for other functions we
+  have (like collectCom) and stubbed out `decrementTx` which will hold the code
+  to actually construct the decrement tx.
+
+- Now the fun starts!
 
 ## 2023-12-19
 
