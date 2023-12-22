@@ -3,6 +3,17 @@
 
 # December 2023
 
+## 2023-12-22
+
+## SB on incremental decommits 
+
+- Came to a point where the functions needed for decommit to work are all
+  stubbed out (tx creation, observation, head logic changes) so the interesting
+  work of constructing the decrement tx now begins.
+
+- I should write test to assert the decrement tx is valid even before actually
+  writing some code so let's do that first.
+
 ## 2023-12-19
 
 ## FT on: macOS updates often break nix installation
