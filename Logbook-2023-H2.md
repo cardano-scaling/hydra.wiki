@@ -12,7 +12,9 @@
   work of constructing the decrement tx now begins.
 
 - I should write test to assert the decrement tx is valid even before actually
-  writing some code so let's do that first.
+  writing some code but in this case I think I'd like to see what kind of
+  things would I need first for this tx to work.
+
 
 ## 2023-12-19
 
