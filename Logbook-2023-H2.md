@@ -5,7 +5,9 @@
 
 ## 2023-12-22
 
-## SB on incremental decommits 
+- SN: The `treefmt` cache was tricked into believing all is fine, but the CI failed on a branch for me. In such cases, use `treefmt --fail-on-change --no-cache` to fix formatting and see the same errors as the CI.
+
+### SB on incremental decommits 
 
 - Came to a point where the functions needed for decommit to work are all
   stubbed out (tx creation, observation, head logic changes) so the interesting
@@ -18,7 +20,7 @@
 
 ## 2023-12-19
 
-## FT on: macOS updates often break nix installation
+### FT on: macOS updates often break nix installation
 This [issue](https://github.com/NixOS/nix/issues/3616) still persists, and I stumble upon it after upgrading my system to `Sonoma v14.2`.
 
 Basically the problem is that after system upgrade `nix` becomes a `command not found`.
@@ -27,7 +29,7 @@ To avoid having to re-install the tool, I found a workaround by following [this 
 
 ## 2023-12-18
 
-## SB on incremental decommits 
+### SB on incremental decommits 
 
 - Current work so far gives us a way of requesting a decommit and then have 
 all parties observe the request and alter their local state with the utxo to decommmit.
@@ -56,7 +58,7 @@ all parties observe the request and alter their local state with the utxo to dec
 
 ## 2023-12-11
 
-## SB on removing protocol-parameters from hydra-cluster 
+### SB on removing protocol-parameters from hydra-cluster 
 
 - The final piece of work for this is to use ledger PParams everywhere 
 instead of cardano-api ProtocolParameters.
@@ -95,7 +97,7 @@ user error (Error in $: key "protocolVersion" not found)
 
 So there is definitely something funny going on.
 
-## SB on incremental decommits 
+### SB on incremental decommits 
 
 - The workflow we would most probably like in the end is to have the user
   submit a decommit request with the UTxO they want to decommit using the
@@ -134,7 +136,7 @@ So there is definitely something funny going on.
   already `appendMessage`.
 - Ironically, the `Reliability` layer likely had Sashas node crash..
 
-## SB on committing from eternl wallet
+### SB on committing from eternl wallet
 
 - Spinning the node on prepod so that I can test what is preventing us from
   using eternl to commit to a Head.
@@ -2849,7 +2851,7 @@ SN:
 
 ## 2023-07-05
 
-#### Ensemble session on [#969](https://github.com/input-output-hk/hydra/pull/969)
+### Ensemble session on [#969](https://github.com/input-output-hk/hydra/pull/969)
 
 * We realise that to introduce `Signed`/`Authenticated` messages separation cleanly, we need to refactor `Heartbeat` which uses hardcoded `Message tx` and could be made more polymorphic.
 * We introduce a `ConnectionMessage` handle that will "listen" to `Connected/Disconnected` notifications  as a first baby step, to disconnect from the `HeadLogic`.
