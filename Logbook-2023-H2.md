@@ -3,6 +3,35 @@
 
 # December 2023
 
+## 2023-12-27
+
+### SB on Fixing smoke-tests
+
+- Our smoke-tests failed when we tried to prepare everything for release
+  `0.15`: `https://github.com/input-output-hk/hydra/actions/runs/7336777595/job/19976632279`
+
+- We got `QueryEraMismatchException` when trying to publish hydra scripts -
+  this is something I observed locally. 
+
+```
+hydra-cluster: QueryEraMismatchException (EraMismatch {ledgerEraName = "Alonzo", otherEraName = "Babbage"})
+```
+
+- It seems like the cardano-node starts but it's not fully synced when we query it.
+
+- In turn this means that `waitForFullySynchronized` is not working properly.
+
+- After investigating, latest changes that removed protocol-parameters now
+  require that we query them from a running node BUT if you query the
+  cardano-node that is not yet in sync you get the aforementioned exception.
+
+- I made changes to wait for the node to be in sync before proceeding further
+  and that solved our problem
+
+- We still need to check if these latest changes related to query exceptions
+  make sense to the users which try to run the hydra-node on unsynced
+  cardano-node.
+
 ## 2023-12-22
 
 - SN: The `treefmt` cache was tricked into believing all is fine, but the CI failed on a branch for me. In such cases, use `treefmt --fail-on-change --no-cache` to fix formatting and see the same errors as the CI.
