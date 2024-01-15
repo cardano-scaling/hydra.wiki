@@ -16,6 +16,22 @@
 - Pasting here the answer from the Eternl guys just for the reference:
 
 ```
+The issue comes down to the body map ordering like I said in the beginning of
+this thread. I then said that it was a requirement to have all maps sorted
+canonically according to CIP21. This is the issue we face with Eternl as well.
+
+Eternl parses the input cbor, extracts the body cbor raw as is, ie as its
+sorted in original cbor. 
+This raw body cbor is hashed and signed.
+Eternl then needs to re-construct a final tx, for this, CSL is used to
+de-serialize the tx, inject the witness Eternl creates and then outputs the new
+tx cbor.
+But when this is done, the body map is sorted in canonical order and thus the
+body doesn't match the original one any more. 
+
+So the witness created by Etenl is correct, but the tx cbor returned contain a
+different structure for the body
+
 Possible solutions
 
 - Make sure that tx created follow CIP-21
