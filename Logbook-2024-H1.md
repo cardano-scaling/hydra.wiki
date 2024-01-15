@@ -45,3 +45,27 @@ Possible solutions
 - `cardano-hw-cli` tool is not really acceptable to us since we should be able
   to figure out how to produce appropriate tx using cardano-api. Seems like
   what we produce is just not compatible with CIP-21.
+
+### SB on Decrement observation 
+
+- Continuing work on incremental decommits I wanted to add the off-chain observation code. 
+
+- Looking at contest tx which should be similar to decrement in a sense that it
+  consumes Head output and produces another one.
+
+- I added the observation code without too much problems but need to revisit to
+  make sure I didn't skip some expected checks.
+
+- Now our test fails because of `NotEnoughFuel` which makes sense since we are
+  actually setting fees to zero in `mkSimpleTx`. 
+
+- Searching for some function to build the valid tx I noticed `buildRaw`.
+
+- Now we get a little bit further but experience:
+
+```
+            "ApplyTxError [UtxowFailure (UtxoFailure (AlonzoInBabbageUtxoPredFailure (ValueNotConservedUTxO (MaryValue 3000000 (MultiAsset (fromList []))) (MaryValue 5000000 (MultiAsset (fromList []))))))]"
+```
+
+
+
