@@ -67,5 +67,13 @@ Possible solutions
             "ApplyTxError [UtxowFailure (UtxoFailure (AlonzoInBabbageUtxoPredFailure (ValueNotConservedUTxO (MaryValue 3000000 (MultiAsset (fromList []))) (MaryValue 5000000 (MultiAsset (fromList []))))))]"
 ```
 
+- After adding a change address and trying to make proper tx ins and outs this is the next error:
 
+```
+              "ApplyTxError [UtxowFailure (UtxoFailure (BabbageOutputTooSmallUTxO [((Addr Testnet (KeyHashObj (KeyHash \"6a5b0e318440410e891882a2f5b620f8df61a4d3574ea4a587a5aaab\")) StakeRefNull,MaryValue 0 (MultiAsset (fromList [])),NoDatum,SNothing),Coin 831830)])),UtxowFailure (UtxoFailure (AlonzoInBabbageUtxoPredFailure (ValueNotConservedUTxO (MaryValue 5000000 (MultiAsset (fromList []))) (MaryValue 6000000 (MultiAsset (fromList []))))))]"
+```
 
+- Increasing the amount of seeded lovelace for hydra internal walled fixes this
+  issue and now the only thing that fails is the last check in the test where
+  we want to assert that the UTxO we just created is adopted and can be queried
+  from cardano-node. 
