@@ -3,6 +3,20 @@
 
 # January 2024
 
+## 2024-01-22
+
+### SB on Importing hydra-node transaction to eternl
+
+- Tried removing the commit witness in order to test out if the produced cbor
+  is compliant with the HW/CIP-21 but we get `ScriptFailedInWallet` when trying
+  to cover the fee using internal wallet. 
+
+- Not sure if I really want to pursue this further but at the same time it is
+  interesting to see the needed changes.
+
+- I might just do this in my free time. One option is to make the user pay for
+  the fees instead of hydra-node wallet.
+
 ## 2024-01-15
 
 ### SB on Importing hydra-node transaction to eternl
