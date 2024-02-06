@@ -1,6 +1,29 @@
 - [What ### is this about?](./Logbook)
 - [Older entries](./Logbook#monthly-index)
 
+# February 2024
+
+## 2024-02-06
+
+### SB/SN on debugging the stuck head on preview
+
+- Unclear what actually caused it
+- Situation: Tx requestor did not sign snapshot, the others (including snapshot leader) did
+- Consequence: No re-requesting of snapshot, original requestor can't do anything now?
+  - Can we test this?
+  - Could / should simulate this in tests (e.g. by deliberately using wrong hydra keys in BehaviorSpec)
+- Manipulating `state` is hard, especially as we also have `acks` and `network-messages` which need to be consistent
+  - Why are we storing non-confirmed data? e.g. things that aggregate into `localUTxO` and `localTxs`
+- Coordinated reset https://github.com/input-output-hk/hydra/issues/1284?
+  - Not loading in-flight information from persistence would have the same effect
+  - Gossip of signed snapshots is related to this as well (and would not require persisting network messages?)
+  - Use the chain to check point a snapshot to coordinatedly (safe) reset point?
+- Multiple `ReqSn` for same snapshot (upon new transactions "in the mempool"?)
+  - Can't recover from non-consensus
+- Remove `localUTxO` to at least void "inconsistent" local views and instead do that only upon Snapshot request / validation?
+- This whole thing feels super ad-hoc
+- Concrete next step: Sasha pays for closing and initiates a new head
+
 # January 2024
 
 ## 2024-01-22
