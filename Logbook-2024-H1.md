@@ -24,6 +24,25 @@
 - We error out in the `checkAbort` with this error in case the hash of the
   committed UTxO doesn't match with our hashed outputs in the abort.
 
+- So since the error points that there is perhaps something wrong in the way we
+  simulate commits I added check in the `performCommit` to make sure when we
+  see the `Committed` output, the UTxO inside matches with what we actually
+  committed. I think we were observing other node's commits and that led to
+  `H03` we were seeing.
+
+- Now we get a completely different failure (seed is `590033147`):
+```
+TransactionInvalid (TransactionValidityTranslationError (TranslationLogicMissingInput (TxIn (TxId {unTxId = SafeHash "2c7ce242a2cd37f5d53e0c733985eb1430a2cbb52ade7e2d95225f0be578e64c"}) (TxIx 5))))
+```
+
+- The only thing is, when printing a tx I actually see the input
+  `2c7ce242a2cd37f5d53e0c733985eb1430a2cbb52ade7e2d95225f0be578e64c` with Ix 5
+  so WAT is happening.
+
+- I see that we need to invoke `toApi` on our utxo in the
+  `evaluateTransactionExecutionUnits` and this is just `coerce` so it shouldn't
+  matter but I added roundtrip tests anyway just to regain some sanity.
+
 # February 2024
 
 ## 2024-02-14
