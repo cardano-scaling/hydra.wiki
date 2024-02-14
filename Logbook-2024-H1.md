@@ -5,6 +5,29 @@
 
 ## 2024-02-14
 
+### SB on Validating transactions in MockChain
+
+- When working on reproducing the contest bug we found out that our mock chain
+  layer is not validating transactions properly.
+
+- When calling the `evaluateTx` we get `Either EvaluationError
+  EvaluationReport` but we never check if `EvaluationReport` contains some
+  `ScriptExecutionError`
+
+- Another problem we found is that `addNewBlockToChain` updates the new slot
+  and block but keeps the `UTxO` same. 
+
+- We added check when trying to `submitTx` to see if the tx we are trying to
+  submit is actually valid, but, with the changes above we observe `H03` error
+  which is `ReimbursedOutputsDontMatch`.
+
+- We error out in the `checkAbort` with this error in case the hash of the
+  committed UTxO doesn't match with our hashed outputs in the abort.
+
+# February 2024
+
+## 2024-02-14
+
 #### SN on reproducing the contest bug
 -   Worked on the model and some back and forth, succeeded to issue close
     transactions of the `initialUTxO` available in the mock chain (surprised
