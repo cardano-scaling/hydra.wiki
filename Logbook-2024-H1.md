@@ -3,6 +3,76 @@
 
 # February 2024
 
+## 2024-02-14
+
+#### SN on reproducing the contest bug
+-   Worked on the model and some back and forth, succeeded to issue close
+    transactions of the `initialUTxO` available in the mock chain (surprised
+    that it is kept around and made available as `futureCommits`?)
+-   The model did not fail and wee seemingly can contest and fanout without
+    problems. Let\'s look back at the logs of the bug issue
+-   State changed events: Both nodes see the `HeadClosed` at slot `38911656`
+    with deadline `2024-01-18T08:48:47Z`
+-   After four blocks with `TickObserved`, the `HeadIsReadyToFanout`
+-   Node 1 stores a `ChainRolledBack` state changed event, seemingly to slot
+    `38911656` (which would be exactly the point where the head closed)
+-   Node 2 has two rollback events, one to slot `38911660` (after close) and
+    then to `38911656` (at close)
+-   In the logs, node 1 observes at `2024-01-18T08:47:36.188861Z` in slot
+    `38911656` a `OnCloseTx`, at `2024-01-18T08:47:40.410448Z` in slot
+    `38911660` a `OnContestTx` with snapshot `1`, and at
+    `2024-01-18T09:09:22.762856Z` in slot `38911660` another `OnContestTx` of
+    snapshot `1` (Arnaud mentioned he tried to wipe the state, re-observe and
+    try fanout again)
+-   Node 1 tried to post twice the `CloseTx`, first on
+    `2024-01-18T08:47:04.257801Z` with success producing tx
+    `94a7f0b86ee448dedf3667114f968dd825055bee4c90379a4659d8563b2e7d4a`, the
+    second attempt at `2024-01-18T08:47:28.565181Z` failed with
+    ```
+    TxValidationErrorInMode (ShelleyTxValidationError ShelleyBasedEraBabbage
+    (ApplyTxError [UtxowFailure (AlonzoInBabbageUtxowPredFailure (ExtraRedeemers
+    [RdmrPtr Spend 0])),UtxowFailure (AlonzoInBabbageUtxowPredFailure
+    (PPViewHashesDontMatch (SJust (SafeHash
+    \"1119bb152dc2c11c54389752f0d6c8398912582a73d2517570e9898c1818bb3e\"))
+    (SJust (SafeHash
+    \"7bf7ccdce09da7e95d17ed5faf048b52f3d77a9c96928dd7656ad4e1647059b1\")))),UtxowFailure
+    (UtxoFailure (AlonzoInBabbageUtxoPredFailure (ValueNotConservedUTxO
+    (MaryValue 0 (MultiAsset (fromList []))) (MaryValue 89629254 (MultiAsset
+    (fromList [(PolicyID {policyID = ScriptHash
+    \"1f8f4076f72a0427ebe14952eb0709c046a49083baef749920cf6bfa\"},fromList
+    [(\"1ad7cb51c9e2d6250bd80395a5c920f6f628adc4b1bd057a81c9be98\",1),(\"dc9f50cac6e292e1aeaa438c647010f7f6f4fc85010092ff6cb21cf3\",1)]),(PolicyID
+    {policyID = ScriptHash
+    \"3ee6157268c7a3b7d21111b6772bc06aed0f425ef64b285223b308fc\"},fromList
+    [(\"2d2da703f0e1fb682f997f121e3f90084d12c11203dc8c1314da16d3\",1),(\"4879647261486561645631\",1),(\"c312067b108b2ddd1a50ad1e757720570100fad3f14d6f88fd64ed42\",1)])])))))),UtxowFailure
+    (UtxoFailure (AlonzoInBabbageUtxoPredFailure (BadInputsUTxO (fromList [TxIn
+    (TxId {unTxId = SafeHash
+    \"3b6ded925ce15cffc3f47ebee62242e75bb57b63d7dad943397ebe55112c7094\"}) (TxIx
+    0),TxIn (TxId {unTxId = SafeHash
+    \"b3704d8d7d7067c4b6910e4dd84b2074ffa4713027c14d81f18928ae3700d40d\"}) (TxIx
+    1)])))),UtxowFailure (UtxoFailure (AlonzoInBabbageUtxoPredFailure
+    NoCollateralInputs)),UtxowFailure (UtxoFailure
+    (AlonzoInBabbageUtxoPredFailure (InsufficientCollateral (Coin 0) (Coin
+    5293200))))]))
+    ```
+-   Node 1 did post a `ContestTx` at `2024-01-18T08:47:36.189167Z` with id
+    `495878f0639aa2aed384af4b72bcdea058b339e6fd5fc6f63b5e7238d7297baf`
+-   Then node 1 did post a `FanoutTx` at `2024-01-18T08:49:18.378833Z` which
+    failed validation with error code `H25`
+-   All further attempts to fanout from node 1 failed for the same reason
+    (2024-01-18T08:50:07.49598Z, 2024-01-18T08:58:38.158696Z,
+    2024-01-18T09:03:42.313769Z, 2024-01-18T09:17:42.869217Z)
+-   Node 2 did close the head with the initial snapshot at
+    `2024-01-18T08:46:49.728882Z` with tx id
+    `5a4ed22b4e8137118eff07f26b366e031d880e66ebf11b3fafa130b50fc95441` on slot
+    `38911656`
+-   All fanout attempts of node 2 failed with error code `H24`, on
+    `2024-01-18T08:49:18.323083Z`, `2024-01-18T09:04:42.427032Z` and
+    `2024-01-18T09:18:44.892685Z`
+-   Node 2 observed `OnCloseTx` at `2024-01-18T08:47:36.18Z` on slot `38911656`,
+    `OnContestTx` at `2024-01-18T08:47:40.478408Z` on slot `38911660` and the
+    same `ContestTx` again at `2024-01-18T09:09:26.563872Z`
+
+
 ## 2024-02-06
 
 ### SB/SN on debugging the stuck head on preview
