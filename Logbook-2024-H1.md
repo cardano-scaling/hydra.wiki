@@ -1,6 +1,35 @@
 - [What ### is this about?](./Logbook)
 - [Older entries](./Logbook#monthly-index)
 
+# May 2024
+
+## 2024-02-09
+
+### SB on fixing Auxiliary data hash in commit tx 
+
+- Our users MLabs are having issues with the commit tx produced by
+  hydra-node. The issue is that the auxiliary data hash is not correct.
+
+- Our current tests are all green and we explored the wallet code in order to
+  figure out at which point the auxiliary data hash becomes invalid but with no
+  success.
+
+- There are both property tests and the tests that actually complete the whole
+  workflow and return the signed commit tx to the user but nothing reveals the
+  issue.
+
+- The last attemp was to recalculate the aux hash in the conversion from/to
+  ledger tx but this turned out to not be a proper fix.
+
+- Is this somehow blockfrost specific? I know MLabs are using blockfrost to
+  submit this transaction and so maybe this is worth exploring.
+
+- They have the workaround by just recalculating the aux hash since they have a
+  way to re-sign the hydra transaction but this is not a good solution.
+
+- I think further steps are to try to reproduce the issue together with MLabs
+  and see if we can find the root cause.
+
 # February 2024
 
 ## 2024-02-14
