@@ -21,6 +21,11 @@
 - The last attemp was to recalculate the aux hash in the conversion from/to
   ledger tx but this turned out to not be a proper fix.
 
+- After this I tried to assert the following for different combinations of:
+  * Aux data and hash is valid when create tx using `commitTx` function against `draftCommitTx_` 
+  * Aux data and hash is valid when create tx using `draftCommitTx_` function against signed `commitTx` tx 
+  and all the tests are green ...
+
 - Is this somehow blockfrost specific? I know MLabs are using blockfrost to
   submit this transaction and so maybe this is worth exploring.
 
