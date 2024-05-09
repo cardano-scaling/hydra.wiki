@@ -24,6 +24,7 @@
 - After this I tried to assert the following for different combinations of:
   * Aux data and hash is valid when create tx using `commitTx` function against `draftCommitTx_` 
   * Aux data and hash is valid when create tx using `draftCommitTx_` function against signed `commitTx` tx 
+  * Aux data and hash is valid when we encode/decode tx to make sure that the aux data is not lost in the process 
   and all the tests are green ...
 
 - Is this somehow blockfrost specific? I know MLabs are using blockfrost to
