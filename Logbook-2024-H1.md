@@ -5,6 +5,16 @@
 
 ## 2024-02-10
 
+### SB on fixing Auxiliary data hash in commit tx
+
+- Progress. I can see the blockfrost submit error with the instructions provided by MLabs.
+
+- Seems like the correct hash for the commit tx is detected
+  (`12e5af821e4510d6651e57185b4dae19e8bd72bf90a8c1e6cd053606cbc46514`) but for
+  whatever reason it doesn't hash to
+  `61f765d1abd17495366a286ab2da9dbcb95d34729928f0f2117f1e5ad9f9e57b` which was
+  expected hash.
+
 ### SB on Model spec for decommits
 
 - Last thing I did in the new model tests for decommits is to add the actual UTxO to decommit 
@@ -24,6 +34,12 @@ to our modelling of the Snapshots.
 
 - After re-signing the proper snapshot with decommit output we go further and
   the model spec fails with invalid Decrement action which is expected to fail.
+
+- Turns out the problem was that I was removing the decommit outputs from the
+  utxo set and this is not what we want to do since the snapshot utxo is just
+  generated and was never actually committed.
+
+- Now we come to a problem where head output was not found for contest/fanout txs.
 
 ## 2024-02-09
 
