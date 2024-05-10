@@ -3,6 +3,25 @@
 
 # May 2024
 
+## 2024-02-10
+
+### SB on Model spec for decommits
+
+- Last thing I did in the new model tests for decommits is to add the actual UTxO to decommit 
+to our modelling of the Snapshots.
+
+- This led to H35/34 validator errors which means the Snapshot signature is
+  invalid and in turn it means whatever outputs wanted to decommit are not
+  complete in the Snapshot and/or they are not properly signed.
+
+- Tracing the produced Snapshot with something to decommit reveals that
+  decommit output is actually present in the decommit transaction. Does this
+  mean the snapshot is not properly signed?
+
+- Indeed this is the case. We create a snapshot and the signatures but don't
+  set `utxoToDecommit`. Afterwards we set the `utxoToDecommit` before calling
+  `decrement` function but the signatures are invalid at that point.
+
 ## 2024-02-09
 
 ### SB on fixing Auxiliary data hash in commit tx 
