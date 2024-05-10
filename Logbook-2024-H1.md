@@ -22,6 +22,9 @@ to our modelling of the Snapshots.
   set `utxoToDecommit`. Afterwards we set the `utxoToDecommit` before calling
   `decrement` function but the signatures are invalid at that point.
 
+- After re-signing the proper snapshot with decommit output we go further and
+  the model spec fails with invalid Decrement action which is expected to fail.
+
 ## 2024-02-09
 
 ### SB on fixing Auxiliary data hash in commit tx 
