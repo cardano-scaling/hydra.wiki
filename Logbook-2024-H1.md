@@ -3,7 +3,7 @@
 
 # May 2024
 
-## 2024-02-10
+## 2024-05-10
 
 ### SB on fixing Auxiliary data hash in commit tx
 
@@ -41,7 +41,7 @@ to our modelling of the Snapshots.
 
 - Now we come to a problem where head output was not found for contest/fanout txs.
 
-## 2024-02-09
+## 2024-05-09
 
 ### SB on fixing Auxiliary data hash in commit tx 
 
