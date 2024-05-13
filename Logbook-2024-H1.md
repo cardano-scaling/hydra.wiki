@@ -3,7 +3,30 @@
 
 # May 2024
 
-## 2024-05-10
+## 2024-02-13
+
+### SB on fixing the tx parsing from text envelope 
+
+- We seem to think that the cardano-cli is using the TextEnvelope transaction
+  format. At least this is what we expressed in one of our tests (_accepts
+  transactions produced via cardano-cli_).
+
+- This test was generating an arbitrary transaction and then serialise it to
+  the text envelope format and check if we can parse it back.
+
+- This test now fails because the tx type we expect is not correct. The
+  transaction type depends on the fact that tx is signed or not ("Un/Witnessed
+  Tx BabbageEra") but the `serialiseToTextEnvelope` produces just "Tx
+  BabbageEra" which makes our test red.
+
+- I tried assembling a tx using cardano-cli and noticed that what we get is the
+  "Ledger CDDL" format instead and proper string for the tx type ("Un/Witnessed
+  Tx BabbageEra").
+
+- So it seems there is some discrepancy between what we expect and what we
+  actually get as the cardano-cli tx _format_.
+
+## 2024-02-10
 
 ### SB on fixing Auxiliary data hash in commit tx
 
