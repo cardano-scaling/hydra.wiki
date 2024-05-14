@@ -61,8 +61,21 @@
   UTxO.
 
 - I think the next step is to make sure whatever we decrement needs to be part
-  of the Head UTxO (or negate headOutput value so it is balanced but this feels
-  hacky).
+  of the Head UTxO.
+
+- After this change I see `H09` or `HeadValueIsNotPreserved` error in the decrement tx.
+
+- This means that the head input value does not match the head out value since
+  we added decommit outputs. 
+
+- If I update the UTxO state in the run model with the new UTxO containing the
+  decommit outputs then I get `H24` which is
+  `FannedOutUtxoHashNotEqualToClosedUtxoHash`.
+
+- This points to the fact that we don't do a good job of maintaining the UTxO
+  set between close/fanout in our specs. But we wanted to keep it minimal so
+  that was fine so far, maybe it is time to add more UTxO modelling in our
+  specs.
 
 ## 2024-05-13
 
