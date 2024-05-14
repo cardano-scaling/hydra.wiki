@@ -52,7 +52,8 @@
 
 - Seems like we always seem to produce something to decrement (decommitUTxO in
   the snapshot can be `Just mempty`) which doesn't make sense (and there was a
-  comment in the PR related to semantics of `Just mempty` vs `Nothing`).
+  comment in the PR related to semantics of `Just mempty` vs `Nothing`). Let's
+  fix this first since I think it is tied to missing Head utxo problem above.
 
 ## 2024-05-13
 
