@@ -55,6 +55,15 @@
   comment in the PR related to semantics of `Just mempty` vs `Nothing`). Let's
   fix this first since I think it is tied to missing Head utxo problem above.
 
+- After directly producing the snapshot with something to decrement we get the
+  problem of negative output `TxBodyOutputNegative` which is expected. We just
+  generate snapshots without taking care the actual UTxO is part of the Head
+  UTxO.
+
+- I think the next step is to make sure whatever we decrement needs to be part
+  of the Head UTxO (or negate headOutput value so it is balanced but this feels
+  hacky).
+
 ## 2024-05-13
 
 ### SB on fixing the tx parsing from text envelope 
