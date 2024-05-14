@@ -3,7 +3,7 @@
 
 # May 2024
 
-## 2024-02-13
+## 2024-05-13
 
 ### SB on fixing the tx parsing from text envelope 
 
@@ -26,7 +26,7 @@
 - So it seems there is some discrepancy between what we expect and what we
   actually get as the cardano-cli tx _format_.
 
-## 2024-02-10
+## 2024-05-10
 
 ### SB on fixing Auxiliary data hash in commit tx
 
