@@ -36,7 +36,7 @@
 
 - Tracing in the `State` module suprisingly reveals the head UTxO is actually there???
 
-- Ok, removing shrinking with `qc-max-shrinks=0` reveals the problem. 
+- Ok, removing shrinking with `qc-max-shrinks=0` reveals the problem again. 
 
 ```
        Assertion failed (after 4 tests):
@@ -49,6 +49,10 @@
          Failed to construct transaction: CannotFindHeadOutputToFanout
 
 ```
+
+- Seems like we always seem to produce something to decrement (decommitUTxO in
+  the snapshot can be `Just mempty`) which doesn't make sense (and there was a
+  comment in the PR related to semantics of `Just mempty` vs `Nothing`).
 
 ## 2024-05-13
 
