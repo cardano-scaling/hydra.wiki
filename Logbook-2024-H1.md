@@ -3,6 +3,53 @@
 
 # May 2024
 
+## 2024-05-14
+
+### SB on Decommit model spec
+
+- Last thing I remember is that we experienced `CannotFindHeadOutput` errors
+  _sometimes_ when running the `TxTraceSpec` tests. There is some flakyness
+  here but most of the time the tests are green which is not something I would
+  expect. We wanted to see failures in close/fanout related to Uw (U omega)
+  addition/checks.
+
+- Sprinkled  some tracing in the close/contest/fanout tx creation to see what
+  kind of UTxO is there and detect why Head output is not found.
+
+   ```
+   "Close: 9553a3fd89#0 \8614 100 lovelace\n9553a3fd89#1 \8614 100 lovelace\n9553a3fd89#2 \8614 100 lovelace\n52f744b6ac#71 \8614 1 25e84a2978367f8eaf844ab0ec17b27f7af27b0f4277fbc43717cccd.4879647261486561645631 + 1 25e84a2978367f8eaf844ab0ec17b27f7af27b0f4277fbc43717cccd.6749e4613f026c0e05707edb47e9fcf72a74400b6540a6c65a50dc78 + 1 25e84a2978367f8eaf844ab0ec17b27f7af27b0f4277fbc43717cccd.67ec7ad74d4eab5c5a0fcaf7fc333d3e6e64c2488161ac182ce7fe8f + 1 25e84a2978367f8eaf844ab0ec17b27f7af27b0f4277fbc43717cccd.ae254a0090f3a1995aab7b20d8b16d36f5925998e2d503815f28cb14"
+
+   "Contest: 1d3367a1b0#0 \8614 1 25e84a2978367f8eaf844ab0ec17b27f7af27b0f4277fbc43717cccd.4879647261486561645631 + 1 25e84a2978367f8eaf844ab0ec17b27f7af27b0f4277fbc43717cccd.6749e4613f026c0e05707edb47e9fcf72a74400b6540a6c65a50dc78 + 1 25e84a2978367f8eaf844ab0ec17b27f7af27b0f4277fbc43717cccd.67ec7ad74d4eab5c5a0fcaf7fc333d3e6e64c2488161ac182ce7fe8f + 1 25e84a2978367f8eaf844ab0ec17b27f7af27b0f4277fbc43717cccd.ae254a0090f3a1995aab7b20d8b16d36f5925998e2d503815f28cb14\n9553a3fd89#0 \8614 100 lovelace\n9553a3fd89#1 \8614 100 lovelace\n9553a3fd89#2 \8614 100 lovelace"
+
+   "Fanout: f5110cd941#0 \8614 1 25e84a2978367f8eaf844ab0ec17b27f7af27b0f4277fbc43717cccd.4879647261486561645631 + 1 25e84a2978367f8eaf844ab0ec17b27f7af27b0f4277fbc43717cccd.6749e4613f026c0e05707edb47e9fcf72a74400b6540a6c65a50dc78 + 1 25e84a2978367f8eaf844ab0ec17b27f7af27b0f4277fbc43717cccd.67ec7ad74d4eab5c5a0fcaf7fc333d3e6e64c2488161ac182ce7fe8f + 1 25e84a2978367f8eaf844ab0ec17b27f7af27b0f4277fbc43717cccd.ae254a0090f3a1995aab7b20d8b16d36f5925998e2d503815f28cb14\n9553a3fd89#0 \8614 100 lovelace\n9553a3fd89#1 \8614 100 lovelace\n9553a3fd89#2 \8614 100 lovelace"
+   
+   ```
+
+- From the traces above I don't see clearly the head output with some PT's
+
+- I disabled the `Decommit` action generation and the same problem still exists
+  - so this is not tied to the changes I added for decommit action. I'll try to
+    go back few commits to assert tests were green before decommit snapshot
+    addition.
+
+- Going back just leads to missing decommit utxo in the snapshot errors.
+
+- Tracing in the `State` module suprisingly reveals the head UTxO is actually there???
+
+- Ok, removing shrinking with `qc-max-shrinks=0` reveals the problem. 
+
+```
+       Assertion failed (after 4 tests):
+         do action $ Close {actor = Alice, snapshot = Augmented 3}
+            failingAction $ Fanout {snapshot = Normal 3}
+            action $ Fanout {snapshot = Augmented 3}
+            pure ()
+         Model {headState = Closed, latestSnapshot = Augmented 3, alreadyContested = []}
+         Fanout {snapshot = Augmented 3}
+         Failed to construct transaction: CannotFindHeadOutputToFanout
+
+```
+
 ## 2024-05-13
 
 ### SB on fixing the tx parsing from text envelope 
