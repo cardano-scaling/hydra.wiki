@@ -3,6 +3,22 @@
 
 # May 2024
 
+## 2024-05-17
+
+### SB on Decommit model spec
+
+- We went through the decommit model for testing and determined we can't just
+  randomly produce some utxo to snapshot. We need to maintain the utxo set of
+  the head if we want to be able to decommit something but not alter the head
+  value.
+
+- I did a spike yesterday and tried to evolve the head utxo set in the model
+  but decided to drop it since I noticed even before this change there were
+  some flaky tests.
+
+- Now I want to make sure everything is green all the time before I try to add
+  decommits again. 
+
 ## 2024-05-16
 
 ### SN on hydra-doom
