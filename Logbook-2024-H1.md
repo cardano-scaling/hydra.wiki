@@ -19,6 +19,13 @@
 - Now I want to make sure everything is green all the time before I try to add
   decommits again. 
 
+- I ended up removing the `Augmented` snapshot number constructor. We didn't
+  account for them in the `validFailingAction` and it was causing weird
+  behavior in the presence of negative testing. Now all non-decrement actions
+  are green and I need to come up with a way of evolving the head utxo and make
+  sure there is some value to decrement before actually attempting to decrement
+  (`TxBodyOutputNegative` errors).
+
 ## 2024-05-16
 
 ### SN on hydra-doom
