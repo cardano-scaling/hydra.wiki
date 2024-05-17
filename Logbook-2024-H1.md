@@ -26,6 +26,18 @@
   sure there is some value to decrement before actually attempting to decrement
   (`TxBodyOutputNegative` errors).
 
+- I enabled `Decrement` actions again and made sure that the head utxo value
+  contains the initial utxo value at the start. Then, when decrementing I make
+  sure to pick some utxo from the `spendableUTxO` and decrement it. This way
+  all is green but we also need to make sure to test actions with various
+  snapshots. 
+
+- This is not so straight forward to do and I need to think about the easiest
+  way to do this.
+
+- Perhaps keep the seen snapshots in the model and occasionally pick one of the
+  old ones?
+
 ## 2024-05-16
 
 ### SN on hydra-doom
