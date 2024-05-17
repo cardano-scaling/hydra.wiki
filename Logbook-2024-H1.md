@@ -38,6 +38,9 @@
 - Perhaps keep the seen snapshots in the model and occasionally pick one of the
   old ones?
 
+- Are the negative actions we produce enough to say the decrement is working
+  properly?
+
 ## 2024-05-16
 
 ### SN on hydra-doom
