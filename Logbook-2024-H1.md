@@ -3,6 +3,14 @@
 
 # May 2024
 
+## 2024-05-16
+
+### SN on hydra-doom
+
+* Lots of pain with emscripten and typescript, but forgot to keep track of log items... anyhow:
+* Websocket.addEventListeners were leaking heavily, with removeEventListener things seem fine. I wonder though, is there a way to re-use "subscription infra" on the frontend and put events into a queue of some sorts?
+* When running the scenario for a while, the log of the hydra-node grow heavily (should control log density). So I removed the file from disk (the file descriptor likely was still existing) .. and perceived performance got a bump!?
+
 ## 2024-05-14
 
 ### SB on Decommit model spec
