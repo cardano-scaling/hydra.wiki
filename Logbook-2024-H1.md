@@ -41,7 +41,13 @@
 - Are the negative actions we produce enough to say the decrement is working
   properly?
 
+- Seems like everything is green just because we `adjustUTxO` and not really remove 
+anything from the head utxo.
+
+- I want to add a check to make sure the value in the Head is reduced right after a decrement.
+
 ## 2024-05-16
+
 
 ### SN on hydra-doom
 
