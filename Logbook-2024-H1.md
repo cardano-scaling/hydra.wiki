@@ -29,6 +29,38 @@ hydra-node's internal wallet yield this error.
 - If there are no funds in the Head this should not be related to what
   hydra-node internal wallet owns.
 
+- Ok, the error above seems to be just the outcome of trying to Close multiple
+  times without waiting for a close tx to be observed BUT fanout yields two UTxO 
+  with the same amount!
+
+```
+{
+    "11e5ce75e751d901d4f233960ffa6e86f4c9e5c3f9c3a3c276eea5a38da213e2#1": {
+        "address": "addr_test1vp5cxztpc6hep9ds7fjgmle3l225tk8ske3rmwr9adu0m6qchmx5z",
+        "datum": null,
+        "datumhash": null,
+        "inlineDatum": null,
+        "referenceScript": null,
+        "value": {
+            "lovelace": 9836259
+        }
+    },
+    "cddf3345a486396a8516418244c54161aab511efb99234580836114fa0f5b6cc#0": {
+        "address": "addr_test1vp5cxztpc6hep9ds7fjgmle3l225tk8ske3rmwr9adu0m6qchmx5z",
+        "datum": null,
+        "datumhash": null,
+        "inlineDatum": null,
+        "referenceScript": null,
+        "value": {
+            "lovelace": 9836259
+        }
+    }
+}
+
+```
+which means we decommitted 98362259 lovelace, then closed with the same
+`ConfirmedSnapshot` which had the `utxoToDecommit` field still populated and
+that ended up creating another output with the same amount! A BUG!
 
 # May 2024
 
