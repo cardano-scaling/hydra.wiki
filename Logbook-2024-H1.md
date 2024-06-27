@@ -4,7 +4,7 @@
 # June 2024
 ## 2024-06-27
 
-### SB on failing decommit test
+### SB & FT on failing decommit test
 
 - Franco wrote an e2e test that wanted to send a decommit request, wait to see
   it approved but then close instead.
@@ -36,6 +36,8 @@ more than enough.
 tx got into the mempool just before the close one. The close tx was then failing with the error above 
 but this doesn't explain the error I was seeing. What I would have expected is the close tx to fail with 
 `BadInputsUTxO`. 
+
+- Our suspicion is that since the hydra-node has never observed the DecrementTx taking place on-chain, our local view of the wallet UTXO is invalid. This is likely causing the collateral error we are experiencing.
 
 - We decided to leave exploring this for now since it seemed like a race
   condition between the decommit and close tx but still I'd like to get to the
