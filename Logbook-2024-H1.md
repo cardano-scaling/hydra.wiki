@@ -2,6 +2,46 @@
 - [Older entries](./Logbook#monthly-index)
 
 # June 2024
+## 2024-06-27
+
+### SB on failing decommit test
+
+- Franco wrote an e2e test that wanted to send a decommit request, wait to see
+  it approved but then close instead.
+
+- The test was failing because of `SignatureVerificationFailed` and it was
+  happening because of the version missmatch.
+
+- I fixed this by updating the version check:
+
+```
+-  snapshotVersion = alreadyBumpedVersion - 1
++  snapshotVersion = max (version - 1) 0
+```
+
+- This way we don't go below 0 which was causing the snapshot validation to fail.
+
+- This worked and got us to another interesting problem. Close transaction was
+  failing with:
+
+```
+InsufficientCollateral (DeltaCoin 0) (Coin 2588312)``
+
+```
+
+- This is interesting since the collateral input had around 21ADA available which should be 
+more than enough.
+
+- I was looking at the cardano-node logs and what seems to happen is that the posted decommit 
+tx got into the mempool just before the close one. The close tx was then failing with the error above 
+but this doesn't explain the error I was seeing. What I would have expected is the close tx to fail with 
+`BadInputsUTxO`. 
+
+- We decided to leave exploring this for now since it seemed like a race
+  condition between the decommit and close tx but still I'd like to get to the
+  bottom of it.
+
+# June 2024
 ## 2024-06-17
 
 ### SB on decommit demo
