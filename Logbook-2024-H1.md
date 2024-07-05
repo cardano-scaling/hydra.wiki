@@ -1,6 +1,21 @@
 - [What ### is this about?](./Logbook)
 - [Older entries](./Logbook#monthly-index)
 
+# July 2024
+
+## 2024-07-05
+
+### SB on incremental decommit
+
+- Maybe it can be worthwhile exploring the idea of how to trick the Head protocol into 
+decommitting twice.
+
+- So we would ask for a decommit after which there would be no further snapshots.
+
+- Then we would close but the contestation should try to contest with the snapshot we used for decommit. 
+
+- Would the fanout re-distribute already decommitted funds again?
+
 # June 2024
 ## 2024-06-27
 
