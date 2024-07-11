@@ -3,6 +3,27 @@
 
 # July 2024
 
+## 2024-07-11
+
+### SN on incremental decommit cleanup
+- After putting the close redeemer casing, I had also aligned the "outdated" case signature verification to use version - 1 -\> this made tests fail!?
+- Using `version` instead of `version - 1` makes mutation tests green. This is wrong?
+- EndToEnd tests now also fail with "MustNotChangeVersion" -\> this is connected!
+- Fixing the version used on close to the last known open state version (`offChainVersion`), makes E2E pass
+- While the "can decommit utxo" was green right away, "can close with pending decommit utxo" was red first. After adding a delay of 2 secs after submitting the decrement it was green -\> race condition in `hydra-node` when trying to close while decrement was not yet observed back. I think this is expected and we need to manage the UX here (e.g. try close again).
+- In any case, the pending commit E2E test is redundant.. it's not a strictly a pending decommit and the test is the same as the one above
+- After mutation and e2e tests are fine, model tests still choke on new `MustNotChangeVersion`
+- Found an original bug (or current inconsistency?) in HeadLogic: version is incremented whenever the snapshot leader sees the decrement, but not to what the chain observation includes.. could be a race condition (model tests fail)
+- When trying to tie the knot correctly in `onDecrementTx`, more and more abstract functions are needed. What is the most common denominator?
+- Testing correct observation of decrement is not easy as all our tests use "pure transactions" and only e2e tests spot misalignment on "real" transactions (with fees paid, change output etc.)
+- Removing snapshot number check from decrement: should motivate not having number in open state datum. Running mutation tests, tx trace and model tests after dropping it.
+- Only `UseDifferentSnapshotNumber` failed, and fails with a different reason: `SignatureVerificationFailed`.
+- This is expected as the snapshot number to verify in `decrement` txs is still taken from the datum instead of the redeemer. Let's change that now.
+- Also an interesting `TxTrace` failure with a single `Decrement` of snapshot number `0`. Was expected to fail and does not fail now (is this a problem?)
+- Sub-typing all datums and redeemers likely makes sense. At what cost?
+- When fixing the TxTraces to not expect failure on decrement with snapshot 0, I run into another issue where `contestTx` is called with version `0` or otherwise too old version, resulting in a "should not happen" case.
+- I realize there are pros and cons about `utxoToDecommit` and `deltaUTxOHash` being a `Maybe UTxO` and `Maybe Hash` respectively.
+
 ## 2024-07-05
 
 ### SB on incremental decommit
