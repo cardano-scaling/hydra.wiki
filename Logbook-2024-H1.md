@@ -3,6 +3,18 @@
 
 # July 2024
 
+## 2024-07-19
+
+### Draw transaction traces for unordinary scenarios (de/commit) 
+- I updated the tx traces we added yesteday to depict the flow with the increment/decrement transactions
+- I think we gained some clarity together with Franco
+- Updated the drawing with the new snapshot type I propose and the close redeemer addition to specify this type
+- Now close needs to distinguish what to do based on the snapshot type: `Normal, Inc or Dec` and the redeemer type: `CloseCurrent, CloseOutdated, CloseInitial`
+- It is time to update the spec with these proposed changes
+
+### References
+1. https://miro.com/app/board/uXjVMA_OUlM=/?moveToWidget=3458764594997541131&cot=14
+
 ## 2024-07-11
 
 ### SN on incremental decommit cleanup
