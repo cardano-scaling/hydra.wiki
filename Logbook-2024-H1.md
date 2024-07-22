@@ -11,9 +11,15 @@
 - Updated the drawing with the new snapshot type I propose and the close redeemer addition to specify this type
 - Now close needs to distinguish what to do based on the snapshot type: `Normal, Inc or Dec` and the redeemer type: `CloseCurrent, CloseOutdated, CloseInitial`
 - It is time to update the spec with these proposed changes
+- Changes in spec mainly need to consist of explaining the new snapshot type where appropriate and use the new type in the increment/decrement transaction.
+- Validators need to contain check for conditions I explained in the tx traces https://miro.com/app/board/uXjVMA_OUlM=/?moveToWidget=3458764595074776662&cot=14
+  which take into account the new snapshot type together with close redeemer type
 
-### References
-1. https://miro.com/app/board/uXjVMA_OUlM=/?moveToWidget=3458764594997541131&cot=14
+## Open a Head on preview
+ - Seems hard to find information on when the head was initialized on-chain?
+ - I used the slot/block when I published hydra scripts for that but how would you find it otherwise?
+ - Do we need to expand on the documentation for these corner cases in order to provide more information to our users?
+
 
 ## 2024-07-11
 
