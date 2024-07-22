@@ -15,6 +15,7 @@
 - There can be `Normal` , `Inc` or `Dec` type of snapshots each signaling their purpose. Normal ones are reserved for new L2 transactions. `Inc` snapshot includes some new UTxO into the `Head` and `Dec` takes something back to L1.
 - For the spec changes I decided on the letter $\kappa$  to represent this new snapshot type for no specific reason $\kapa \cup Normal \cup Inc \cup Dec$
 - The tricky part is to explain all of the possible decisions we can make in close transaction based on this snapshot type and the type of a close redeemer.
+- In the end it wasn't that bad to update the close transaction. I just had to specify 4 different close current/outdated with respect to `Inc` and `Dec` snapshot types and also update the figure to include the snapshot type $\kappa$ in the close redeemer.  
 
 ## 2024-07-19
 
