@@ -33,6 +33,7 @@
 ## Open a Head on preview
  - Seems hard to find information on when the head was initialized on-chain?
  - I used the slot/block when I published hydra scripts for that but how would you find it otherwise?
+    Answer: We could search for tx metadata. All hydra init transactions contain `HydraV1/InitTx`.
  - Do we need to expand on the documentation for these corner cases in order to provide more information to our users?
 
 
