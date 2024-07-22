@@ -3,6 +3,19 @@
 
 # July 2024
 
+
+## 2024-07-22
+
+## SB on Reviewing final PR for incremental decommits
+- Everything looks good to me. Nice job, I am glad this is finally done.
+
+## SB on Add Snapshot type to the spec
+
+- I introduced new snapshot type in our transaction traces https://miro.com/app/board/uXjVMA_OUlM=/?moveToWidget=3458764594997541131&cot=14  
+- There can be `Normal` , `Inc` or `Dec` type of snapshots each signaling their purpose. Normal ones are reserved for new L2 transactions. `Inc` snapshot includes some new UTxO into the `Head` and `Dec` takes something back to L1.
+- For the spec changes I decided on the letter $\kappa$  to represent this new snapshot type for no specific reason $\kapa \cup Normal \cup Inc \cup Dec$
+- The tricky part is to explain all of the possible decisions we can make in close transaction based on this snapshot type and the type of a close redeemer.
+
 ## 2024-07-19
 
 ### Draw transaction traces for unordinary scenarios (de/commit) 
