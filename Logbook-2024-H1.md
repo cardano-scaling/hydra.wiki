@@ -14,6 +14,7 @@
 - Changes in spec mainly need to consist of explaining the new snapshot type where appropriate and use the new type in the increment/decrement transaction.
 - Validators need to contain check for conditions I explained in the tx traces https://miro.com/app/board/uXjVMA_OUlM=/?moveToWidget=3458764595074776662&cot=14
   which take into account the new snapshot type together with close redeemer type
+- This snapshot type will be propagated through the close redeemer too
 
 ## Open a Head on preview
  - Seems hard to find information on when the head was initialized on-chain?
