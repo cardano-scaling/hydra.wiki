@@ -3,6 +3,13 @@
 
 # July 2024
 
+## 2024-07-25
+
+## SB on prevent empty decommit
+
+- Turns out the ledger rules are actually preventing empty inputs/outputs in some transaction. In case you don't provide any inputs you get `TxBodyEmptyTxIns` since it doesn't make sense to accept a transaction with empty inputs and in case there are no outputs the `ValueNotConservedUTxO` is thrown.
+
+- I'll add one test that will assert this is true for decommit transaction and assert on the error so we can call this non-issue done.
 
 ## 2024-07-22
 
