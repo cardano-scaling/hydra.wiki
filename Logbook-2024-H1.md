@@ -11,6 +11,16 @@
 
 - I'll add one test that will assert this is true for decommit transaction and assert on the error so we can call this non-issue done.
 
+## SN on hydra-doom
+
+- Exploring `hydra-doom` watch mode
+- Start by adding a command line flag to individually enable `-send-hydra` and `-recv-hydra`
+- Looking around for command line arguments and found the -wss and -connect args from doom websockets.. should we integrate as a net_module too?
+- The `doom-workers` repo is a nice, small, vanilla JS application to take inspiration from (good shortcuts like `display`)
+- When only watching with `-hydra-recv` I realized that the datum decoding was actually not working.
+- Disabling the demo makes it nice and idle if `?watch` is set
+- After figuring out encoding and decoding the redeemer, submitting `ticcmd_t` pieces this was quite easy. Now the question is.. how would we get a synchronized view/start of the game? How is this working in multiplayer?
+
 ## 2024-07-22
 
 ## SB on Reviewing final PR for incremental decommits
