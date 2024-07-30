@@ -3,11 +3,34 @@
 
 # July 2024
 
+## 2024-07-30
+
+
+### SB on No processing of transactions during a decommit 
+
+- I start with a failing test case already where we try to decommit, wait to see the decommit approved and then do a new tx and expect it to be snapshotted correctly
+
+- Snapshot number 1 is confirmed with utxo = 2 and utxoToDecommit = 42
+- Then we see TxValid/ReqTx by both nodes after ReqSn one node can't apply next snapshot:
+
+```json
+{"by":{"vkey":"d5bf4a3fcce717b0388bcc2749ebc148ad9969b23f45ee1b605fd58778576ac4"},"outcome":{"error":{"requirementFailure":{"error":{"reason":"cannot apply transaction"},"requestedSn":2,"tag":"SnapshotDoesNotApply","txid":1},"tag":"RequireFailed"},"tag":"Error"},"tag":"LogicOutcome"}
+
+```
+- So we have a utxoToDecommit in the next snapshot and it is not applicable since the utxoToDecommit was already removed from the confirmedUTxO but we also didn't observe the decommit tx.
+- How would we know when the next snapshot comes if we already applied decommit tx or not?
+- One idea I had is to check before trying to apply decommit tx and see if in the local confirmed snapshot we already have the same utxo and if that's the case then we would not try to apply the decommit transaction again.
+- This works but we need to think if this strategy will work in all different scenarios we can have with L2 transactions while decommit tx is still kept locally/not observed. 
+
 ## 2024-07-25
 
 ## SB on prevent empty decommit
 
-- Turns out the ledger rules are actually preventing empty inputs/outputs in some transaction. In case you don't provide any inputs you get `TxBodyEmptyTxIns` since it doesn't make sense to accept a transaction with empty inputs and in case there are no outputs the `ValueNotConservedUTxO` is thrown.
+- Turns out the ledger rules are actually preventing empty inputs/outputs in
+some transaction. In case you don't provide any inputs you get
+`TxBodyEmptyTxIns` since it doesn't make sense to accept a transaction with
+empty inputs and in case there are no outputs the `ValueNotConservedUTxO` is
+thrown.
 
 - I'll add one test that will assert this is true for decommit transaction and assert on the error so we can call this non-issue done.
 
