@@ -27,6 +27,63 @@
   ouroboros BlockFetch
   <https://github.com/dao-xyz/peerbit/tree/5205167d4d1be4176741aa08458a6841f9b32c81/packages/transport/blocks>
 
+## SB on new transactions work even if decommit is pending
+
+
+## SB on new transactions work even if decommit is pending
+
+- Fix I did to make this work enables us to not apply decommit transaction
+twice by looking at the previous confirmed snapshot.
+- We may want to exclude `utxoToDecommit` on the next snapshot if this is the
+case.
+- I will draw transaction traces on the miro board to see possible scenarios
+- There is another problem with the pr: by adding the `threadDelay` to make
+sure we observe transactions on the next block we broke some logging test.
+- Perhaps I can insert this thread delay only if the caller says so?
+- Ended up wrapping the `withSimulatedChainAndNetwork` so it takes extra
+parameter that determines if there should be a delay when _posting/observing_ a
+tx.
+- Other main issue is that we are not sure what are the consequences of
+keeping/removing `utxoToDecommit` in the following snapshot/s. 
+- It seems that we want to make sure that we do not sign snapshot if the
+version is the same as the confirmed one and the `utxoToDecommit` is different.
+In this case we should reject the `reqSn` request and in case where version and
+`utxoToDecommit` are the same we just want to skip applying it.
+- There are tests already that help us reason about these changes and I'll
+focus next on trying to come up with a design for both spec and code that we
+care to maintain. Currently it feels fragile and it seems we can't predict the
+exact behaviour of decommit feature since we came a long way just to realize
+this problem right now.
+- Looking at _can only process one decommit at once_ in the `BehaviorSpec` 
+```
+{"by":{"vkey":"ecc1b58727f3f12b3194881a9ecb9de0b28ce7b207230d8e930fe1bce75e256c"},"effect":{"serverOutput":{"decommitTxId":1,"headId":"31323334","tag":"DecommitFinalized"},"tag":"ClientEffect"},"effectId":0,"inputId":13,"tag":"BeginEffect"}
+{"by":{"vkey":"ecc1b58727f3f12b3194881a9ecb9de0b28ce7b207230d8e930fe1bce75e256c"},"effectId":0,"inputId":13,"tag":"EndEffect"}
+{"by":{"vkey":"ecc1b58727f3f12b3194881a9ecb9de0b28ce7b207230d8e930fe1bce75e256c"},"inputId":13,"tag":"EndInput"}
+{"by":{"vkey":"d5bf4a3fcce717b0388bcc2749ebc148ad9969b23f45ee1b605fd58778576ac4"},"effect":{"serverOutput":{"decommitTxId":1,"headId":"31323334","tag":"DecommitFinalized"},"tag":"ClientEffect"},"effectId":0,"inputId":14,"tag":"BeginEffect"}
+{"by":{"vkey":"ecc1b58727f3f12b3194881a9ecb9de0b28ce7b207230d8e930fe1bce75e256c"},"input":{"chainEvent":{"newChainState":{"slot":7},"observedTx":{"distributedOutputs":[42],"headId":"31323334","newVersion":0,"tag":"OnDecrementTx"},"tag":"Observation"},"tag":"ChainInput"},"inputId":14,"tag":"BeginInput"}
+{"by":{"vkey":"d5bf4a3fcce717b0388bcc2749ebc148ad9969b23f45ee1b605fd58778576ac4"},"effectId":0,"inputId":14,"tag":"EndEffect"}
+{"by":{"vkey":"d5bf4a3fcce717b0388bcc2749ebc148ad9969b23f45ee1b605fd58778576ac4"},"inputId":14,"tag":"EndInput"}
+{"by":{"vkey":"ecc1b58727f3f12b3194881a9ecb9de0b28ce7b207230d8e930fe1bce75e256c"},"outcome":{"error":{"message":"decrement observed but no decommit pending","tag":"AssertionFailed"},"tag":"Error"},"tag":"LogicOutcome"}
+```
+- Seems like another issue we have is to somehow loose the local decommit tx
+before the observation happens?
+- I see 4 observations of  `OnDecommitTx` so on first occurrence we delete the
+local decommit tx but afterwards we experience the error?
+- Then afterwards we see a new `DecommitRequested` and a `ReqSn`: 
+
+```
+{"by":{"vkey":"d5bf4a3fcce717b0388bcc2749ebc148ad9969b23f45ee1b605fd58778576ac4"},"outcome":{"effects":[{"serverOutput":{"decommitTx":{"id":2,"inputs":[2],"outputs":[22]},"headId":"31323334","tag":"DecommitRequested","utxoToDecommit":[22]},"tag":"ClientEffect"}],"stateChanges":[{"decommitTx":{"id":2,"inputs":[2],"outputs":[22]},"newLocalUTxO":[],"tag":"DecommitRecorded"}],"tag":"Continue"},"tag":"LogicOutcome"}
+{"by":{"vkey":"ecc1b58727f3f12b3194881a9ecb9de0b28ce7b207230d8e930fe1bce75e256c"},"effect":{"serverOutput":{"decommitTx":{"id":2,"inputs":[2],"outputs":[22]},"headId":"31323334","tag":"DecommitRequested","utxoToDecommit":[22]},"tag":"ClientEffect"},"effectId":0,"inputId":15,"tag":"BeginEffect"}
+{"by":{"vkey":"ecc1b58727f3f12b3194881a9ecb9de0b28ce7b207230d8e930fe1bce75e256c"},"effectId":0,"inputId":15,"tag":"EndEffect"}
+{"by":{"vkey":"ecc1b58727f3f12b3194881a9ecb9de0b28ce7b207230d8e930fe1bce75e256c"},"effect":{"message":{"decommitTx":{"id":2,"inputs":[2],"outputs":[22]},"snapshotNumber":2,"snapshotVersion":0,"tag":"ReqSn","transactionIds":[]},"tag":"NetworkEffect"},"effectId":1,"inputId":15,"tag":"BeginEffect"}
+
+```
+- And eventual failure because of not bumped snapshot version: 
+
+```
+{"by":{"vkey":"d5bf4a3fcce717b0388bcc2749ebc148ad9969b23f45ee1b605fd58778576ac4"},"outcome":{"error":{"requirementFailure":{"lastSeenSv":0,"requestedSv":0,"tag":"ReqSvNumberInvalid"},"tag":"RequireFailed"},"tag":"Error"},"tag":"LogicOutcome"}
+```
+
 # July 2024
 
 ## 2024-07-30
