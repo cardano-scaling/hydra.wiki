@@ -1,6 +1,32 @@
 - [What ### is this about?](./Logbook)
 - [Older entries](./Logbook#monthly-index)
 
+# August 2024
+
+## 2024-08-01
+
+### SN exploring peerbit
+
+- Browsed <https://github.com/dao-xyz/peerbit/> a bit: A replicating
+  document storage framework that uses `libp2p` under the hood to
+  discover peers and establish transport.
+- Peerbit applications seem to be structured around `Documents` that are
+  replicated across peers.
+  <https://github.com/dao-xyz/peerbit/blob/master/packages/programs/data/document/document/src/program.ts#L89>
+- Eeach document has an and `index` and a `SharedLog` that seems to
+  concern itself with replication to "replicas".
+- Modifications on documents are `AppendOperations` replicated through
+  the shared log
+  <https://github.com/dao-xyz/peerbit/blob/master/packages/programs/data/document/document/src/program.ts#L395>
+- More details on the sharding approach can be found here:
+  <https://peerbit.org/#/topics/sharding/sharding>
+- The shared log ultimately uses lbp2p pubsub to reach replicas and
+  submit messages
+  <https://github.com/dao-xyz/peerbit/blob/5205167d4d1be4176741aa08458a6841f9b32c81/packages/programs/rpc/src/controller.ts#L284>
+- The `RemoteBlocks` abstraction suggests it does something similar like
+  ouroboros BlockFetch
+  <https://github.com/dao-xyz/peerbit/tree/5205167d4d1be4176741aa08458a6841f9b32c81/packages/transport/blocks>
+
 # July 2024
 
 ## 2024-07-30
