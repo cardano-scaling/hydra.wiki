@@ -3,6 +3,31 @@
 
 # August 2024
 
+## 2024-08-04
+
+### SB on prevent decommit with the same version and different utxo to decommit
+
+- When looking at the `BehaviorSpec` tests related to the fix we wanted to do I
+noticed actor is requesting a decommit with UTxO they don't own.
+
+- Another problem ( and this is th original issue we started to look at) is
+_can process transactions while decommit pending_ Here the problem is that we
+still have around the decommit transaction which was snapshotted but not
+observed (so it is still both in the new snapshot and the confirmed one) and we
+don't have a way of detecting if the next snapshot (L2 tx in this case) should
+ignore the pending decommit and just sign the snapshot. 
+
+- I am tempted to add a field to `ReqSn` to detect if the reqest for snapshot
+is just L2 tx and in this case not check for decommit tx in the snapshot.
+- Would this approach somehow influence also requests for  snapshots that have
+some decommit tx? Not sure at this point but I don't think so.
+
+- So it is possible to have multiple snapshots with the same decommit tx in
+case there is a pending decommit but this decommit tx can't be altered until
+the decommit is settled. Only then you can request a new decommit and the local
+txs would still continue to work with the pending decommit.
+
+
 ## 2024-08-01
 
 ### SN exploring peerbit
