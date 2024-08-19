@@ -5,6 +5,17 @@
 
 ## 2024-08-16
 
+## SB on implement deposit validators and off-chain code
+
+- Starting to work on https://github.com/cardano-scaling/hydra/issues/1574 
+- We want to have a deposit (both $\mu_deposit$ and $\v_deposit$ ) and refund validators in order to be able to commit to a Head or refund to the user in case of unsuccessfull commit
+- I am looking at the tx trace graphs and mermaid diagrams for these [workflows](https://private-user-images.githubusercontent.com/2621189/358626426-3c338ae5-fa71-41ca-a9e0-299534516ca4.jpg?jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3MjQwNjIzNDUsIm5iZiI6MTcyNDA2MjA0NSwicGF0aCI6Ii8yNjIxMTg5LzM1ODYyNjQyNi0zYzMzOGFlNS1mYTcxLTQxY2EtYTllMC0yOTk1MzQ1MTZjYTQuanBnP1gtQW16LUFsZ29yaXRobT1BV1M0LUhNQUMtU0hBMjU2JlgtQW16LUNyZWRlbnRpYWw9QUtJQVZDT0RZTFNBNTNQUUs0WkElMkYyMDI0MDgxOSUyRnVzLWVhc3QtMSUyRnMzJTJGYXdzNF9yZXF1ZXN0JlgtQW16LURhdGU9MjAyNDA4MTlUMTAwNzI1WiZYLUFtei1FeHBpcmVzPTMwMCZYLUFtei1TaWduYXR1cmU9NGY3MWQ1MGRiMGQ0MjJjNjk1Yzg3ODcyMGQ1NzBhNjVhZWFiMmU3NTliY2VkMDcwYWNlYmIzYmU1ZWYzZjU5MSZYLUFtei1TaWduZWRIZWFkZXJzPWhvc3QmYWN0b3JfaWQ9MCZrZXlfaWQ9MCZyZXBvX2lkPTAifQ.--GUfZqtxkaoUIJqU8IyWKr_5IwyKqD9ZdR3jb9P6ts)  
+-  $\nu_deposit$ is parametarized  by the seed (outputs user wants to commit) and the $\v_deposit$ validator hash
+- It seems like it would be easiest to start with $\v_deposit$ and specify needed mutations first but in order to specify mutations we need off-chain tx construction together with the on-chain code so I'll start with drafting the needed types/functions for $\v_deposit$ instead and then $\mu_deposit$
+- I added checks for before/after deadline for the Claim/Recover redeemers, check that head id is correct and deposit token is burned (not complete yet)
+
+## 2024-08-16
+
 ### SN on magic-nix
 
 - Another trial of [magic-nix](https://github.com/DeterminateSystems/magic-nix-cache-action) which uses the github internal cache as a binary cache for `nix`.
