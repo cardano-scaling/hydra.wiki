@@ -30,6 +30,23 @@ is good
 assemble a deposit tx and grab a UTxO from it to pass it to the increment
 transaction. Maybe this is the cause of increment not being valid?
 
+- Ok, this seems to produce nicer errors
+
+```
+Redeemer report: fromList [(ScriptWitnessIndexTxIn 0,Right (ExecutionUnits
+{executionSteps = 209565180, executionMemory =
+672406})),(ScriptWitnessIndexTxIn 1,Left (ScriptErrorEvaluationFailed (CekError
+An error has occurred: The machine terminated because of an error, either from
+a built-in function or from an explicit use of 'error'.) ["C02","PT5"]))]
+
+```
+
+- By the way `C01` means the PT token is missing and if I disregard this for
+now I get to see `D02` error which means deposit doesn't have upper bound
+defined. Nice! we are making progress in terms of deposit tx now. Mutation
+tests like this are really valuable since they allow us to make sure all parts
+of the assembled transactions are as we expect.
+
 ## 2024-08-16
 
 ## SB on implement deposit validators and off-chain code
