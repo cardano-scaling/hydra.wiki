@@ -47,6 +47,17 @@ defined. Nice! we are making progress in terms of deposit tx now. Mutation
 tests like this are really valuable since they allow us to make sure all parts
 of the assembled transactions are as we expect.
 
+- If I want to add upper validity for the deposit transaction I need a slot and
+currently we accept UTCTime in hydra-tx cmd line arguments.
+
+- If I choose to accept slots how hard it would be to build a deposit datum?
+
+- I couldn't find appropriate functions for now to go from `SlotNo` ->
+`POSIXTime` since this type is what get's set in the deposit datum.
+
+- Turns out I was looking at outdated tx traces :facepalm: The spec PR contains
+the new changes related to these validators.
+
 ## 2024-08-16
 
 ## SB on implement deposit validators and off-chain code
