@@ -3,6 +3,33 @@
 
 # August 2024
 
+## 2024-08-29
+
+### SB on Increment transaction and mutation
+
+- I have stubbed out the deposit and recover transactions and now it is time to
+do the same for the increment one. 
+
+- Working on increment transaction should reveal missing parts in the
+deposit/recover (if any) and allow us to write mutation tests to test out the
+validators.
+
+- I drafted increment tx for the mutation tests but it is not yet valid: 
+
+```
+Redeemer report: fromList [(ScriptWitnessIndexTxIn 0,Left
+(ScriptErrorTranslationError (RedeemerPointerPointsToNothing (AlonzoSpending
+(AsIx {unAsIx = 1}))))),(ScriptWitnessIndexTxIn 1,Left
+(ScriptErrorRedeemerPointsToUnknownScriptHash (ScriptWitnessIndexTxIn 1)))] 
+```
+
+- It seems I didn't attach the deposit script properly but from what I see all
+is good
+
+- Since the deposit datum needs to match in the increment transaction I could
+assemble a deposit tx and grab a UTxO from it to pass it to the increment
+transaction. Maybe this is the cause of increment not being valid?
+
 ## 2024-08-16
 
 ## SB on implement deposit validators and off-chain code
