@@ -3,6 +3,38 @@
 
 # August 2024
 
+
+## 2024-09-02
+
+### SB on wrapping things up in hydra-tx/recover/deposit
+
+- I wanted to add number of recover outputs in the recover redeemer 
+
+- While doing this I realize the recover script witness is not properly
+attached 
+
+- To fix the healthcheck for recover tx I need to do exactly what I mentioned
+couple of days ago - build depositTx and obtain the resulting utxo so I can
+create arguments to the recover tx from it.
+
+- Ok after all this is done my mutations still reveal the issue `D05` which
+means the locked utxo hash is not matching with the outputs. 
+
+- I realized I actually create a script output from a recover transaction.
+ouch. What I should do is try to decode the datum off-chain and produce
+whatever was locked in the datum.
+
+- I like current work on this as I feel like I am gaining better understanding
+but it can also be that I was too distracted when I implemented this
+originally?
+
+- Looking at what we did to unlock the committed outputs - logic should be
+exactly the same 
+
+- Ok, so I ended up decoding the datum from the user provided TxOut and had a
+minor bug with the number of hashed outputs therefore the mutations turned out
+to be red
+
 ## 2024-08-29
 
 ### SB on Increment transaction and mutation
