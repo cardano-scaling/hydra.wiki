@@ -824,3 +824,15 @@ labelTQueueIO q "event-queue"
 ```
 
  </details>
+
+## [PROPOSAL] Avoid orphan instances
+
+Do not use orphan instances and consequently do not disable the warning (error) with `-Wno-orphans`, unless not possible easily.
+
+Add a haddock comment to each orphan instances with a rationale _why_ this is needed and can't be avoided.
+
+> Why
+> 
+> This [blog post](https://www.michaelpj.com/blog/2020/10/29/your-orphans-are-fine.html) by a former colleague has a good explanation of the problems of orphan instances, but also a balanced rationale on when orphan instances are even acceptable (feel free to use this when arguing for it in haddock), plus a few links of the **general wisdom of avoiding orphan instances**.
+>
+> Note that as we [use Arbitrary liberally in our public libraries](https://github.com/cardano-scaling/hydra/wiki/Coding-Standards#standard-generic-instances), we are not okay with orphan instances for those as they can be easily avoided by just keeping them next to the data types they are instantiated on.
