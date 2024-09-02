@@ -827,9 +827,9 @@ labelTQueueIO q "event-queue"
 
 ## [PROPOSAL] Avoid orphan instances
 
-Do not use orphan instances and consequently do not disable the warning (error) with `-Wno-orphans`, unless not possible easily.
+Do not use orphan instances and consequently do not disable the warning (error) with `-Wno-orphans`.
 
-Add a haddock comment to each orphan instances with a rationale _why_ this is needed and can't be avoided.
+If the orphan instance is not easily possible to avoid, we **must** add a haddock comment to each orphan instances we create with a rationale _why_ this is needed and can't be avoided.
 
 > Why
 > 
