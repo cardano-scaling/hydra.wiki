@@ -3,6 +3,52 @@
 
 # August 2024
 
+## 2024-09-03
+
+### SB on incremental commits
+
+- I could start working on implementing first the offchain parts of incremental
+commits since deposit/recover PR is now in review. I'll check with Noon where
+did they left off since they started looking at this initially.
+- Ended up looking at haddoc builds and our website haskell documentation.
+Turns out you can't build haddocs if they are in the testlib (at least it seems
+that way)
+- Ok, hydra-tx initial work is merged, deposit/recover validators and tx
+building is PR'd so I'll continue further and see where things are standing on
+the initial commit branch
+- First I'll make everything compile again and then focus on the mermaid graphs
+and make changes which should be well specified already in our Hydra spec
+- I removed the mermaid diagram in protocol.md which was I suppose added as a
+possible alternative and kept the one we are currently implementing.
+- Did a small refactor to resolve a TODO in HTTPServerSpec and now looking into
+issue itself to make sure I don't miss something important before diving in.
+- Added the new Chain handle to tackle the new request (could reuse the
+draftCommitTx too but wanted to be verbose at the beginning at least) and I
+look around the API server code to determine what changes are needed.
+- Seems like we need two more types in order to support deposit/recover
+_drafting_. Possible code solution:
+```
+...
+  | IncrementalCommitDepositRequest
+      { utxo :: UTxOType tx
+      , deadline :: UTCTime
+      }
+  | IncrementalCommitRecoverRequest
+      { utxo :: UTxOType tx
+      , deposittedTxIn :: Text -- TODO: This should be a TxIn but in the API server we are not yet using the Tx (Cardano) type.
+      , deadline :: UTCTime
+      , recoverStart :: Natural
+      }
+ 
+```
+
+- Slightly problematic is that in the API server level we are still abstract
+over the transaction type so using for example `TxIn` as the argument to
+`recover` should be done differently. We can always just try to parse the
+request field into the type we expect off course.
+
+- I wanted to explore first to get understanding and so that we all agree on
+the execution plan in order to minimize implementation time.
 
 ## 2024-09-02
 
