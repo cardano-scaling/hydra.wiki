@@ -50,6 +50,8 @@ request field into the type we expect off course.
 - I wanted to explore first to get understanding and so that we all agree on
 the execution plan in order to minimize implementation time.
 
+- Will we call hydra-tx directly from the API server? Do we even need new `Chain` handle?
+
 ## 2024-09-02
 
 ### SB on wrapping things up in hydra-tx/recover/deposit
