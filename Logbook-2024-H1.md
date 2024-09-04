@@ -3,6 +3,49 @@
 
 # August 2024
 
+## 2024-09-04
+
+### SB on incremental commits off-chain
+
+- Continuing with the off-chain changes for incremental commits
+- Separating the `recover` flow to use REST DELETE so ` POST /commit` route
+will be responsible for `deposit` flow as well as normal commits
+- `Commit` client input now takes a `UTxO` instead of `tx`
+- For the next stage I would need the deposit PR merged since I'd like to
+create and balance  the deposit tx and return it to the user for
+signing/submitting.
+- Could quickly specify `DELETE /commit` route for recovering pending deposit
+- Question arises: Should the hydra-node pay for the `recover` tx balancing or
+we should serve the tx to the user to balance/sign/submit?
+- It is a bit better UX to make the hydra-node do it since we don't have an
+easy way (yet) to balance the tx using cardano-cli and we are not sure if
+importing tx and balancing in the user wallet would even work (eternl can
+import the tx but not sure of other wallets)
+- Let's make the node balance the transactions since we mentioned a plan
+already that we could have a feature to make only the requester's hydra-node
+pay for the transactions once they are the next leader.
+- Tackling initial code to handle `DELETE /commits/tx-id` so that the user is
+able to also recover the deposit
+
+
+### SB on PR changes in deposit/recover workflow 
+
+- Moving to this since I got a review and I need this work to continue on
+incremental commits
+- Not too bad, I can get this done quickly it seems
+- I should get the deadline and headid from the  decoded datum of a recover
+UTxO
+- Recover mutations seem to be missing here also so I'll need to spend some
+time to add them
+- One mutation should be one that mutates the deadline of the recover
+transaction. I expect to see `DepositDeadlineNotReached` `D04`.
+- In order to do that I need to mutate the input datum deadline.
+- If I just remove the lower bound validity I should get
+`DepositNoLowerBoundDefined` `D03`
+- It took some sweet time to compile the mutation that changes the input datum
+deadline and I still don't get the wanted failure. This happens because of
+slot/time conversion so I am looking into this right now
+
 ## 2024-09-03
 
 ### SB on incremental commits
