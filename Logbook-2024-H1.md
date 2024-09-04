@@ -50,6 +50,17 @@ problem. I got the mutation working but broke the recover transaction so that's
 a bit puzzling. Working with time is always a headache especially in the pure
 Haskell setting like this. 
 
+- Debugging the current seed:
+```
+input datum deadline is 7364703000 
+recover datum deadline is 7364703001
+tx lower validity slot is 7364703 
+```
+and we get `D04` which means we tried to recover before deadline has passed or
+said differently recover lower validity slot is not after the deadline. 
+- Ok, I was re-using the recover slot so found a bug. I really like logging the
+work since it helps me immensely.
+
 ## 2024-09-03
 
 ### SB on incremental commits
