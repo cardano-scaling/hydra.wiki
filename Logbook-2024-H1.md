@@ -45,6 +45,10 @@ transaction. I expect to see `DepositDeadlineNotReached` `D04`.
 - It took some sweet time to compile the mutation that changes the input datum
 deadline and I still don't get the wanted failure. This happens because of
 slot/time conversion so I am looking into this right now
+- I noticed I was using the same deadline for deposit and recover so that's one
+problem. I got the mutation working but broke the recover transaction so that's
+a bit puzzling. Working with time is always a headache especially in the pure
+Haskell setting like this. 
 
 ## 2024-09-03
 
