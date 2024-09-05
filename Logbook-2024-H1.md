@@ -3,6 +3,23 @@
 
 # August 2024
 
+## 2024-09-05
+
+### SB on incremental decommits
+
+- I realized I called deposit drafting `draftIncrementalCommitTx` so renaming
+that and connecting the chain handle to our API server.
+- Next step would be to actually construct and serve the deposit transaction
+but since I still don't have the code to do it I will move to the observation.
+- I will not be able to complete the OnDepositTx observation off course but I
+can hook things up.
+- After adding `OnDepositTx` I had to add a corresponding type to
+`ChainTransition` but should this really be here? Stubbed out the observation
+code with undefined's and errors here and there 
+- Stubbed out the on-chain increment validator too and now since I got the
+green light on the PR I'll start using the new code and finally kick off
+incremental commits for real!
+
 ## 2024-09-04
 
 ### SB on incremental commits off-chain
