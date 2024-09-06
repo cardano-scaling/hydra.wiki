@@ -5,6 +5,24 @@
 
 ## 2024-09-06
 
+### SB on missing datum hashes in the hydra txs 
+
+- Continuing where I left off - making the script output that contains the
+datum hash so to prove that we either have a problem (most likely) or hydra
+decommit/fanout work as expected.
+
+- Realized that the `createOutputAtAddress` is just providing a pub key witness
+(using `makeShelleyKeyWitness`). Somehow I need to also add the `ScriptWitness`
+but not sure exactly how in this setup and  why is this needed now? Shouldn't I
+add the witness when trying to spend? ... Ok yeah. The error is coming from a
+hydra-node that tries to spend this script output so makes sense.
+
+- It is actually funny since I was the one implementing the commit feature. I
+need to send a transaction that contains the script witness for the script I am
+trying to spend :) 
+
+- Giving it a show and the test is green! hmmm.....
+
 ### SB on implement deposit/recover validators and off-chain code 
 
 - Failing test related to snapshot signature verification. This is surprising
