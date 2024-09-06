@@ -1,7 +1,70 @@
 - [What ### is this about?](./Logbook)
 - [Older entries](./Logbook#monthly-index)
 
-# August 2024
+# September 2024
+
+## 2024-09-06
+
+### SB on implement deposit/recover validators and off-chain code 
+
+- Failing test related to snapshot signature verification. This is surprising
+since I didn't touch the related code.  
+
+- Trying out with removing the validation of some snapshot fields to see which
+field trips the validation. 
+
+- It is the `utxoToDecommit` field that causes this.
+
+- I can get the valid signature if I make sure that I also produce hash for
+`mempty` in case this field is not present and I don't see that any code
+changed at all which is surprising.
+
+- It has to be something related to hashing of the empty UTxO by using
+`serializeData $ toBuiltinData mempty`. Previously we had `Maybe UTxO` as the
+argument and now we have `Maybe Hash` but I am not sure if I should spend time
+exploring this.
+
+- Making the signature accept a `Hash` instead of `Maybe Hash` and fixing all
+the call places. This should introduce changes to our on-chain code mostly
+while we would still keep `Maybe UTxO` in the `Snapshot`.
+
+- This yields some changes I would need to think about : 
+
+```
+case
+ contestRedeemer of 
+   Head.ContestCurrent{} -> -- TODO: think of the consequences of this 
+    toBuiltin $ hashUTxO @Tx $ fromMaybe mempty utxoToDecommit 
+   _ -> toBuiltin $ hashUTxO @Tx $ fromMaybe mempty utxoToDecommit
+
+```
+
+- so the check `isNothing deltaUTxOHash` should be replaced with the check for
+empty hash `hashTxOuts mempty`.
+
+- Close mutations are affected by these changes. `H30` is happening now in the
+mutations for `CloseUsed` 
+
+- Turns out in the `CloseOutdated` redeemer we need to make sure that
+`utxoToDecommit` is not present. The `CloseOutdated` means we are closing while
+the decommit is pending but I am not entirely sure why then `utxoToDecommit`
+needs to be `Nothing`? 
+
+- This highlights the fact that this knowledge needs to be captured somewhere
+(it was in my head). Most likely spec has the answer to this - checking.
+
+- The spec uses different terminolgy `Initial, UnusedDec, UsedDec` so
+`UnusedDec` reminds me of our `CloseOutdated` but this is not the case where we
+expect `utxoToDecommit` to be bottom! It is actually the filename of the
+mutation test that points to the correct redeemer on-chain!
+
+- We need to make the connection between mutations and the spec/on-chain code
+obvious to avoid spending much time on this in the future and make it obvious
+which is which!
+
+- Working on incremental commits will hightlight this since we will need to add
+more close redeemers for the close!
+
 
 ## 2024-09-05
 
@@ -157,6 +220,8 @@ exactly the same
 - Ok, so I ended up decoding the datum from the user provided TxOut and had a
 minor bug with the number of hashed outputs therefore the mutations turned out
 to be red
+
+# August 2024
 
 ## 2024-08-29
 
