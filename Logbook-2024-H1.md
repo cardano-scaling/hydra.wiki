@@ -3,6 +3,28 @@
 
 # September 2024
 
+## 2024-09-09
+
+### SB on deposit/recover validator and off-chain code
+
+- After fixing the snapshot signature (new problem that appeared on last
+Friday) I saw some red Model tests which I need to look at.
+
+- Review didn't reveal anything special but I got the nice hint related to
+`hashTxOuts` and how it should be possible to reduce cpu cycles by abstracting
+away `hashTxOuts mempty` to separate/inlineable function.
+
+- I've decided not to do it yet since I noticed the cpu/memory didn't really
+decrease that much although it seems we are somehow able to have more parties.
+
+- The last (hopefully) red test is `H30` on `can decommit` cluster test. It
+seems we are trying to close with the _outdated_ snapshot and that didn't work
+since we expect `deltaUTxOHash` to be empty.
+
+- Problem is related to how we construct the `deltaUTxOHash`. We still need to
+take a look at the snapshot and offchain version and reach a decision instead
+of just using whatever is in the snapshot to decommit.
+
 ## 2024-09-06
 
 ### SB on missing datum hashes in the hydra txs 
