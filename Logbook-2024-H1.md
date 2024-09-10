@@ -5,25 +5,54 @@
 
 ## 2024-09-09
 
-### SB on deposit/recover validator and off-chain code
+### SB on incremental commits off-chain
 
-- After fixing the snapshot signature (new problem that appeared on last
-Friday) I saw some red Model tests which I need to look at.
+- I tried running the end-to-end test for the incremental commits and get
+`PPViewHashesDoNotMath` which is surprising.
 
-- Review didn't reveal anything special but I got the nice hint related to
-`hashTxOuts` and how it should be possible to reduce cpu cycles by abstracting
-away `hashTxOuts mempty` to separate/inlineable function.
+- Seems like our wallet code is assuming we are always having scripts in the
+Head transactions but deposit is different. It produces the script output but
+it doesn't run any scripts.
 
-- I've decided not to do it yet since I noticed the cpu/memory didn't really
-decrease that much although it seems we are somehow able to have more parties.
+- Tracing some code in the Hydra wallet module to figure out why we can't have
+a transactions without any scripts.
 
-- The last (hopefully) red test is `H30` on `can decommit` cluster test. It
-seems we are trying to close with the _outdated_ snapshot and that didn't work
-since we expect `deltaUTxOHash` to be empty.
+- I did a conditional attaching of  script integrity hashes with
+`scriptIntegrityHashTxL` and notice we also do `recomputeIntegrityHash` after a
+tx construction again.
 
-- Problem is related to how we construct the `deltaUTxOHash`. We still need to
-take a look at the snapshot and offchain version and reach a decision instead
-of just using whatever is in the snapshot to decommit.
+- In case this hash is `SNothing` I just return already constructed tx body so
+hopefully if there are no scripts the wallet would still be able to construct
+the correct transaction.
+
+- If I just remove `recomputeIntegrityHash` I got success on the deposit but
+the question is if we actually need this function for other transactions. Why
+did we need this in the first place?
+
+- Decommit works just fine without `recomputeIntegrityHash` let's see about the
+other transactions but they should also be fine I think.
+
+- So it turns out that `recomputeIntegrityHash` was a leftover that needed to
+be removed and all of the sudden the deposit tx is valid again. Nice! 
+
+- Moving on to the observation code now.
+
+- Writing simple observation didn't seem hard at all. Let; see if it actually
+works.
+
+- It worked after some tweaks - we look at the input UTxO and don't try to
+resolve the inputs as we are only interested if we can decode the datum to the
+correct one. Should we look at the deadline here too?
+
+- Moving into the changes in the HeadLogic now. I need to add some code to
+request a snapshot once a deposit tx is observed. 
+
+- I stubbed out a function to be called on observed Deposit, added new field to
+hold commit utxo data in the `ReqSn`
+
+- Added `utxoToCommit` to the `Snapshot` and `alphaUTxOHash` to the `Close`
+datum. This required me to build a lot of modules. Tired now, continuing
+tomorrow.
 
 ### SB on incremental commits 
 
