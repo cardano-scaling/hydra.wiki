@@ -25,6 +25,18 @@ since we expect `deltaUTxOHash` to be empty.
 take a look at the snapshot and offchain version and reach a decision instead
 of just using whatever is in the snapshot to decommit.
 
+### SB on incremental commits 
+
+- Moving forward, I got the hydra-tx changes so I want to see the deposit
+end-to-end workflow working up to the API level.
+
+- Connected the hydra-tx/depositTx to our API and now doing the same for
+`recoverTx`
+
+- Ok, the recover is connected too. I am itching to try out if deposit could be
+imported into a wallet but I need to work further :) 
+
+
 ## 2024-09-06
 
 ### SB on missing datum hashes in the hydra txs 
