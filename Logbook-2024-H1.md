@@ -3,6 +3,90 @@
 
 # September 2024
 
+## 2024-09-12
+
+### SB on incremental commits off-chain
+
+- After adding the increment mutation I want to make sure that the increment tx
+is valid as a starting point.
+
+- Did a small change to provide the correct UTxO as the argument to
+`incrementTx`. What I need here is the output from a deposit tx. Right now I
+get:
+```
+         Redeemer report: fromList [(ScriptWitnessIndexTxIn 0,Left (ScriptErrorEvaluationFailed (CekError An error has occurred:
+         The machine terminated because of an error, either from a built-in function or from an explicit use of 'error'.) ["PT5"])),(ScriptWitnessIndexTxIn 1,Left (ScriptErrorMissingScript (ScriptWitnessIndexTxIn 1) (ResolvablePointers ShelleyBasedEraConway (fromList [(ConwaySpending (AsIx {unAsIx = 0}),(ConwaySpending (AsItem {unAsItem = TxIn (TxId {unTxId = SafeHash "913afe731ffea84a50b0b 
+```
+
+so it seems like I didn't attach correctly a deposit script appropriately
+(index 1 here) and the head script (index 0 here) failed with PT5 (which is
+expected since validator returns false).
+
+- After returning `True` from a increment validator I can see that the head
+script got attached properly while the deposit is still missing (need to look
+at the deposit datum which is missing)
+
+- Found out this was because of two issues:
+    - I used `mkScriptReference` and we are not referencing the deposit script
+    so it should be `mkScriptWitness`
+    - I was attaching the headScript instead of deposit script derp
+	
+- I quickly added a test to make sure we don't observe deposits from a
+different head
+
+- Now I am able to connect the deposit snapshot signing and posting of the
+increment tx as a result of it. Posting from head logic and connecting the
+handlers to be able to actually post the increment tx.
+
+- Wrote some Handler code to be able to post increment on deposit observation.
+Also added a type for observing the increment. We need this so that we can say
+the commit is finalized once the increment is observed.
+
+- I can try the e2e workflow now to make sure everything works up to observing
+the increment. It seems that deposit was not observed back after hitting the
+api so I investigate.
+
+- Turns out that after balancing we end up with a deposit that has two inputs
+and two outputs. One of these belongs to the hydra-node wallet as it's the one
+responsible to pay the fees to we need it's input and also we end up with the
+output that holds the change from balancing the deposit tx.
+
+- Debugging to see why we don't observe back the deposit. So it turns out we
+need a `utxoFromTx` on a deposit tx observation in order to be able to find the
+correct script output.
+
+- What I notice is that we never issue AckSn but that is not so important right
+now.
+
+- Figured it out: I shouldn't include the the deposit tx in `localTxs` on
+`ReqSn`. This got the head stuck by waiting to apply the deposit transaction
+which is never applicable. (perhaps I am misunderstanding something since my
+explanation is fragile)
+
+- We get to the next error which happens on posting the actual increment:
+```
+ConwayUtxowFailure (NotAllowedSupplementalDatums (fromList [SafeHash \"3135e9c31e91873b8b3a7d2922038e934785abd68401589bc67f40591af137c3\"
+``` 
+
+- This happened because the increment tx construction was wrong and I should
+have used `InlineScriptDatum` when constructing the deposit witness.
+
+- Progressing further since now I get to see the `CommitApproved` message and
+all that is left for the e2e to work is the increment observation! Nice, I am
+happy things are progressing nice and fast although there is really a lot of
+changes needed.
+
+- Adding the increment observation now.
+
+- After needed changes I get to observe increment transaction but the
+committedTxOuts are not matching with the local deposit utxo. This should be
+easy to fix.
+
+- I've decided to return the UTxO directly from the observaton and compare it
+to the local one.
+
+- BAM! e2e is green now! 
+
 ## 2024-09-11
 
 ### SN on Raft consensus as network
