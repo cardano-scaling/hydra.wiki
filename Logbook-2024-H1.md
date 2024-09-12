@@ -3,6 +3,66 @@
 
 # September 2024
 
+## 2024-09-11
+
+### SB on incremental commits off-chain
+
+- Ok so after adding a field to the `Snapshot` that would hold the information
+on what will be committed to a Head it is time to move further and make the
+HeadLogic correct upon observing a deposit transaction.
+
+- Looking at the issue it seems that deposit observation was a separate task
+but I did it already so I updated the issue.
+
+- Added some code to wait on unresolved decommit before issuing a `ReqSn` on
+deposit observation.
+
+- Looking into the spec to figure out if there is any validation needed before
+including a depositted UTxO into a Head. Seems like there is no validation
+necessary which makes sense. If you managed to lock a utxo with a deposit
+tranasaction then this UTxO can't be spent twice so it is safe to include it in
+the Head UTxO.
+
+- I added check upon observing `ReqSn` where I need to make sure there is no
+other de/commit in _flight_ before including the deposit UTxO into an active
+UTxO set and asking for a snapshot signature.
+
+- Also added the `commitUTxO` to the local `CoordinatedHeadState` to keep track
+of it.
+
+- Seems like the time has come to actually construct the increment transaction
+from the observed deposit (and recover also). Perhaps it is better to make sure
+all tests are green first and implement recover workflow. The increment
+transaction is most interesting work but we need to build everything else
+around it since this would be the last step in this PR.
+
+- Made some logging tests green and now looking into failing deposit
+observations in hydra-chain-observer and hydra-node. Basic observation seems to
+work but plugging in the deposit generation + observation seems to fail.
+
+- Fixing this required me to pass in also the `utxoFromTx` so that the deposit
+can be observed since head UTxO doesn't contain the necessary datum as these
+transactions are not tied to the Head ones.
+
+- Making almost all green (a part from one test in HTTPServer) paved the way
+directly into increment transaction construction and observation (I could do
+the observation in the separate PR). 
+
+- Wondering if we merge this (incoplete) branch to master are we harming the
+regular hydra-node operation in any way? I'd assume not since users should only
+rely on the released versions anyway.
+
+- Detecting a place in code in the `HeadLogic` where the posting of the
+increment transaction should be triggered - most probably on snapshot
+ackgnowledgement.
+
+- I was right, we can plug the increment posting easily on `AckSn`. Let's build
+the transaction first and then think about the plugNplay :) 
+
+- Doing this soon I realize we will need to add the Deposit to the script
+registry. BUT on the other hand I have the deposit UTxO so I can find the
+deposit input.
+
 ## 2024-09-09
 
 ### SB on incremental commits off-chain
