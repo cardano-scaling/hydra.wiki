@@ -5,6 +5,15 @@
 
 ## 2024-09-11
 
+### SN on Raft consensus as network
+- Need to change semantics of `broadcast` as it should only "deliver" once the majority of the network saw a message. Going to give the callback a name too.
+- While `NetworkCallback{deliver}` makes things more consistent with literature and easier to read in the components, its also more verbose. Need to ask the team about this trade-off.
+- When disabling the `broadcast` shortcut, the `NodeSpec` tests failed first, but only because it was asserting on additional message being submitted to ourselves. The mocked, recording network is not short-cutting and does not need to, so simply adding some more received messages and asserting less is fine here.
+- The `BehaviorSpec` tests were eating the whole memory until I removed the filter for own party in the `broadcast` implementation (to follow the expectation). Probably some busy loop wait for a message which never came.
+- After fixing the `ModelSpec` to also broadcast to self (in `createMockNetwork`), I wondered.. which test is actually covering that short-cutting (or non-existence of it)?
+- Turns out only `hydra-cluster` end-to-end tests are testing this integration. Anyhow, making the lowest level network component (`Hydra.Network.Ouroboros`) self-deliver after enqueuing a fire-forgt should resolve the previous behavior.
+- Not seeing the network layer operational right now (hard to tell through only `hydra-cluster` tests). I suspect it's because the network stack is filtering when seing a message delivered at the lowest layer.
+
 ### SB on incremental commits off-chain
 
 - Ok so after adding a field to the `Snapshot` that would hold the information
