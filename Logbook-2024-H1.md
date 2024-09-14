@@ -3,6 +3,18 @@
 
 # September 2024
 
+## 2024-09-14
+
+### SB on incremental commits off-chain
+
+- As I realized before the observations are not done correctly confirmed by SN.
+They should be pretty similar to the commit ones since they are even using the
+same type `Commit`.
+
+- I've made sure to implement the deposit observation in the same manner as
+commit one (since they are pretty much the same) but didn't have the strength
+to continue further (too tired) so I'll make it work on monday.  
+
 ## 2024-09-12
 
 ### SB on incremental commits off-chain
