@@ -3,6 +3,16 @@
 
 # September 2024
 
+## 2024-09-15
+
+### SB on incremental commits off-chain
+
+- After changing the deposit observation (reminder: still need to implement
+increment observation tests ) the e2e test is broken now since what I return
+from the observation is input UTxO locked in the deposit script not the actual
+UTxO we saw coming in from L1 so there is some work needed in order to get this
+right but nothing too hard to do.
+
 ## 2024-09-14
 
 ### SB on incremental commits off-chain
