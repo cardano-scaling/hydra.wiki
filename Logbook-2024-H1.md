@@ -3,6 +3,41 @@
 
 # September 2024
 
+## 2024-09-16
+
+### SB on incremental commits off-chain
+
+- Continuing where I left off yesterday - see how to fix the increment tx
+posting after changes in the deposit observation.
+
+- It seems like I need to re-gain some sanity here so let's break down things. 
+
+- I made changes to the deposit observation so now what we return from the
+observation is not just the deposit UTxO but also what we locked inside of the
+deposit script so the code around observing deposits/ posting the increment
+needed to change to accomodate for these changes. 
+
+- Now that e2e is green again and I also added the `GetUTxO` call in the end to
+assert deposited funds ended up in the head on L2 it is time to consolidate and
+try to get somebody involved with this work since there are too many things in
+scope and we want to get this work merged asap. 
+
+- One area in which I need to grow is to learn to ask for help! Right now I
+think the fastest thing to do is keep coding since I know I will lose time
+explaining what needs to be done but at the same time this puts the pressure on
+me to deliver all in time. 
+
+- So what is outstanding is to implement recover e2e, implement api endpoint to
+list pending deposits, remove increment parts (observation mainly) but leave
+the transaction construction since we want to keep uninplemented validators to
+return False if we want to merge this thing. Also write a tutorial explaining
+the steps to deposit/recover.
+
+- I've looked at the increment observation tests and it seems like we will need
+to find a way to alter these tests so that we can return some UTxO that is
+working nicely with increment (needs to contain both head and deposit scripts).
+Main thing I see is we can't find the deposit datum in the observed UTxO
+
 ## 2024-09-15
 
 ### SB on incremental commits off-chain
