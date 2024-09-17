@@ -3,6 +3,30 @@
 
 # September 2024
 
+## 2024-09-17
+
+### SN on using etcd for networking
+
+- After fixing the `Authenticate` network module to not drop messages, I ran into an issue where `offline` mode would not open the head when configured with other `--hydra-verification-key` parties.
+- Fixing manually run `offline` mode nodes to communicate
+    - Need to simulate other parties' `OnCommitTx`
+    - Still seeing `MessageDropped`?
+    - Disabled signature verification for now
+    - Sending the `ReqSn` now seems not to arrive on the other end. Use distinct keys per node (again).
+    - Seeing `InvalidMultisignature` now:
+    ```      {"timestamp":"2024-09-17T13:46:11.693769245Z","threadId":19,"namespace":"HydraNode-\"bob\"","message":{"node":{"by":{"vkey":"f68e5624f885d521d2f43c3959a0de70496d5464bd3171aba8248f50d5d72b41"},"outcome":{"error":{"requirementFailure":{"multisig":"HydraMultiSignature {multiSignature = [HydraSignature \"cfc1f75a28770992bf3313b58a5752974bc99e905ae9009b8f12c9007875f967bf974a3d1f7184025ee637aeb12536a580174cee65a945ce1ffbf954b2d29301\",HydraSignature \"ae266931d175211442e53e36a87df53248e5cd0edeb77a960d01766277af0fccf93bd83f0d9e7be8688bd8fc4c68cf2f036705dad0e9c70b359cd552ed6b1006\"]}","tag":"InvalidMultisignature","vkeys":["b37aabd81024c043f53a069c91e51a5b52e4ea399ae17ee1fe3cb9c44db707eb"]},"tag":"RequireFailed"},"tag":"Error"},"tag":"LogicOutcome"},"tag":"Node"}}
+    ```
+    BTW: at first the `InvalidMultisignature` content was tripping me now because it only contains a single `vkeys` when one signature fails
+
+    - Each node is seeing the other node's snapshot signature in `AckSn` as invalid. I suspect something's wrong with offline-mode.
+    - Re-generating keys did not help.
+    - Found it: the `headId` in the snapshot is `offline-alice` and `offline-bob` so we can't have networked offline heads because of that.
+- Side note: Is `cabal bench hydra-cluster` single mode broken?
+- Lots of our tests depend on `PeerConnected` messages. How would we deal with "connectivity" information in case of `etcd`? It's not really that we are connected to node x or y, but rather whether we are connected to the majority or not.
+- Etcd config `initial-cluster` requires a consistent list of peers across all instances. Right now I derive it from the given `--host`, `--port` and `--peer` cli options, but this is very fragile.
+- Problem: submitting messages is not possible while we are not connected to the majority or leader election is ongoing?
+- After giving `etcd` a bit time in the beginning the benchmarks work reliably. However, since I switched to `watch` it got slower? Maybe using the command line parsing is not the fastest way to do this (and it depends on the internal loop of `etcdctl watch`).
+
 ## 2024-09-16
 
 ### SB on incremental commits off-chain
