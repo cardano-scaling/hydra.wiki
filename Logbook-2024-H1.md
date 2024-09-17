@@ -5,6 +5,74 @@
 
 ## 2024-09-17
 
+### SB on incremental commits off-chain
+
+- I looked at the increment observation tests and it turns out they are flaky.
+So not all of them fail but sometimes we experience some weird behavior and I
+decided to leave this problem for later on since the e2e is green and this
+should be a problem somewhere in how we wire things together (increment depends
+on deposit output also)
+
+- The most relevant next chunk of work should be connecting the recover
+endpoint to the handlers.
+
+- I slowly progressed one thing following another to make the e2e test that
+will prove that recover transaction worked.
+
+- This took some time - I decided to aslo encode the query string (`TxIn`) as
+base 16 string since the hash in the rendered transaction input doesn't play
+nice with query strings.
+
+- Now I finally get the `unknown input` error on the recover transaction so
+progress!
+
+- After making sure I use the correct `UTxO` for recover request (`utxoFromTx
+depositTx`) I am getting  `ErrScriptExecutionFailed` `D04` which is related to
+deposit deadline. Yeee-haw our validator is kicking in. I'll make sure to pass
+in the proper deadline. How to make the users life easier in terms of these
+recover inputs they need to provide? 
+
+- I commented out the validator check for the dealine to see if the locked
+commits are matching and I'll worry later on about the deadline. Oh nice...I
+get the `D05` so the locked commits are also not valid. Debug time!
+
+- Looking at the issue again I realize users don't need to provide the deadline
+at all so removing the field from the request type.
+
+- If I just remove true from the recover validator I am getting the
+`NoFuelUTxOFound` error. I think we modeled the recover as if we will just run
+it as a standalone cli tool  but to have hydra-node wallet balance these
+transactions we need more. What I think will work is to provide the UTxO which
+is locked at the deposit script so that we can satisfy the validator. Then we
+would also need the deposit script UTxO since we need to spend it so it must be
+given to the hydra-node wallet.
+
+- Success. Validator doesn't run currently but at least our internal wallet is
+happy. Now turning on the validator checks so that  I can construct a proper
+valid request and see the recover working. Feeling pretty close to success.
+
+- Ok, adding the appropriate slot lower bound made the deadline check pass. I
+need to make sure these values make sense. 
+
+- The check for locked outputs is naturally ok once I've provided the correct
+UTxO to the recover tx so that's satisfying.
+
+- As the final step for this test let's make sure the deposited UTxO is
+returned back to the user and is not in the Head.
+
+- For some reason the test is hanging - can the user actually submit the tx
+node created? 
+
+- I added the recover client input since I we need the hydra-node signature on
+the recover tx so it is easier if the node just does it.
+
+- Adding the `RecoverApproved` message so users can have some sort of insight
+in what is happening inside of Head.
+
+- I feel burned out a bit, there are a LOT of changes needed.
+
+## 2024-09-17
+
 ### SN on using etcd for networking
 
 - After fixing the `Authenticate` network module to not drop messages, I ran into an issue where `offline` mode would not open the head when configured with other `--hydra-verification-key` parties.
