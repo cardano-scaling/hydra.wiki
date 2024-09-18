@@ -3,6 +3,98 @@
 
 # September 2024
 
+## 2024-09-18
+
+### SB on incremental commits off-chain
+
+
+- We did a nice session this morning to see the current state of the PR and
+discover the next steps
+
+
+- These are the steps I wanted to outline that would be needed for the users to
+test out this new feature:
+
+```
+     ### Prepare the UTxO to deposit
+     
+     - How to make the deadline configurable for our internal purposes like testing?
+     
+     ### How to issue a http request to kick off the deposit process
+     
+     - Can we copy/paste the json utxo representation directly from one of the explorers?
+     
+     
+     ### Sign and submit the deposit transaction 
+      
+     - cardano-cli example most probably
+     
+     ### Query the Head to see the deposited UTxO present on L2
+      
+     - Issue `GetUTxO` call to view the L2 UTxO state 
+     
+     
+     ## How to recover deposited funds 
+     
+     
+     ### Follow the deposit steps  
+     
+     - How to demonstrate recover if hydra-node will pick up the deposit as soon as it is observed?
+     
+     - Play around with the network so one participant doesn't see the new snapshot request?
+     
+     ### Once we make sure deposit is not observed we can issue a recover request 
+     
+     - How to make sure user keeps the committed UTxO representation around so that they are able to 
+     issue the api request with the same json? 
+     
+     - They also need to provide the txin which complicates things? How could we make it more simple, could they query the hydra-node 
+     to get this information?
+
+
+
+```
+
+- Plan right now is to get the PR into shape as much as possible and outline in
+the PR what is outstanding which will need to be implemented as series of next
+PRs.
+
+- I have a good understanding where the main problems are where are we at
+currently so this should not be an issue at all.
+
+- As a concrete next step I'll try to make the recover e2e test pass by
+shutting down one of the nodes to that the increment is not posted so that I
+can exercise the recover workflow nicely (right now the recover tx get's
+rejected by the cardano-node because of the lower validity bound).
+
+- If I don't get it to work in a reasonable time I will leave the complete
+recover feature to be something we think about and implement as one of the next
+steps since in the end we do need to think more about the recover and the
+optimal way of doing it.
+
+- Even before any of this I should not expect the users to provide the deposit
+script UTxO (actually any UTxO since we should be able to have it around in our
+chain state) and take in `TxId` instead of `TxIn` at the recover endpoint. Also
+use the path instead of query string (just remembering all of the stuff we
+talked about this morning). 
+
+- I removed the undeeded UTxOs from the recover endpoint request and altered
+the e2e test to spin up two nodes, observe Head opened and commit approved and
+then shut down one of the nodes in order to be able to do recover instead of
+observing the increment.
+
+- Looking at the recover code - so you need to know the deadline to be able to
+construct the deposit datum so that one can spend the deposit output but how
+can you know the deadline if that is something hydra-node decides on?
+
+- The e2e recover tests are failing with the validator error related to
+invalid commit hash so currently debugging the UTxOs to see where is the
+discrepancy (commit utxo I am sending to hydra-node api and the local utxo we
+get from observing head transactions)
+
+- Realizing I just need to decode the datum of the deposit script output in
+order to get all parameters I need for the recover.
+
 ## 2024-09-17
 
 ### SB on incremental commits off-chain
