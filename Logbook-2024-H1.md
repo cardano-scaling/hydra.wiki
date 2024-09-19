@@ -3,6 +3,76 @@
 
 # September 2024
 
+## 2024-09-19
+
+### SB on incremental commits off-chain
+
+- I almost came to the end of the recover implementation but got `uncaught
+exception: JSONException` which was surprising. 
+
+- Debugging a bit to see where this happens and it seems sometimes on the api
+level we get this error but I don't see why exactly would this be happening.
+
+- Realizing I've changed what I return from the recover endpoint - it is no
+longer the transaction but just the string `OK`. Now the recover transaction is
+posted by the hydra-node and not the user in the end.
+
+- After making sure all pieces are in the correct place so that I can recover a
+deposit I get `ErrNoFuelUTxOFound` error when trying to post recover
+transaction.
+
+- Very weird since my wallet UTxO has plenty of ada. 
+
+- I found out that this is happening in `mkChange` function that  is supposed
+to calculate the change and error out in case inputs are lower or equal to the
+outputs but there is a fat fixme in there that says we need to account for
+minimum UTxO value too.
+
+- Realizing this is just the outcome of some other problem I have (most
+probably in the Handlers when we construct and balance the recover transaction)
+
+- Recover is trying to spend the deposit output and produce as outputs whatever
+was deposited (outputs present in the deposit datum) 
+
+- I need to think more deeply about the recover tx and how does it play with
+the internal wallet since I need to check if all inputs are properly resolved
+and how come there is   `ErrNotEnoughFunds` error coming out of the wallet
+
+- It is time to gain some sanity again I think. One question is how come I
+didn't see this error before when working with the recover transaction? The
+answer might be that I prevously passed in the UTxO user wants to commit to the
+`draftRecoverTx` and now I rely on the datum in the deposit output. 
+
+- In the wallet code it seems that the input balance is lower than the output
+balance by around 6 ada:
+
+```
+> 24687860 - 24681788
+6,072.0000000000
+
+```
+
+What am I not accounting for here?
+
+- Could it be that the UTxO's are duplicated and I need to remove the deposit
+and commit UTxO from _spendable UTxO_ before giving the tx to the wallet for
+balancing?
+
+-  Good thing is that the amount seems to be always the same!
+
+- I tried several things and I think the bottom line is that we are balancing
+the recover transaction and then post it which should be doing the balance all
+over again. In my mind this operation should be idepontent but perhaps it is
+not?
+
+- If I just try to submit the recover transaction directly after assembling it
+I don't see any errors but I fail to query the wallet address to make sure the
+recover worked.
+
+- I really feel under the weather right now so I'll leave dealing with recovers
+for tomorrow or next time while I try to make the rest of the codebase into
+some _revievable_ state for the team to look at.
+
 ## 2024-09-18
 
 ### SB on incremental commits off-chain
