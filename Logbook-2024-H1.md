@@ -3,6 +3,40 @@
 
 # September 2024
 
+## 2024-09-20
+
+### SB on incremental commits off-chain
+
+- Yesterday evening after work I realized what could be the problem with the
+e2e test for the recover. As I mention we try to balance the tx twice, I should
+only return the transaction from the handlers and then make the hydra-node post
+in on client input.
+
+- Ok, I was right and now I got the recover e2e green! Yee-haw!
+
+- I'll include the recover workflow also as part of this pr which makes me
+happy.
+
+- Question arizes: should I also observe the recover transaction and then have
+a way for a cleanup in the local hydra state? I think so since we can't rely to
+do a cleanup on posting only.
+
+- For sure, even our protocol.md diagram says so.
+
+- I'll use the opportunity to clean up unused variables etc. while I add the
+recover observation. 
+
+- One thing is: how to get the head id from recover transaction? Currently
+there seems to be no way which means we would need to check the recovered UTxO
+against whatever we have in the state related to deposits and if the two UTxO
+match then we could say recover is approved/finalized.
+
+- I ended up looking for head id in the resolved recover inputs, in the deposit
+datum and this worked nicely.
+
+
+- Tests are green and now it is time for a major cleanup.
+
 ## 2024-09-19
 
 ### SB on incremental commits off-chain
