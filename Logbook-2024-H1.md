@@ -3,6 +3,40 @@
 
 # September 2024
 
+## 2024-09-23
+
+### SB on incremental commits off-chain
+
+
+- Wrapping things up so we can have a review soon.
+
+- I also want to try to decommit from the tui today with our fresh Head 
+
+- Need to address user issue and try to reproduce the issue mentioned with
+cardano-cli (about the datum hash mismatch)
+
+- I had a problem where I couldn't ssh into my aws account and it turns out if
+you have too many ssh keys this sometimes happens. As a workaround I had to
+provide additional flag `-o "IdentitiesOnly yes"`
+
+- Continuing to fix the red tests - it seems like the logging tests are
+especially a PITA since it is a bit hard to figure out why we get failures
+sometimes.
+
+### SB on blueprint drops withdraw redeemers
+
+
+- We got another user issue related to our blueprint transctions which
+mentiones that if you try to commit to a Head using blueprint transaction the
+withdraw redeemers are dropped from the transaction.
+
+- Need to read upon how _withdraw zero_ trick exactly works but so far I know
+that you can reduce execution costs if you specify the script purpose to be
+_rewarding_ instead of _spending_.
+
+- I'll run the demo just so I can get to an open Head and try to use the
+request body in the issue to reproduce the issue on my end.
+
 ## 2024-09-20
 
 ### SB on incremental commits off-chain
