@@ -3,6 +3,35 @@
 
 # September 2024
 
+## 2024-09-24
+### SB on withdraw redeemer fix
+
+- We got the new user issue where they say that the withdraw redeemers are
+stripped once the wallet balances the transaction.
+
+- I want to write a test to exercise this theory and I think I could just use
+the `WalletSpec` to create a transaction with some withdraw redeemers, then
+call `coverFee` and then take a look at the redeemers and if they stayed the
+same.
+
+- Upon balancing we _adjust_ the spending redeemers but the others should be
+intact.
+
+- I stubbed out the initial test case and noticed that the tx generator doesn't
+actually produce any redeemers so this is the next step to do.
+
+
+### SB on incremental commits review
+
+- Main takeaways:
+    - changelog update missing
+    - inline api docs on post draft commit
+    - Deposit should work with a blueprint tx!
+
+- I continued working on the branch: simplifying the api code to re-use
+existing types we had in place and making the recover use the path instead of
+query string
+
 ## 2024-09-23
 
 ### SB on incremental commits off-chain
