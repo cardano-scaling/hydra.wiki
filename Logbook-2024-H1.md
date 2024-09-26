@@ -5,6 +5,16 @@
 
 ## 2024-09-26
 
+### SN on etcd network component
+
+- When handling the error of `etcdctl put` the question arises: what if `broadcast` fails? How should the `HeadLogic` react on this?
+- Not allow `broadcast` to fail and buffer not succesfully sent things instead.
+- For some reason `withProcessTerm` now correctly stops `etcd` .. well, fine.
+- Difference between resilience against minority cluster writes and crash-recovery is really minimal. i.e. `TBQueue` vs. a "persistent queue"
+- Storing the last known revision in a file seems to be sufficient to avoid re-delivering already seen messages. But do we need this? Our application should be fairly resilient against duplication of messages. On the other hand, writing a file on a best-effort basis should not be too much of a problem (this is not write ahead!)
+- With these latest changes temporary package losses of up to `100` percent are handled just fine! The only reason why benchmarks would stop is because of the timeout of confirmations (20 seconds), but if the package losses are intermittent it's just fine
+- Using pumba, we can also randomly select nodes which perceive a `100` percent package loss every couple of seconds.
+
 ### SB on incremental commits off-chain
 
 - Continuing the work after yesterday's successful demo
