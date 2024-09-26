@@ -3,7 +3,46 @@
 
 # September 2024
 
+## 2024-09-26
+
+### SB on incremental commits off-chain
+
+- Continuing the work after yesterday's successful demo
+
+- The problem I had yesterday with recovers not working is related to the fact
+that you can't recover from any node (currently). Only the node that crafted
+the original deposit has in it's state the needed utxo that needs to match with
+the recover.
+
+- There are many changes that need my attention but I'll focus on the
+observations first
+
+- I moved the recover observation to hydra-tx package and removed deposit and
+recover from tests that make sure head transactions are observed. Now they have
+their dedicated tests 
+
+- I got the recover observations working but experience
+`ScriptErrorRedeemerPointsToUnknownScriptHash` for index 0 which is unexpected
+here 
+
+- Turns out this is just a consequence of `D04` which is the script deadline
+error
+
+- I made sure to resolve fixme in the deposit observation which mentions that
+we need to check that the deposit datum contains exactly the deposit
+transaction inputs 
+
+- Removed `utxo` field from the `DepositObservation` since it is not needed
+(deposit TxIn will be convenient here tho) and propagated changes 
+
+- This broke the increment creation since we used this deposit scipt utxo to
+easily find the deposit we want to spend. Should be simple to fix this.
+
+- Next work will be probably to track multiple observed deposits in the local
+state and then just pick one existing one on recover
+
 ## 2024-09-24
+
 ### SB on withdraw redeemer fix
 
 - We got the new user issue where they say that the withdraw redeemers are
