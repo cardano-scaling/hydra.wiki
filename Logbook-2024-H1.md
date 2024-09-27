@@ -3,6 +3,71 @@
 
 # September 2024
 
+## 2024-09-27
+
+## SB on incremental commits off-chain
+
+
+- Ok, so today I'll get the observations in place correctly before I move on to
+fixing the recover workflow so that it goes through the Head logic completely
+instead of drafting the recover directly from the api code.
+
+- Removing the `depositScriptUTxO` from `IncrementTx` . I find it a bit hard to
+envision what exactly do I need in order to build the `increment` transaction
+successfully. If I don't have the correct UTxO for deposit script then I need
+to find it in the local UTxO state (since this is where UTxO ends up if it's
+being observed) but then I need to pick from this deposit UTxO (potentially
+many outputs) the one I am actually trying to deposit. 
+
+- Feels natural to include  `TxIn` in the `DepositObservation` so that I know
+exactly which deposit I observed so that I can use the same `TxIn` to find the
+proper UTxO to increment.
+
+- I think I see the whole workflow in my head but it will take some sweet
+compilation time to get to a place where everything compiles again and works.
+But on the other hand I can say that the deposits/increments are done correctly
+then and I can focus on fixing the recover workflow. Let's dig in!
+
+- Lost a lot of time looking into why deposit is not observed after my changes
+only to realize I removed the constructor from `observeHeadTx` :facepalm:
+
+- The condition to make sure deposit datum contains correct information was
+wrong. The observations tests didn't seem to care and they were green but the
+e2e tests proved we are not observing the deposit tx correctly.
+
+- My focus today is just bad. If all observations and e2e work I will not go
+into digging why did these changes make sense since I need to move faster.
+
+- I decided to keep `depositScriptUTxO` in the deposit observation since I
+didn't find the convenient way to find the deposit script UTxO to spend in the
+local UTxO. It seems a bit weird since If I observed the deposit this means
+that it should be part of `spendableUTxO` no?
+
+- Instead I propagate the needed values (so deadline, depositTxIn etc) so that
+`OnDepositTx` can bring them in to the `HeadLogic`. 
+
+- Now I needed to extend the `IsTx` typeclass with the new associated type
+`TxInType` since I want to keep `Map TxIn (UTxO, UTxO, UTCTime)` locally where
+first utxo is the one you wanted to deposit, second one is the script utxo that
+is to be spent in the increment and the map key is there so we can have
+multiple deposits around. Deadline is just the deposit deadline, we might need
+that one as well if nothing else just to show the information when it is ok to
+recover the funds.   
+
+- Ok, after tackling all related code upon adding this new associated type I am
+moving through the head logic with the new `PendingDeposit` alias that should
+hold all information we need to do increment/recover later on.
+
+- I propagated changes through the head logic and now would like to use `TxIn`
+to find the deposits for increment/recover
+
+- I also propagated `TxIn` in `Increment` and `OnIncrementTx` to be able do
+easier find the deposit I want to remove.
+
+- Next step is to start with the api changes in recover (do not call handler
+code from the api but go though the head logic) and that will reveal easier way
+to delete recovered deposits by using the new available `TxIn`.
+
 ## 2024-09-26
 
 ### SN on etcd network component
