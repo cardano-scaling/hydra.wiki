@@ -3,6 +3,67 @@
 
 # September 2024
 
+
+## 2024-09-30
+
+
+### SB on incremental commits off-chain
+
+- Before diving in to make the recover work with head logic instead of drafting
+directly from the api code I wanted to fix the observation tests first now that
+we think our observations are correct.
+
+- This made me need to return more information when it comes to increment
+transaction since the head UTxO is not enough to observe this transaction.
+
+- Now it is the question if I should make all the tests green again or do that
+after recover is implemented differently. Since nobody will look into this
+soonish I'll just make the recover changes first and then make all things green
+again since I don't want to do any duplicated work.
+
+- I am not sure why I though this step would have a lot of code changes. I
+propagated all the changes and now see again `D04` which is the deadline
+validator check.
+
+- I set the recover deadline to whatever was set as a deadline in deposit with
+a caveat that I do convert to UTCTime using `posixToUTCTime` so perhaps the
+conversion is wrong or I just need to wait in the e2e test?
+
+- It would also be nice if  the deadline is expressed in slots since that way I
+could emit errors even from the `HeadLogic`.
+
+- Let me summarize the situation right now: deposit deadline is set in the api
+code (users do not influence it at all), recover deadline is set to whatever we
+already have in the state as our deposit deadline for certain `TxIn` (we keep
+the map of `TxIn` containing additional data), so obviously recover deadline is
+the same as the deposit deadline so the validator check is triggered wrong. To
+solve this I could pass either expect the users to give me a deadline (not very
+good UX), I could create new deadline as soon as the recover endpoint is hit
+(more feasible), I could also look at the existing deadline and make sure it is
+increased in recover (can lead to tx rejection by the cardano-node if the slot
+is in the future)
+
+- If I just add some time to the saved deposit deadline the test passes so I
+realize that I need a way of providing the recover deadline and my plan is to
+take the currentSlot directly from `HeadLogic` upon receiving the recover
+request and then convert the slot to UTCTime in the handlers upon constructing
+the recover transaction
+
+- This seems like a correct thing to do here - construct a deadline from the
+current slot.
+
+- Ok, the test is green, moving on.
+
+- I need another endpoint to list the pending deposits - this is very easy to
+implement now that we record the pending deposits in the local state. I could
+draft a test and have one of the guys implement this to help me out while I
+continue with the rest of the changes needed for the off-chain part of the
+commits (like suport blueprint transactions)
+
+- Adding support for the blueprint committing feels like important and also
+most complex part of the work that is left. 
+
+
 ## 2024-09-27
 
 ## SB on incremental commits off-chain
