@@ -3,6 +3,28 @@
 
 # September 2024
 
+## 2024-10-03
+
+### SB on incremental commits off-chain
+
+- Did some code review to kick off the day
+
+- Majority of work is done already and now it is the time to cleanup and make
+all of the tests green.
+
+- It turns out all tests are green a part from the logging/api schema
+validation - the most annoying tests to make pass
+
+- I realized that I am missing to finish up the tutorial also so this is
+something to do first and then fix the tests
+
+- Of course I found a bug by doing a tutorial! We need to do this more often. I
+discovered that we always serve past deposits in a list since the projection is
+never deleting any. Fixing this and adding a test to make sure it works.
+
+- Now all that is left is to tackle the schema errors it seems since the
+tutorial is updated.
+
 ## 2024-10-02
 
 ### SB  on incremental commits off-chain
