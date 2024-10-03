@@ -3,6 +3,41 @@
 
 # September 2024
 
+## 2024-10-02
+
+### SB  on incremental commits off-chain
+
+- Yesterday I created the test case that  will drive the implementation of
+blueprint tx in the deposit construction.
+
+- I noticed the `hydra-tx` is not compiling because of some changes in the
+observations so I'll make that compile somehow. Not sure if we even want this
+executable since it is not serving it's purpose really. If you managed to draft
+deposit/recover using this executable then the tx is not balanced so the UX is
+not good at all.
+
+- We looked at some minor problems with Noon to solve the new endpoint that
+lists the deposits so that thing is done (still missing to document it in our
+api schema)
+
+- Wrote something about incremental commits in the monthly report
+
+- Continuing with the blueprint support for the incremental commits - I should
+look at how I did commit before and do similar stuff in here too.
+
+- Adding the blueprint support for deposits was done smoothly, main problems
+were finding the types between cardnano-api and ledger-api but overall nice -
+the tests are green.
+
+- Looking at the PR comments and it seems the biggest part is to change `TxIn`
+to `TxId` for recovering so maybe I get that out of the way before starting the
+final cleanup
+
+- Ok, this proved to be easy enough. I was wondering if it is safe to assume
+that any deposit `TxId` can be turned into `TxIn` by always using the zero
+index?
+
+- Now for the cleanup
 
 ## 2024-09-30
 
