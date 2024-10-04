@@ -3,6 +3,69 @@
 
 # September 2024
 
+### SB on incremental commits off-chain
+
+- We looked at pr this morning together with the team and decided to merge it
+(yay!) and identify next steps in order to get it even more in shape
+
+- I discovered some weird stuff in the api schema so had to fix that and also
+add a changelog entry to remind us not to release this version by any means
+since it contains security holes big as... well major flaws with the validators
+returning true.
+
+- Now I can move on with my life and have future small PR to fix all I wanted
+to fix in there.
+
+
+### SB on reproducing the withdraw redeemers bug in blueprint tx
+
+
+- I finalized incremental commits off-chain branch and need to look at the user
+reported bug where our blueprint transaction doesn't allow withdraw redeemers.
+
+- I have the request json, script used to construct the withdraw script output
+so I'll start by first inspecting the request UTxO 
+
+- There was already a test I drafted in a branch so looking to improve this
+test to detect possible bug we have
+
+- Seems like mocking the entire thing is time consuming, I'll just slap around
+quick e2e test since I have the request body available. 
+
+- Ok so this is the error I see when using the user request:
+
+```
+  SubmitTxValidationError (TxValidationErrorInCardanoMode (ShelleyTxValidationError ShelleyBasedEraConway (ApplyTxError (ConwayUtxowFailure (MissingRedeemers [(ConwayRewarding (AsItem {unAsItem = RewardAccount {raNetwork = Testnet, raCredential = ScriptHashObj (ScriptHash "39c520d0627aafa728f7e4dd10142b77c257813c36f57e2cb88f72a5")}}),ScriptHash "39c520d0627aafa728f7e4dd10142b77c257813c36f57e2cb88f72a5")]) :| [ConwayUtxowFailure (UtxoFailure (UtxosFailure (CollectErrors [NoRedeemer (ConwayRewarding (AsItem {unAsItem = RewardAccount {raNetwork = Testnet, raCredential = ScriptHashObj (ScriptHash "39c520d0627aafa728f7e4dd10142b77c257813c36f57e2cb88f72a5")}})),BadTranslation (BabbageContextError (AlonzoContextError (TranslationLogicMissingInput (TxIn (TxId {unTxId = SafeHash "0b95bec9255a426435e6aa7ff9749d76ee4c6d815acb47f10142db889b0edce4"}) (TxIx {unTxIx = 3})))))]))),ConwayUtxowFailure (UtxoFailure (ValueNotConservedUTxO (MaryValue (Coin 21466323) (MultiAsset (fromList [(PolicyID {policyID = ScriptHash "8dc5d80bb963464a696850684f783ea8b7dacd1cea9b38f1425b7716"},fromList [("f8a68cd18e59a6ace848155a0e967af64f4d00cf8acee8adc95a6b0d",1)])]))) (MaryValue (Coin 23466323) (MultiAsset (fromList [(PolicyID {policyID = ScriptHash "8dc5d80bb963464a696850684f783ea8b7dacd1cea9b38f1425b7716"},fromList [("f8a68cd18e59a6ace848155a0e967af64f4d00cf8acee8adc95a6b0d",1)])]))))),ConwayUtxowFailure (UtxoFailure (BadInputsUTxO (fromList [TxIn (TxId {unTxId = SafeHash "0b95bec9255a426435e6aa7ff9749d76ee4c6d815acb47f10142db889b0edce4"}) (TxIx {unTxIx = 3})]))),ConwayCertsFailure (WithdrawalsNotInRewardsCERTS (fromList [(RewardAccount {raNetwork = Testnet, raCredential = ScriptHashObj (ScriptHash "39c520d0627aafa728f7e4dd10142b77c257813c36f57e2cb88f72a5")},Coin 0)]))]))))
+
+```
+
+notably `WithdrawalsNotInRewardsCERTS` is pointing me that this could be
+correct reproduction even if utxo is perhaps invalid.
+
+
+
+
+- Consulting the ledger code I see that this error means _Withdrawals that are
+missing or do not withdrawal the entire amount_  so hopefully once I fix the
+missing withdrawal redeemer I can say the bug is fixed.
+
+- I need to figure out where is the problem - is it in the commit tx building
+or in our wallet while balancing.
+
+- Ok seems like the problem is in the commit tx building where we try to re-map
+spending redeemers since we want to add one (initial) input.
+
+- Seems like I could just record whatever rewarding redeemers where there and
+add them on top after the spending redeemers are re-mapped.
+
+
+- It worked in the sense I can get passed the error I saw above and now I get
+the `ScriptFailedInWallet` which probably means that the wallet code is missing
+to properly adjust the reward redeemers too. 
+
+- Nice findings - I would like to have a general function that re-maps all of
+the redeemers so we are covered for any case there can be in the future.
+
 ## 2024-10-03
 
 ### SB on incremental commits off-chain
