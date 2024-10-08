@@ -3,6 +3,43 @@
 
 # September 2024
 
+## 2024-10-07
+
+### SB on remove deposit script utxo from the local state
+
+- This is a follow up from the work on the incremental commits off-chain.
+
+- I kept a local map with the deposit UTxO I need to spend in the recover but
+this should not be needed since we should have all observed UTxO in the chain
+state already.
+
+### SB on withdrawal commit bug
+
+- Looking at this user issue again. I noticed the rewarding redeemers are
+missing so I added them to the commit tx and I also see them after the
+balancing so this change should be correct but the error remains the same one I
+saw before `WithdrawalsNotInRewardsCERTS`
+
+- If I just try to naively submit the user transaction the error is the same so
+perhaps the user transaction is invalid (it is missing the outputs anyway) but
+I am not sure if no outputs are causing this.
+
+- I also created cardano-cli test using the same commands as user did in the
+issue description to see if it leads to the same result and it acually did. 
+
+- Looking at the ledger code it seems that there is a check to make sure any
+rewarding is matched with a proper certificate. The user transaction is missing
+certificates so I could perhaps try to add them programmaticaly and see if that
+helps?
+
+-  The proper thing to do is to construct a valid tx that does rewarding  and
+make sure these tests are green.
+
+- I am pretty sure on hydra end everything should be ok once I add the
+non-spending redeemers but need to confirm with the user if what they are
+sending is actually ok and should work since I can't submit a user tx without
+any error.
+
 ### SB on incremental commits off-chain
 
 - We looked at pr this morning together with the team and decided to merge it
