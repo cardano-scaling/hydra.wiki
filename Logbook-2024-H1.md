@@ -5,6 +5,57 @@
 
 ## 2024-10-09
 
+## SB on adding more tests for incremental commits 
+
+- There is a leftover from the incremental-commits off-chain work which
+specifies that we need to add more interesting tests for our new commits
+
+- As a first step I wanted to separate the existing decommit tests in the
+`BehaviorSpec` and do something similar for the commits.
+
+- I realize pretty quickly that we send client inputs for decommits but not for
+commits so perhaps I need to move the tests someplace else?
+
+- I think I could just use the mocked chain layer to directly post a deposit,
+let's see
+
+- Oh, ofcourse, you can't post deposit, only increment and recover. Perhaps I
+can post increment directly but that requires a lot of parameters and I am not
+too happy with this level of testing. 
+
+- I implemented couple of missing validations for the new api endpoints
+
+- Added a test that on recover we check the head id is correct
+
+- The deposit deadline is not properly configured so I wanted to re-use the
+contestation deadline for the same purpose (and see later if users would like
+to configure it differently)
+
+- To do this I had to pass the environment to the http server
+
+- Now the recover tests are failing because of the deadline check which is now
+set further in the future depending on contestation deadline. They are fixed
+just by waiting for sufficient period of time to pass aka contestation deadline
+
+- Now I would like to actually record the deposit deadline and upon each
+recover warn the users beforehand that recover would fail unless we wait for
+deposit deadline to pass.
+
+
+- I am realizing that these changes conflict with the PR I drafted yesterday to
+remove some local state and now I need to actually re-add the deadline.
+
+- The test I am writing is supposed to prove you can do multiple deposits but
+the issue is, they actually go one by one at the time since snapshots are
+sequential. Is it safe to increment multiple at once if the state contains
+multiple UTxO?
+
+- Since increment is spending only one deposit output this needs to be
+sequential for now
+
+- When I try to do two sort of simultaniously I get `ReqSnCommitNotSettled`
+error which I need to investigate
+
 ## SB on incremental commits deadline
 
 
