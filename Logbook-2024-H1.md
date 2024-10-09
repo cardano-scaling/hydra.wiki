@@ -3,6 +3,86 @@
 
 # September 2024
 
+## 2024-10-09
+
+## SB on incremental commits deadline
+
+
+- I was looking through code trying to see how to use the deposit deadline in
+the best way to avoid stuck Head in case when recover spends the output we want
+to snapshot. 
+
+- What I wanted to do when it comes to deposit/recover actions is to make sure
+the deadline is correctly set (we can probably define it in terms of
+contestation deadline + some buffer) and then it seems like the most
+appropriate place to check the deadline would be when we receive the client
+input. 
+
+- we could check that in case of any pending deposit we want to recover, it's
+deadline has passed so that it is safe to do recover. Perhaps the good thing to
+add is to check that there is no snapshot in flight too and if possible compare
+the information in the snapshot to make sure the same utxo we want to recover
+is not in there. 
+
+- This is a bit hand wavy but what we could do is attach a timestamp to each
+client input (requires a separate type to wrap `ClientInput`and add time
+information). Then in the head logic, when we receive the client input with a
+timestamp we could check if recover input time is larger than the set deadline
+and only then try to recover.
+
+- What I don't like is the fact that we have to deal with time in the pure
+`HeadLogic` but at the same time we would just compare the time we already
+would receive together with the client input. 
+
+- What are the alternatives to this? I don't see many unless we make recover to
+be received just by HTTP call and keep the deadline around somehow so we can
+reject the _wrong_ recovers immediately.
+
+## 2024-10-08
+
+### SB on withdrawal commit bug
+
+- After drafting a nice test yesterday with SN I added on top the piece of code
+I already had to make everything green
+
+- PR review suggested some code changes which are nice so I did those but there
+weren't any major objections into merging this
+
+- I sent the docker image to Micrograx to test it out, hopefully it all works
+out so we can move on.
+
+
+### SB on  remove deposit script UTxO from the local state
+
+- I continued working on this today, progressing to remove any local UTxO state
+we actually don't need.
+
+- Now it is time to use the `spendableUTxO` and find the correct UTxO to spend
+in increment/recover in there.
+
+- Seems like using the `isScriptOutput` is the easiest way to track down the
+UTxO I need to spend
+
+- After making everything to compile I don't see e2e tests green as I
+suspected. I think last time I looked at this I suspected that `adjustUTxO` is
+doing a bad job when it comes to these new transactions since they are related
+to L1 so we need to preserve UTxO as they were without adjusting. I'll test my
+hypothesis  real quick.
+
+
+- I was wrong about this, both increment and recover can find the deposit
+output but recover fails to post with `D05` - incorrect deposit hash, so
+debugging this rn.
+
+- In the end it was just a condition in `HeadLogic` that was wrong, everything
+works now so it is time to wrap things up and make all tests green again.
+
+
+- One note: I need to think about the deadline since we should incorporate this
+information we have to perhaps reject recovers that are bound to fail because
+of the deadline.
+
+
 ## 2024-10-07
 
 ### SB on remove deposit script utxo from the local state
