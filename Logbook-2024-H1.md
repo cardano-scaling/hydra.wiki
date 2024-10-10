@@ -3,6 +3,57 @@
 
 # September 2024
 
+## 2024-10-10
+
+### SN on TxTrace tuning / rework
+
+- The fact that genSnapshot is so random and hardly meets our coverage drives me to a different strategy: Generate plausible sequences of snapshots and only pick from them when generating Decrement/Close etc. actions.
+
+- Bringing back `ProduceSnapshots` action, should it contain a list of snapshots or only a single one and have multiple such actions?
+
+- Considered to remove snapshots from Model now after use, but this would make the overall test suite very optimistic. For example, we would not keep any snapshots with old versions after a decrement and never test outdated snapshots are rejected.
+
+- Realized that I need to improve the precondition of NewSnapshot to ensure it remains a plausible sequence of snapshots.
+
+- Turns out we need to keep track of the state version and inferring from knownSnapshots is not good.
+
+- At some point a fanout was invalid with a hash mismatch on the delta.
+  Printing the corresponding `realWorldModelUTxO` shows an interesting
+  `TxOut`:
+  ```
+      TxOut (AddressInEra (ShelleyAddressInEra ShelleyBasedEraConway) (ShelleyAddress Testnet (ScriptHashObj (ScriptHash "9a81d9534c3eed3e374a921fd06ead4a822018e6a0281ec28423ee67")) (StakeRefBase (ScriptHashObj (ScriptHash "7734a436653455cf24035622e1216c83676446d1088b47d589f81956"))))) (TxOutValueShelleyBased ShelleyBasedEraConway (MaryValue (Coin 10) (MultiAsset (fromList [])))) (TxOutDatumInline BabbageEraOnwardsConway (HashableScriptData "\EOT" (ScriptDataNumber 4))) ReferenceScriptNone
+  ```
+
+  That is, it contains a stake credential! Could this be broken right now? Why don't we test with stake keys in other, more "unit" properties?
+
+  - I suspect that the fanout generator is also not generic enough?
+  - Could not confirm. Neither stake address nor datum was the issue.
+
+- For a fanout to have a mismatching hash, it could also be that the hash in the closed state is wrong. And inded, in the counter example we have a Close, Contest and then Fanout. Looking closer, the Contest was not resulting in a different delta UTxO hash!
+
+- The TxTraceSpec is always issuing contest transactions with ContestOutdated redeemers. Why?
+
+- Now shrinked this is a very intersting case:
+  ```
+      do action $ NewSnapshot {newSnapshot = ModelSnapshot {version = 0, number = 4, snapshotUTxO = fromList [(A,10),(B,10),(C,10)], decommitUTxO = fromList []}}
+         action $ NewSnapshot {newSnapshot = ModelSnapshot {version = 0, number = 5, snapshotUTxO = fromList [(A,10),(B,10)], decommitUTxO = fromList [(C,10)]}}
+         action $ Decrement {actor = Alice, snapshot = ModelSnapshot {version = 0, number = 4, snapshotUTxO = fromList [(A,10),(B,10),(C,10)], decommitUTxO = fromList []}}
+         action $ Close {actor = Carol, snapshot = ModelSnapshot {version = 0, number = 4, snapshotUTxO = fromList [(A,10),(B,10),(C,10)], decommitUTxO = fromList []}}
+         action $ Contest {actor = Bob, snapshot = ModelSnapshot {version = 0, number = 5, snapshotUTxO = fromList [(A,10),(B,10)], decommitUTxO = fromList [(C,10)]}}
+         action $ Fanout {utxo = fromList [(A,10),(B,10)], deltaUTxO = fromList [(C,10)]}
+         pure ()
+  ```
+
+  Notably, the `Close` and `Contest` here are already using outdated snapshots (the `Decrement` of version `0` already happened). Obviously, the fanout with `(C,10)` is not allowed here. This is a model error and we should not expect this to succeed.
+
+- As we will make our genSnapshot generation more model-driven, we should be able to get rid of some complexity in precondition / validFailingAction.
+
+- When checking coverage again, I realize we are not hitting `fanout` very often. Especially the one without utxo inside, i.e. all utxo was decremented.
+
+- Not reducing the values and just decommitting the whole A-C makes us reach fanout with an empty head more likely.
+
+- Confused by the fact that when I reduce frequency of generated Decrements to `0`, the coverage still reports "has decrements"?
+
 ## 2024-10-09
 
 ## SB on adding more tests for incremental commits 
