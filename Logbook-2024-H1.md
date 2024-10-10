@@ -5,6 +5,34 @@
 
 ## 2024-10-10
 
+### SB on adding more testing for incremental commits off-chain
+
+- I've fixed the test I was working on yesterday (I keep forgetting we don't
+issue any network messages on commits)
+
+-~~Perhaps we should introduce a network message to signal to other parties
+that deposits/recovers/increments are happening? Not sure if there is anything
+related in the spec~~
+
+- The spec doesn't mention any network messages on deposit so all good.
+
+- Anyway I think we should always try to snapshot whatever we have pending for
+deposits and the logic on `AckSn` will discard if something is not valid. 
+
+- Continuing to write similar tests as the one we had for decommits to gain
+better understanding and perhaps find some quirks in the head logic.
+
+- One thing I found which is different from decommits is that a node can
+observe increment transaction but not have the txid stored locally since it is
+not propagated by the network message. Perhaps the commit messages should be
+propagated over the network
+
+- Other thing is we need to try to snapshot any pending deposit on each ReqTx.
+Similar to decommits, if there is something pending it should go into the next
+snapshot.
+
+## 2024-10-10
+
 ### SN on TxTrace tuning / rework
 
 - The fact that genSnapshot is so random and hardly meets our coverage drives me to a different strategy: Generate plausible sequences of snapshots and only pick from them when generating Decrement/Close etc. actions.
