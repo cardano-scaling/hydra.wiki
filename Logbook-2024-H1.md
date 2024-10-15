@@ -3,6 +3,70 @@
 
 # September 2024
 
+### SB on incremental commits on-chain
+
+- After writing the initial mutation that should check the deadline I can't
+seem to influence the deadline in the increment tx in such way to trigger the
+validator (deposit deadline seems to be set in the past, it is a negative
+number).
+
+- Perhaps I need to make sure the deposit deadline has a meaningful value first
+in order to resolve this test.
+
+- Creating the UTCTime from day, month, seconds did the trick but the input
+datum is for some reason invalid - can't be deserialized. 
+
+- Ok, this happened because I was using the head input instead of deposit one.
+Now the datum can be decoded properly. 
+
+- Since we are re-using the contestation period for the deadline, both in the
+http server when setting the deadline and in the handlers when constructing the
+increment, these values clash now. I opted in to set the deposit deadline as
+double the amount of contestation period. Hopefully this is enough time to be
+able to post the increment, if not we can always have a custom cmd line
+argument.
+
+- Now the deadline related mutations are green and I also updated the
+incremental commits documentation PR to reflect these new changes.
+
+- Next in line is the check for the head id. In the head contract we have the
+previous and the next datum to compare the headId. I opted in to put the head
+id in the `Claim` redeemer instead so that I have some value to compare when
+spending the output.
+
+- I got both mutations I wanted green and I added a fixme to address needed
+changes in the spec for the Claim redeemer
+
+- Continuing to tackle the increment redeemer. There is immediately some
+confusion with the redeemer fields, seems like we need to keep the `TxOutRef`
+of a deposit we're trying to spend?
+
+- I added one fixme to tackle the spec wording where `n` is mentioned in the
+first check that parameters are unchanged
+
+- ~~Now I noticed another discrepancy `фincrement` vs. `фdeposit` where the
+latter one is not introduced properly.~~  Actually...I tell a lie, it is the
+deposit input.
+
+
+- This next check is interesting  
+
+```
+Claimed deposit is spent
+𝜙increment = 𝜙deposit
+
+```
+
+- So this would mean I need to find the deposit input to increment transaction
+and then compare it to the data I have in the increment redeemer (`TxOutRef`)
+
+- I still see deposit input first in the list, is the tx rendering borked? I
+see `sortBy (compare `on` fst) (txIns content)` so we sort than print which
+could be the cause of my confusion.
+
+- I don't immediately see why the check that deposit script input is spent is
+not working.
+
 ## 2024-10-14
 
 ### SB on timing the sync to HeadOpened
