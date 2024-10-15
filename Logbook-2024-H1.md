@@ -3,6 +3,80 @@
 
 # September 2024
 
+## 2024-10-14
+
+### SB on timing the sync to HeadOpened
+
+- I got the request from Trym to time how much time it would take to open a
+head, then wait for couple of days and then start-chain from the moment the
+head was opened so we cut down on the chain congestion.
+
+- My plan is to use faucet keys we have and open a head on mainnet. Then stop
+the node and give it some slot/block from couple of days before and time how
+much time it takes to re-sync.
+
+- Question is would my aws instance survive two cardano-nodes at the same time?
+Let's see.
+
+- Downloading mitrhil db snapshot for mainnet
+
+- Fond a command to look for specific string in the output, hopefully it work
+for timing since we need to see `HeadIsOpened` eventually
+
+```
+time until websocat ws://localhost:4001 | grep -m 1 "HeadIsOpened"; do : ; done
+```
+
+- Perhaps I would need to enlarge my aws instance since mainnet db requires a
+lot of disk space
+
+- I got the cardano node to run on the mainnet with usual quirks related to
+conway-genesis file and it's hash in the node config
+
+- I got the head opened as well but need to connect using websocat in order to
+be able to measure the time to catch up
+
+- I am realizing I need to re-map the ports differently since this aws server
+already runs one hydra-node and one cardano-node on preview
+
+- Now that I can connect with websockat I stole a small script to be able to
+measure the time until we see `HeadIsOpen`. This is the block before the head
+opening
+https://cexplorer.io/block/9df1b9f9c1357e9fc0960a079ab183fa99c669a3d493aca0af315b0d8f521eee
+and this is the slot/block hash 
+```
+, "--start-chain-from", "137342970.9df1b9f9c1357e9fc0960a079ab183fa99c669a3d493aca0af315b0d8f521eee"
+
+```
+
+- I'll try to test it out now with one day difference to see the timing
+
+
+### SB on incremental commits on-chain
+
+
+- I am starting by looking at the spec - perhaps there are some areas that we
+can already unmark from the red color since we implemented them?
+
+-  On the second thought we unmarked everything last time once we had the
+implementation so I'll wait on this one.
+
+- Wrote the initial increment mutation that should test that increment happens
+before the deadline.
+
+- Funny that the deposit input is the first one, I was expecting the head input
+to be always the first one so need to see what is happening.
+
+- There is missing tx upper bound for the increment it seems, we need to set
+it's validity so it becomes invalid if it is equal or greater than the
+deadline.
+
+- Interesting problem - how to come up with a meaningful value for the upper
+validity slot for increment? We could use the current slot and calculate upper
+bound like we do for contest. I think this is the correct solution, we don't
+need to depend on saving the deadline in the local state so that we can use it
+for increment.
+
 ## 2024-10-10
 
 ### SB on adding more testing for incremental commits off-chain
