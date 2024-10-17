@@ -5,6 +5,62 @@
 
 ## 2024-10-17
 
+### SB on incremental commits on-chain
+
+- I got all checks for the increment validator implemented and covered with
+tests
+
+- Next problem is that the head script grew too big so I need to do some
+optimisations
+```
+MaxTxSizeUTxO 16554 16384
+```
+
+- I tried using `asData` TH function to use the more efficient data encoding
+but that clashes with `DuplicateRecordFields` and in the end I couldn't compile
+the code that easily so I gave up - perhaps I'll revisit
+
+- Tried `Strict` pragma but that did basically nothing
+
+- Looking into using our custom `ScriptContext` type for the deposit - how to
+go from `BuiltinData` to the `Interval` type?
+
+- Ok this makes the tx size even bigger for some reason:
+```
+MaxTxSizeUTxO 16861 16384
+```
+
+- What if I used deposit script as a reference input in the increment/recover
+transaction? let's give it a shot. Ok, this didn't help also.
+
+```
+MaxTxSizeUTxO 19697 16384
+```
+
+
+- Trying to use the same deposit reference but also use custom ScriptContext in
+the deposit validator.
+```
+MaxTxSizeUTxO 19963 16384
+```
+- Wow! nice work...not
+
+- Ok, I decided to deal with this problem in the end when I alter the close
+validator too and then perhaps re-write the deposit validator to aiken or
+plutarch.
+
+
+- Continuing with the close validator/redeemer changes - Adding new
+constructors for increment in the on-chain code was a breeze. Slight problems
+with the off-chain code where we need to detect if we  de/commited and then use
+the corresponding constructor.
+- e2e tests for incrementally committing now fail but not sure why. Increment
+fails and it should be ok since the changes I am doing affect only close tx.
+
+- Perhaps it's just the tx size? NO it is some weird plutus failure I am not
+even sure what happens since I don't see full error. I'll continue in the
+morning.
+
 ### Hack and learn!
 
 **Golden file changes**
