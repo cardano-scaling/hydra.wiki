@@ -7,8 +7,25 @@
 
 ### Hack and learn!
 
+**Golden file changes**
+
 - Learned that the looking at the diff of the golden files is not very useful!
   Better to know that they _should_ change if the associated _types_ changed.
+
+**Blueprint tx**
+
+- When committing, you must provide a transaction (which we call the
+  _blueprintTx_), which specifies how to spend the UTxO that has also
+  provided. The type is `CommitBlueprintTx`.
+- It's a "blueprint" because we modify it ( see
+  `hydra-tx/src/Hydra/Tx/Commit.hs` ) by adding the hydra-node signing key
+  to the signers, adding in a requirement for it to spend the initial input
+- By setting attributes of the transaction, for example adding a script output,
+  this would bring in additional logic into L2
+
+#### Trivia
+
+- "PT" stands for "participation token"
 
 ## 2024-10-16
 
