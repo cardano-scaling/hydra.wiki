@@ -3,6 +3,59 @@
 
 # September 2024
 
+## 2024-10-16
+
+### SB on incremental commits on-chain
+
+- Ok, trying to figure out why the added check that the deposit script is spent
+is not working
+
+- Now I am trying to trace on-chain representation since I don't see off-chain
+any differences between the two `TxOutRefs`
+
+- Ok, I found out that calling `toBuiltinData` before comparing the two values
+did the trick! Question is why we can't compare the two on-chain without
+turning it into `BuiltinData`?
+
+- By writing the corresponding mutation I discovered the change is actually
+wrong since I can use any input in the redeemer and tests are green. Wat?
+
+- I reverted the recent changes so I can start again. Perhaps comparing hashes
+should work out?
+
+- So comparing hashes didn't work so I'll just leave this check as the last
+thing to do since other ones should be easier.
+
+- Next check in line is the signature validation. How to get the correct
+$U\alpha$ ? What we include in the head is contained within the deposit datum.
+I should decode the datum and then use the information inside to produce the
+correct hash. 
+
+- Correct, this is also what the spec says (though that might be expensive)
+
+- Again I find it hard to debug when the validator fails since what I see in
+code seems correct but not having some easer way to trace on-chain code is
+making my life miserable.
+
+- Ok, I found the problem. Test snapshot is just plain wrong and doesn't
+contain anything to commit.
+
+- Another issue is that sometimes I wasn't able to find the deposit input
+properly. I think it had to do with the `resolveInputsUTxO` but now I changed
+the code to not rely on the input ordering and try to find the deposit by
+address so everything works again.
+
+- This was actually the problem all along! Even the redeemer check from
+yesterday is ok now! Oh man, I am happy now
+
+- I don't understand why altering the order of these two conditions affect the
+increment tx healthyness?
+
+```
+    && claimedDepositIsSpent
+    && checkSnapshotSignature
+```
+
 ### SB on incremental commits on-chain
 
 - After writing the initial mutation that should check the deadline I can't
