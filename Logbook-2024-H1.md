@@ -3,6 +3,13 @@
 
 # October 2024
 
+## 2024-10-17
+
+### Hack and learn!
+
+- Learned that the looking at the diff of the golden files is not very useful!
+  Better to know that they _should_ change if the associated _types_ changed.
+
 ## 2024-10-16
 
 ### SB on incremental commits on-chain
