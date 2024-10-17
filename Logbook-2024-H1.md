@@ -1,7 +1,7 @@
 - [What ### is this about?](./Logbook)
 - [Older entries](./Logbook#monthly-index)
 
-# September 2024
+# October 2024
 
 ## 2024-10-16
 
@@ -29,7 +29,7 @@ thing to do since other ones should be easier.
 - Next check in line is the signature validation. How to get the correct
 $U\alpha$ ? What we include in the head is contained within the deposit datum.
 I should decode the datum and then use the information inside to produce the
-correct hash. 
+correct hash.
 
 - Correct, this is also what the spec says (though that might be expensive)
 
@@ -67,10 +67,10 @@ number).
 in order to resolve this test.
 
 - Creating the UTCTime from day, month, seconds did the trick but the input
-datum is for some reason invalid - can't be deserialized. 
+datum is for some reason invalid - can't be deserialized.
 
 - Ok, this happened because I was using the head input instead of deposit one.
-Now the datum can be decoded properly. 
+Now the datum can be decoded properly.
 
 - Since we are re-using the contestation period for the deadline, both in the
 http server when setting the deadline and in the handlers when constructing the
@@ -102,7 +102,7 @@ latter one is not introduced properly.~~  Actually...I tell a lie, it is the
 deposit input.
 
 
-- This next check is interesting  
+- This next check is interesting
 
 ```
 Claimed deposit is spent
@@ -160,7 +160,7 @@ already runs one hydra-node and one cardano-node on preview
 measure the time until we see `HeadIsOpen`. This is the block before the head
 opening
 https://cexplorer.io/block/9df1b9f9c1357e9fc0960a079ab183fa99c669a3d493aca0af315b0d8f521eee
-and this is the slot/block hash 
+and this is the slot/block hash
 ```
 , "--start-chain-from", "137342970.9df1b9f9c1357e9fc0960a079ab183fa99c669a3d493aca0af315b0d8f521eee"
 
@@ -208,7 +208,7 @@ related in the spec~~
 - The spec doesn't mention any network messages on deposit so all good.
 
 - Anyway I think we should always try to snapshot whatever we have pending for
-deposits and the logic on `AckSn` will discard if something is not valid. 
+deposits and the logic on `AckSn` will discard if something is not valid.
 
 - Continuing to write similar tests as the one we had for decommits to gain
 better understanding and perhaps find some quirks in the head logic.
@@ -275,7 +275,7 @@ snapshot.
 
 ## 2024-10-09
 
-## SB on adding more tests for incremental commits 
+## SB on adding more tests for incremental commits
 
 - There is a leftover from the incremental-commits off-chain work which
 specifies that we need to add more interesting tests for our new commits
@@ -291,7 +291,7 @@ let's see
 
 - Oh, ofcourse, you can't post deposit, only increment and recover. Perhaps I
 can post increment directly but that requires a lot of parameters and I am not
-too happy with this level of testing. 
+too happy with this level of testing.
 
 - I implemented couple of missing validations for the new api endpoints
 
@@ -331,19 +331,19 @@ error which I need to investigate
 
 - I was looking through code trying to see how to use the deposit deadline in
 the best way to avoid stuck Head in case when recover spends the output we want
-to snapshot. 
+to snapshot.
 
 - What I wanted to do when it comes to deposit/recover actions is to make sure
 the deadline is correctly set (we can probably define it in terms of
 contestation deadline + some buffer) and then it seems like the most
 appropriate place to check the deadline would be when we receive the client
-input. 
+input.
 
 - we could check that in case of any pending deposit we want to recover, it's
 deadline has passed so that it is safe to do recover. Perhaps the good thing to
 add is to check that there is no snapshot in flight too and if possible compare
 the information in the snapshot to make sure the same utxo we want to recover
-is not in there. 
+is not in there.
 
 - This is a bit hand wavy but what we could do is attach a timestamp to each
 client input (requires a separate type to wrap `ClientInput`and add time
@@ -353,7 +353,7 @@ and only then try to recover.
 
 - What I don't like is the fact that we have to deal with time in the pure
 `HeadLogic` but at the same time we would just compare the time we already
-would receive together with the client input. 
+would receive together with the client input.
 
 - What are the alternatives to this? I don't see many unless we make recover to
 be received just by HTTP call and keep the deadline around somehow so we can
@@ -426,7 +426,7 @@ perhaps the user transaction is invalid (it is missing the outputs anyway) but
 I am not sure if no outputs are causing this.
 
 - I also created cardano-cli test using the same commands as user did in the
-issue description to see if it leads to the same result and it acually did. 
+issue description to see if it leads to the same result and it acually did.
 
 - Looking at the ledger code it seems that there is a check to make sure any
 rewarding is matched with a proper certificate. The user transaction is missing
@@ -462,13 +462,13 @@ to fix in there.
 reported bug where our blueprint transaction doesn't allow withdraw redeemers.
 
 - I have the request json, script used to construct the withdraw script output
-so I'll start by first inspecting the request UTxO 
+so I'll start by first inspecting the request UTxO
 
 - There was already a test I drafted in a branch so looking to improve this
 test to detect possible bug we have
 
 - Seems like mocking the entire thing is time consuming, I'll just slap around
-quick e2e test since I have the request body available. 
+quick e2e test since I have the request body available.
 
 - Ok so this is the error I see when using the user request:
 
@@ -499,7 +499,7 @@ add them on top after the spending redeemers are re-mapped.
 
 - It worked in the sense I can get passed the error I saw above and now I get
 the `ScriptFailedInWallet` which probably means that the wallet code is missing
-to properly adjust the reward redeemers too. 
+to properly adjust the reward redeemers too.
 
 - Nice findings - I would like to have a general function that re-maps all of
 the redeemers so we are covered for any case there can be in the future.
@@ -562,6 +562,8 @@ index?
 
 - Now for the cleanup
 
+# September 2024
+
 ## 2024-09-30
 
 
@@ -619,7 +621,7 @@ continue with the rest of the changes needed for the off-chain part of the
 commits (like suport blueprint transactions)
 
 - Adding support for the blueprint committing feels like important and also
-most complex part of the work that is left. 
+most complex part of the work that is left.
 
 
 ## 2024-09-27
@@ -636,7 +638,7 @@ envision what exactly do I need in order to build the `increment` transaction
 successfully. If I don't have the correct UTxO for deposit script then I need
 to find it in the local UTxO state (since this is where UTxO ends up if it's
 being observed) but then I need to pick from this deposit UTxO (potentially
-many outputs) the one I am actually trying to deposit. 
+many outputs) the one I am actually trying to deposit.
 
 - Feels natural to include  `TxIn` in the `DepositObservation` so that I know
 exactly which deposit I observed so that I can use the same `TxIn` to find the
@@ -663,7 +665,7 @@ local UTxO. It seems a bit weird since If I observed the deposit this means
 that it should be part of `spendableUTxO` no?
 
 - Instead I propagate the needed values (so deadline, depositTxIn etc) so that
-`OnDepositTx` can bring them in to the `HeadLogic`. 
+`OnDepositTx` can bring them in to the `HeadLogic`.
 
 - Now I needed to extend the `IsTx` typeclass with the new associated type
 `TxInType` since I want to keep `Map TxIn (UTxO, UTxO, UTCTime)` locally where
@@ -671,7 +673,7 @@ first utxo is the one you wanted to deposit, second one is the script utxo that
 is to be spent in the increment and the map key is there so we can have
 multiple deposits around. Deadline is just the deposit deadline, we might need
 that one as well if nothing else just to show the information when it is ok to
-recover the funds.   
+recover the funds.
 
 - Ok, after tackling all related code upon adding this new associated type I am
 moving through the head logic with the new `PendingDeposit` alias that should
@@ -713,21 +715,21 @@ observations first
 
 - I moved the recover observation to hydra-tx package and removed deposit and
 recover from tests that make sure head transactions are observed. Now they have
-their dedicated tests 
+their dedicated tests
 
 - I got the recover observations working but experience
 `ScriptErrorRedeemerPointsToUnknownScriptHash` for index 0 which is unexpected
-here 
+here
 
 - Turns out this is just a consequence of `D04` which is the script deadline
 error
 
 - I made sure to resolve fixme in the deposit observation which mentions that
 we need to check that the deposit datum contains exactly the deposit
-transaction inputs 
+transaction inputs
 
 - Removed `utxo` field from the `DepositObservation` since it is not needed
-(deposit TxIn will be convenient here tho) and propagated changes 
+(deposit TxIn will be convenient here tho) and propagated changes
 
 - This broke the increment creation since we used this deposit scipt utxo to
 easily find the deposit we want to spend. Should be simple to fix this.
@@ -772,7 +774,7 @@ query string
 
 - Wrapping things up so we can have a review soon.
 
-- I also want to try to decommit from the tui today with our fresh Head 
+- I also want to try to decommit from the tui today with our fresh Head
 
 - Need to address user issue and try to reproduce the issue mentioned with
 cardano-cli (about the datum hash mismatch)
@@ -820,7 +822,7 @@ do a cleanup on posting only.
 - For sure, even our protocol.md diagram says so.
 
 - I'll use the opportunity to clean up unused variables etc. while I add the
-recover observation. 
+recover observation.
 
 - One thing is: how to get the head id from recover transaction? Currently
 there seems to be no way which means we would need to check the recovered UTxO
@@ -838,7 +840,7 @@ datum and this worked nicely.
 ### SB on incremental commits off-chain
 
 - I almost came to the end of the recover implementation but got `uncaught
-exception: JSONException` which was surprising. 
+exception: JSONException` which was surprising.
 
 - Debugging a bit to see where this happens and it seems sometimes on the api
 level we get this error but I don't see why exactly would this be happening.
@@ -851,7 +853,7 @@ posted by the hydra-node and not the user in the end.
 deposit I get `ErrNoFuelUTxOFound` error when trying to post recover
 transaction.
 
-- Very weird since my wallet UTxO has plenty of ada. 
+- Very weird since my wallet UTxO has plenty of ada.
 
 - I found out that this is happening in `mkChange` function that  is supposed
 to calculate the change and error out in case inputs are lower or equal to the
@@ -862,7 +864,7 @@ minimum UTxO value too.
 probably in the Handlers when we construct and balance the recover transaction)
 
 - Recover is trying to spend the deposit output and produce as outputs whatever
-was deposited (outputs present in the deposit datum) 
+was deposited (outputs present in the deposit datum)
 
 - I need to think more deeply about the recover tx and how does it play with
 the internal wallet since I need to check if all inputs are properly resolved
@@ -871,7 +873,7 @@ and how come there is   `ErrNotEnoughFunds` error coming out of the wallet
 - It is time to gain some sanity again I think. One question is how come I
 didn't see this error before when working with the recover transaction? The
 answer might be that I prevously passed in the UTxO user wants to commit to the
-`draftRecoverTx` and now I rely on the datum in the deposit output. 
+`draftRecoverTx` and now I rely on the datum in the deposit output.
 
 - In the wallet code it seems that the input balance is lower than the output
 balance by around 6 ada:
@@ -917,38 +919,38 @@ test out this new feature:
 
 ```
      ### Prepare the UTxO to deposit
-     
+
      - How to make the deadline configurable for our internal purposes like testing?
-     
+
      ### How to issue a http request to kick off the deposit process
-     
+
      - Can we copy/paste the json utxo representation directly from one of the explorers?
-     
-     
-     ### Sign and submit the deposit transaction 
-      
+
+
+     ### Sign and submit the deposit transaction
+
      - cardano-cli example most probably
-     
+
      ### Query the Head to see the deposited UTxO present on L2
-      
-     - Issue `GetUTxO` call to view the L2 UTxO state 
-     
-     
-     ## How to recover deposited funds 
-     
-     
-     ### Follow the deposit steps  
-     
+
+     - Issue `GetUTxO` call to view the L2 UTxO state
+
+
+     ## How to recover deposited funds
+
+
+     ### Follow the deposit steps
+
      - How to demonstrate recover if hydra-node will pick up the deposit as soon as it is observed?
-     
+
      - Play around with the network so one participant doesn't see the new snapshot request?
-     
-     ### Once we make sure deposit is not observed we can issue a recover request 
-     
-     - How to make sure user keeps the committed UTxO representation around so that they are able to 
-     issue the api request with the same json? 
-     
-     - They also need to provide the txin which complicates things? How could we make it more simple, could they query the hydra-node 
+
+     ### Once we make sure deposit is not observed we can issue a recover request
+
+     - How to make sure user keeps the committed UTxO representation around so that they are able to
+     issue the api request with the same json?
+
+     - They also need to provide the txin which complicates things? How could we make it more simple, could they query the hydra-node
      to get this information?
 
 
@@ -976,7 +978,7 @@ optimal way of doing it.
 script UTxO (actually any UTxO since we should be able to have it around in our
 chain state) and take in `TxId` instead of `TxIn` at the recover endpoint. Also
 use the path instead of query string (just remembering all of the stuff we
-talked about this morning). 
+talked about this morning).
 
 - I removed the undeeded UTxOs from the recover endpoint request and altered
 the e2e test to spin up two nodes, observe Head opened and commit approved and
@@ -1022,7 +1024,7 @@ progress!
 depositTx`) I am getting  `ErrScriptExecutionFailed` `D04` which is related to
 deposit deadline. Yeee-haw our validator is kicking in. I'll make sure to pass
 in the proper deadline. How to make the users life easier in terms of these
-recover inputs they need to provide? 
+recover inputs they need to provide?
 
 - I commented out the validator check for the dealine to see if the locked
 commits are matching and I'll worry later on about the deadline. Oh nice...I
@@ -1044,7 +1046,7 @@ happy. Now turning on the validator checks so that  I can construct a proper
 valid request and see the recover working. Feeling pretty close to success.
 
 - Ok, adding the appropriate slot lower bound made the deadline check pass. I
-need to make sure these values make sense. 
+need to make sure these values make sense.
 
 - The check for locked outputs is naturally ok once I've provided the correct
 UTxO to the recover tx so that's satisfying.
@@ -1053,7 +1055,7 @@ UTxO to the recover tx so that's satisfying.
 returned back to the user and is not in the Head.
 
 - For some reason the test is hanging - can the user actually submit the tx
-node created? 
+node created?
 
 - I added the recover client input since I we need the hydra-node signature on
 the recover tx so it is easier if the node just does it.
@@ -1094,22 +1096,22 @@ in what is happening inside of Head.
 - Continuing where I left off yesterday - see how to fix the increment tx
 posting after changes in the deposit observation.
 
-- It seems like I need to re-gain some sanity here so let's break down things. 
+- It seems like I need to re-gain some sanity here so let's break down things.
 
 - I made changes to the deposit observation so now what we return from the
 observation is not just the deposit UTxO but also what we locked inside of the
 deposit script so the code around observing deposits/ posting the increment
-needed to change to accomodate for these changes. 
+needed to change to accomodate for these changes.
 
 - Now that e2e is green again and I also added the `GetUTxO` call in the end to
 assert deposited funds ended up in the head on L2 it is time to consolidate and
 try to get somebody involved with this work since there are too many things in
-scope and we want to get this work merged asap. 
+scope and we want to get this work merged asap.
 
 - One area in which I need to grow is to learn to ask for help! Right now I
 think the fastest thing to do is keep coding since I know I will lose time
 explaining what needs to be done but at the same time this puts the pressure on
-me to deliver all in time. 
+me to deliver all in time.
 
 - So what is outstanding is to implement recover e2e, implement api endpoint to
 list pending deposits, remove increment parts (observation mainly) but leave
@@ -1142,7 +1144,7 @@ same type `Commit`.
 
 - I've made sure to implement the deposit observation in the same manner as
 commit one (since they are pretty much the same) but didn't have the strength
-to continue further (too tired) so I'll make it work on monday.  
+to continue further (too tired) so I'll make it work on monday.
 
 ## 2024-09-12
 
@@ -1156,7 +1158,7 @@ is valid as a starting point.
 get:
 ```
          Redeemer report: fromList [(ScriptWitnessIndexTxIn 0,Left (ScriptErrorEvaluationFailed (CekError An error has occurred:
-         The machine terminated because of an error, either from a built-in function or from an explicit use of 'error'.) ["PT5"])),(ScriptWitnessIndexTxIn 1,Left (ScriptErrorMissingScript (ScriptWitnessIndexTxIn 1) (ResolvablePointers ShelleyBasedEraConway (fromList [(ConwaySpending (AsIx {unAsIx = 0}),(ConwaySpending (AsItem {unAsItem = TxIn (TxId {unTxId = SafeHash "913afe731ffea84a50b0b 
+         The machine terminated because of an error, either from a built-in function or from an explicit use of 'error'.) ["PT5"])),(ScriptWitnessIndexTxIn 1,Left (ScriptErrorMissingScript (ScriptWitnessIndexTxIn 1) (ResolvablePointers ShelleyBasedEraConway (fromList [(ConwaySpending (AsIx {unAsIx = 0}),(ConwaySpending (AsItem {unAsItem = TxIn (TxId {unTxId = SafeHash "913afe731ffea84a50b0b
 ```
 
 so it seems like I didn't attach correctly a deposit script appropriately
@@ -1171,7 +1173,7 @@ at the deposit datum which is missing)
     - I used `mkScriptReference` and we are not referencing the deposit script
     so it should be `mkScriptWitness`
     - I was attaching the headScript instead of deposit script derp
-	
+
 - I quickly added a test to make sure we don't observe deposits from a
 different head
 
@@ -1207,7 +1209,7 @@ explanation is fragile)
 - We get to the next error which happens on posting the actual increment:
 ```
 ConwayUtxowFailure (NotAllowedSupplementalDatums (fromList [SafeHash \"3135e9c31e91873b8b3a7d2922038e934785abd68401589bc67f40591af137c3\"
-``` 
+```
 
 - This happened because the increment tx construction was wrong and I should
 have used `InlineScriptDatum` when constructing the deposit witness.
@@ -1226,7 +1228,7 @@ easy to fix.
 - I've decided to return the UTxO directly from the observaton and compare it
 to the local one.
 
-- BAM! e2e is green now! 
+- BAM! e2e is green now!
 
 ## 2024-09-11
 
@@ -1280,7 +1282,7 @@ transactions are not tied to the Head ones.
 
 - Making almost all green (a part from one test in HTTPServer) paved the way
 directly into increment transaction construction and observation (I could do
-the observation in the separate PR). 
+the observation in the separate PR).
 
 - Wondering if we merge this (incoplete) branch to master are we harming the
 regular hydra-node operation in any way? I'd assume not since users should only
@@ -1291,7 +1293,7 @@ increment transaction should be triggered - most probably on snapshot
 ackgnowledgement.
 
 - I was right, we can plug the increment posting easily on `AckSn`. Let's build
-the transaction first and then think about the plugNplay :) 
+the transaction first and then think about the plugNplay :)
 
 - Doing this soon I realize we will need to add the Deposit to the script
 registry. BUT on the other hand I have the deposit UTxO so I can find the
@@ -1327,7 +1329,7 @@ did we need this in the first place?
 other transactions but they should also be fine I think.
 
 - So it turns out that `recomputeIntegrityHash` was a leftover that needed to
-be removed and all of the sudden the deposit tx is valid again. Nice! 
+be removed and all of the sudden the deposit tx is valid again. Nice!
 
 - Moving on to the observation code now.
 
@@ -1339,7 +1341,7 @@ resolve the inputs as we are only interested if we can decode the datum to the
 correct one. Should we look at the deadline here too?
 
 - Moving into the changes in the HeadLogic now. I need to add some code to
-request a snapshot once a deposit tx is observed. 
+request a snapshot once a deposit tx is observed.
 
 - I stubbed out a function to be called on observed Deposit, added new field to
 hold commit utxo data in the `ReqSn`
@@ -1348,7 +1350,7 @@ hold commit utxo data in the `ReqSn`
 datum. This required me to build a lot of modules. Tired now, continuing
 tomorrow.
 
-### SB on incremental commits 
+### SB on incremental commits
 
 - Moving forward, I got the hydra-tx changes so I want to see the deposit
 end-to-end workflow working up to the API level.
@@ -1357,12 +1359,12 @@ end-to-end workflow working up to the API level.
 `recoverTx`
 
 - Ok, the recover is connected too. I am itching to try out if deposit could be
-imported into a wallet but I need to work further :) 
+imported into a wallet but I need to work further :)
 
 
 ## 2024-09-06
 
-### SB on missing datum hashes in the hydra txs 
+### SB on missing datum hashes in the hydra txs
 
 - Continuing where I left off - making the script output that contains the
 datum hash so to prove that we either have a problem (most likely) or hydra
@@ -1376,17 +1378,17 @@ hydra-node that tries to spend this script output so makes sense.
 
 - It is actually funny since I was the one implementing the commit feature. I
 need to send a transaction that contains the script witness for the script I am
-trying to spend :) 
+trying to spend :)
 
 - Giving it a show and the test is green! hmmm.....
 
-### SB on implement deposit/recover validators and off-chain code 
+### SB on implement deposit/recover validators and off-chain code
 
 - Failing test related to snapshot signature verification. This is surprising
-since I didn't touch the related code.  
+since I didn't touch the related code.
 
 - Trying out with removing the validation of some snapshot fields to see which
-field trips the validation. 
+field trips the validation.
 
 - It is the `utxoToDecommit` field that causes this.
 
@@ -1403,13 +1405,13 @@ exploring this.
 the call places. This should introduce changes to our on-chain code mostly
 while we would still keep `Maybe UTxO` in the `Snapshot`.
 
-- This yields some changes I would need to think about : 
+- This yields some changes I would need to think about :
 
 ```
 case
- contestRedeemer of 
-   Head.ContestCurrent{} -> -- TODO: think of the consequences of this 
-    toBuiltin $ hashUTxO @Tx $ fromMaybe mempty utxoToDecommit 
+ contestRedeemer of
+   Head.ContestCurrent{} -> -- TODO: think of the consequences of this
+    toBuiltin $ hashUTxO @Tx $ fromMaybe mempty utxoToDecommit
    _ -> toBuiltin $ hashUTxO @Tx $ fromMaybe mempty utxoToDecommit
 
 ```
@@ -1418,12 +1420,12 @@ case
 empty hash `hashTxOuts mempty`.
 
 - Close mutations are affected by these changes. `H30` is happening now in the
-mutations for `CloseUsed` 
+mutations for `CloseUsed`
 
 - Turns out in the `CloseOutdated` redeemer we need to make sure that
 `utxoToDecommit` is not present. The `CloseOutdated` means we are closing while
 the decommit is pending but I am not entirely sure why then `utxoToDecommit`
-needs to be `Nothing`? 
+needs to be `Nothing`?
 
 - This highlights the fact that this knowledge needs to be captured somewhere
 (it was in my head). Most likely spec has the answer to this - checking.
@@ -1453,7 +1455,7 @@ but since I still don't have the code to do it I will move to the observation.
 can hook things up.
 - After adding `OnDepositTx` I had to add a corresponding type to
 `ChainTransition` but should this really be here? Stubbed out the observation
-code with undefined's and errors here and there 
+code with undefined's and errors here and there
 - Stubbed out the on-chain increment validator too and now since I got the
 green light on the PR I'll start using the new code and finally kick off
 incremental commits for real!
@@ -1483,7 +1485,7 @@ pay for the transactions once they are the next leader.
 able to also recover the deposit
 
 
-### SB on PR changes in deposit/recover workflow 
+### SB on PR changes in deposit/recover workflow
 
 - Moving to this since I got a review and I need this work to continue on
 incremental commits
@@ -1503,16 +1505,16 @@ slot/time conversion so I am looking into this right now
 - I noticed I was using the same deadline for deposit and recover so that's one
 problem. I got the mutation working but broke the recover transaction so that's
 a bit puzzling. Working with time is always a headache especially in the pure
-Haskell setting like this. 
+Haskell setting like this.
 
 - Debugging the current seed:
 ```
-input datum deadline is 7364703000 
+input datum deadline is 7364703000
 recover datum deadline is 7364703001
-tx lower validity slot is 7364703 
+tx lower validity slot is 7364703
 ```
 and we get `D04` which means we tried to recover before deadline has passed or
-said differently recover lower validity slot is not after the deadline. 
+said differently recover lower validity slot is not after the deadline.
 - Ok, I was re-using the recover slot so found a bug. I really like logging the
 work since it helps me immensely.
 
@@ -1552,7 +1554,7 @@ _drafting_. Possible code solution:
       , deadline :: UTCTime
       , recoverStart :: Natural
       }
- 
+
 ```
 
 - Slightly problematic is that in the API server level we are still abstract
@@ -1569,17 +1571,17 @@ the execution plan in order to minimize implementation time.
 
 ### SB on wrapping things up in hydra-tx/recover/deposit
 
-- I wanted to add number of recover outputs in the recover redeemer 
+- I wanted to add number of recover outputs in the recover redeemer
 
 - While doing this I realize the recover script witness is not properly
-attached 
+attached
 
 - To fix the healthcheck for recover tx I need to do exactly what I mentioned
 couple of days ago - build depositTx and obtain the resulting utxo so I can
 create arguments to the recover tx from it.
 
 - Ok after all this is done my mutations still reveal the issue `D05` which
-means the locked utxo hash is not matching with the outputs. 
+means the locked utxo hash is not matching with the outputs.
 
 - I realized I actually create a script output from a recover transaction.
 ouch. What I should do is try to decode the datum off-chain and produce
@@ -1590,7 +1592,7 @@ but it can also be that I was too distracted when I implemented this
 originally?
 
 - Looking at what we did to unlock the committed outputs - logic should be
-exactly the same 
+exactly the same
 
 - Ok, so I ended up decoding the datum from the user provided TxOut and had a
 minor bug with the number of hashed outputs therefore the mutations turned out
@@ -1603,19 +1605,19 @@ to be red
 ### SB on Increment transaction and mutation
 
 - I have stubbed out the deposit and recover transactions and now it is time to
-do the same for the increment one. 
+do the same for the increment one.
 
 - Working on increment transaction should reveal missing parts in the
 deposit/recover (if any) and allow us to write mutation tests to test out the
 validators.
 
-- I drafted increment tx for the mutation tests but it is not yet valid: 
+- I drafted increment tx for the mutation tests but it is not yet valid:
 
 ```
 Redeemer report: fromList [(ScriptWitnessIndexTxIn 0,Left
 (ScriptErrorTranslationError (RedeemerPointerPointsToNothing (AlonzoSpending
 (AsIx {unAsIx = 1}))))),(ScriptWitnessIndexTxIn 1,Left
-(ScriptErrorRedeemerPointsToUnknownScriptHash (ScriptWitnessIndexTxIn 1)))] 
+(ScriptErrorRedeemerPointsToUnknownScriptHash (ScriptWitnessIndexTxIn 1)))]
 ```
 
 - It seems I didn't attach the deposit script properly but from what I see all
@@ -1657,9 +1659,9 @@ the new changes related to these validators.
 
 ## SB on implement deposit validators and off-chain code
 
-- Starting to work on https://github.com/cardano-scaling/hydra/issues/1574 
+- Starting to work on https://github.com/cardano-scaling/hydra/issues/1574
 - We want to have a deposit (both $\mu_deposit$ and $\v_deposit$ ) and refund validators in order to be able to commit to a Head or refund to the user in case of unsuccessfull commit
-- I am looking at the tx trace graphs and mermaid diagrams for these [workflows](https://private-user-images.githubusercontent.com/2621189/358626426-3c338ae5-fa71-41ca-a9e0-299534516ca4.jpg?jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3MjQwNjIzNDUsIm5iZiI6MTcyNDA2MjA0NSwicGF0aCI6Ii8yNjIxMTg5LzM1ODYyNjQyNi0zYzMzOGFlNS1mYTcxLTQxY2EtYTllMC0yOTk1MzQ1MTZjYTQuanBnP1gtQW16LUFsZ29yaXRobT1BV1M0LUhNQUMtU0hBMjU2JlgtQW16LUNyZWRlbnRpYWw9QUtJQVZDT0RZTFNBNTNQUUs0WkElMkYyMDI0MDgxOSUyRnVzLWVhc3QtMSUyRnMzJTJGYXdzNF9yZXF1ZXN0JlgtQW16LURhdGU9MjAyNDA4MTlUMTAwNzI1WiZYLUFtei1FeHBpcmVzPTMwMCZYLUFtei1TaWduYXR1cmU9NGY3MWQ1MGRiMGQ0MjJjNjk1Yzg3ODcyMGQ1NzBhNjVhZWFiMmU3NTliY2VkMDcwYWNlYmIzYmU1ZWYzZjU5MSZYLUFtei1TaWduZWRIZWFkZXJzPWhvc3QmYWN0b3JfaWQ9MCZrZXlfaWQ9MCZyZXBvX2lkPTAifQ.--GUfZqtxkaoUIJqU8IyWKr_5IwyKqD9ZdR3jb9P6ts)  
+- I am looking at the tx trace graphs and mermaid diagrams for these [workflows](https://private-user-images.githubusercontent.com/2621189/358626426-3c338ae5-fa71-41ca-a9e0-299534516ca4.jpg?jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3MjQwNjIzNDUsIm5iZiI6MTcyNDA2MjA0NSwicGF0aCI6Ii8yNjIxMTg5LzM1ODYyNjQyNi0zYzMzOGFlNS1mYTcxLTQxY2EtYTllMC0yOTk1MzQ1MTZjYTQuanBnP1gtQW16LUFsZ29yaXRobT1BV1M0LUhNQUMtU0hBMjU2JlgtQW16LUNyZWRlbnRpYWw9QUtJQVZDT0RZTFNBNTNQUUs0WkElMkYyMDI0MDgxOSUyRnVzLWVhc3QtMSUyRnMzJTJGYXdzNF9yZXF1ZXN0JlgtQW16LURhdGU9MjAyNDA4MTlUMTAwNzI1WiZYLUFtei1FeHBpcmVzPTMwMCZYLUFtei1TaWduYXR1cmU9NGY3MWQ1MGRiMGQ0MjJjNjk1Yzg3ODcyMGQ1NzBhNjVhZWFiMmU3NTliY2VkMDcwYWNlYmIzYmU1ZWYzZjU5MSZYLUFtei1TaWduZWRIZWFkZXJzPWhvc3QmYWN0b3JfaWQ9MCZrZXlfaWQ9MCZyZXBvX2lkPTAifQ.--GUfZqtxkaoUIJqU8IyWKr_5IwyKqD9ZdR3jb9P6ts)
 -  $\nu_deposit$ is parametarized  by the seed (outputs user wants to commit) and the $\v_deposit$ validator hash
 - It seems like it would be easiest to start with $\v_deposit$ and specify needed mutations first but in order to specify mutations we need off-chain tx construction together with the on-chain code so I'll start with drafting the needed types/functions for $\v_deposit$ instead and then $\mu_deposit$
 - I added checks for before/after deadline for the Claim/Recover redeemers, check that head id is correct and deposit token is burned (not complete yet)
@@ -1669,7 +1671,7 @@ the new changes related to these validators.
 ### SN on magic-nix
 
 - Another trial of [magic-nix](https://github.com/DeterminateSystems/magic-nix-cache-action) which uses the github internal cache as a binary cache for `nix`.
-- Magic nix does not offer out-of-the-box any public cache interaction and we would need to make this work together with [cachix](https://app.cachix.org/). In another exploration, @locallycompact encountered problems by having both enabled: https://github.com/DeterminateSystems/magic-nix-cache/issues/78 
+- Magic nix does not offer out-of-the-box any public cache interaction and we would need to make this work together with [cachix](https://app.cachix.org/). In another exploration, @locallycompact encountered problems by having both enabled: https://github.com/DeterminateSystems/magic-nix-cache/issues/78
 - However, before tackling this I wondered what the build time improvement would be?
 - Plan: Getting a first single package built and rebuilt with both `magic-nix` or `cachix`.
 - Magic-nix:
@@ -1705,7 +1707,7 @@ _can process transactions while decommit pending_ Here the problem is that we
 still have around the decommit transaction which was snapshotted but not
 observed (so it is still both in the new snapshot and the confirmed one) and we
 don't have a way of detecting if the next snapshot (L2 tx in this case) should
-ignore the pending decommit and just sign the snapshot. 
+ignore the pending decommit and just sign the snapshot.
 
 - I am tempted to add a field to `ReqSn` to detect if the reqest for snapshot
 is just L2 tx and in this case not check for decommit tx in the snapshot.
@@ -1759,7 +1761,7 @@ sure we observe transactions on the next block we broke some logging test.
 parameter that determines if there should be a delay when _posting/observing_ a
 tx.
 - Other main issue is that we are not sure what are the consequences of
-keeping/removing `utxoToDecommit` in the following snapshot/s. 
+keeping/removing `utxoToDecommit` in the following snapshot/s.
 - It seems that we want to make sure that we do not sign snapshot if the
 version is the same as the confirmed one and the `utxoToDecommit` is different.
 In this case we should reject the `reqSn` request and in case where version and
@@ -1769,7 +1771,7 @@ focus next on trying to come up with a design for both spec and code that we
 care to maintain. Currently it feels fragile and it seems we can't predict the
 exact behaviour of decommit feature since we came a long way just to realize
 this problem right now.
-- Looking at _can only process one decommit at once_ in the `BehaviorSpec` 
+- Looking at _can only process one decommit at once_ in the `BehaviorSpec`
 ```
 {"by":{"vkey":"ecc1b58727f3f12b3194881a9ecb9de0b28ce7b207230d8e930fe1bce75e256c"},"effect":{"serverOutput":{"decommitTxId":1,"headId":"31323334","tag":"DecommitFinalized"},"tag":"ClientEffect"},"effectId":0,"inputId":13,"tag":"BeginEffect"}
 {"by":{"vkey":"ecc1b58727f3f12b3194881a9ecb9de0b28ce7b207230d8e930fe1bce75e256c"},"effectId":0,"inputId":13,"tag":"EndEffect"}
@@ -1784,7 +1786,7 @@ this problem right now.
 before the observation happens?
 - I see 4 observations of  `OnDecommitTx` so on first occurrence we delete the
 local decommit tx but afterwards we experience the error?
-- Then afterwards we see a new `DecommitRequested` and a `ReqSn`: 
+- Then afterwards we see a new `DecommitRequested` and a `ReqSn`:
 
 ```
 {"by":{"vkey":"d5bf4a3fcce717b0388bcc2749ebc148ad9969b23f45ee1b605fd58778576ac4"},"outcome":{"effects":[{"serverOutput":{"decommitTx":{"id":2,"inputs":[2],"outputs":[22]},"headId":"31323334","tag":"DecommitRequested","utxoToDecommit":[22]},"tag":"ClientEffect"}],"stateChanges":[{"decommitTx":{"id":2,"inputs":[2],"outputs":[22]},"newLocalUTxO":[],"tag":"DecommitRecorded"}],"tag":"Continue"},"tag":"LogicOutcome"}
@@ -1793,7 +1795,7 @@ local decommit tx but afterwards we experience the error?
 {"by":{"vkey":"ecc1b58727f3f12b3194881a9ecb9de0b28ce7b207230d8e930fe1bce75e256c"},"effect":{"message":{"decommitTx":{"id":2,"inputs":[2],"outputs":[22]},"snapshotNumber":2,"snapshotVersion":0,"tag":"ReqSn","transactionIds":[]},"tag":"NetworkEffect"},"effectId":1,"inputId":15,"tag":"BeginEffect"}
 
 ```
-- And eventual failure because of not bumped snapshot version: 
+- And eventual failure because of not bumped snapshot version:
 
 ```
 {"by":{"vkey":"d5bf4a3fcce717b0388bcc2749ebc148ad9969b23f45ee1b605fd58778576ac4"},"outcome":{"error":{"requirementFailure":{"lastSeenSv":0,"requestedSv":0,"tag":"ReqSvNumberInvalid"},"tag":"RequireFailed"},"tag":"Error"},"tag":"LogicOutcome"}
@@ -1804,7 +1806,7 @@ local decommit tx but afterwards we experience the error?
 ## 2024-07-30
 
 
-### SB on No processing of transactions during a decommit 
+### SB on No processing of transactions during a decommit
 
 - I start with a failing test case already where we try to decommit, wait to see the decommit approved and then do a new tx and expect it to be snapshotted correctly
 
@@ -1818,7 +1820,7 @@ local decommit tx but afterwards we experience the error?
 - So we have a utxoToDecommit in the next snapshot and it is not applicable since the utxoToDecommit was already removed from the confirmedUTxO but we also didn't observe the decommit tx.
 - How would we know when the next snapshot comes if we already applied decommit tx or not?
 - One idea I had is to check before trying to apply decommit tx and see if in the local confirmed snapshot we already have the same utxo and if that's the case then we would not try to apply the decommit transaction again.
-- This works but we need to think if this strategy will work in all different scenarios we can have with L2 transactions while decommit tx is still kept locally/not observed. 
+- This works but we need to think if this strategy will work in all different scenarios we can have with L2 transactions while decommit tx is still kept locally/not observed.
 
 ## 2024-07-25
 
@@ -1849,15 +1851,15 @@ thrown.
 
 ## SB on Add Snapshot type to the spec
 
-- I introduced new snapshot type in our transaction traces https://miro.com/app/board/uXjVMA_OUlM=/?moveToWidget=3458764594997541131&cot=14  
+- I introduced new snapshot type in our transaction traces https://miro.com/app/board/uXjVMA_OUlM=/?moveToWidget=3458764594997541131&cot=14
 - There can be `Normal` , `Inc` or `Dec` type of snapshots each signaling their purpose. Normal ones are reserved for new L2 transactions. `Inc` snapshot includes some new UTxO into the `Head` and `Dec` takes something back to L1.
 - For the spec changes I decided on the letter $\kappa$  to represent this new snapshot type for no specific reason $\kapa \cup Normal \cup Inc \cup Dec$
 - The tricky part is to explain all of the possible decisions we can make in close transaction based on this snapshot type and the type of a close redeemer.
-- In the end it wasn't that bad to update the close transaction. I just had to specify 4 different close current/outdated with respect to `Inc` and `Dec` snapshot types and also update the figure to include the snapshot type $\kappa$ in the close redeemer.  
+- In the end it wasn't that bad to update the close transaction. I just had to specify 4 different close current/outdated with respect to `Inc` and `Dec` snapshot types and also update the figure to include the snapshot type $\kappa$ in the close redeemer.
 
 ## 2024-07-19
 
-### Draw transaction traces for unordinary scenarios (de/commit) 
+### Draw transaction traces for unordinary scenarios (de/commit)
 - I updated the tx traces we added yesteday to depict the flow with the increment/decrement transactions
 - I think we gained some clarity together with Franco
 - Updated the drawing with the new snapshot type I propose and the close redeemer addition to specify this type
@@ -1900,12 +1902,12 @@ thrown.
 
 ### SB on incremental decommit
 
-- Maybe it can be worthwhile exploring the idea of how to trick the Head protocol into 
+- Maybe it can be worthwhile exploring the idea of how to trick the Head protocol into
 decommitting twice.
 
 - So we would ask for a decommit after which there would be no further snapshots.
 
-- Then we would close but the contestation should try to contest with the snapshot we used for decommit. 
+- Then we would close but the contestation should try to contest with the snapshot we used for decommit.
 
 - Would the fanout re-distribute already decommitted funds again?
 
@@ -1937,13 +1939,13 @@ InsufficientCollateral (DeltaCoin 0) (Coin 2588312)``
 
 ```
 
-- This is interesting since the collateral input had around 21ADA available which should be 
+- This is interesting since the collateral input had around 21ADA available which should be
 more than enough.
 
-- I was looking at the cardano-node logs and what seems to happen is that the posted decommit 
-tx got into the mempool just before the close one. The close tx was then failing with the error above 
-but this doesn't explain the error I was seeing. What I would have expected is the close tx to fail with 
-`BadInputsUTxO`. 
+- I was looking at the cardano-node logs and what seems to happen is that the posted decommit
+tx got into the mempool just before the close one. The close tx was then failing with the error above
+but this doesn't explain the error I was seeing. What I would have expected is the close tx to fail with
+`BadInputsUTxO`.
 
 - Our suspicion is that since the hydra-node has never observed the DecrementTx taking place on-chain, our local view of the wallet UTXO is invalid. This is likely causing the collateral error we are experiencing.
 
@@ -1966,7 +1968,7 @@ but this doesn't explain the error I was seeing. What I would have expected is t
 - After successfully decommitting (a single utxo of 10ADA) now the head is
   still open but there are no funds inside.
 
-- Posting a close yields: 
+- Posting a close yields:
 
 ```
 An error happened while trying to post a transaction on-chain: FailedToPostTx {failureReason = "TxValidationErrorInCardanoMode (ShelleyTxValidationError ShelleyBasedEraBabbage (ApplyTxError (UtxowFailure (AlonzoInBabbageUtxowPredFailure (ExtraRedeemers [AlonzoSpending (AsIx {unAsIx = 0})])) :| [UtxowFailure (AlonzoInBabbageUtxowPredFailure (PPViewHashesDontMatch (SJust (SafeHash \"0e96eb70e55ac2cfa0b9d93aa5ef3fd57dff54de704d72b7d355896581e70a85\")) (SJust (SafeHash \"2862039cf16f77fc21cb3673a4cb6e9185636c9b6a3e519f3ec8416a4af469e5\")))),UtxowFailure (UtxoFailure (AlonzoInBabbageUtxoPredFailure (ValueNotConservedUTxO (MaryValue (Coin 0) (MultiAsset (fromList []))) (MaryValue (Coin 9982912420) (MultiAsset ( fromList [(PolicyID {policyID = ScriptHash \"ff0fc67587997fc3330fb29dff6c388166baaf0d62f934882deee38d\"},fromList [(\"4879647261486561645631\",1),(\"f8a68cd18e59a6ace848155a0e967af64f4d00cf8acee8adc95a6b0d\",1)])])))))),UtxowFailure (UtxoFailure (AlonzoInBabbageUtxoPredFailure (BadInputsUTxO (fromList [TxIn (TxId {unTxId = SafeHash \"11e5ce75e751d901d4f233960ffa6e86f4c9e5c3f9c3a3c276eea5a38da213e2\"}) (TxIx 0),TxIn (TxId {unTxId = SafeHash \"11e5ce75e751d901d4f233960ffa6e86f4c9e5c3f9c3a3c276eea5a38da213e2\"}) (TxIx 2)])))),UtxowFailure (UtxoFailure (AlonzoInBabbageUtxoPredFailure NoCollateralInputs)),UtxowFailure (UtxoFailure (AlonzoInBabbageUtxoPredFailure (InsufficientCollateral (DeltaCoin 0) (Coin 2586728))))])))"}
@@ -1980,7 +1982,7 @@ hydra-node's internal wallet yield this error.
   hydra-node internal wallet owns.
 
 - Ok, the error above seems to be just the outcome of trying to Close multiple
-  times without waiting for a close tx to be observed BUT fanout yields two UTxO 
+  times without waiting for a close tx to be observed BUT fanout yields two UTxO
   with the same amount!
 
 ```
@@ -2028,7 +2030,7 @@ that ended up creating another output with the same amount! A BUG!
   some flaky tests.
 
 - Now I want to make sure everything is green all the time before I try to add
-  decommits again. 
+  decommits again.
 
 - I ended up removing the `Augmented` snapshot number constructor. We didn't
   account for them in the `validFailingAction` and it was causing weird
@@ -2041,7 +2043,7 @@ that ended up creating another output with the same amount! A BUG!
   contains the initial utxo value at the start. Then, when decrementing I make
   sure to pick some utxo from the `spendableUTxO` and decrement it. This way
   all is green but we also need to make sure to test actions with various
-  snapshots. 
+  snapshots.
 
 - This is not so straight forward to do and I need to think about the easiest
   way to do this.
@@ -2052,7 +2054,7 @@ that ended up creating another output with the same amount! A BUG!
 - Are the negative actions we produce enough to say the decrement is working
   properly?
 
-- Seems like everything is green just because we `adjustUTxO` and not really remove 
+- Seems like everything is green just because we `adjustUTxO` and not really remove
 anything from the head utxo.
 
 - I want to add a check to make sure the value in the Head is reduced right after a decrement.
@@ -2085,7 +2087,7 @@ anything from the head utxo.
    "Contest: 1d3367a1b0#0 \8614 1 25e84a2978367f8eaf844ab0ec17b27f7af27b0f4277fbc43717cccd.4879647261486561645631 + 1 25e84a2978367f8eaf844ab0ec17b27f7af27b0f4277fbc43717cccd.6749e4613f026c0e05707edb47e9fcf72a74400b6540a6c65a50dc78 + 1 25e84a2978367f8eaf844ab0ec17b27f7af27b0f4277fbc43717cccd.67ec7ad74d4eab5c5a0fcaf7fc333d3e6e64c2488161ac182ce7fe8f + 1 25e84a2978367f8eaf844ab0ec17b27f7af27b0f4277fbc43717cccd.ae254a0090f3a1995aab7b20d8b16d36f5925998e2d503815f28cb14\n9553a3fd89#0 \8614 100 lovelace\n9553a3fd89#1 \8614 100 lovelace\n9553a3fd89#2 \8614 100 lovelace"
 
    "Fanout: f5110cd941#0 \8614 1 25e84a2978367f8eaf844ab0ec17b27f7af27b0f4277fbc43717cccd.4879647261486561645631 + 1 25e84a2978367f8eaf844ab0ec17b27f7af27b0f4277fbc43717cccd.6749e4613f026c0e05707edb47e9fcf72a74400b6540a6c65a50dc78 + 1 25e84a2978367f8eaf844ab0ec17b27f7af27b0f4277fbc43717cccd.67ec7ad74d4eab5c5a0fcaf7fc333d3e6e64c2488161ac182ce7fe8f + 1 25e84a2978367f8eaf844ab0ec17b27f7af27b0f4277fbc43717cccd.ae254a0090f3a1995aab7b20d8b16d36f5925998e2d503815f28cb14\n9553a3fd89#0 \8614 100 lovelace\n9553a3fd89#1 \8614 100 lovelace\n9553a3fd89#2 \8614 100 lovelace"
-   
+
    ```
 
 - From the traces above I don't see clearly the head output with some PT's
@@ -2099,7 +2101,7 @@ anything from the head utxo.
 
 - Tracing in the `State` module suprisingly reveals the head UTxO is actually there???
 
-- Ok, removing shrinking with `qc-max-shrinks=0` reveals the problem again. 
+- Ok, removing shrinking with `qc-max-shrinks=0` reveals the problem again.
 
 ```
        Assertion failed (after 4 tests):
@@ -2129,7 +2131,7 @@ anything from the head utxo.
 - After this change I see `H09` or `HeadValueIsNotPreserved` error in the decrement tx.
 
 - This means that the head input value does not match the head out value since
-  we added decommit outputs. 
+  we added decommit outputs.
 
 - If I update the UTxO state in the run model with the new UTxO containing the
   decommit outputs then I get `H24` which is
@@ -2142,7 +2144,7 @@ anything from the head utxo.
 
 ## 2024-05-13
 
-### SB on fixing the tx parsing from text envelope 
+### SB on fixing the tx parsing from text envelope
 
 - We seem to think that the cardano-cli is using the TextEnvelope transaction
   format. At least this is what we expressed in one of our tests (_accepts
@@ -2177,7 +2179,7 @@ anything from the head utxo.
 
 ### SB on Model spec for decommits
 
-- Last thing I did in the new model tests for decommits is to add the actual UTxO to decommit 
+- Last thing I did in the new model tests for decommits is to add the actual UTxO to decommit
 to our modelling of the Snapshots.
 
 - This led to H35/34 validator errors which means the Snapshot signature is
@@ -2203,7 +2205,7 @@ to our modelling of the Snapshots.
 
 ## 2024-05-09
 
-### SB on fixing Auxiliary data hash in commit tx 
+### SB on fixing Auxiliary data hash in commit tx
 
 - Our users MLabs are having issues with the commit tx produced by
   hydra-node. The issue is that the auxiliary data hash is not correct.
@@ -2220,9 +2222,9 @@ to our modelling of the Snapshots.
   ledger tx but this turned out to not be a proper fix.
 
 - After this I tried to assert the following for different combinations of:
-  * Aux data and hash is valid when create tx using `commitTx` function against `draftCommitTx_` 
-  * Aux data and hash is valid when create tx using `draftCommitTx_` function against signed `commitTx` tx 
-  * Aux data and hash is valid when we encode/decode tx to make sure that the aux data is not lost in the process 
+  * Aux data and hash is valid when create tx using `commitTx` function against `draftCommitTx_`
+  * Aux data and hash is valid when create tx using `draftCommitTx_` function against signed `commitTx` tx
+  * Aux data and hash is valid when we encode/decode tx to make sure that the aux data is not lost in the process
   and all the tests are green ...
 
 - Is this somehow blockfrost specific? I know MLabs are using blockfrost to
@@ -2248,7 +2250,7 @@ to our modelling of the Snapshots.
   `ScriptExecutionError`
 
 - Another problem we found is that `addNewBlockToChain` updates the new slot
-  and block but keeps the `UTxO` same. 
+  and block but keeps the `UTxO` same.
 
 - We added check when trying to `submitTx` to see if the tx we are trying to
   submit is actually valid, but, with the changes above we observe `H03` error
@@ -2377,7 +2379,7 @@ TransactionInvalid (TransactionValidityTranslationError (TranslationLogicMissing
 
 - Tried removing the commit witness in order to test out if the produced cbor
   is compliant with the HW/CIP-21 but we get `ScriptFailedInWallet` when trying
-  to cover the fee using internal wallet. 
+  to cover the fee using internal wallet.
 
 - Not sure if I really want to pursue this further but at the same time it is
   interesting to see the needed changes.
@@ -2403,13 +2405,13 @@ this thread. I then said that it was a requirement to have all maps sorted
 canonically according to CIP21. This is the issue we face with Eternl as well.
 
 Eternl parses the input cbor, extracts the body cbor raw as is, ie as its
-sorted in original cbor. 
+sorted in original cbor.
 This raw body cbor is hashed and signed.
 Eternl then needs to re-construct a final tx, for this, CSL is used to
 de-serialize the tx, inject the witness Eternl creates and then outputs the new
 tx cbor.
 But when this is done, the body map is sorted in canonical order and thus the
-body doesn't match the original one any more. 
+body doesn't match the original one any more.
 
 So the witness created by Etenl is correct, but the tx cbor returned contain a
 different structure for the body
@@ -2428,9 +2430,9 @@ Possible solutions
   to figure out how to produce appropriate tx using cardano-api. Seems like
   what we produce is just not compatible with CIP-21.
 
-### SB on Decrement observation 
+### SB on Decrement observation
 
-- Continuing work on incremental decommits I wanted to add the off-chain observation code. 
+- Continuing work on incremental decommits I wanted to add the off-chain observation code.
 
 - Looking at contest tx which should be similar to decrement in a sense that it
   consumes Head output and produces another one.
@@ -2439,9 +2441,9 @@ Possible solutions
   make sure I didn't skip some expected checks.
 
 - Now our test fails because of `NotEnoughFuel` which makes sense since we are
-  actually setting fees to zero in `mkSimpleTx`. 
+  actually setting fees to zero in `mkSimpleTx`.
 
 - Increasing the amount of seeded lovelace for hydra internal walled fixes this
   issue and now the only thing that fails is the last check in the test where
   we want to assert that the UTxO we just created is adopted and can be queried
-  from cardano-node. 
+  from cardano-node.
