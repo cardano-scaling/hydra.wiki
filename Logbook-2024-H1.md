@@ -3,6 +3,39 @@
 
 # October 2024
 
+## 2024-10-21
+
+### SB on incremental commits on-chain
+
+- Continuing to debug and figure out why increment tx is causing weird plutus
+errors. I commented out the suspicious check where I compare txOutRefs and left
+alone all other checks.
+
+- I feel like this has something to do with the lower validity bounds for
+increment. What if the tx is valid but the time passes between tx going to the
+mempool and then getting out of the mempool. I see that tx was rejected in
+cardano-node logs but there is no reason.
+
+- As soon as I increased the contestation deadline in the test everything
+started working again since there was enough time to post increment before the
+deadline. Woot-woot!
+
+- Since rewriting the Head script to Aiken will take some sweet time I could
+reduce the size of increment tx by rewriting deposit in aiken. Since increment
+tx consumes the deposit input and needs to attach deposit script this should
+lower down the total tx size.
+
+- Ok, turns out working with Aiken is a breeze even if you never saw it before!
+The script size for deposit is now 571 bytes and it was 3096 before! Sadly this
+is still not enough so I'll try to use it as the input reference and see if I
+can gain any tx size benefits.
+
+- Trying to finish the aiken deposit validator I am having some problems
+translating the functions we have in haskell to hash the tx outputs (sha_256)
+and compare it to the commits we stored in a datum. A bit disappointed changes
+didn't lead final success but we need to keep reducing these scripts. Perhaps I
+should spend some time profiling the head script?
+
 ## 2024-10-17
 
 ### SB on incremental commits on-chain
