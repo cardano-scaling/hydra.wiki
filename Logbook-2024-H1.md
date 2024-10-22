@@ -3,6 +3,46 @@
 
 # October 2024
 
+## 2024-10-22
+
+### SB on incremental commits on-chain
+
+- I wanted to see in the end if I use deposit (aiken) script as a reference how
+will the increment tx sizes look like? Right now I am getting a missing script
+error for some reason and need to investigate since I already made sure to
+publish the script beforehand.
+
+- I think I altered all possible places to mention the new aiken deposit script
+but still get `MissingScript` errors in e2e. I decided to step back and try to
+find out the original cause for the plutus script error I got since it is not
+gone yet. Yesterday I saw all tests green when I added big enough contestation
+period value but now I just think I am crazy. I still see the same phantom
+script error so want to go back and deal with it once and for all.
+
+- I am having problems matching the proper version needed for `plutus-debug`
+executable to work.
+
+- Went back two commits behind since I realized that the mutations are flaky
+when it comes to checking snapshot signature and `utxoToCommit` field. Need to
+make these bullet-proof before continuing further.
+
+- The problem was that I was accessing tx inputs by index in the increment
+validator! Now the increment tx is valid and all of the mutations. BUT there is
+still a problem in the e2e tests that I need to fix before continuing further.
+Tx fails on submission and the CEK machine error is not pointing to anything
+meaningful.
+
+- I'll figure out exactly which check in the validator is doing this by
+removing all of them and then re-enabling. Ok so it was unexpectedly the check
+that the head output needs to be head input + whatever we deposited! Getting
+the deposited value on-chain proved to be the problem so I put it in the
+redeemer (for now) and the check is working again.
+
+- A lot of problems on every step but we are moving forward at some pace I
+don't really like but that's the reality of it. After fixing these two major
+bugs I was not aware of I think we are in good position to move forward and try
+to reduce script size using the new deposit validator in aiken.
+
 ## 2024-10-21
 
 ### SB on incremental commits on-chain
