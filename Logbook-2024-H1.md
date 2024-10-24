@@ -3,6 +3,38 @@
 
 # October 2024
 
+## 2024-10-23
+
+### SB on incremental-commits on-chain
+
+
+- Yesterday I solved two major bugs. Now I want to make sure everything works
+(as in the spec) and tests are green before diving back to the deposit aiken
+validator.
+
+- We found another major bug which we fixed. We were assuming the head output
+is always the single one but there is also a change output to the internal
+wallet which we neglected. 
+
+- Now increment validator is behaving nicely and I am looking at commit
+blueprint tx spec in the e2e since that one also fails with `H4`.
+
+- Ok, time to gain back some sanity. Ok, time to gain back some sanity. Why
+would the full commit request (using blueprint tx) fail when we check that
+deposit value + whatever value the head contained is equal to the head output?
+
+- This is the corresponding check:
+
+```
+  mustIncreaseValue =
+    traceIfFalse $(errorCode HeadValueIsNotPreserved) $
+      headInValue <> depositValue == headOutValue
+
+```
+
+- I will print the corresponding increment tx that failed in wallet to spot
+what is wrong.
+
 ## 2024-10-22
 
 ### SB on incremental commits on-chain
