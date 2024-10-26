@@ -3,6 +3,134 @@
 
 # October 2024
 
+
+## 2024-10-25
+
+### SB on incremental commits on-chain
+
+
+- I wanted to first fix the `StateSpec` tests I added yesterday. These are
+propertly tests so perhaps they find some interesting corner cases in our
+initial validator. Together with mutation tests these should give us the clear
+picture if our validator was implemented correctly or not.
+
+- I realized most of the generated types depend on what we have in the deposit
+generator since increment is spending this output so I re-used `OpenState` and
+`HydraContext` and improved couple of things (like deposit deadline re-use) so
+the tests are green now.
+
+- Looking briefly at FT e2e test that faile (related to recover) I realize that
+`threadDelay` doesn't behave the same on MacOS and Linux so we added extra
+second in order to get this test green on FT machine as well.
+
+- Happy that this worked out nicely I am looking at the e2e tests that fail. On
+close we try to use `CloseInitial` but that expects both `version` and
+`snapshotNumber` to be zero (which feels wrong). We could have many snapshots
+but stay in the same version in case we never did in/decrement.
+
+- If I revert all changes in `Close` module to master then the test is green. 
+
+- I am trying to refactor close off-chain logic but I think I better do it with
+a clear head on my shoulders on Monday since I am tired rn.
+
+
+
+### SB on hydra doom
+
+
+- I need to time the time it takes for the hydra-node to catch up and see an
+open head if you use `--start-chain-from` in the past. This is needed for
+hydra-doom of course since they want to pre-open many heads and then make them
+catch-up with the chain.
+
+- Lots of problems with making a linux command to look at websocket messages
+and stop once it sees `HeadIsOpen` and of course measure the time.
+
+- I even pinged my friend who is systems guy and he helped use some python
+script since all linux commands we used were not stopping once we see the
+mentioned hydra-node message.
+
+-  I tried doing this on AWS a week ago by my cardano-node kept restarting for
+some reason.
+
+- Locally I can't get to a open head state for some reason. I restart the
+hydra-node using start-chain-from which is one block before but still I don't
+see the head open.
+
+- Ok got some results at least. So the Head got opened here
+https://cexplorer.io/tx/cabd84249d9d4ba37c58801f7f0d695c2bb17569ffd23b29b0ccba45aa6d0a75
+at `138313510.cabd84249d9d4ba37c58801f7f0d695c2bb17569ffd23b29b0ccba45aa6d0a75`
+
+
+ - If we go back one block to be able to observe Head opening and want to sync to 
+ ```
+{
+    "block": 11013347,
+    "epoch": 517,
+    "era": "Conway",
+    "hash": "8a26f38d9118f8c7b51ab823e4c3eb8919c51ad9bea343a9c30332c25a43437f",
+    "slot": 138390441,
+    "slotInEpoch": 409641,
+    "slotsToEpochEnd": 22359,
+    "syncProgress": "100.00"
+}
+
+```
+which is currently  21h31m ago so less than a day it takes `2m35.174s` 
+
+- Now if I choose some slot from the previous epoch
+https://cexplorer.io/block/f066dda7d6870b51bba99e5a2df538eb953f068858e0a23511748ef520c6ed4a
+which is currently  `9d17h59m` ago then to sync to a block
+```
+    "block": 11013414,
+    "epoch": 517,
+    "era": "Conway",
+    "hash": "e69b2bb04568837690b7e810125608373fa722a2170a3a04fdbe6d36025cf2ef",
+    "slot": 138391676,
+    "slotInEpoch": 410876,
+    "slotsToEpochEnd": 21124,
+    "syncProgress": "100.00"
+}%
+
+
+```
+
+takes `5m21.054s`
+
+- Curios to see `FeeTooSmallUTxO` when trying a new tx using 1,2 and 3 ada. Is
+the head actually calculating correctly fees on mainnet?
+
+## 2024-10-24
+
+### SB on incremental commits on-chain
+
+- Went through some questions with SN, all seems good so far just minor
+clarifications. We should rewrite our initial contract in aiken to be able to
+publish transactions.
+
+- Continued with the blueprint script commit test in the e2e and FT and me had
+some luck to find the problem. The only thing is I'd like to know why the
+`utxoToCommit` is not the same as the deposit out value?
+
+- Found out that the value mismatch is happening because when constructing the
+increment tx we try to find the deposit UTxO in the `spendableUTxO` and for
+some reason the UTxO inside has slightly different value. I am investigating
+further.
+
+- Phew... After some serious debugging I found out that the deposit output gets
+balanced and if the incoming value is too small (just like in my case) the
+output gets like around 700 ada more after balancing. So the observed value and
+the value in the UTxO is not matching. If I produce high enough lovelace output
+then the test is green. How to deal with this problem? I think since I try to
+commit a script input with just above 1 ada this get's autobalanced in the
+wallet when posting deposit and then when we observe the value is not matched
+with what we expect. There should be a note somewhere (in the docs most
+probably) that users need to be careful to provide correct amount of ada at
+each deposit they send.
+
+- Happy to see this working end-to-end so we now move forward knowing the
+current situation is working fine.
+
 ## 2024-10-23
 
 ### SB on incremental-commits on-chain
