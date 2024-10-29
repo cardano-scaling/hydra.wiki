@@ -3,6 +3,49 @@
 
 # October 2024
 
+## 2024-10-28
+
+### SB on incremental commits on-chain
+
+- Today should be the time to deal with close tx and changes in the redeemer.
+The code looks a bit unwieldy but once it is correct I can try to improve upon
+it. 
+
+- I ended up starting from scratch. Feels like there is a need for a new
+redeemer to signal that we are closing, there is nothing to inc/decrement but
+we are not using initial snapshot. This is not covered by the new redeemer
+types and we need to also add this into the spec.
+
+- This change makes the e2e tests green again. 
+
+- Next I'd like to test the changes to the deposit aiken validator since I
+cherry picked the commit FT made.
+
+- If all works I would use the deposit as a reference input to increment and
+recover.
+
+- Had to propagate this change across the code-base and make sure I always use
+`PlutusScriptV3` for the deposit script.
+
+
+
+### SB on initial validator check
+
+
+- Hydra doom people had a question related to one of our checks in the initial
+validator
+https://github.com/cardano-scaling/hydra/blob/master/hydra-plutus/src/Hydra/Contract/Initial.hs#L125C9-L126C37
+. They have the need to change the values distributed on L2 without using an
+extra tx on L2 hopefully. The increment validator is making this impossible
+since it expects that whatever we put in the commit datum  to be matching
+exactly with what we consume in the commit tx and the same needs to be present
+in the initial redeemer (`ViaCommit`) . What they would like is to keep the
+UTxO value check but don't check if the **exact** inputs are also locked so
+that they could distribute the UTxO on L2 as they please. Question is: does
+this affect any security guarantees of a Hydra Head protocol? 
+
+- I wrote up an issue about this and agreed to arrange a meeting with Matthias
+to go through the implications of this change.
 
 ## 2024-10-25
 
