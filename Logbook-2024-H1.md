@@ -3,6 +3,59 @@
 
 # October 2024
 
+## 2024-10-29
+
+### SB on incremental commits on-chain
+
+
+- Today we need to take a look at fixing the two functions that should hash the
+serialized `TxOutRef` in the deposit validator.
+
+- It seems like the produced aiken datum is not in the correct shape as the
+plutus one.
+```
+         Caused by: unListData
+                      (Constr 0
+                         [ Constr 0
+                             [ B #3f4610dea46ef10fb5be4396c992dd657a4f5852019c8010b56aff32
+                             , I 1730196006889
+                             , List
+                                 [ Constr 0
+                                     [ Constr 0
+                                         [ Constr 0
+                                             [ B #0101010101010100000101010100000101010001000001010100010000000100 ]
+                                         , I 19 ]
+                                     , B #d8799fd8799fd8799f581ce0ae7da7d247a68e71b40a81b04b1d3f4dc809a1eeef582f35cd22b8ffd87a80ffa140a14003d87980d87a80ff ] ] ] ])) ["Expected the List constructor but got a different one"])),(ScriptWitnessIndexTxIn 1,R
+```
+
+- Currently digging through internet to see if somebody fall into the same
+trap.
+
+- I also asked the hydra-doom guys since they are working a lot with aiken.
+
+- Trying to use plutusV3 to construct the datum and see if that works -> NO
+
+- Trying to use type alias for datum in deposit, the same way we do for
+commit.ak -> NO, but I think I am on the right path. Looking at how we did
+things when rewriting the commit validator should provide a solution.
+
+- BAM! Success! I was missing to properly encode datum and redeemer to plutus
+data and I used type alias for the datum just like we do in commit aiken
+validator.
+
+- Now the final piece of the puzzle is how to implement check that outputs
+match what was hashed in the datum?
+
+- I tried using both list of `TxOutRef` and already hashed data to compare but
+didn't get anywhere.
+
+- Tracing to see what values I get on-chain and it seems that list of deposited
+outputs is a cbor string? There is a nice debugging function `cbor.diagnostic`
+which I am using to inspect the datum values. In general Aiken feels great even
+for me with a lot of years looking at haskell. Syntax throws me off of course
+but I could get used to it and I should if we plan to use aiken for the head
+script rewrite.
+
 ## 2024-10-28
 
 ### SB on incremental commits on-chain
