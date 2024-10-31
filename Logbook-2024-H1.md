@@ -3,6 +3,63 @@
 
 # October 2024
 
+## 2024-10-30
+
+### SB on incremental commits on-chain
+
+
+- Continuing with the final step for the aiken deposit validator, I am missing
+to check if all recover outputs are matching the deposit outputs we recorded in
+the datum. Might be that the aiken custom type I use on-chain is somehow not
+aligning with the haskell version we put in the datum. What worries me is that
+when I trace what I get on chain it looks like this:
+```
+         The machine terminated because of an error, either from a built-in function or from an explicit use of 'error'.) ["depositOutputs: [_ 121([_ 121([_ 121([_ h'099828E6353CCC63F28FCB11FF71E92A48BE3DECCF7739A564CA3992']), 122([])]), {_ h'': {_ h'': 19 } }, 121([]), 122([])])]","deposited: [_ 121([_ 121([_ h'0000010000000001010000000100010000000000000001010001000101010000']), 79])]","preSerializedCommits: h'4BAECAAF54C46AC8C2CDF7CC256CEBE547806810608AE8B86B5B5AA78AF49FC7'","hashOfOutputs: h'916F843120D16BDE9D98F9D50E7A7708D5A1EABA1CA261BD3A710F7B60AAC271'","D05","Validator returned false"]))]
+
+```
+
+- So deposit outputs are not matching what was deposited so the hashes of
+course don't match. I need to see exactly same values on both ends before I can
+compare them.
+
+- I made sure to follow exactly what I did in the haskell implementation of a
+deposit validator and BAAM! I got it working. What I needed to do is exactly
+sort by the `TxOutRef` and then use the `preSerializedOutput` field for
+hashing. Nice!
+
+- Now I'd like to use a deposit script as a reference input to further reduce
+the tx size. Running `tx-cost` to see the current sizes and then use the
+deposit reference.
+
+- I am realizing I didn't even add the increment transaction to `tx-cost`.
+Doing that now.
+
+- This is how the results look:
+```
+## Cost of Increment Transaction
+
+| Parties | Tx size | % max Mem | % max CPU | Min fee ₳ |
+| :------ | ------: | --------: | --------: | --------: |
+| 1| 1842 | 20.01 | 9.06 | 0.46 |
+| 2| 2079 | 22.29 | 11.03 | 0.50 |
+| 3| 2124 | 22.83 | 11.93 | 0.51 |
+| 5| 2444 | 26.45 | 15.26 | 0.58 |
+| 10| 3227 | 34.65 | 23.19 | 0.74 |
+| 50| 9151 | 99.48 | 85.75 | 1.97 |
+```
+
+- Now let's use the deposit as a reference to see the outcome. 
+
+- I see `MissingScript` errors but don't want to deal with that right now so
+I'll move on to do needed changes in contest instead.
+
+
+- First I refactored  and added the missing `ContestUsedDec` mutations. We were
+missing to test out a bit the case when the decommit was not used.
+
+- Now moving on to the new `ContestUnusedDec`. All these redeemers should have
+appropriate mutations.
+
 ## 2024-10-29
 
 ### SB on incremental commits on-chain
