@@ -3,6 +3,69 @@
 
 # October 2024
 
+## 2024-10-31
+
+### SB on fixing the master
+
+- Ok, just updating the mithril to the latest version fixed the problem
+
+
+### SB on figuring out why some user blueprint request is not working 
+
+
+- We got the user complaint on discord that this request :
+```
+{
+  "blueprintTx": {
+    "cborHex": "84a600d9010281825820fa8a263c3b2b4de3dca8c6f9abd6e6da1dc28c8ff3e0025796ed0d717d8b37a9000dd9010281825820fa8a263c3b2b4de3dca8c6f9abd6e6da1dc28c8ff3e0025796ed0d717d8b37a901018002000ed9010281581c9f55c6328203ab96b079ca0347194836aa8013532b68a8889afa6b840b5820e4522c9439f91001ae113ecba30044593de966600f64a0d170be818703defa2fa207d901028158c358c1010100332323232323223225333004323232323253330093370e900118051baa001132323232330010013758602260246024602460246024602460246024601e6ea8020894ccc044004528099299980799b8f375c602600401a29444cc00c00c004c04c004c03cc040008c038004c02cdd50008b1806180680118058009805801180480098031baa00114984d958dd7000ab9a5573aaae7955cfaba1574498011e581c9f55c6328203ab96b079ca0347194836aa8013532b68a8889afa6b84000105a18200008201821a000186a01a000f4240f5f6",
+    "description": "",
+    "type": "Tx ConwayEra"
+  },
+  "utxo": {
+    "fa8a263c3b2b4de3dca8c6f9abd6e6da1dc28c8ff3e0025796ed0d717d8b37a9#0": {
+      "address": "addr_test1wze4wd4nrv5wra70glypjlk7ff2n46ty29qf2dqv53q33us7q0lpp",
+      "datum": null,
+      "datumhash": null,
+      "inlineDatum": "d87980",
+      "referenceScript": null,
+      "value": {
+        "lovelace": 2000000
+      }
+    }
+  }
+}
+
+```
+
+is yielding:
+
+```
+
+Error in $.blueprintTx: \nunexpected \"l\"\nexpecting hexadecimal digit\nIncorrect transaction id format: Expected Base16-encoded bytestring, but got b; invalid bytestring size
+
+```
+
+- Since I need to sync the preprod and everything I suggested they try the
+request with the specified `txId` which you can calculate using cardano-cli and
+specify the tx type as `Unwitnessed` to see if that fixes the problem before I
+can take a look.
+
+- We went back and forth to figure what is the problem and finally it was just
+that the inline datum should be encoded as json value not the hash
+
+### SB on initial aiken validator
+
+- Trying to help FT on this one. We see problems related to data formats and I
+think it is related to how we pass the commit validator to initial one.
+
+- The plutus error I get almost certainly points to some large structure (like
+script) but we can't mix and match Plutus V2 and V3 when providing argument to
+the initial script (the commit validator). Therefore we need to first bump to
+`PlutusV3` then check if FT work is ok and the initial validator works. If all
+of that is good finally I can use it on my branch to see if we are able to
+publish scripts with reduced script sizes.
+
+
 ## 2024-10-30
 
 ### SB on incremental commits on-chain
