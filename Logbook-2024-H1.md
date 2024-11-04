@@ -3,6 +3,70 @@
 
 # October 2024
 
+## 2024-11-04
+
+### SB on initial aiken validator rewrite
+
+- I think the main stream of work today is to make sure FT's branch work since
+that one contains the initial aiken validator and bump to plutus V3 which
+allows smaller script sizes for the work on incremental commits.
+
+- Right now we get a nasty failure that looks like this:
+```
+         Redeemer report: fromList [(ScriptWitnessIndexTxIn 1,Left (ScriptErrorEvaluationFailed (CekError An error has occurred:
+         The machine terminated because of an error, either from a built-in function or from an explicit use of 'error'.
+         Caused by: unBData
+                      (Constr 0
+                         [ Constr 0
+                             [ List
+                                 [ Constr 0
+                                     [ Constr 0
+                                         [ B #7db6c8edf4227f62e1233880981eb1d4d89c14c3c92b63b2e130ede21c128c61
+                                         , I 21 ]
+                                     , Constr 0
+                                         [ Constr 0
+                                             [ Constr 0
+                                                 [ B #b0e9c25d9abdfc5867b9c0879b66aa60abbc7722ed56f833a3e2ad94 ]
+                                             , Constr 1 [] ]
+                                         , Map [(B #, Map [(B #, I 231)])]
+                                         , Constr 0 []
+                                         , Constr 1 [] ] ]
+                                 , Constr 0
+                                     [ Constr 0
+
+...
+```
+
+- So it looks like decoding of redeemer fails here? Initially I though it was
+the `ScriptHash` parameter for the increment transaction.
+
+- I am trying to figure out exactly what fails here: parameter, redeemer or the
+datum?
+
+- From what I see the initial and commit script hashes look correct.
+
+- In the end we figured out we actually need to `apply` a validator argument
+using `aiken blueprint apply`... duh...
+
+- Now we need to fix the initial validator since it still throws errors on
+mutations for commit and collect.
+
+- Seems like tracing gives fast results compared to looking at the logic to
+figure it out.
+
+- Ok, I am not going to try and get rid of `Option` in a list and fail early
+but leave it until the end to pattern match.
+
+- Got everything green but one `I03` mutation
+
+- Seems like we are checking if the value is `>=` in the validator but in the
+mutation we definitely produce larger values so this is expected to fail.
+Negating values worked.
+
+- Everything is green but the script sizes are not satisfactory. We need to
+gain like 300 kb somehow if we want to get this merged. Seems like the head
+script got bigger by updating to V3.
+
 ## 2024-10-31
 
 ### SB on fixing the master
