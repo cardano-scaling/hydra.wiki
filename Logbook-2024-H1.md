@@ -2,6 +2,64 @@
 - [Older entries](./Logbook#monthly-index)
 
 # October 2024
+##  2024-11-05
+
+### SB on incremental commits on-chain
+
+- Now that we rewrote the initial validator in aiken I can try to see if it
+fits in the publish transaction. 
+
+- It does! woo-hoo! We still get some mutation errors and need to deal with
+golden plutus tests since now we need to automate the `blueprint apply` command
+but overall I am very happy since we are able to wrap things up in terms of
+script sizes.
+
+- I need to be able to do `blueprint apply` manually in order to automate it
+later on but for some reason it always reports _malformed_ cbor string. If I
+use interactive aiken prompt everything works. I am trying to go back to the
+version `1.14` and see if this works there. (no it doesn't)
+
+```
+➜ aiken blueprint apply cf8b5028b108
+    Analyzing blueprint
+      Parsing inputs
+
+        Error aiken::blueprint::parse::parameter
+
+  × I failed to convert some input into a valid parameter
+  help: Invalid Plutus data; malformed CBOR encoding: decode error: unknown tag for plutus data tag
+
+```
+
+- Whatever I try I can't make the aiken command take the cbor string directly.
+I'll leave it off for the time being but we need to do this.
+
+
+- Continuing to look at Commit/is healthy tests I see weird error:
+```
+Redeemer report: fromList [(ScriptWitnessIndexTxIn 1,Left (ScriptErrorEvaluationFailed (CekError An error has occurred:
+         The machine terminated because of an error, either from a built-in function or from an explicit use of 'error'.) ["L82;5"]))]
+```
+
+- Wat? Why can't I have nice things in life.... :) 
+
+- Returning True in `ViaCommit` path in the initial redeemer didn't help.
+ 
+- At this point I am not sure how to proceed. I wanted to print the increment
+tx and then run the tests and try to detect what is outstanding from looking at
+the commit tx from the tests.
+
+- At least one good thing is that basically all of the commit tests fail with
+`L82;5`
+
+- But how to tackle this error?
+
+- Ok, one thing that is a step forward - if you try to commit using blueprint
+tx that one also fails with the same error!!! So this has something to do with
+the blueprint tx somehow.
+
+- I vaguely remember I had to actually make sure that `FullCommitRequest` works
+with commits but not really sure right now.
 
 ## 2024-11-04
 
