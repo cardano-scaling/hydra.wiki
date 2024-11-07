@@ -2,6 +2,68 @@
 - [Older entries](./Logbook#monthly-index)
 
 # October 2024
+
+### SB on incremental commits on-chain
+
+
+- Continuing to debug the initial validator. Assumption is we run into a
+validator branch that is not properly covered by some trace.
+
+- Even returning True from the `ViaCommit` redeemer yields the same `L82;5`
+error. Omg....
+
+- Enabling verbose tracing in aiken and trying to figure out if we get the same
+commit validator hash in the initial argument as we expect. This yields:
+```
+         The machine terminated because of an error, either from a built-in function or from an explicit use of 'error'.) ["redeemer: Redeemer"]))]
+
+```
+Again wat? I am trying to trace the commit validator hash here:
+
+```
+      ViaCommit(committed_refs) ->
+        trace @"commit_validator": commit_validator
+        True
+
+```
+
+- Let's try returning true even before pattern matching on a redeemer:
+
+```
+    expect Some(head_id) = datum
+    trace @"commit_validator": commit_validator
+    True
+
+```
+
+- Still the same BUT! I got an idea! What if this happens because we are using
+plutus `V2` to assemble the redeemer while initial expect `V3` version? And
+then the parsing of the datatype fails with this misterious error? Let's give
+it a shot!
+
+- This makes sense to me but the problem is that it seems like the plutus
+version is baked into the ledger codebase so you can't easily mix them.
+
+- I think our best bet is to make the branch with plutus V3 work by trying to
+decrease the size of the initial validator so that it can fit in the publishing
+transaction and then rebase the incremental-commits branch on top of that one.
+
+- FT and me managed to cut down on the initial script size by around 300 bytes
+so now we can publish scripts again.
+
+- Need to fix two failing mutations related to commit transaction.
+
+- Commit is not _healthy_ and I see `I12` because commit datum is empty for
+whatever reason. This is weird, I am tracing the commit script hash since
+commit always has a single output.
+
+- Seems like we were using wrong validator hash in `aiken blueprint apply...`
+For some reason aiken can't use the hash I have available in plutus.json. It is
+happy to take in whole validator cbor on the other hand but that is just wrong.
+I saw a mention of calling a `cbor.serialize` function but the value is already
+a valid cbor?
+
+
 ##  2024-11-05
 
 ### SB on incremental commits on-chain
