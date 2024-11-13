@@ -3,6 +3,84 @@
 
 # October 2024
 
+## 2024-11-12
+
+### SB on incremental commits on-chain
+
+- Since we merged the initial aiken validator work + plutus V3 to master now is
+the time to rebase it on top of incremental commit work and see how are script
+sizes.
+
+- Had to recompile aiken scripts and fix some stuff I screwed up during rebase
+but now I see that the publishing tx is `17401` bytes big so I think the next
+step is to try and use `asData` plutus trick to cut down on the head script
+size.
+
+- The other, completely opposite, approach is to use `Plutarch` and try to
+replace the individual Head script checks incrementally. Perhaps I should opt
+in to do this sooner rather than later since I have heard great things about
+Plutarch and the produced script sizes.
+
+- Third option would be the simplest one and that is to use list of tx-ids as
+the argument to the hydra-node. Perhaps instead of wasting a lot of time to
+optimize a Head script easiest would be to just make the publishing work with
+multiple transactions instead of one. There really are no cons for this
+approach besides making the users give in a list of tx-ids instead of just one.
+On the command like it would look really similar so I don't think this is an
+issue. But on the other hand it is kinda lame to have to change the current
+hydra-node behavior so I am not really sure now...
+
+- I noticed we don't optimize our minting policy so I added
+`conservative-optimizations` and `optimize` pragmas which brought dramatic
+reduction (from `11111` to `5555` bytes) but since this is not the script we
+publish I still need to cut down on a Head script size. 
+
+- Ok. Let's try with the `asData` plutus trick and see where does that lead us.
+
+- As expected there are a lot of changes since `asData` requires us to
+disambiguate all record fields and disable `DuplicateRecordFields`.
+
+
+- For some reason in the end I am getting:
+```
+hydra-node: Error: Unsupported feature: Type constructor: GHC.Prim.Addr#
+Context: Compiling expr at "hydra-plutus-0.20.0-inplace:Hydra.Contract.Head:(761,5)-(761,48)"
+
+```
+
+and the line that fails is the one compiling the typed validator:
+
+```
+compiledValidator :: CompiledCode ValidatorType
+compiledValidator =
+  $$(PlutusTx.compile [||wrap headValidator||])
+ where
+  wrap = wrapValidator @DatumType @RedeemerType
+
+```
+
+- When re-compiling with removed `Strict` and `no-specialise` pragma in the `HeadState` I see:
+```
+hydra-node: Error: Reference to a name which is not a local, a builtin, or an external INLINABLE function: Variable Hydra.Contract.HeadState.$mInitial_go
+       No unfolding
+Context: Compiling definition of: Hydra.Contract.HeadState.$mInitial
+Context: Compiling definition of: Hydra.Contract.HeadTokens.validateTokensMinting
+Context: Compiling definition of: Hydra.Contract.HeadTokens.validate
+Context: Compiling expr at "hydra-plutus-0.20.0-inplace:Hydra.Contract.HeadTokens:(187,5)-(187,100)"
+
+```
+
+ so it seems this has something to do with the minting policy???
+ 
+- I couldn't get a proper answer in the plutus channel a part from the fact
+that there has to be some type in the `asData` that is not parseable by plutus
+for some reason.
+
+- I moved on to implement the script publishing as three separate transactions
+and got pretty far with it. It is not a problem to not have the tx-ids in order
+since we compare the script hashes to figure out which output is which. Just
+need to get the parser working nicely.
+
 ### SB on incremental commits on-chain
 
 
