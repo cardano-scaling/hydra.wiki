@@ -3,6 +3,37 @@
 
 # October 2024
 
+## 2024-11-13
+
+### SB on incremental commits on-chain
+
+
+- Continuing from yesterday to try and figure out why hydra-scripts-tx-id
+parser is not working.
+
+- After staring at the code for a long time I figured out what makes the
+hydra-node executable halt and not respond when trying to run it. If you
+specify a `value` in your options parser and this value somehow is not matching
+with the type you are trying to parse everything halts for whatever reason!
+omg...
+
+- And now the publishing fits into the reasonable tx sizes so we're back on
+track baby!
+
+- I want to package all changes nicely into a single commit so we can get rid
+of it fast in case we get the scripts to be smaller in the end. This solution
+works and I would go for it but just leaving room for some improvements.
+
+- I think now is finally the time to pay attention to close/contest offchain
+and make necessary changes to the redeemers which means we are wrapping up the
+feature. I don't see what else is missing a part from the spec changes?
+
+- Before doing that I decided to make all tests green again since spec was
+failing on fanout for some reason.
+
+- I got all StateSpec green and will do the same for some logging tests and
+similar stuff.
+
 ## 2024-11-12
 
 ### SB on incremental commits on-chain
