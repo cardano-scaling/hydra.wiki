@@ -3,6 +3,51 @@
 
 # October 2024
 
+## 2024-11-15
+
+### SB on incremental commits on-chain
+
+
+- Made everything green and then started with some minor refactoring for the
+close/contest redeemers. Still want to revisit this code since it needs to be
+bulletproof.
+
+- I fixed the TxTraceSpecs by making sure we don't produce invalid snapshots -
+ones that don't have matching versions but still don't have anything to
+de/commit in the snapshot.
+
+- Proceeded to fix one failing mithril test and then stubbed out the Deposit
+and Increment in the TxTraceSpec. Monday will be all about modelling
+Deposit/Increment in the trace spec.
+
+## 2024-11-14
+
+### SB on reproducing persistence bug
+
+- I basically wrote an e2e test to see how persistence behaves and it worked
+without any issues. I even tried parsing the state file to inspect the last tag
+we have recorded so I think the issue is somewhere in hydra-doom.
+
+
+### SB on incremental commits on-chain
+
+- I think now that everything is green again I will finally implement contest
+redeemer changes.
+
+- I am looking at the spec and pretty much doing what I did with the close
+redeemers already but it seems we have a corner case - if the versions do not
+match which close/contest redeemer you want to set? We don't know if the
+increment or decrement bumped the version so we can't know which redeemer to
+set?
+
+- This requires us to think how to handle this situation both in code and the
+spec.
+
+- Our local and snapshot versions are the source of truth here. The problems
+are not that big as I initially thought and we should probably refactor some
+code I wrote in the end but the main thing is that the version determines
+everything when it comes to the knowledge of incremental de/commits.
+
 ## 2024-11-13
 
 ### SB on incremental commits on-chain
