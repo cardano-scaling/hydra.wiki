@@ -3,6 +3,34 @@
 
 # October 2024
 
+## 2024-11-19
+
+### SB on incremental commits on-chain
+
+- I've made sure to properly generate snapshots that contain valid utxo to
+de/commit. Currently experiencing some issues with contest and `H12` but in
+general I think I fixed a lot of corner cases we had in there. Current tactics
+is to generate bunch of different snapshots and than control them in
+precondition and validFailingAction to filter out the ones that should work. 
+
+- One note the de/crement tx bumps the snapshot version by itself so we should
+not bump before some de/crement action is performed.
+
+- Having problems writing up this logbook entry since I change so many details
+in the testing quick and then forget to write about it.
+
+##  2024-11-18
+
+### SB on incremental commits on-chain
+
+- Continuing work on modelling the deposit/increment in the  TxTrace tests.
+
+- Focusing on snapshot generation in presence of de/commits and pending
+deposits.
+
+- Having problems getting the expected coverage for fanout (with some pending
+utxo to de/commit)
+
 ## 2024-11-15
 
 ### SB on incremental commits on-chain
