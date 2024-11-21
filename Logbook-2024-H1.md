@@ -3,6 +3,80 @@
 
 # October 2024
 
+## 2024-11-20
+
+### SB on incremental commits tx trace testing
+
+
+- So the current problem is that we are trying to close with snapshot 0 and
+something to decommit and we get a invalid sig error. We rely on a fact that
+snapshot number 0 is tied to initial state and there is the problem we have
+since the state is different between the input/output datum which causes sig
+failure. For now I'll just make sure to close only if closedSnapshotNumber is >
+0 in the precondition.
+
+- After this change we go further and now the decommit is failing because of
+`VersionNotIncremented`.
+
+- I've progressed further and now constantly trying to solve the problem where
+close sig is invalid.
+
+- The problem is that all looks good and aligned in the local state, snapshot
+and versions so it is not obvious why the signature fails.
+
+- This is how the actions look like:
+```
+
+       Assertion failed (after 18 tests):
+         do action $ NewSnapshot {newSnapshot = ModelSnapshot {version = 0, number = 1, inHead = [A,C], toCommit = [], toDecommit = [B]}}
+            action $ Close {actor = Bob, snapshot = ModelSnapshot {version = 0, number = 1, inHead = [A,C], toCommit = [], toDecommit = [B]}}
+            failingAction $ Contest {actor = Bob, snapshot = ModelSnapshot {version = 0, number = 1, inHead = [A,C], toCommit = [], toDecommit = [B]}}
+            failingAction $ Contest {actor = Alice, snapshot = ModelSnapshot {version = 0, number = 1, inHead = [A,C], toCommit = [], toDecommit = [B]}}
+            failingAction $ Contest {actor = Carol, snapshot = ModelSnapshot {version = 0, number = 1, inHead = [A,C], toCommit = [], toDecommit = [B]}}
+            failingAction $ Contest {actor = Alice, snapshot = ModelSnapshot {version = 0, number = 1, inHead = [A,C], toCommit = [], toDecommit = [B]}}
+            action $ Fanout {utxo = [A,C], deltaUTxO = [B]}
+            pure ()
+         Model {headState = Open, knownSnapshots = [ModelSnapshot {version = 0, number = 1, inHead = [A,C], toCommit = [], toDecommit = [B]}], currentVersion = 0, closedSnapshotNumber = 0, alreadyContested = [], utxoInHead = [A,C], pendingDeposit = [], pendingDecommit = [B]}
+         Close {actor = Bob, snapshot = ModelSnapshot {version = 0, number = 1, inHead = [A,C], toCommit = [], toDecommit = [B]}}
+         Expected to pass validation
+
+```
+
+
+- So immediately after the `NewSnapshot` we are trying to close. This leads me
+to believe that the input datum contains different information than what we set
+in the output datum thus the signature failure.
+
+- Visually I see the datums are different but I should try to parse and see
+exactly what is not matching in there.
+
+- After parsing both input and output datums I see that the utxoHash field is
+different.
+
+- In my opinion this hash should stay the same if we try to close without any
+actions before and then we experience failure.
+
+- I made sure to produce the same utxoHash as it is in the input datum by not
+taking out the utxo to decommit beforehand but after we see the decrement tx
+succeed.
+
+- Now I can confirm the two hashes are the same but we still get invalid
+signature error and I think I know what's at play here. In the TxTraceSpec we
+sign the snapshot right before calling the offchain tx building code. We say in
+the `close` that in case open and snapshot versions are the same and you still
+have someting to decommit in the snapshot that all you need to do is provide a
+already present signature but on-chain we still had `deltaUTxOHash` parameter
+for the decommit hash! The tests actually found a bug!
+
+- On top of this the tests are failing because the redeemer contains the wrong
+hash it seems. This is happening because we have a signature for a snapshot
+that claims it already decommitted something (since versions are the same) but
+in fact we produced a signature that contains something to decommit - wrong! We
+should bump the version when generating snapshots I think.
+
+- This makes this seed pass so I can move on to the next error in contest
+`TooOldSnapshot`. Yay!
+
 ## 2024-11-19
 
 ### SB on incremental commits on-chain
