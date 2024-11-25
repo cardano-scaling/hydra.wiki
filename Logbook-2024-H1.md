@@ -3,6 +3,41 @@
 
 # October 2024
 
+## 2024-11-21
+
+### SB on incremental commits tx trace testing
+
+- I have everything green right now but the coverage for fanout with empty utxo
+is not making the tests pass.
+
+- Here and there I see I generate something to decommit but to get something to
+commit it seems like there is something preventing deposits to appear more
+often.
+
+- In fact it seems like we never generate something to commit!
+
+- Perhaps including some utxo with Deposit was a mistake? Perhaps I should use
+the NewSnapshot for that too? -> No. We need to invoke a deposit tx in order
+for commit to workout nicely.
+
+### SB on sqlite experiment
+
+- In order to test out the benefits of using a simple db like sqlite and in
+general, help out the hydra-doom project to squeeze better performance we
+decided to do this experiment
+
+- Adding a new module with the similar interface (handle) proved to be easy.
+
+- Spent some time with the tests but all green now
+
+- Replacing the file persistence with this new module everywhere
+
+- Some tests need adjusting since we don't use temp files anymore (perhaps I
+could make it work). Slashes don't play nice with the db name so that's why I
+don't use tmp folders anymore but maybe I could find a workaround so we don't
+get db files all over after running the tests. There is a dropDb command I
+added but then I need to make sure to use it everywhere.
+
 ## 2024-11-20
 
 ### SB on incremental commits tx trace testing
