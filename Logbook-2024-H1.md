@@ -3,6 +3,91 @@
 
 # October 2024
 
+## 2024-11-27
+
+### SB on incremental commits on-chain
+
+
+- I talked to FT about tx trace testing and we might change our approach but
+let's see. Seems impossible to get the coverage we expect if we constrain
+everything in the precondition/validFailingAction
+
+- I discovered bugs when trying to do close/fanout after the increment in our
+e2e tests. This is the outcome of the redeemer changes for close/contest and
+also the way we handle snapshots. 
+
+- HeadLogic needed to not include utxoToDecommit together with the utxo field -
+this was causing duplicate entries in utxo field. After altering this I found
+out that we need to specify `CloseUsedInc` also when calculating the deltaUTxO
+so that I am able to use deltaUTxO to provide a valid sig on-chain. 
+
+- This change means deltaUTxO is not tied anymore just to decommits so now I am
+stuck in a problem between close/fanout. I can make close work by adding
+utxoToDecommit hash as deltaUTxO. This makes the close valid but fanout expects
+that any utxoToCommit hash is present in the close datum. This makes the close
+invalid but would make fanout valid. So I need to find a way to satisfy both.
+
+- One option would be to pass to the fanout tx utxoToCommit too and then use it
+like so
+```
+     Head.Fanout
+          { numberOfFanoutOutputs = fromIntegral $ length utxo
+          , numberOfDecommitOutputs = fromIntegral $ maybe 0 length utxoToDecommit + maybe 0 length utxoToCommit
+          }
+
+```
+and also make changes in the `CloseUsedInc` redeemer to include the utxoToDecommit hash and not rely on deltaUTxOHash.
+
+
+- Unfortunately this leads to some weird plutus error I can't reason about from
+the error message. What could cause this? 
+
+- Plutus debugging is really shit when it comes to situations like this one.
+
+- I am trying to view the tx and try to figure out from that what can cause
+this failure.
+
+- It was the case that fanout was missing any outputs
+
+- To solve things with more explicit approach I decided to add `alphaUTxOHash`
+to keep information about any utxo to commit on-chain
+
+- This solved our bugs with close/fanout and hopefully we are more explicit but
+also more clear in what we are trying to do.
+
+## 2024-11-26
+
+### SB on incremental commits tx trace testing
+
+- I don't think we ever successfully do increments. Currently trying to get the
+increment tx to find the deposit txid.
+
+- I altered the AppM type to hold information about the deposit txid too since
+I needed to record it upon successfull deposit so I can use it to construct the
+increment tx. 
+
+- This made the deposits work but now I see some problems with contests. H29 -
+TooOldSnapshot
+
+- I worked a lot on the close/contest and it seems like the current situtation
+does not allow proper contest modelling. If I have a snapshot with a snapshot
+number higher than the closed snapshot one how can I successfully contest? 
+
+## 2024-11-25
+
+### SB on incremental commits tx trace testing
+
+
+- Ok, I think it is time to wrap things up with these types of tests. I should
+also remember to add close and fanout to some e2e tests that exercise
+de/commits just so we are testing the close/contest logic some more.
+
+- After some changes in decrement to make sure only to do it if there is
+nothing pending I am seeing `CannotFindDepositOutputInIncrement`. I think I
+should investigate if the depositing works with `adjustUTxO` function.
+
+- I spent the whole day helping Dan with his branch
+
 ## 2024-11-21
 
 ### SB on incremental commits tx trace testing
