@@ -3,6 +3,59 @@
 
 # October 2024
 
+## 2024-12-03
+
+### SB on debugging deposits
+
+- We tried running a head between two parties and noticed that
+deposit/increment mainly doesn't work for whatever reason. I saw it also
+working but in majority of cases the deposit suceeds but increment is either
+not observed or didn't run at all.
+ 
+- As the first step let's figure out if increment actually ran or not so we can
+go deeper.
+
+- Ok, it doesn't seem like increment ran at all! 
+
+- We have this condition in code: 
+```
+case find (\(_, depositUTxO) -> Just depositUTxO == utxoToCommit) (Map.assocs pendingDeposits) of
+
+```
+and in case this `find` returned `Nothing` we don't issue any error message at
+all. Perhaps the recorded deposit is not matching with what we have in the
+snapshot to commit?
+
+- I added a `CommitIgnored` message just so we are able to figure out what is
+happening.
+
+- Re-running the local demo with this change in place since I think this is
+what's happening and the reason we don't do any increments.
+
+- One thing confusing me is this one:
+```
+{"timestamp":"2024-12-03T11:16:01.589868581Z","threadId":539,"namespace":"HydraNode-\"2\"","message":{"api":{"reason":"Network.Socket.sendBuf: invalid argument (Bad file descriptor)","tag":"APIConnectionError"},"tag":"APIServer"}}
+
+```
+
+- Also it seems like my two nodes are not connected - not able to exchange
+messages for some reason. Perhaps the port is busy? I'll re-run them with
+different ports.
+
+- I was having wrongly configured nodes duh... Once they are properly connected
+I managed to see `H4` which is a `HeadValueNotPreserved` on increment! 
+
+- Very weirl, I'll beef up the local e2e test to spin two nodes and try to
+deposit from a non-leader node.
+
+- The test turns out to work and I think part of the problem is that one of the
+node always sees a failing tx in case it was too late to submit it and the
+other node managed to get ahead first.
+
+- Testing different scenarios proved to work. I want to perhaps add a condition
+that you need to wait on decommit to finish before doing any deposits and also
+that you can't decrement in case there is a pending deposit.
+
 ## 2024-11-27
 
 ### SB on incremental commits on-chain
