@@ -1,7 +1,24 @@
 - [What ### is this about?](./Logbook)
 - [Older entries](./Logbook#monthly-index)
 
-# October 2024
+# December 2024
+
+# 2024-12-24
+
+- To execute `schnorrkel` on L2 I had to play with the `maxTxExUnits` since I would get budget overspent errors.
+- If I alter `genesis-alonzo.json` file I can get past this error but then init tx is never re-observed (it seems like it was tried to post but there is no error and the test just hangs)
+
+- I was expecting to have to change `Evaluate.hs` module since that one contains the same definitions for values on L2 ledger but altering the values there (just slapping one more zero to `exUnitsMem` and `exUnitsSteps`) didn't resolve the issue with the budget.
+
+- Altering the forementioned values also increases the fees needed for other Hydra transactions, perhaps I also need to play with the wallet code in order to get everything running but it seems like the plutus function really needs to run withing the budget limits.
+
+- Maybe the ledger changes are not correctly implemented when it comes to the this new `schnorkkel` function?
+
+- Ok, even if I don't use `schnorkkel` function in our dummy validator I still get the overspent budget error:
+```
+  The plutus evaluation error is: CekError An error has occurred:\\nThe machine terminated part way through evaluation due to overspending the budget.\\nThe budget when the machine terminated was:\\n({cpu: -100\\n| mem: -100})\\nNegative numbers indicate the overspent budget; note that this only indicates the budget that was needed for the next step, not to run the program to completion.\
+```
+ so I think there is something off with the plutus fork we are using.
 
 ## 2024-12-03
 
@@ -55,6 +72,8 @@ other node managed to get ahead first.
 - Testing different scenarios proved to work. I want to perhaps add a condition
 that you need to wait on decommit to finish before doing any deposits and also
 that you can't decrement in case there is a pending deposit.
+
+# October 2024
 
 ## 2024-11-27
 
