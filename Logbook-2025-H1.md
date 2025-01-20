@@ -3,6 +3,28 @@
 
 # January 2025
 
+## 2025-01-20
+
+### SB on looking at withdraw zero problem
+
+- I want to know why I get mismatch between pparams on L2? 
+- It is because we start the hydra-node in a separate temp directory from the
+test driver so I got rid of the problem by querying hydra-node to obtain L2
+protocol-parameters 
+- The weird issue I get is that the budget is overspent and it seems bumping
+the `ExecutionUnits` doesn't help at all. 
+- When pretty-printing the L2 tx I noticed that cpu and memory for cert
+redeemer are both zero so that must be the source of culprit
+- Adding separately cert redeemer fixed the issue but I am now back to
+`PPViewHashesDontMatch`.
+- Not sure why this happens since I am doing a query to obtain hydra-node
+protocol parameters and using those to construct the transaction.
+- Note that even if I don't change protocol-parameters the error is the same
+- This whole chunk of work is to register a script address as a stake
+certificate and I still need to try to withdraw zero after this is working.
+- One thing I wanted to do is to use the dummy script as the provided Data in
+the Cert Redeemers - is this even possible?
+
 ## 2025-01-08
 
 ### SN on aiken pinning & cleanup
