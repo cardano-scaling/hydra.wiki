@@ -3,6 +3,36 @@
 
 # January 2025
 
+## 2025-01-21
+
+### SB on stake certificate registration
+
+- I created a relevant issue to track this new feature request to enable stake
+certificates on L2 ledger. 
+- Didn't plan on working on this right away but wanted to explore a problem
+with `PPViewHashesDontMatch` when trying to submit a new tx on L2.
+- This happens both when obtaining the protocol-parameters from the hydra-node
+or if I query them from cardano-node (the latter is expected to fail on L2
+since we reduce the fees to zero)
+- I added the line to print the protocol-parameters in our tx printer and it
+seems like `changePParams` is not setting the protocol-parameters correctly for
+whatever reason:
+  
+```
+changePParams :: PParams (ShelleyLedgerEra Era) -> TxBodyContent BuildTx -> TxBodyContent BuildTx
+changePParams pparams tx =
+  tx{txProtocolParams = BuildTxWith $ Just $ LedgerProtocolParameters pparams}
+ 
+```
+
+-  There is `setTxProtocolParams` I should probably use instead.
+- No luck, how come this didn't work? I don't see why setting the
+protocol-parameters like this doesn't work.... 
+- I even compared the protocol-parameters loaded into the hydra-node and the
+ones I get back from hitting the hydra-node api and they are the same as
+expected
+- Running out of ideas
+
 ## 2025-01-20
 
 ### SB on looking at withdraw zero problem
