@@ -3,6 +3,43 @@
 
 # January 2025
 
+##  2025-01-23
+
+### SB on state events streaming
+
+- So what we want to do is to reduce the memory footprint in hydra-node as the
+final outcome
+- There are couple of ADRs related to persisting stream of events and having
+different sinks that can read from the streams
+- Our API needs to become one of these event sinks 
+- The first step is to prevent history output by default as history can grow
+pretty large and it is all kept in memory
+- We need to remove ServerOutput type and map all missing fields to StateChange
+type since that is what we will use to persist the changes to disk
+- I understand that we will keep existing projections but they will work on the
+StateChange type and each change will be forwarded to any existing sinks as the
+state changes over time
+- We already have `PersistenceIncremental` type that appends to disk, can we
+use similar handle? Most probably yes - but we need to pick the most performant
+function to write/read to/from disk.
+
+- Seems like we currently use `eventPairFromPersistenceIncremental` to setup
+event stream/sink. What we do is load all events from disk. We also have a TVar
+holding the event id. Ideally what we would like is to output every new event
+in our api server. I should take a look at our projections to see how we output
+individual messages.
+- Ok, yeah, projections are displaying the last message but looking at this
+code I am realizing how complex everything is. We should strive for simplicity
+here.
+- Another thought - would it help us to use Servant at least to separate the
+routing and handlers? I think it could help but otoh Servant can get crazy
+complex really fast.
+- So after looking at the relevant code and the issue
+https://github.com/cardano-scaling/hydra/issues/1618 I believe the most complex
+thing would be this `Websocket needs to emit this information on new state
+changes.` but even this is not hard I believe since we have control of what we
+need to do when setting up event source/sink pair.
+
 ## 2025-01-21
 
 ### SB on stake certificate registration
