@@ -40,6 +40,34 @@ thing would be this `Websocket needs to emit this information on new state
 changes.` but even this is not hard I believe since we have control of what we
 need to do when setting up event source/sink pair.
 
+### SN on streaming events
+
+- Streaming events using `conduit` makes us buy into the `unliftio` and `resourcet` environment. Does this go well with our `MonadThrow` et al classes?
+- When using conduits in `createHydraNode`, the `runConduitRes` requires a `MonadUnliftIO` context. We have a `IOSim` usage of this though and its not clear if there can be a `MonadUnliftIO (IOSim s)` instance even?
+- We have not only loading `[StateEvent]` fully into memory, but also `[ServerOutput]`.
+- Made `mkProjection` to take a conduit, but then we are running it for each (3 times). Should do something with `fuseBoth` or zip-like conduit combination.
+
+## 2025-01-22
+
+### SN on multi version explorer
+
+- Started simplifying the `hydra-explorer` and wanted to get rid of all `hydra-node`, `hydra-tx` etc. dependencies because they include most of the cardano ecosystem. However, on the observer api we will need to refer to cardano-specifics like `UTxO` and some hydra entities like `Party` or `HeadId`. So a dependency onto `hydra-tx` is most likely needed.
+- Shouldn't these hydra specific types be in an actual `hydra-api` package? The `hydra-tx` or a future `hydra-client` could depend on that then.
+- When defining the observer API I was reaching for the `OnChainTx` data type as it has json instances and enumerates the things we need to observer. However, this would mean we need to depend on `hydra-node` in the `hydra-explorer`.
+- Could use the `HeadObservation` type, but that one is maybe a bit too low level and does not have JSON instances?
+- `OnChainTx` is really the level of detail we want (instantiated for cardano transactions, but not corrupted by cardano internal specifics)
+- Logging in the main entry point of `Hydra.Explorer` is depending on `hydra-node` anyways. We <u>could</u> be exploring something different to get rid of this? Got <https://hackage.haskell.org/package/Blammo> recommended to me.
+- Got everything to compile (with a cut-off `hydra-chain-observer`). Now I want to have an end-to-end integration test for `hydra-explorer`, that does not concern itself with individual observations, but rather that the (latest) `hydra-chain-observer` can be used with `hydra-explorer`. That, plus some (golden) testing agains the `openapi` schemas should be enough test coverage.
+- Modifying `hydra` and `hydra-explorer` repositories to integration test new http-based reporting.
+  - Doing so offline from a plane is a bit annoying as both `nix` or `cabal` would be pulling dependencies from the internet.
+  - Working around using an alias to the `cabal` built binary:
+```
+        alias hydra-chain-observer=../../hydra/dist-newstyle/build/x86_64-linux/ghc-9.6.6/hydra-chain-observer-0.19.0/x/hydra-chain-observer/build/hydra-chain-observer/hydra-chain-observer
+```
+  - `cabal repl` is not picking up the `alias`, maybe need to add it to `PATH`?
+  - Adding a `export PATH=<path to binary>:$PATH` to `.envrc` is quite convenient
+- After connecting the two servers via a bounded queue, the test passes but sub-process are not gracefully stopped.
+
 ## 2025-01-21
 
 ### SB on stake certificate registration
