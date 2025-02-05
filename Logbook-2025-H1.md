@@ -1,5 +1,70 @@
 - [What ### is this about?](./Logbook)
 - [Older entries](./Logbook#monthly-index)
+# February 2025
+## 2025-02-05
+
+### SB on running conduit only once for projections
+
+- Current problem we want to solve is instead of passing a conduit to
+`mkProjection` function and running it inside we would like to stream data to
+all of the projections we have. 
+
+- Seems like this is easier said than done since we also rely on a projection
+result which is a `Projection` handle that is used to update the `TVar` inside.
+
+- I thought it might be a good idea to alter `mkProjection` and make  it run in
+`ConduitT` so it can receive events and propagate them further and then, in the
+end return the `Projection` handle. 
+
+- I made changes to the `mkProjection` that compile
+
+```
+mkProjection ::
+-  (MonadSTM m, MonadUnliftIO m) =>
++  MonadSTM m =>
+   model ->
+   -- | Projection function
+   (model -> event -> model) ->
+-  ConduitT () event (ResourceT m) () -> 
+-  m (Projection (STM m) event model)
+-mkProjection startingModel project eventSource = do
+-  tv <- newTVarIO startingModel
+-  runConduitRes $
+-    eventSource .| mapM_C (lift . atomically . update tv)
+-  pure
++  ConduitT event (Projection (STM m) event model) m ()
++mkProjection startingModel project = do
++  tv <- lift $ newTVarIO startingModel
++  meventSource <- await
++  _ <- case meventSource of
++    Nothing -> pure ()
++    Just eventSource ->
++      void $ yield eventSource .| mapM_C (atomically . update tv)
++  yield $
+     Projection
+       { getLatest = readTVar tv
+       , update = update tv
+```
+
+but the main issue is that I can't get the results of all projections we need in the end that easy.
+```
+-- does not compile
+headStatusP <- runConduitRes $ yield outputsC .| mkProjection Idle projectHeadStatus
+```
+- We need to be able to process streamed data from disk and also output like 5
+of these projections that do different things.
+- I discovered `sequenceConduits` which allows collection of the conduit result
+values.
+- Idea was to collect all projections which have the capability of receiving
+events as the conduit input.
+
+```
+[headStatusP] <- runConduit $ sequenceConduits [mkProjection Idle projectHeadStatus] >> sinkList
+```
+- Oh, just realized `sequenceConduits` need to have exactly the same type so my
+plan just failed
+
+I think I need to revisit our approach and start from scratch.
 
 # January 2025
 
