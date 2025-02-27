@@ -2,6 +2,82 @@
 - [Older entries](./Logbook#monthly-index)
 # February 2025
 
+## 2025-02-27
+### SB on state of things regarding api server memory consumption
+
+- There is no `CommandFailed` and `ClientEffect`
+
+- We don't have anymore `GetUTxO` client input therefore I had to call api
+using `GET /snapshot/utxo` request to obtain this information (in cluster
+tests)
+
+- For the tests that don't spin the api server I used `TestHydraClient` and
+it's `queryState` function to obtain the `HeadState` which in turn contains the
+head UTxO.
+
+- One important thing to note is that I had to add `utxoToCommit` in the
+snapshot projection in order to get the expected UTxO. This was a bug we had
+and nobody noticed.
+
+- We return `Greetings` and `InvalidInput` types from the api server without
+wrapping them into `TimedServerOutput` which is a bit annoying since now we
+need  to double parse json values in tests. If the decoding fails for
+`TimedServerOutput` we try to parse just the `ServerOutput`.
+
+Current problems:
+- After adding `/?history=yes` to hydra-cluster tests api client I started
+seeing `IncorrectAccessException` from the persistence. This is weird to me
+since all we do is read from the persistence event sink.
+
+- Querying the hydra node state in our Model tests to get the Head UTxO
+(instead of using GetUTxO client input) hangs sometimes and I don't see why.  I
+suspect this has something to do with threads spawned in the model tests:
+
+This is the diff, it looks benign: 
+```
+
+ waitForUTxOToSpend ::
+   forall m.
+-  (MonadTimer m, MonadDelay m) =>
++  MonadDelay m =>
+   UTxO ->
+   CardanoSigningKey ->
+   Value ->
+   TestHydraClient Tx m ->
+   m (Either UTxO (TxIn, TxOut CtxUTxO))
+-waitForUTxOToSpend utxo key value node = go 100
++waitForUTxOToSpend utxo key value node = do
++  u <- headUTxO node
++  threadDelay 1
++  if u /= mempty
++    then case find matchPayment (UTxO.pairs u) of
++      Nothing -> pure $ Left utxo
++      Just (txIn, txOut) -> pure $ Right (txIn, txOut)
++    else pure $ Left utxo
+  where
+-  go :: Int -> m (Either UTxO (TxIn, TxOut CtxUTxO))
+-  go = \case
+-    0 ->
+-      pure $ Left utxo
+-    n -> do
+-      node `send` Input.GetUTxO
+-      threadDelay 5
+-      timeout 10 (waitForNext node) >>= \case
+-        Just (GetUTxOResponse _ u)
+-          | u /= mempty ->
+-              maybe
+-                (go (n - 1))
+-                (pure . Right)
+-                (find matchPayment (UTxO.pairs u))
+-        _ -> go (n - 1)
+-
+   matchPayment p@(_, txOut) =
+     isOwned key p && value == txOutValue txOut
+
+```
+
+Model tests sometimes succeed but this is not good enough and we don't want anymore flaky tests.
+
 ## 2025-02-26
 
 ### SN troubleshooting unclean restarts on etcd branch
