@@ -1,6 +1,83 @@
 - [What ### is this about?](./Logbook)
 - [Older entries](./Logbook#monthly-index)
 # February 2025
+
+## 2025-02-26
+
+### SN troubleshooting unclean restarts on etcd branch
+
+- Started by investigating `hydra-cluster` tests failing, [for example this one](https://github.com/cardano-scaling/hydra/actions/runs/13542904108/job/37847803738?pr=1854#step:4:2644) erroring with
+```
+4) Test.EndToEnd, End-to-end on Cardano devnet, restarting nodes, close of an initial snapshot from re-initialized node is contested
+    Process "hydra-node (2)" exited with failure code: 1
+    Process stderr: RunServerException {ioException = Network.Socket.bind: resource busy (Address already in use), host = 0.0.0.0, port = 4002}
+```
+- Seems like the `hydra-node` is not shutting down cleanly and scenarios like this
+- Isolated [test scenarios](https://github.com/cardano-scaling/hydra/commit/609c03035e3112e1c43fdc2ce2fc323103eeee83) where we simply expect `withHydraNode` to start/stop and restart within a certain time and not fail
+- Testing these tests on master it worked fine?! Seems to have something to do with `etcd`?
+- When debugging `withHydraNode` and trying to port it to `typed-process`, I noticed that we don't need the `withHydraNode'` variant really -> merged them
+- Back to the tests.. why are they failing while the `hydra-node` binary seems to behave just fine interactively? 
+- With several `threadDelay` and prints all over the place I saw that the `hydra-node` spawns `etcd` as a sub-process, but when `withProcess` (any of its variants) results in `stopProcess`, the `etcd` child stays alive!
+- Issuing a ctrl+c on `ghci` has the `etcd` process log a signal detected and it shut downs
+- We are not sending `SIGINT` to the `etcd `process? Tried `interruptProcessGroupOf` in the `Etcd` module
+- My handlers (`finally` or `bracket`) are not called!? WTF moment
+- Found [this issue](https://github.com/haskell/process/issues/119) which mentions that `withProcess` sends `SIGTERM` that is not handled by default
+  - Some familiar faces on [this one](https://github.com/ndmitchell/shake/issues/169)
+  - [This](https://hackage.haskell.org/package/process-1.6.25.0/docs/System-Process.html#g:5) is also an interesting paragraph about how ctrl+c can be delegated to sub-process (not what we needed)
+- So the solution is two-fold:
+  - First, we need to make sure to send `SIGINT` to the `etcd` process whenever we are asked to shut down too (in the `Etcd` module)
+  - Also, we should initiate a graceful shutdown when the `hydra-node` receives `SIGTERM`
+    - This is a better approach than making `withHydraNode` send a `SIGINT` to `hydra-node`
+    - While that would work too, dealing `SIGTERM` in `hydra-node` is more generally useful
+    - For example a `docker stop` sends `SIGTERM` to the main proces in a container
+
+## 2025-02-19
+
+### SN working on etcd gprc client integration
+
+- When starting to use `grapesy` I had a conflict of `ouroboros-network` needing an older `network` than `grapesy`. Made me drop the ouroboros modules first.
+- Turns out we still depend transitively on the `ouroboros-network` packages (via `cardano-api`), but cabal resolver errors are even wors.
+- Adding a `allower-newer: network` still works
+- Is it fine to just use a newer version of `network` in the `ouroboros-network`?
+- The commits that bumped the upper bound does not indicate otherwise
+- Explicitly listed all packages in `allow-newer` and moved on with life
+
+## 2025-02-17
+
+### SN working on etcd network connectivity
+- Working on `PeerConnected` (or an equivalent) for `etcd` network.
+- Changing the inbound type to `Either Connectivity msg` does not work well with the `Authentication` layer?
+- The composition using `components` (ADR7: <https://hydra.family/head-protocol/adr/7>) is quite complicated and only allows for a all-or-nothing interface out of a component without much support for optional parts.
+- In particular, an `Etcd` component that delivers `Either Connectivity msg` as `inbound` messages cannot be composed easily with the `Authenticate` component that verifes signatures of incoming messages (it would need to understand that this is an `Either` and only do it for `Right msg`).
+- Instead, I explore expanding `NetworkCallback` to not only `deliver`, but also provide an `onConnectivity` callback.
+- After designing a more composable `onConnectivity` handling, I wondered how the `Etcd` component would be determinig connectivity.
+- The `etcdctl` command line tool offers a `member list` which returns a
+  list of members if on a majority cluster, e.g.
+```
+{"header":{"cluster<sub>id</sub>":8903038213291328342,"member<sub>id</sub>":1564273230663938083,"raft<sub>term</sub>":2},"members":\[{"ID":1564273230663938083,"name":"127.0.0.1:5001","peerURLs":\["<http://127.0.0.1:5001>"\],"clientURLs":\["<http://127.0.0.1:2379>"\]},{"ID":3728543818779710175,"name":"127.0.0.1:5002","peerURLs":\["<http://127.0.0.1:5002>"\],"clientURLs":\["<http://127.0.0.1:2380>"\]}\]}
+```
+- But when invoked on a minority cluster it returns
+```
+  {"level":"warn","ts":"2025-02-17T22:49:48.211708+0100","logger":"etcd-client","caller":"v3@v3.5.16/retry<sub>interceptor</sub>.<go:63>","msg":"retrying
+  of unary invoker
+  failed","target":"etcd-endpoints://0xc000026000/127.0.0.1:2379","attempt":0,"error":"rpc
+  error: code = DeadlineExceeded desc = context deadline exceeded"}
+  Error: context deadline exceeded
+```  
+- When it cannot connect to an `etcd` instance it returns
+```
+  {"level":"warn","ts":"2025-02-17T22:49:32.583103+0100","logger":"etcd-client","caller":"v3@v3.5.16/retry<sub>interceptor</sub>.<go:63>","msg":"retrying
+  of unary invoker
+  failed","target":"etcd-endpoints://0xc0004b81e0/127.0.0.1:2379","attempt":0,"error":"rpc
+  error: code = DeadlineExceeded desc = latest balancer error: last
+  connection error: connection error: desc = \\transport: Error while
+  dialing: dial tcp 127.0.0.1:2379: connect: connection refused\\"}
+  Error: context deadline exceeded
+```
+- When implementing `pollMembers`, suddenly the `waitMessages` was not blocked anymore?
+- While a litte crude, polling `member list` works nicely to get a full list of members (if we are connected to the majority cluster).
+- All this will change when we switch to a proper `grpc` client anyways
+
 ## 2025-02-05
 
 ### SB on running conduit only once for projections
