@@ -1,5 +1,90 @@
 - [What ### is this about?](./Logbook)
 - [Older entries](./Logbook#monthly-index)
+# March 2025
+
+## 2025-03-03
+
+###  SB on api server as the event sink
+
+- There are only two  problems left to solve here. First one being the
+`IncorrectAccessException` from persistence in the cluster tests. This one I
+have a plan on how to solve (have a way to register a thread that will append)
+and the other problem is some cluster tests fail since appropriate message was
+not observed. 
+- One example test is _persistence can load with empty commit_.
+
+- I wanted to verify is the messages are coming through since the test fails at
+`waitFor` and I see the messages propagated (but I don't see `HeadIsOpened`
+twice!)
+
+- Looking at the messages the `Greetings` message does not contain correct
+`HeadStatus` anymore! There was a projection that made sure to update this
+feeld in `Greetings` message but now we shuffled things around and I don't
+think this projection works any more. 
+
+- I see all messages correct (except headStatus in `Greetings`) but only
+propagated once (and we do restart the node in our test).
+
+- I see api server being spun up twice but second time I don't see message
+replay for some reason.
+
+- One funny thing is I see `ChainRollback` - perhaps something around this is
+broken?
+
+- I see one rebase mistake in `Monitoring` module that I reverted.
+
+- After some debugging I notice that the history loaded from the conduit is
+always empty list. This is the cause of our problems here!
+
+- Still digging around code to try and figure out what is happening. I see
+`HeadOpened` saved in persistence file and can't for the life of me figure out
+why it is not loaded on restart. I tried even passing in the complete intact
+event source conduit to make sure I am not consuming the conduit in the
+`Server` leaving it empty for the `WSServer` but this is not the problem I am
+having.
+
+- I remapped all projections to work with `StateChanged` instead of
+`ServerOutput` since it makes no sense to remap to `ServerOutput` just for
+that. 
+
+- Suspecting that `mapWhileC` is the problem since it would stop each time it
+can't convert some `StateEvent` to `ServerOutput` from disk! 
+
+- This was it - `mapWhileC` stops when it encounteres `Nothing` so it was not
+processing complete list of events! So happy to fix this.
+
+- Next is to tackle the `IncorrectAccessException` from persistence. I know why
+this happens (obviously we try to append from different thread) and sourcing
+the contents of a persistence file should not be guarded by correct thread id.
+In fact, we should allow all possible clients to accept (streamed) persistence
+contents and make sure to only append from one thread and that is the one in
+which hydra-node process is actually running.
+
+- I added another field to `PersistenceIncremental` called `registerThread` and
+it's sole purpose is to register a thread in which we run in - so that we are
+able to append (I also removed the check for thread id from `source` and moved
+it to `append` )
+
+- Ok, this was not the fix I was looking for. The registerThread is hidden in
+the persistence handle so if you don't have access to it from the outside how
+would you register a thread (for example in our tests). 
+
+- I ended up registering a thread id on `append` if it doesn't exist and do a
+check if it is there but see one failure:
+```
+
+  test/Hydra/PersistenceSpec.hs:59:5:
+  1) Hydra.Persistence.PersistenceIncremental it cannot load from a different thread once having started appending
+       uncaught exception: IOException of type ResourceBusy
+       /tmp/hydra-persistence-33802a411f862b7a/data: openBinaryFile: resource busy (file is locked)
+       (after 1 test)
+         []
+         [String "WT",Null,Null]
+
+```
+
+I still need to investigate.
+
 # February 2025
 
 ## 2025-02-27
