@@ -2,6 +2,21 @@
 - [Older entries](./Logbook#monthly-index)
 # March 2025
 
+## 2025-03-04
+
+### SB on fixing the persistence bug
+
+- Continuing where I left off yesterday - to fix a single test that should throw `IncorrectAccessException` but instead I saw yesterday:
+```
+ uncaught exception: IOException of type ResourceBusy
+```
+
+- When I sprinkle some `spy'` to see the values of actually thread ids I don't get this exception anymore, just the test fails. So the exception is tightly coupled with how we check for threads in the `PersistenceIncremental` handle.
+- I tried labeling the threads and using `throwTo` from `MonadFork` but the result is the same.
+- Tried using `withBinaryFile` in both `source` and `append` and use `conduit` to stream from/to file but that didn't help.
+- Tried using `bracket` with `openBinaryFile` and then sink/source handle in the callback but the results are the same.
+- What is happening here?
+
 ## 2025-03-03
 
 ###  SB on api server as the event sink
