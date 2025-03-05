@@ -4,7 +4,7 @@
 
 ## 2025-03-05
 
-### FT on SideLoad-Snapshot: 
+### FT on SideLoad-Snapshot
 
 - Trying to reproduce a head becoming stuck in BehaviorSpec when a node starts with an invalid ledger.
 
