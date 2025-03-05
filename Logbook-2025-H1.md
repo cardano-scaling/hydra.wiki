@@ -8,24 +8,25 @@
 
 - Trying to reproduce a head becoming stuck in BehaviorSpec when a node starts with an invalid ledger.
 
-- Having oneMonth in BehaviorSpec waitUntilMatch makes it harder to debug. Reduced it to (6 * 24 * 3) and now I get to see the full outputs.
+- Having oneMonth in BehaviorSpec's waitUntilMatch makes debugging harder. Reduced it to (6 * 24 * 3), allowing full output visibility.
 
-- After Bob reconnects using a valid ledger, we expected him to accept the tx if being re-submitted by him, but it turns out that he rejects it.
+- After Bob reconnects using a valid ledger, we expected him to accept the transaction if re-submitted by him, but he rejects it instead.
 
-- Its uncertain weather Bob is rejecting the resubmission or smth else, so I need to wait until all txs are dropped from queue.
+- It's uncertain whether Bob is rejecting the resubmission or something else, so I need to wait until all transactions are dropped from the queue.
 
-- Found that when bob is resubmitting he is on Idle, when he is expected to restart on Initial state.
+- Found that when Bob is resubmitting, he is in Idle state when he is expected to restart in Initial state.
 
-- This is interesting as if a party suffered from a disk error and its persistence is lost side-loading may allow the party to resume until certain point in time.
-> The idea is valid but we should not accept a side-load when on Idle, only when in Open state.
+- This is interesting, as if a party suffers a disk error and loses persistence, side-loading may allow it to resume up to a certain point in time.  
+  
+- The idea is valid, but we should not accept a side-load when in Idle state—only when in Open state.
 
-* It seems this is the first time we attempt to restart a node in BehaviorSpec. Now looking if this is the right place or should I design the scenario differently.
+- It seems this is the first time we attempt to restart a node in BehaviorSpec. Now checking if this is the right place or if I should design the scenario differently.
 
-* When trying to restart the node from existing sources we noticed the need to use the `hydrate` function. This is a hint that we should not be forcing to reproduce this scenario on BehaviorSpec.
+- When trying to restart the node from existing sources, we noticed the need to use the `hydrate` function. This suggests we should not force reproducing this scenario in BehaviorSpec.
 
-- NodeSpec does not seems to be the right place either given we don't have multiple peers connected to each other.
+- NodeSpec does not seem to be the right place either, as we don't have multiple peers connected to each other.
 
-- Trying to reproduce the scenario at the e2e level now sitting on top of etcd network.
+- Trying to reproduce the scenario at the E2E level, now running on top of an etcd network.
 
 ## 2025-03-04
 
