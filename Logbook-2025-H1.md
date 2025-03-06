@@ -2,7 +2,7 @@
 - [Older entries](./Logbook#monthly-index)
 # March 2025
 
-## 2025-03-5
+## 2025-03-06
 
 ### FT on SideLoad-Snapshot
 
