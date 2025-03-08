@@ -2,6 +2,16 @@
 - [Older entries](./Logbook#monthly-index)
 # March 2025
 
+## 2025-03-07
+
+### FT on SideLoad-Snapshot
+
+- Now that we have a head stuck on the initial snapshot, I want to explore how we can introspect the node state from the client side, as this will be necessary to create the side-load request.
+
+- Projecting the latest SnapshotConfirmed seems straightforward, but projecting the latest SeenSnapshot introduces code duplication in HeadLogic.aggregate and the ServerOutput projection.
+
+- These projections currently conflict heavily with pull request #1860. For that reason, we are postponing these changes until it is merged.
+
 ## 2025-03-06
 
 ### FT on SideLoad-Snapshot
