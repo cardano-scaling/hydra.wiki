@@ -2,6 +2,24 @@
 - [Older entries](./Logbook#monthly-index)
 # March 2025
 
+## 2025-03-10
+
+### FT on SideLoad-Snapshot
+
+- Added an endpoint to GET the latest confirmed snapshot, which is needed to construct the side-load request, but it does not include information about the latest seen snapshot. Waiting on pull#1860 to enhance it.  
+
+- In our scenario, the head got stuck on InitialSnapshot. This means that during side-loading, we must act similarly to clear pending transactions (pull#1840).  
+
+- Wonder if the side-loaded snapshot version should be exactly the same as the current one, given that version bumping requires L1 interaction.  
+
+- Also unclear if we should validate utxoToCommit and utxoToDecommit on the provided snapshot to match the last known state.  
+
+- Concerned that a head can become stuck during a Recover or Decommit client input.  
+
+- SideLoadSnapshot is the first ClientInput that contains a headId and must be verified when received by the node.  
+
+- Uncertain whether WaitOnNotApplicableTx for localTxs not present in the side-loaded confirmed snapshot would trigger automatic re-submission.
+
 ## 2025-03-07
 
 ### FT on SideLoad-Snapshot
