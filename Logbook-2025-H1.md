@@ -10,7 +10,7 @@
 
 - Projecting the latest SnapshotConfirmed seems straightforward, but projecting the latest SeenSnapshot introduces code duplication in HeadLogic.aggregate and the ServerOutput projection.
 
-- These projections currently conflict heavily with pull request #1860. For that reason, we are postponing these changes until it is merged.
+- These projections currently conflict heavily with pull#1860. For that reason, we are postponing these changes until it is merged.
 
 ## 2025-03-06
 
