@@ -20,6 +20,8 @@
 
 - Uncertain whether WaitOnNotApplicableTx for localTxs not present in the side-loaded confirmed snapshot would trigger automatic re-submission.
 
+- I think this feature should not be added to TUI since it is not part of the core protocol or user journey.
+
 ## 2025-03-07
 
 ### FT on SideLoad-Snapshot
