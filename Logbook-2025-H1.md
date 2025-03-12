@@ -2,6 +2,81 @@
 - [Older entries](./Logbook#monthly-index)
 # March 2025
 
+## 2025-03-12
+
+### SB on figuring out what happened in our Head
+
+- The situation is that we are unable to close because of `H13`
+`MustNotChangeVersion`
+
+- This happens because the version in the input datum (open datum) does not
+match with the version in the output (close datum).
+
+- Local state says I am on version 3 and onchain it seems the situation is the
+same - 3! But this can't be since the onchain check would pass then. This is
+how the datum looks
+https://preview.cexplorer.io/datum/8e4bd7ac38838098fbf23e5702653df2624bcfa4cf0c5236498deeede1fdca78
+
+- Looking at the state it seems like we try to close, the snapshot version
+contains correct version (3) but `openVersion` is still at 2:
+```
+  ...
+                  "utxoToCommit": null,
+                  "utxoToDecommit": null,
+                  "version": 3
+                },
+                "tag": "ConfirmedSnapshot"
+              },
+              "headId": "50bb0874ae28515a2cff9c074916ffe05500a3b4eddea4178d1bed0b",
+              "headParameters": {
+                "contestationPeriod": 300,
+                "parties": [
+...
+              "openVersion": 2,
+              "tag": "CloseTx"
+            },
+            "tag": "OnChainEffect"
+          }
+		  
+```
+- Question is how did we get to this place? It must be that my node didn't
+observe and emit one `CommmitFinalized` which is when we do the version update - upon increment observation.
+
+- There are 24 lines with `CommitFinalize` message - only go up to version 2
+while there are 36 lines with `CommitRecorded` - it seems like one recorded
+commit was not finalized for whatever reason. 
+
+- `OnIncrementTx` shows up 8 times in the logs but in reality it is tied to
+only two increments so the third one was never observed.
+
+- `OnDepositTx` shows up 12 times in the logs but they are related to only two
+deposits.
+
+- Could it be that the decommit failed instead?
+- There is one `DecommitRecorded` and one `DecommitFinalized` so it seems good.
+- Seems like we have `CommitRecorded` for: 
+	- `"utxoToCommit":{"4b31dd7db92bde4359868911c1680ea28c0a38287a4e5b9f3c07086eca1ac26a#0"`
+	- `"utxoToCommit":{"4b31dd7db92bde4359868911c1680ea28c0a38287a4e5b9f3c07086eca1ac26a#1"`
+	- `"utxoToCommit":{"22cb19c790cd09391adf2a68541eb00638b8011593b3867206d2a12a97f4bf0d#0"`
+- We received `CommitFinalized` for:
+- "theDeposit":"44fa1bc9b04d2ffee50fd84088517c3f7b530353834e7c678fdd05073881cb40"
+	- "theDeposit":"5b93f95068148482a1e27979517e8ab467f85e72551cfc9baaa2086a60e7353a"
+	
+- So one commit was never finalized but it is a bit hard to connect recorded and finalized commits.
+- `OnDepositTx` was seen for txids:
+	  - 44fa1bc9b04d2ffee50fd84088517c3f7b530353834e7c678fdd05073881cb40 
+	  - 5b93f95068148482a1e27979517e8ab467f85e72551cfc9baaa2086a60e7353a 
+	  - 83e7c36a9d4727e00169409f869d0f94737672c7e87850632b9efe1637f8ef8f 
+- `OnIncrementTx` was seen for:
+	- 44fa1bc9b04d2ffee50fd84088517c3f7b530353834e7c678fdd05073881cb40
+	-  5b93f95068148482a1e27979517e8ab467f85e72551cfc9baaa2086a60e7353a
+	so we missed to observe deposit `83e7c36a9d4727e00169409f869d0f94737672c7e87850632b9efe1637f8ef8f
+	https://preview.cexplorer.io/tx/83e7c36a9d4727e00169409f869d0f94737672c7e87850632b9efe1637f8ef8f#data
+	
+- Question is what to do with this Head? Can it be closed somehow?
+- We should query the deposit address to see what kind of UTxOs are available
+there.
+
 ## 2025-03-10
 
 ### FT on SideLoad-Snapshot
