@@ -4,6 +4,26 @@
 
 ## 2025-03-12
 
+## SB on Model tests weird behavior
+
+- Currently I had to sprinkle `treadDelay` here and there in the model tests
+since otherwise they hang for a long time and eventually (I think) report the
+shrinked values that fail the test.
+
+- This problem is visible mainly in CI where the resources available are not so
+big, locally the same tests pass.
+
+- If I remove the threadDelay the memory grows really big and I need to kill
+the process.
+
+- This started happening when I had to replace `GetUTxO` which no longer exists
+with `queryState`
+
+- I looked at this with NS and found out that we were missing to wait for all
+nodes to see a `DecommitFinalized` - we were waiting only on _our_ node to see
+it. This seemed to have fixed the model test and was a bit surprising to be
+this easy since I expected a lot of problems in finding out what went wrong.
+
 ### SB on figuring out what happened in our Head
 
 - The situation is that we are unable to close because of `H13`
