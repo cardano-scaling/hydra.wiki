@@ -2,6 +2,46 @@
 - [Older entries](./Logbook#monthly-index)
 # March 2025
 
+## 2025-03-24
+
+### SB on pending deposits bug
+
+- It seems like we have a bug in displaying our pending deposits where deposits
+that are already incremented or recovered still show when doing a request to
+hydra-node api `/commits`.
+
+- I extended one e2e test we had related to pending deposits and added one
+check after all others where I spin up again two hydra-nodes and call the
+endpoint to see if all pending deposits are cleared. 
+
+```
+✦ ➜ cabal test hydra-cluster --test-options='--match="can see pending deposits" --seed 278123554'
+
+```
+- The test seems flaky but in general it almost always fails.
+
+- From just looking at the code I couldn't see anything weird
+
+- Found one weird thing: I asserted that in the node-1 state file there are
+three `CommitRecorded` and three `CommitRecovered` but in node-2 state file
+there are two `CommitRecovered` missing. 
+
+- Is the whole bug related to who does the recovering/recording?
+
+- The test outcome although red shows correct txids for the non-recovered txs
+
+- We only assert node-1 sees all `CommitRecover` messages but don't do it for
+the node-2 since that node is shut down at this point (in order to be able to
+prevent deposits from kicking in).
+
+- Is this a non-issue after all? I think so since we stop one node and then try
+to assert that after restart it sees some other commits being recovered but
+those were never recorded in the node local state. What is weird is that the
+test was flaky but using constant seed yields always the same results.
+
+- If a node fails to see `OnIncrementTx` then the deposit is stuck in pending
+local state forever.
+
 ## 2025-03-12
 
 ## SB on Model tests weird behavior
