@@ -55,6 +55,209 @@ that subset of final utxo is there (disregarding the change output).
 - Changes in fanout observation boiled down to `findPubKeyOutputs $ utxoFromTx
 tx`
 
+## SB on memory leak on loading events from disk
+
+- Midnight people have reported that they still see some memory issues when
+loading a huge state file from disk.
+
+- The main problem is making sure the fix works, I still don't have a good idea
+on how to make sure my changes reduce the memory consumption.
+
+- Problem lies in this piece of code:
+  
+```
+ (lastEventId, (headState, chainStateHistory)) <-
+    runConduitRes $
+      sourceEvents eventSource
+        .| getZipSink
+          ( (,)
+              <$> ZipSink (foldMapC (Last . pure . getEventId))
+              <*> ZipSink recoverHeadStateC
+          )
+...
+
+recoverHeadStateC =
+    mapC stateChanged
+      .| getZipSink
+        ( (,)
+            <$> ZipSink (foldlC aggregate initialState)
+            <*> ZipSink (foldlC aggregateChainStateHistory $ initHistory initialChainState)
+        )
+
+```
+ and of course the way we create `PersistenceIncremental` which is responsible
+for reading the file (`sourceEvents eventSource` part).
+ 
+```
+ sourceFileBS fp
+          .| linesUnboundedAsciiC
+          .| mapMC
+            ( \bs ->
+                case Aeson.eitherDecodeStrict' bs of
+                  Left e -> ...
+                  Right decoded -> ...
+            )
+```
+
+- Initially  I noticed the usage of `foldlC` which is strict and thought
+perhaps this is the problem but could not find lazy alternative and in general
+I don't believe this is the real issue.
+
+- I am more keen to investigate this code: 
+```
+ sourceFileBS fp
+          .| linesUnboundedAsciiC
+          .| mapMC ...
+```
+- `linesUnboundedAsciiC` could be the cause since I believe it is converting the whole stream 
+```
+Convert a stream of arbitrarily-chunked textual data into a stream of data
+where each chunk represents a single line. Note that, if you have
+unknownuntrusted input, this function is unsafe/, since it would allow an
+attacker to form lines of massive length and exhaust memory.
+
+```
+
+- I also found an interesting function `peekForeverE` that should _Run a
+consuming conduit repeatedly, only stopping when there is no more data
+available from upstream._
+
+- Could I use benchmarks to simulate heavy load from disk?
+
+- I just tried running the benchmarks with and without one line change and it
+seems like the memory consumption is reduced
+  - BEFORE -> 
+```
+Average confirmation time (ms): 57.599974154
+P99: 76.48237684999998ms
+P95: 67.55752405ms
+P50: 56.9354805ms
+Invalid txs: 0
+
+### Memory data
+
+ | Time | Used | Free |
+|------|------|------|
+ | 2025-03-27 15:39:59.474482067 UTC | 14.2G | 35.1G |
+ | 2025-03-27 15:40:04.474412824 UTC | 14.4G | 34.9G |
+ | 2025-03-27 15:40:09.474406479 UTC | 14.4G | 34.9G |
+ | 2025-03-27 15:40:14.474403701 UTC | 14.4G | 34.8G |
+ | 2025-03-27 15:40:19.47445777 UTC | 14.4G | 34.8G |
+ | 2025-03-27 15:40:24.474392458 UTC | 14.4G | 34.8G |
+ | 2025-03-27 15:40:29.474439923 UTC | 14.4G | 34.8G |
+ | 2025-03-27 15:40:34.474408859 UTC | 14.5G | 34.7G |
+ | 2025-03-27 15:40:39.474436556 UTC | 14.4G | 34.7G |
+ | 2025-03-27 15:40:44.474414945 UTC | 14.5G | 34.7G |
+
+Confirmed txs/Total expected txs: 300/300 (100.00 %)
+Average confirmation time (ms): 9.364033643
+P99: 19.919154109999997ms
+P95: 15.478096ms
+P50: 7.7630015ms
+Invalid txs: 0
+
+### Memory data
+
+ | Time | Used | Free |
+|------|------|------|
+ | 2025-03-27 15:40:55.995225272 UTC | 14.2G | 35.1G |
+ | 2025-03-27 15:41:00.995294779 UTC | 14.2G | 35.1G |
+ | 2025-03-27 15:41:05.995309124 UTC | 14.2G | 35.1G |
+ | 2025-03-27 15:41:10.995299687 UTC | 14.3G | 35.0G |
+ | 2025-03-27 15:41:15.995284362 UTC | 14.3G | 35.0G |
+ | 2025-03-27 15:41:20.995281122 UTC | 14.3G | 35.0G |
+
+
+```
+- AFTER ->
+```
+Average confirmation time (ms): 57.095020378
+P99: 72.8903286ms
+P95: 66.89188805ms
+P50: 57.172249ms
+Invalid txs: 0
+
+### Memory data
+
+ | Time | Used | Free |
+|------|------|------|
+ | 2025-03-27 15:37:47.726878831 UTC | 13.7G | 35.6G |
+ | 2025-03-27 15:37:52.726824668 UTC | 13.9G | 35.5G |
+ | 2025-03-27 15:37:57.726768654 UTC | 14.0G | 35.3G |
+ | 2025-03-27 15:38:02.72675874 UTC | 14.0G | 35.3G |
+ | 2025-03-27 15:38:07.726756126 UTC | 14.0G | 35.3G |
+ | 2025-03-27 15:38:12.726795633 UTC | 14.0G | 35.2G |
+ | 2025-03-27 15:38:17.726793141 UTC | 14.1G | 35.2G |
+ | 2025-03-27 15:38:22.726757309 UTC | 14.1G | 35.1G |
+ | 2025-03-27 15:38:27.726764279 UTC | 14.1G | 35.1G |
+ | 2025-03-27 15:38:32.726781991 UTC | 14.1G | 35.1G |
+
+Confirmed txs/Total expected txs: 300/300 (100.00 %)
+Average confirmation time (ms): 9.418157436
+P99: 19.8506584ms
+P95: 15.841609050000002ms
+P50: 7.821248000000001ms
+Invalid txs: 0
+
+### Memory data
+
+ | Time | Used | Free |
+|------|------|------|
+ | 2025-03-27 15:38:45.195815881 UTC | 13.8G | 35.6G |
+ | 2025-03-27 15:38:50.195894922 UTC | 14.0G | 35.4G |
+ | 2025-03-27 15:38:55.19592388 UTC | 13.8G | 35.5G |
+ | 2025-03-27 15:39:00.195971592 UTC | 14.1G | 35.2G |
+ | 2025-03-27 15:39:05.195891924 UTC | 14.3G | 35.0G |
+ | 2025-03-27 15:39:10.195897911 UTC | 14.3G | 35.0G |
+
+
+```
+- I think I could try to keep the state file after running the benchmarks and
+then try to start a hydra-node using this (hopefully huge) state file and then
+peek into prometheus metrics to observe reduced memory usage.
+
+- What I find weird is that the same persistence functions are used in the api
+server but there is no report leakage there - perhaps it boils down on how we
+consume this stream?
+
+- Managed to get a state file with over 300k events so let's see if we can
+measure reduced usage.
+
+- This is my invocation of hydra-node so I can copy paste it when needed:
+```
+./result/bin/hydra-node \
+  --node-id 1 --api-host 127.0.0.1  \
+  --monitoring-port 6000 \
+  --hydra-signing-key /home/v0d1ch/code/hydra/memory/state-0/me.sk \
+  --hydra-scripts-tx-id "8f46dbf87bd7eb849c62241335fb83b27e9b618ea4d341ffc1b2ad291c2ad416,25f236fa65036617306a0aaf0572ddc1568cee0bc14aee14238b1196243ecddd,59a236ac22eb1aa273c4bcd7849d43baddd8fcbc5c5052f2eb074cdccbe39ff4" \
+  --cardano-signing-key /home/v0d1ch/code/hydra/memory/1.sk \
+  --ledger-protocol-parameters /home/v0d1ch/code/hydra/memory/state-0/protocol-parameters.json \
+  --testnet-magic 42 \
+  --contestation-period 10 \
+  --deposit-deadline 10 \
+  --node-socket /home/v0d1ch/code/hydra/memory/node.socket \
+  --persistence-dir /home/v0d1ch/code/hydra/memory/state-0 
+ 
+```
+
+- Didn't find the time to properly connect to some tool to measure the memory
+but by looking at the timestamps between `LoadindState` and `LoadedState`
+traces I can see that new changes give **MUCH** better performance:
+
+```
+With the current master:
+
+start loading timestamp":"2025-03-27T17:12:08.57862623Z
+loaded        timestamp":"2025-03-27T17:12:28.991870713Z
+
+With one-liner change:   
+
+start loading timestamp":"2025-03-27T16:58:54.055623085Z
+loaded        timestamp":"2025-03-27T16:59:15.05648201Z
+```
+- It looks like it took us 20 seconds to load around 335 mb state file and new
+change reduces this to around a second!
+
 ## 2025-03-24
 
 ### SB on pending deposits bug
