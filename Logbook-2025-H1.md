@@ -49,6 +49,12 @@ but the overall test is red since we construct artificial TxIns in `utxoFromTx`
 expected outputs but they also contain change output that returns some ada to
 the hydra-node wallet. Life is not simple.
 
+- In the end I changed all tests that match exactly on final utxo to make sure
+that subset of final utxo is there (disregarding the change output).
+
+- Changes in fanout observation boiled down to `findPubKeyOutputs $ utxoFromTx
+tx`
+
 ## 2025-03-24
 
 ### SB on pending deposits bug
