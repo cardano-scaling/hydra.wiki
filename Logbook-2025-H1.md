@@ -32,11 +32,9 @@
 - Using `hT` a linear growth of memory can be seen quite easily.
 
 - First idea: `lastEventId` conduit was using `foldMapC` which might be building thunks via `mappend`
-
   - Nope, that was not the issue.
 
 - That was not the issue.. disabling aggregation of `chainStateHistory` and only load `headState` next.
-
   - Still linear growth.. so the culprit most likely is inside the main loading of `headState` (besides other issues?)
 
 - Let's turn on `StrictData` on all of `HeadLogic` as a first stab at seeing more stricture usage of `HeadState` et al.
@@ -79,6 +77,20 @@
   - The biggest things on the heap are bytes, thunks and types related to a cardano transaction body.
 ![hydra-node](https://github.com/user-attachments/assets/00c45e4c-ec3b-4077-966e-b81de16a9208)
 
+- Going back to zero in on branches of `aggregate` via exclusion
+    - Disabling all `CoordinatedHeadState` modifications makes memory usage
+    minimal again
+    - Enabling `SnapshotConfirmed` -\> still bounded
+    - Enabling `PartySignedSnapshot` -\> still bounded
+    - Enabling `SnapshotRequested` -\> growing!
+    - Without `allTxs` update -\> bounded!
+    - This line creates thunks!?
+    `allTxs = foldr Map.delete allTxs requestedTxIds`
+    - Neither, forcing `allTxs` nor `requestedTxIds` helped
+    - Is it really only this line? enableing all other `aggregate` updates
+    to `CoordinatedHeadState`
+    - It's both `allTxs` usages
+    - If we only make `allTxs` field strict? -\> Bounded!
 
 ## 2025-03-27
 
