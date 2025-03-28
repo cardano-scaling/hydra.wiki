@@ -74,8 +74,11 @@
   - `StrictData` on `HeadLogic.Outcome` does not fix it … so it must be something related to the `HeadState`.
 
   - The retainer profile actually points quite clearly to `aggregate`.
+![heap-retainers](https://github.com/user-attachments/assets/48f0c90f-77a4-4946-85a6-51dc80f9d4ed)
 
   - The biggest things on the heap are bytes, thunks and types related to a cardano transaction body.
+![hydra-node](https://github.com/user-attachments/assets/00c45e4c-ec3b-4077-966e-b81de16a9208)
+
 
 ## 2025-03-27
 
