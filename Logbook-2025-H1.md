@@ -16,26 +16,6 @@
        973,747,296 bytes maximum residency (53 sample(s))
         24,460,192 bytes maximum slop
               2033 MiB total memory in use (0 MiB lost due to fragmentation)
-
-                                       Tot time (elapsed)  Avg pause  Max pause
-    Gen  0     35500 colls, 35500 par    6.562s   6.031s     0.0002s    0.0015s
-    Gen  1        53 colls,    52 par    7.762s   3.776s     0.0712s    0.3378s
-
-    Parallel GC work balance: 19.13% (serial 0%, perfect 100%)
-
-    TASKS: 11 (1 bound, 10 peak workers (10 total), using -N4)
-
-    SPARKS: 0 (0 converted, 0 overflowed, 0 dud, 0 GC'd, 0 fizzled)
-
-    INIT    time    0.002s  (  0.002s elapsed)
-    MUT     time   47.969s  ( 47.732s elapsed)
-    GC      time   14.324s  (  9.807s elapsed)
-    EXIT    time    0.130s  (  0.009s elapsed)
-    Total   time   62.426s  ( 57.550s elapsed)
-
-    Alloc rate    3,162,691,065 bytes per MUT second
-
-    Productivity  76.8% of total user, 82.9% of total elapsed
   ```
 
 - The `peekForeverE` in
@@ -47,26 +27,6 @@
        973,732,032 bytes maximum residency (53 sample(s))
         24,545,088 bytes maximum slop
               2033 MiB total memory in use (0 MiB lost due to fragmentation)
-
-                                       Tot time (elapsed)  Avg pause  Max pause
-    Gen  0     35500 colls, 35500 par    6.375s   5.852s     0.0002s    0.0012s
-    Gen  1        53 colls,    52 par    7.315s   3.683s     0.0695s    0.3701s
-
-    Parallel GC work balance: 17.17% (serial 0%, perfect 100%)
-
-    TASKS: 11 (1 bound, 10 peak workers (10 total), using -N4)
-
-    SPARKS: 0 (0 converted, 0 overflowed, 0 dud, 0 GC'd, 0 fizzled)
-
-    INIT    time    0.001s  (  0.001s elapsed)
-    MUT     time   47.875s  ( 47.611s elapsed)
-    GC      time   13.691s  (  9.536s elapsed)
-    EXIT    time    0.130s  (  0.002s elapsed)
-    Total   time   61.696s  ( 57.150s elapsed)
-
-    Alloc rate    3,168,938,267 bytes per MUT second
-
-    Productivity  77.6% of total user, 83.3% of total elapsed
   ```
 
 - Using `hT` a linear growth of memory can be seen quite easily.
@@ -93,24 +53,6 @@
          9,967,848 bytes maximum residency (2387 sample(s))
            215,600 bytes maximum slop
                 43 MiB total memory in use (0 MiB lost due to fragmentation)
-
-                                       Tot time (elapsed)  Avg pause  Max pause
-    Gen  0     33409 colls, 33409 par    6.618s   6.056s     0.0002s    0.0018s
-    Gen  1      2387 colls,  2386 par   24.174s  13.892s     0.0058s    0.0488s
-
-    Parallel GC work balance: 31.55% (serial 0%, perfect 100%)
-
-    TASKS: 11 (1 bound, 10 peak workers (10 total), using -N4)
-
-    SPARKS: 0 (0 converted, 0 overflowed, 0 dud, 0 GC'd, 0 fizzled)
-
-    INIT    time    0.003s  (  0.003s elapsed)
-    MUT     time   51.428s  ( 51.180s elapsed)
-    GC      time   30.793s  ( 19.948s elapsed)
-    EXIT    time    0.001s  (  0.009s elapsed)
-    Total   time   82.225s  ( 71.140s elapsed)
-
-    Alloc rate    2,958,998,632 bytes per MUT second
   ```
 
 - Trying to narrow in exact source of memory leak so I do not need to put bangs everywhere
