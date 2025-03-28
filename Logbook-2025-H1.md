@@ -2,7 +2,142 @@
 - [Older entries](./Logbook#monthly-index)
 # March 2025
 
-## SB on fanout utxo bug
+## 2025-03-28
+
+### SN on memory leak
+
+- Non-profiled Haskell binaries can be inspected using `-s` and `-hT` RTS arguments
+
+- Running the `hydra-node` using a 2GB state file as provided by GD the node will load the state and then fail on mismatched keys (as we have not the right ones):
+  
+  ```
+   151,712,666,608 bytes allocated in the heap
+    14,411,335,656 bytes copied during GC
+       973,747,296 bytes maximum residency (53 sample(s))
+        24,460,192 bytes maximum slop
+              2033 MiB total memory in use (0 MiB lost due to fragmentation)
+
+                                       Tot time (elapsed)  Avg pause  Max pause
+    Gen  0     35500 colls, 35500 par    6.562s   6.031s     0.0002s    0.0015s
+    Gen  1        53 colls,    52 par    7.762s   3.776s     0.0712s    0.3378s
+
+    Parallel GC work balance: 19.13% (serial 0%, perfect 100%)
+
+    TASKS: 11 (1 bound, 10 peak workers (10 total), using -N4)
+
+    SPARKS: 0 (0 converted, 0 overflowed, 0 dud, 0 GC'd, 0 fizzled)
+
+    INIT    time    0.002s  (  0.002s elapsed)
+    MUT     time   47.969s  ( 47.732s elapsed)
+    GC      time   14.324s  (  9.807s elapsed)
+    EXIT    time    0.130s  (  0.009s elapsed)
+    Total   time   62.426s  ( 57.550s elapsed)
+
+    Alloc rate    3,162,691,065 bytes per MUT second
+
+    Productivity  76.8% of total user, 82.9% of total elapsed
+  ```
+
+- The `peekForeverE` in
+  <https://github.com/cardano-scaling/hydra/pull/1919> seem not to make
+  any difference: 
+  ```
+   151,712,692,632 bytes allocated in the heap
+    14,409,258,352 bytes copied during GC
+       973,732,032 bytes maximum residency (53 sample(s))
+        24,545,088 bytes maximum slop
+              2033 MiB total memory in use (0 MiB lost due to fragmentation)
+
+                                       Tot time (elapsed)  Avg pause  Max pause
+    Gen  0     35500 colls, 35500 par    6.375s   5.852s     0.0002s    0.0012s
+    Gen  1        53 colls,    52 par    7.315s   3.683s     0.0695s    0.3701s
+
+    Parallel GC work balance: 17.17% (serial 0%, perfect 100%)
+
+    TASKS: 11 (1 bound, 10 peak workers (10 total), using -N4)
+
+    SPARKS: 0 (0 converted, 0 overflowed, 0 dud, 0 GC'd, 0 fizzled)
+
+    INIT    time    0.001s  (  0.001s elapsed)
+    MUT     time   47.875s  ( 47.611s elapsed)
+    GC      time   13.691s  (  9.536s elapsed)
+    EXIT    time    0.130s  (  0.002s elapsed)
+    Total   time   61.696s  ( 57.150s elapsed)
+
+    Alloc rate    3,168,938,267 bytes per MUT second
+
+    Productivity  77.6% of total user, 83.3% of total elapsed
+  ```
+
+- Using `hT` a linear growth of memory can be seen quite easily.
+
+- First idea: `lastEventId` conduit was using `foldMapC` which might be building thunks via `mappend`
+
+  - Nope, that was not the issue.
+
+- That was not the issue.. disabling aggregation of `chainStateHistory` and only load `headState` next.
+
+  - Still linear growth.. so the culprit most likely is inside the main loading of `headState` (besides other issues?)
+
+- Let's turn on `StrictData` on all of `HeadLogic` as a first stab at seeing more stricture usage of `HeadState` et al.
+
+- This works! Making `HeadLogic{.State, .Outcome}` all `StrictData` already pushes the heap usage down ~5MB!
+
+- Possible explanation: With gigabytes of state updates we have almost exclusively `TransactionReceived` et al state changes. In the `aggregate` we usually build up thunks like `allTxs = allTxs <> fromList [(txId tx, tx)]` which will leak memory until forced into one concrete list when showing the `HeadState` first (which will probably collapse the memory usage again).
+
+- With `StrictData` we have a maximum residency of 10MB after loading 2GB of state events:
+  
+  ```
+   152,176,815,256 bytes allocated in the heap
+    16,702,572,088 bytes copied during GC
+         9,967,848 bytes maximum residency (2387 sample(s))
+           215,600 bytes maximum slop
+                43 MiB total memory in use (0 MiB lost due to fragmentation)
+
+                                       Tot time (elapsed)  Avg pause  Max pause
+    Gen  0     33409 colls, 33409 par    6.618s   6.056s     0.0002s    0.0018s
+    Gen  1      2387 colls,  2386 par   24.174s  13.892s     0.0058s    0.0488s
+
+    Parallel GC work balance: 31.55% (serial 0%, perfect 100%)
+
+    TASKS: 11 (1 bound, 10 peak workers (10 total), using -N4)
+
+    SPARKS: 0 (0 converted, 0 overflowed, 0 dud, 0 GC'd, 0 fizzled)
+
+    INIT    time    0.003s  (  0.003s elapsed)
+    MUT     time   51.428s  ( 51.180s elapsed)
+    GC      time   30.793s  ( 19.948s elapsed)
+    EXIT    time    0.001s  (  0.009s elapsed)
+    Total   time   82.225s  ( 71.140s elapsed)
+
+    Alloc rate    2,958,998,632 bytes per MUT second
+  ```
+
+- Trying to narrow in exact source of memory leak so I do not need to put bangs everywhere
+
+  - `allTxs` and `localTxs` assignments are not the source of it .. maybe the `coordinatedHeadState` record update?
+
+  - No .. also not really. Maybe it's time to recompile with `profiling` enabled and make some coffee (this will take a while).
+
+  - When using `profiling: True` using the `haskell.nix` managed dependencies, I ran into this error:
+
+  - Setting `enableProfiling = true` in the haskell.nix project `modules` rebuilds the whole world, but that is expected.
+
+  - Hard to spot where exactly we are creating the space leak / thunks. This blog post is helpful still: <http://blog.ezyang.com/2011/06/pinpointing-space-leaks-in-big-programs/>
+
+  - I am a bit confused why so many of the cost center point to parsing and decoding code .. maybe the transactions themselves (which make up the majority of data) are not forced for long? This would make sense because the `HeadLogic` does not inspect transactions themselves (much).
+
+  - Only strictness annotations on a `!tx` did not help, but let's try a `StrictData` on `StateChanged`
+
+  - `StrictData` on `HeadLogic.Outcome` does not fix it … so it must be something related to the `HeadState`.
+
+  - The retainer profile actually points quite clearly to `aggregate`.
+
+  - The biggest things on the heap are bytes, thunks and types related to a cardano transaction body.
+
+## 2025-03-27
+
+### SB on fanout utxo bug
 
 - After easy changes to `FanoutTx` to include observed UTxO instead of using
 the confirmed snapshot there are problems in the `DirectChainSpec` and `Model`.
@@ -55,7 +190,7 @@ that subset of final utxo is there (disregarding the change output).
 - Changes in fanout observation boiled down to `findPubKeyOutputs $ utxoFromTx
 tx`
 
-## SB on memory leak on loading events from disk
+### SB on memory leak on loading events from disk
 
 - Midnight people have reported that they still see some memory issues when
 loading a huge state file from disk.
