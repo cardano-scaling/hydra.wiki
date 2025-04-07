@@ -3,6 +3,32 @@
 
 # December 2024
 
+## 2025-04-07
+
+### SB on finalizing recover/decrement observations should not be conditional
+
+- Currently looking into returning `UTxO` from a decrement observation and
+discrepancies between the expected UTxO in the observation in the
+`ChainObserverSpec`
+
+- We used to return the list of outputs from the observation but SN suggested
+we use `UTxO` instead. This leads to problems when it comes to correct `TxIn`
+we expect.
+
+- This is because we use _decommit_ tx and apply it to the local `UTxO` set and
+if this tx applies then we post _decrement_ tx but this is something done by
+the hydra-node automatically and there is no local information on expected txId
+of this tx. Thus you can't predict exactly how the `UTxO` will look like and
+therefore you can't write the test covering this.
+
+- Perhaps we could just match on other fields and disregard the expected `UTxO`
+but overall it seems like a waste of time since other observations are not
+uniformed as well (they are returning different data).
+
+- I've decided in the end to implement decrement observation in terms of UTxO
+since if we want our observations to be similar in shape I should make this one
+align with fanout observation for example.
+
 # 2024-12-24
 
 - To execute `schnorrkel` on L2 I had to play with the `maxTxExUnits` since I would get budget overspent errors.
