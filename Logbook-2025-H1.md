@@ -5,6 +5,90 @@
 
 ## 2025-04-09
 
+### SB on blockfrost wallet queries
+
+- After using blockfrost query to get all eras and try to construct
+`EraHistory` I was surprised to discover that using `nonEmptyFromList` fails.
+
+- I know for sure that I am not constructing empty list here so this is
+confusing.
+
+- Fond the example in the atlas repo https://atlas-app.io/ but those were also
+failing which is even more surprising.
+- When looking at the blockfrost query results I noticed there are multiple
+`NetworkEraSummary` that start and end with slot 0 which is surprising:
+
+```
+eras: [ NetworkEraSummary
+    { _networkEraStart = NetworkEraBound
+        { _boundEpoch = Epoch 0
+        , _boundSlot = Slot 0
+        , _boundTime = 0s
+        }
+    , _networkEraEnd = NetworkEraBound
+        { _boundEpoch = Epoch 0
+        , _boundSlot = Slot 0
+        , _boundTime = 0s
+        }
+    , _networkEraParameters = NetworkEraParameters
+        { _parametersEpochLength = EpochLength 4320
+        , _parametersSlotLength = 20s
+        , _parametersSafeZone = 864
+        }
+    }
+, NetworkEraSummary
+    { _networkEraStart = NetworkEraBound
+        { _boundEpoch = Epoch 0
+        , _boundSlot = Slot 0
+        , _boundTime = 0s
+        }
+    , _networkEraEnd = NetworkEraBound
+        { _boundEpoch = Epoch 0
+        , _boundSlot = Slot 0
+        , _boundTime = 0s
+        }
+    , _networkEraParameters = NetworkEraParameters
+        { _parametersEpochLength = EpochLength 86400
+        , _parametersSlotLength = 1s
+        , _parametersSafeZone = 25920
+        }
+    }
+
+```
+
+- After removing them I can parse `EraHistory` with success but the question is
+how to filter out values from blockfrost? Which are valid eras?
+
+- I'll try filtering all eras that start and end with slot 0
+
+- This worked - I reported what I found to the blockfrost guys
+
+- Now it is time to move forward and test if the wallet queries actually work
+
+- I picked one `DirectChainTest` and decided to alter it so it runs on preview
+using `withCardanoNodeOnKnownNetwork` but I get 
+```
+  test/Test/DirectChainSpec.hs:124:3:
+  1) Test.DirectChain can init and abort a 2-parties head after one party has committed
+       uncaught exception: QueryException
+       QueryProtocolParamsEncodingFailureOnEra (AnyCardanoEra AlonzoEra) "Error in $: key \"poolVotingThresholds\" not found"
+```
+
+- It seems like re-mapping the protocol params from blockfrost fails on
+`poolVotingThresholds`.
+
+- This happens immediately when cardano-node reports `MsgSocketIsReady`
+
+```
+cardano-node --version
+cardano-node 10.1.4 - linux-x86_64 - ghc-8.10
+git rev 1f63dbf2ab39e0b32bf6901dc203866d3e37de08
+
+```
+
+- I can see that this field exists in the `conway-genesis.json` in the tmp folder of a test run
+
+
 ### SB on finalizing recover/decrement observations should not be conditional
 
 - After PR review comments from FT I wanted to add one suggestion and that is
