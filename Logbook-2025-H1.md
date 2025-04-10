@@ -3,6 +3,91 @@
 
 # April 2025
 
+## 2025-04-09
+
+### SB on finalizing recover/decrement observations should not be conditional
+
+- After PR review comments from FT I wanted to add one suggestion and that is
+to see the Head closed and finalized after initially committing and then
+decommitting some UTxO.
+
+- This leads to `H28` error on close and this means we tried to close with
+initial snapshot but in fact we already got the confirmed snapshot.
+
+- When inspecting the logs I found out that the node, after a restart, does not
+observe any `SnapshotConfirmed` and therefore tries to close with initial one
+which fails.
+
+- Question is: Why did the restarted node failed to re-observe confirmed
+snapshot event?
+
+- Added some test code to wait and see `SnapshotConfirmed` in the restarted
+node to confirm it actually sees this event happening and the test fails
+exactly at this point.
+
+- When both nodes are running I can view the snapshot confirmed message is
+there but after a restart - node fails to see `SnapshotConfirmed` message
+again.
+
+- In the logs for both node 1 and 2 before restart I see two
+`SnapshotConfirmed` messages but in the restarted node these events are gone.  
+
+- I realized the close works if I close from node that was not restarted but
+what I want to do is wait for the restarted node to catch up and then close.
+
+- I removed fiddling with the recover and wanted to get this basic test working
+but closing with restarted node, even after re-observing the last decommit,
+fails with `H28` `FailedCloseInitial`.
+
+- This means the restarted node tried to close with the initial snapshot but
+one of the values doesn't match. We expect the version to be 0, snapshot number
+to be 0 and utxo hash should match the initial one.
+
+- last-known-revision for both nodes before I shutdown one of them is 11 but
+the restarted node, after removing the last-known-revision file ends up having
+value 13. How come it received more messages?
+
+- When comparing the state files I see discrepancies in eventId and the
+restarted node has a `DecommitRecorded` as the last event (other than ticks)
+
+- Regular node decommit recorded:
+
+```
+{"eventId":44,"stateChanged":{"decommitTx":{"cborHex":"84a300d9010281825820ad7458781dc19e427fca77c8c7b2db1b56c81c11590e2ae3999f2f13db8c51c200018182581d60f8a68cd18e59a6ace848155a0e967af64f4d00cf8acee8adc95a6b0d1a004c4b400200a100d9010281825820eb94e8236e2099357fa499bfbc415968691573f25ec77435b7949f5fdfaa5da0584071b6c5956083ff7ac7ad49d5a75c77967b5ad2e7fd756c1de226f71cdf89e5d383bc88975c9ca7deab135f4ea9014666aa0e257f26bdd94dda2df60c922e9306f5f6","description":"","txId":"3095040e42ed9b193f8a66699b1631c17a85f670aee3c4d77fb3cfb195ea6bcb","type":"Tx ConwayEra"},"headId":"654b2b0e5ff3e0a902a12918b63628cdd478364caa4f0c758e6f7490","newLocalUTxO":{},"tag":"DecommitRecorded","utxoToDecommit":{"3095040e42ed9b193f8a66699b1631c17a85f670aee3c4d77fb3cfb195ea6bcb#0":{"address":"addr_test1vru2drx33ev6dt8gfq245r5k0tmy7ngqe79va69de9dxkrg09c7d3","datum":null,"datumhash":null,"inlineDatum":null,"inlineDatumRaw":null,"referenceScript":null,"value":{"lovelace":5000000}}}},"time":"2025-04-10T07:30:58.882632162Z"}
+```
+
+ - Restarted node decommit recorded
+ 
+ ```
+{"eventId":76,"stateChanged":{"decommitTx":{"cborHex":"84a300d9010281825820ad7458781dc19e427fca77c8c7b2db1b56c81c11590e2ae3999f2f13db8c51c200018182581d60f8a68cd18e59a6ace848155a0e967af64f4d00cf8acee8adc95a6b0d1a004c4b400200a100d9010281825820eb94e8236e2099357fa499bfbc415968691573f25ec77435b7949f5fdfaa5da0584071b6c5956083ff7ac7ad49d5a75c77967b5ad2e7fd756c1de226f71cdf89e5d383bc88975c9ca7deab135f4ea9014666aa0e257f26bdd94dda2df60c922e9306f5f6","description":"","txId":"3095040e42ed9b193f8a66699b1631c17a85f670aee3c4d77fb3cfb195ea6bcb","type":"Tx ConwayEra"},"headId":"654b2b0e5ff3e0a902a12918b63628cdd478364caa4f0c758e6f7490","newLocalUTxO":{},"tag":"DecommitRecorded","utxoToDecommit":{"3095040e42ed9b193f8a66699b1631c17a85f670aee3c4d77fb3cfb195ea6bcb#0":{"address":"addr_test1vru2drx33ev6dt8gfq245r5k0tmy7ngqe79va69de9dxkrg09c7d3","datum":null,"datumhash":null,"inlineDatum":null,"inlineDatumRaw":null,"referenceScript":null,"value":{"lovelace":5000000}}}},"time":"2025-04-10T07:31:02.301798566Z"} 
+```
+
+- Let's try to see the decommit timeline between two states (I am aware these
+event's do not need to be in order but I think etcd should deliver in order
+after restart)
+
+- So let's track this decommit between two nodes 
+
+```
+
+DecommitRecorded 
+running node        2025-04-10T07:30:58.882632162Z
+restarted node      2025-04-10T07:31:02.301798566Z
+
+DecommitApproved 
+running node        2025-04-10T07:30:58.894604418Z
+restarted node      missing event
+
+DecommitFinalized  
+running node        2025-04-10T07:30:59.007515339Z
+restarted node      2025-04-10T07:31:02.300503374Z
+
+```
+
+- So it seems like the restarted node is late couple of seconds but how can it
+be that in the test we wait to see `DecommitFinalized` and if we try to close
+after the restarted node still thinks it is at version 0?
+
 ## 2025-04-04
 
 ### SN on exploring `dingo`
