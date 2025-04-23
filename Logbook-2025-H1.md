@@ -3,6 +3,42 @@
 
 # April 2025
 
+## 2025-04-23
+
+### SN on fixing deposits
+- How to deal with incompatible deposits? We do observe them, but should the head logic track them?
+- When introducing a `currentTime` to the open state (in order to determine deadline being good or not) I realize that `Tick` contents would be useful to have on the `Observation` chain event, which would be easily possible. How is the contestation deadline done?
+  - Aha! The need for tracking a `currentTime : UTCTime` in the `HeadState` can be worked around by tracking all deposits and discard them on tick.
+  - Hm.. but that would move the decision whether to snapshot a pending deposit *only* to the `Tick` handling. Which means that it may only happen on the next block..
+  - But this is where the deposit tracking needs to go anyways .. we will never issue a snapshot directly when observing the deposit (that's why we are here) and if we decouple the issuance from the observation, the logic needs to go to the `Tick` handling anyways!
+- When changing `CommitRecorded` I stumble over `newLocalUTxO = localUTxO <> deposited` .. why would we want to update our local ledger already when recording the deposit!? This was likely a bug too..
+- Specification will be quite different than what we need to implement: there are no deposits tracked and only a `wait` for any previous pending deposits. To what level do we need to specify the logic of delaying deposits and checking deadlines?
+- Why was the increment snapshotting only waiting for an "unresolved Decommit" before requesting a snapshot?
+- Why do we need to wait at all (for other decommits or commits) if there is no snapshot in flight and we are the leader.. why not just snapshot what we want?
+- After moving the incremental commit snapshot decision to `Tick` handling, the model fails because of a `NewTx` can't spend a UTxO added through a `Deposit` before -\> interesting!
+- After bringing back a Uα equivalent to the `HeadLogic` the model spec consistently finds an empty `utxoToCommit` which fails to submit an `incrementTx` -\> good!
+- Interestingly, the model allows to do `action $ Deposit {headIdVar = var2, utxoToDeposit = [], deadline = 1864-06-16 04:36:38.606749385646 UTC}` which obviously results in an empty utxo to commit.. this can happen in the wild too!
+  - Unclear where exactly we want to deal with empty deposits.
+- Back to where we started with a very old `Deposit` and the node trying to do an `increment` with deadline already passed. This should be easy to fix by just not trying to snapshot it. However, what if a dishonest `hydra-node` would do just that? Would we approve that snapshot? Certainly the on-chain script would forbid it, but this could stall the head.
+  - This is similar to the empty utxo thing. While we can make our honest `hydra-node` do funky stuff, we must ensure that we do not sign snapshots that are funky!
+  - Which tests would best capture this? The `ModelSpec` won't see these issues once our honest implementation stops requesting funky snapshots!
+- To determine whether a deposit is still (or already) fine, we are back to needing a notion of `UTCTime` when doing that decision? We could do that updating in the `Tick` handling and keep information about a deposit being `Outdated` or so. Then, the snapshot acknowledgment code can tell whether a deposit is valid and only sign if it is.
+  - Tracking a full `Deposit` type in `pendingDeposits` which has a `DepositStatus`.
+  - With the new `Deposit` type I can easily mark deposits as `Expired` and need to fix several behavior tests to put realistic deadlines. However, the observability in tests is lacking and I definitely need a `DepositExpired` server output to fix all tests.
+
+## 2025-04-22
+
+### SN on fixing deposits
+
+- Deposit fixes: How to test this situation? I need a test suite that includes the off-chain logic, but also allows control over rollbacks and spending inputs.
+  - Model based tests are not including incremental commits :(
+  - TxTraceSpec contains deposit/increment, but does only exercise the L1 related code
+  - The behavior tests do cover deposit/increment behavior, but deposit observations are only injected! So rollbacks would not cover them.
+- Lets bite the bullet.. at least the model-based `MockChain` could be easily adapated to do deposits in `simulateCommit`?
+- Ran into the same issue as we had on CI when shrinking was failingon partial `!`. Guarding the `shrinkAction` to only include actions if their `party` is still in the seed seems to fix this.. but now shrinking does not terminate?
+  - Detour on improving shrinking and counterexamples of that `checkModel` problem .. shifting back to fixing deposits.
+- After adding `Deposit` actions, implementing a `simulateDeposit` and adjusting some generators/preconditions, I consistently run into test failures with `deadline <- arbitrary`. This is already interesting! The `hydra-node` seems to still try to increment deposits with very far in the past (year 1864) deadlines -\> first bug found and reproducible!
+
 ## 2025-04-09
 
 ### SB on blockfrost wallet queries
