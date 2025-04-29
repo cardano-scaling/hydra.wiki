@@ -8,16 +8,16 @@
 
 - I am at point where I wrote a test in the `DirectChainSpec` to open, close
 and fanout a head using blockfrost.
-- The test is not entirely using blockfrost since we also rely on cardano-node
-on preview for querying UTxO for example.
+- ~~The test is not entirely using blockfrost since we also rely on cardano-node
+on preview for querying UTxO for example.~~
 - The problem is that sometimes faucet UTxO comes back empty which is weird
 since I see at least one UTxO with large amount of ada but also some NFT's. 
 - Why `queryUTxO` fails to return the correct UTxO? I feel like this problem is
 not part of the thing I am trying to solve but I definitely need a green test
 otherwise I can't know if the chain following logic for blockfrost works.
 - Maybe I should test this in e2e scenario instead and see how things behave in
-there? Is it possible that cardano-node is not in sync completely before test
-is ran?
+there? ~~Is it possible that cardano-node is not in sync completely before test
+is ran?~~
 - One thing I noticed - I am using blockfrost with faucet key to publish
 scripts at the beginning but I am not awaiting for the local cardano-node to
 see these transactions! 
@@ -25,9 +25,10 @@ see these transactions!
 error so I think I need to await for script publishing transactions definitely.
 - This is far from optimal - perhaps I need to create equivalent functions that
 work with blockfrost api instead? 
-- After re-mapping all needed functions into blockfrost versions I still get
-BadInputs error..hmm. At least I see the correct UTxO picked up so I'll work my
-way from there. This is probably some logic in the UTxO seed...
+- After re-mapping all needed functions into blockfrost versions and not use
+local cardano-node for anything, I still get BadInputs error..hmm. At least I
+see the correct UTxO picked up so I'll work my way from there. This is probably
+some logic in the UTxO seed...
 - After adding blockfrost equivalent for `awaitForTransaction` I am still at
 the same place - makes sense. The produced output is not a problem but the
 actual transaction.
