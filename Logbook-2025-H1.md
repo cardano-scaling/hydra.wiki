@@ -2,6 +2,119 @@
 - [Older entries](./Logbook#monthly-index)
 
 # April 2025
+## 2025-04-29
+
+### SB on hydra-node using blockfrost
+
+- I am at point where I wrote a test in the `DirectChainSpec` to open, close
+and fanout a head using blockfrost.
+- The test is not entirely using blockfrost since we also rely on cardano-node
+on preview for querying UTxO for example.
+- The problem is that sometimes faucet UTxO comes back empty which is weird
+since I see at least one UTxO with large amount of ada but also some NFT's. 
+- Why `queryUTxO` fails to return the correct UTxO? I feel like this problem is
+not part of the thing I am trying to solve but I definitely need a green test
+otherwise I can't know if the chain following logic for blockfrost works.
+- Maybe I should test this in e2e scenario instead and see how things behave in
+there? Is it possible that cardano-node is not in sync completely before test
+is ran?
+- One thing I noticed - I am using blockfrost with faucet key to publish
+scripts at the beginning but I am not awaiting for the local cardano-node to
+see these transactions! 
+- Then when I query the faucet UTxO I either see empty UTxO or get BadInputs
+error so I think I need to await for script publishing transactions definitely.
+- This is far from optimal - perhaps I need to create equivalent functions that
+work with blockfrost api instead? 
+- After re-mapping all needed functions into blockfrost versions I still get
+BadInputs error..hmm. At least I see the correct UTxO picked up so I'll work my
+way from there. This is probably some logic in the UTxO seed...
+- After adding blockfrost equivalent for `awaitForTransaction` I am still at
+the same place - makes sense. The produced output is not a problem but the
+actual transaction.
+- I pretty printed the faucet utxo and the tx and I don't see anything weird.
+- Important note is - we get a valid tx when building but the Blockfrost
+returns an error when submitting!
+- Decided to find just a singe utxo that is responsible from seeding from a
+faucet just to reduce a clutter but the error is the same:
+```
+Faucet UTxO: 815e52d1ee#0 ↦ 54829439 lovelace
+62fb023528#1 ↦ 9261435223 lovelace
+70e6c21881#1 ↦ 129433058019 lovelace + 1 13d1f7feab83ff4db444bf96b8677949c5bf9c709671f30ff8f33ab3.487964726120446f6f6d202d2033726420506c6163652054726f706879 + 1 19c98d04cdb6e1e782a73e693697d4a46ca9820d5d490a3bf6470a07.487964726120446f6f6d202d20326e6420506c6163652054726f706879 + 1 1a22028742629f3cf38b3d1036a088fea59eb30237a675420fb25c11.2331 + 1 6d92350897706b14832c62c5b5644e918f0b6b3b63ffc00a1a463828.487964726120446f6f6d202d2031737420506c6163652054726f706879 + 1 ad39d849181dc206488fd726240c00b55547153ffdca8c079e1e34d9.487964726120446f6f6d202d2031737420506c6163652054726f706879 + 1 bfe4ab531fd625ef33ea355fd85953eb944bffa401af767666ff411c.487964726120446f6f6d202d2031737420506c6163652054726f706879 + 1 c953682b6eb5891c0bda35718c5261587d57e5e408079cbeb8cf881a.2331 + 1 cd6076d9d0098da4c7670c08f230e4efe31d666263c9db5196805d6e.487964726120446f6f6d202d2031737420506c6163652054726f706879 + 1 d0c91707d75011026193c0fce742443dde66fa790936981ece5d9f8b.2331 + 69918000000 d8906ca5c7ba124a0407a32dab37b2c82b13b3dcd9111e42940dcea4.0014df105553444d + 1 dd7e36888a487f8b27687f65abd93e6825b4eb3ce592ee5f504862df.487964726120446f6f6d202d2031737420506c6163652054726f706879 + 1 fa10c5203512eeeb92bf79547b09f5cdb2e008689864b0175cca6fee.487964726120446f6f6d202d2034746820506c6163652054726f706879
+Found UTxO: 62fb023528#1 ↦ 9261435223 lovelace
+"f99907e0b4e3c9d554a68e76c3a72b4090cffb5c12d0cd471e29e1d0fa7184d2"
+
+== INPUTS (1)
+- cd62585298998cd809f6fe08a4af3087dab8f73ed67132b8c8fd4162fb023528#1
+      ShelleyAddress Testnet (KeyHashObj (KeyHash {unKeyHash = "9783be7d3c54f11377966dfabc9284cd6c32fca1cd42ef0a4f1cc45b"})) StakeRefNull
+      9261435223 lovelace
+      TxOutDatumNone
+      ReferenceScriptNone
+
+== COLLATERAL INPUTS (0)
+
+== REFERENCE INPUTS (0)
+
+== OUTPUTS (2)
+Total number of assets: 1
+- ShelleyAddress Testnet (KeyHashObj (KeyHash {unKeyHash = "f8a68cd18e59a6ace848155a0e967af64f4d00cf8acee8adc95a6b0d"})) StakeRefNull
+      100000000 lovelace
+      TxOutDatumNone
+- ShelleyAddress Testnet (KeyHashObj (KeyHash {unKeyHash = "9783be7d3c54f11377966dfabc9284cd6c32fca1cd42ef0a4f1cc45b"})) StakeRefNull
+      9161262858 lovelace
+      TxOutDatumNone
+
+== TOTAL COLLATERAL
+TxTotalCollateralNone
+
+== RETURN COLLATERAL
+TxReturnCollateralNone
+
+== FEE
+TxFeeExplicit ShelleyBasedEraConway (Coin 172365)
+
+== VALIDITY
+TxValidityNoLowerBound
+TxValidityUpperBound ShelleyBasedEraConway Nothing
+
+== MINT/BURN
+0 lovelace
+
+== SCRIPTS (0)
+Total size (bytes):  0
+
+== DATUMS (0)
+
+== REDEEMERS (0)
+
+== REQUIRED SIGNERS
+[]
+
+== METADATA
+TxMetadataNone
+
+  can open, close & fanout a Head using Blockfrost [✘]
+
+Failures:
+
+  test/Test/DirectChainSpec.hs:385:3:
+  1) Test.DirectChain can open, close & fanout a Head using Blockfrost
+       uncaught exception: APIBlockfrostError
+       BlockfrostError "BlockfrostBadRequest \"{\\\"contents\\\":{\\\"contents\\\":{\\\"contents\\\":{\\\"era\\\":\\\"ShelleyBasedEraConway\\\",\\\"error\\\":[\\\"ConwayUtxowFailure (UtxoFailure (ValueNotConservedUTxO (MaryValue (Coin 0) (MultiAsset (fromList []))) (MaryValue (Coin 9261435223) (MultiAsset (fromList [])))))\\\",\\\"ConwayUtxowFailure (UtxoFailure (BadInputsUTxO (fromList [TxIn (TxId {unTxId = SafeHash \\\\\\\"cd62585298998cd809f6fe08a4af3087dab8f73ed67132b8c8fd4162fb023528\\\\\\\"}) (TxIx {unTxIx = 1})])))\\\"],\\\"kind\\\":\\\"ShelleyTxValidationError\\\"},\\\"tag\\\":\\\"TxValidationErrorInCardanoMode\\\"},\\\"tag\\\":\\\"TxCmdTxSubmitValidationError\\\"},\\\"tag\\\":\\\"TxSubmitFail\\\"}\""
+
+```
+
+- I don't see anything wrong with the tx but blockfrost seems to thing the
+input is invalid for whatever reason. I'll explore tx endpoints to see if I can
+find something useful.
+- Checked the mapping between blockfrost/cardano when creating UTxO and all
+looks good.
+- Added `awaitForTransaction` - blockfrost variant which didn't help out with
+the error.
+- Made all functions in `Blockfrost.Client` work in `BlockfrostClientT IO` so I
+can run them all from outside (I suspected that calling multiple blockfrost
+connections can cause problems) and this didn't help either.
+- I think all these changes I did are good to keep but I still don't see why
+submitting of a seeding tx fails?
 
 ## 2025-04-23
 
