@@ -3,8 +3,26 @@
 
 # April 2025
 
-
 ## 2025-04-30
+
+### SN on fixing deposits
+
+- Last step to make the node safe for deadlines too soon is to fix it not accepting snapshots if deadline too soon.
+
+- This is logic that needs to go into the `ReqSn` handling.
+
+- I wondered why does the `ReqSn` contain UTxO if the node needs to know about the deposit anyways? Make this a `TxId` too like the normal requested transaction ids to confirm.
+
+- As I added a `created :: SlotNo` to the `DepositObservation`, I realized this is the first of its kind where we want to observe a slot from the chain while we actually need its wall clock equivalent in the `HeadLogic`. Where to convert?
+
+- Problem: `convertObservation` is also used by the `hydra-chain-observer` and we can only convert time in a `hydra-node` (we only need it converted in the node).
+  - Could: front load conversion of slot to time to deposit creation, put it into the datum and only observe if it matches?
+  - Does not make sense.. we could convert on observation right away..
+  - Providing a `TimeHandle` to `convertObservation` makes sense if we can just switch the `hydra-chain-observer` to use the `HeadObservation` type directly.
+
+- Finally, to make the deposit only be signed after becoming active (settled), I reached for the `Wait` outcome to have the snapshot request be handled later, once the deposit is active. However, this requires significant increase in `TTL` and wait between re-enqueuing to ensure we can wait long enough for the deposit to become active (\> deposit period).
+
+- Increasing the TTL is likely not a good idea because the input queue is not persisted (right now?). An alternative could be to shift the burden onto the snapshot leader and have them re-submit snapshot requests until the head moves forward again… this sounds actually quite nice as it would make the overall protocol more robust?
  
 ### SB on hydra-node using blockfrost
 
@@ -178,6 +196,43 @@ connections can cause problems) and this didn't help either.
 - I think all these changes I did are good to keep but I still don't see why
 submitting of a seeding tx fails?
 
+## 2025-04-28
+
+### SN on fixing deposits using behavior tests
+
+- Fixing behavior spec for deposits in future, but to soon requires us to check the deadline.. but what is the upper bound? Re-use contestation period or introduce a deposit period (already)?
+- Decide to use the contestation period to limit the upper bound now (no need for a new option right now)
+- Switching to a realistic contestation period had some other behavior specs fail? The ones with 60 deadlines were easy to fix with a `newDeadlineFarEnoughAway`, but surprisingly the "close with decommit in flight" was failing?
+- Switching the bespoke test to assert `DecommitFinalized` revealed that this server output is not actually yielded when the head was closed right after?
+- When trying to fix assertions on "can close with decommit in flight" (by also removing the wait for contestation), I realized that the `DecommitFinalized` for the correctly approved decommit was never sent because the Head is already in `Closed` state when handling the `OnDecrementTx` observation - is thes test suite not simulating blocks correctly or can this really happen?
+- Indeed, the simulated chain of the `BehaviorSpec` is just delaying observation by block time. As the decrement is only posted after approval, but the test client directly submits `Close` after the `Decommit` command, it is possible that the `OnDecrementTx` comes after the `OnCloseTx`.. but this is impossible using a proper chain.
+- We should look into using `MockChain` also in `BehaviorSpec` (we did not have that when originally writing this suite)
+- The cardano-ledger bailing on generated utxo is really annoying… went down a rabbit hole to have a test of our generators at least.
+
+## 2025-04-26
+
+## SN refocusing on deposit fixes
+
+- **Pivot**: Originally thought I want a model-based test as I need rollbacks (using `MockChain`). The property I would have liked to test would be something like: "In an open head, a deposit only results in utxo available on L2 if not rolled back." However, the rollbacks in this property would need to be bounded and related to the deposit deadline. i.e. if the deposit was 150 blocks out from when posted, only rollbacks over 150 blocks should not result in the utxo added. This is not only hard, but maybe not as useful as I thought.
+- **Realization**: we don't need to talk about rollbacks if we make "settlement" first class in any property we want to express. For example, we can say "A deposit is only processed after settled" which implies a notion of settlement. Practically this could be a `--deposit-period` which we can configure per node and we then just need to ensure the node behaves correctly *off-chain*. Hence, statements like this can be expressed and tested using less involved test suites like the `BehaviorSpec` and notably *without rollbacks*.
+
+- Besides behavior properties like these, we then only need "deposits are correctly observed" in which we need to ensure that our implementation reports deposit time (or slot?) and deadline honestly.
+- This is similar to "only proper head is observed", i.e. we would generate happy deposit txs and ensure through mutations that all necessary things are still in place for it to be `observeDepositTx` correctly. For example: a proper deposit tx would contain an upper validity to record "now". Not having that set should make the deposit not observed.
+- Could define those "observation tests" also as part of `hydra-tx` `ContractSpec`? Are those "healty" + mutated generated transactions comparable in quality to `StateSpec` - which we then could get rid of?
+
+## 2025-04-24
+
+### SN on model based testing interlude
+
+- Want to reproduce a specific model test by copying the `action ...` output. Unfortunately the show instances are not aligning well with available data constructors :(
+- After fixing some show instances, I could derive a unit test from the model spec using the `action` sequence.
+- Now I see again a `Deposit` with directly expired deadline not resulting in a utxo added and a following `NewTx` failing. I need to distinguish in the `nextState` whether a `Deposit` is expected to be adding a utxo or not. Could also do this in a second action to be more flexible in *when* to check whether a deposit already succeeded?
+- The incorrectly bound variables in the counter examples was because of incomplete `HasVariables` instances!
+- Made the model check pass again by not adding the deposited utxo directly to the model and also not wait for `CommitFinalized` in `performDeposit`. What is a good `Actions` api to do the assertions we want?
+- When I want to check whether a txid created by `Deposit` really happened, then I need to use `TxIdType Tx` in a symbolic `Var` .. which feels a bit add as other things we simplified to using `Payment`? Is there a way to switch return value types between model and run model?
+- `Realized` seems to be exactly this?
+- Had issus with the `arbitraryQ` of `UTCTime` always being way in the past. Also, the `perform` of `DepositIncremented` is annoying as we can easily miss the `CommitFinalized` and looking into historic `serverOutputs` is messy..
+
 ## 2025-04-23
 
 ### SN on fixing deposits
@@ -200,6 +255,11 @@ submitting of a seeding tx fails?
 - To determine whether a deposit is still (or already) fine, we are back to needing a notion of `UTCTime` when doing that decision? We could do that updating in the `Tick` handling and keep information about a deposit being `Outdated` or so. Then, the snapshot acknowledgment code can tell whether a deposit is valid and only sign if it is.
   - Tracking a full `Deposit` type in `pendingDeposits` which has a `DepositStatus`.
   - With the new `Deposit` type I can easily mark deposits as `Expired` and need to fix several behavior tests to put realistic deadlines. However, the observability in tests is lacking and I definitely need a `DepositExpired` server output to fix all tests.
+
+---
+
+- The fact that we need to create state changes to have the state updated, but also want to see them applied before determining the next active deposit is maybe a hint to a more monadic way of writing the logic functions?
+- After adding the `DepositActivated` and `DepositExpired` state changes I was debugging why the "can process transactions while commit pending" is still not passing: This is injecting a deposit observation, then asserts `CommitRecorded` and directly submits a `NewTx` this will have a snapshot be requested and confirmed. This first snapshot, however, is not yet including the `utxoToCommit` of the deposit becaues the `Deposit` was not yet `Active` (we have not seen time passing).. so the next snapshot will need to settle it. However, the other party (the new snaphshot leader) never saw the deposit because we used `injectChainEvent`!
 
 ## 2025-04-22
 
