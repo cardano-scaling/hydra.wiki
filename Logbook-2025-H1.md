@@ -3,6 +3,137 @@
 
 # April 2025
 
+## 2025-05-05
+
+### SB on hydra-node using blockfrost
+
+- Let's see if publishing of scripts still works and start from there. I should
+inspect how `EraHistory` is assembled since that is related for tx evaluation
+which is where the error comes from. 
+- Problem is that tx evaluation thinks `PlutusV3` is not enabled yet and that
+information comes from looking at `EraHistory`.
+- There is still a problem with flaky waiting on `UTxO` from blockfrost which
+sometimes results in `BadInput` error, so I might also choose to fix that
+problem first.
+- Script publishing (with waiting) still works, good.
+
+- Let's focus first on `BadInput` error. This is how the current wallet UTxO
+looks like: 
+```
+ubuntu@ip-10-1-6-128:~$ sudo ./cardano-cli-x86_64-linux query utxo --socket-path preview/node.socket --address addr_test1vztc80na8320zymhjekl40yjsnxkcvhu58x59mc2fuwvgkc332vxv --testnet-magic 2
+                           TxHash                                 TxIx        Amount
+--------------------------------------------------------------------------------------
+dcec59151ed3616b0836bdb5d3e77f99cbe8525c83683030f1868cf4b2108ad3     1        143491445598 lovelace + 1 13d1f7feab83ff4db444bf96b8677949c5bf9c709671f30ff8f33ab3.487964726120446f6f6d202d2033726420506c6163652054726f706879 + 1 19c98d04cdb6e1e782a73e693697d4a46ca9820d5d490a3bf6470a07.487964726120446f6f6d202d20326e6420506c6163652054726f706879 + 1 1a22028742629f3cf38b3d1036a088fea59eb30237a675420fb25c11.2331 + 1 6d92350897706b14832c62c5b5644e918f0b6b3b63ffc00a1a463828.487964726120446f6f6d202d2031737420506c6163652054726f706879 + 1 ad39d849181dc206488fd726240c00b55547153ffdca8c079e1e34d9.487964726120446f6f6d202d2031737420506c6163652054726f706879 + 1 bfe4ab531fd625ef33ea355fd85953eb944bffa401af767666ff411c.487964726120446f6f6d202d2031737420506c6163652054726f706879 + 1 c953682b6eb5891c0bda35718c5261587d57e5e408079cbeb8cf881a.2331 + 1 cd6076d9d0098da4c7670c08f230e4efe31d666263c9db5196805d6e.487964726120446f6f6d202d2031737420506c6163652054726f706879 + 1 d0c91707d75011026193c0fce742443dde66fa790936981ece5d9f8b.2331 + 69918000000 d8906ca5c7ba124a0407a32dab37b2c82b13b3dcd9111e42940dcea4.0014df105553444d + 1 dd7e36888a487f8b27687f65abd93e6825b4eb3ce592ee5f504862df.487964726120446f6f6d202d2031737420506c6163652054726f706879 + 1 fa10c5203512eeeb92bf79547b09f5cdb2e008689864b0175cca6fee.487964726120446f6f6d202d2034746820506c6163652054726f706879 + TxOutDatumNone
+
+```
+
+- So more than enough ada but also some tokens all in one output. Why would
+this be problematic?
+
+- Running the test I get: 
+```
+       FaucetBlockfrostError {blockFrostError = "BlockfrostBadRequest \"{\\\"contents\\\":{\\\"contents\\\":{\\\"contents\\\":{\\\"era\\\":\\\"ShelleyBasedEraConway\\\",\\\"error\\\":[\\\"ConwayUtxowFailure (UtxoFailure (ValueNotConservedUTxO (MaryValue (Coin 0) (MultiAsset (fromList []))) (MaryValue (Coin 143491445598) (MultiAsset (fromList [(PolicyID {policyID = ScriptHash \\\\\\\"13d1f7feab83ff4db444bf96b8677949c5bf9c709671f30ff8f33ab3\\\\\\\"},fromList [(\\\\\\\"487964726120446f6f6d202d2033726420506c6163652054726f706879\\\\\\\",1)]),(PolicyID {policyID = ScriptHash \\\\\\\"19c98d04cdb6e1e782a73e693697d4a46ca9820d5d490a3bf6470a07\\\\\\\"},fromList [(\\\\\\\"487964726120446f6f6d202d20326e6420506c6163652054726f706879\\\\\\\",1)]),(PolicyID {policyID = ScriptHash \\\\\\\"1a22028742629f3cf38b3d1036a088fea59eb30237a675420fb25c11\\\\\\\"},fromList [(\\\\\\\"2331\\\\\\\",1)]),(PolicyID {policyID = ScriptHash \\\\\\\"6d92350897706b14832c62c5b5644e918f0b6b3b63ffc00a1a463828\\\\\\\"},fromList [(\\\\\\\"487964726120446f6f6d202d2031737420506c6163652054726f706879\\\\\\\",1)]),(PolicyID {policyID = ScriptHash \\\\\\\"ad39d849181dc206488fd726240c00b55547153ffdca8c079e1e34d9\\\\\\\"},fromList [(\\\\\\\"487964726120446f6f6d202d2031737420506c6163652054726f706879\\\\\\\",1)]),(PolicyID {policyID = ScriptHash \\\\\\\"bfe4ab531fd625ef33ea355fd85953eb944bffa401af767666ff411c\\\\\\\"},fromList [(\\\\\\\"487964726120446f6f6d202d2031737420506c6163652054726f706879\\\\\\\",1)]),(PolicyID {policyID = ScriptHash \\\\\\\"c953682b6eb5891c0bda35718c5261587d57e5e408079cbeb8cf881a\\\\\\\"},fromList [(\\\\\\\"2331\\\\\\\",1)]),(PolicyID {policyID = ScriptHash \\\\\\\"cd6076d9d0098da4c7670c08f230e4efe31d666263c9db5196805d6e\\\\\\\"},fromList [(\\\\\\\"487964726120446f6f6d202d2031737420506c6163652054726f706879\\\\\\\",1)]),(PolicyID {policyID = ScriptHash \\\\\\\"d0c91707d75011026193c0fce742443dde66fa790936981ece5d9f8b\\\\\\\"},fromList [(\\\\\\\"2331\\\\\\\",1)]),(PolicyID {policyID = ScriptHash \\\\\\\"d8906ca5c7ba124a0407a32dab37b2c82b13b3dcd9111e42940dcea4\\\\\\\"},fromList [(\\\\\\\"0014df105553444d\\\\\\\",69918000000)]),(PolicyID {policyID = ScriptHash \\\\\\\"dd7e36888a487f8b27687f65abd93e6825b4eb3ce592ee5f504862df\\\\\\\"},fromList [(\\\\\\\"487964726120446f6f6d202d2031737420506c6163652054726f706879\\\\\\\",1)]),(PolicyID {policyID = ScriptHash \\\\\\\"fa10c5203512eeeb92bf79547b09f5cdb2e008689864b0175cca6fee\\\\\\\"},fromList [(\\\\\\\"487964726120446f6f6d202d2034746820506c6163652054726f706879\\\\\\\",1)])])))))\\\",\\\"ConwayUtxowFailure (UtxoFailure (BadInputsUTxO (fromList [TxIn (TxId {unTxId = SafeHash \\\\\\\"dcec59151ed3616b0836bdb5d3e77f99cbe8525c83683030f1868cf4b2108ad3\\\\\\\"}) (TxIx {unTxIx = 1})])))\\\"],\\\"kind\\\":\\\"ShelleyTxValidationError\\\"},\\\"tag\\\":\\\"TxValidationErrorInCardanoMode\\\"},\\\"tag\\\":\\\"TxCmdTxSubmitValidationError\\\"},\\\"tag\\\":\\\"TxSubmitFail\\\"}\""}
+
+```
+
+- So `dcec59151ed3616b0836bdb5d3e77f99cbe8525c83683030f1868cf4b2108ad3#1` seems
+invalid? Why? This is exactly the single UTxO I would like to be able to spend.
+- This is the same tx in the explorer
+https://preview.cexplorer.io/tx/dcec59151ed3616b0836bdb5d3e77f99cbe8525c83683030f1868cf4b2108ad3
+and it seems like after this tx we have the following UTxO
+https://preview.cexplorer.io/address/addr_test1vztc80na8320zymhjekl40yjsnxkcvhu58x59mc2fuwvgkc332vxv/tx#data 
+- It seems like we return wrong _next_ UTxO from publishing scripts since I see
+that the last UTxO I spent was the one seeding 100 ada. Then we ran the test
+which published the scripts but then seeding first time worked and again failed
+after the initial 100 ada seed.
+
+- Both scripts publishing and seeding from UTxO call the same
+`awaitTransactionId` function. Altering the script publishing to await after
+every tx results in the same error.
+- Perhaps I could try just seeding three UTxO and print out the actuall utxo so
+I can try to pinpoint where the error comes from.
+- I see in the explorer that two transactions worked but the error I see is
+related to the first UTxO. How can it be that the two txs succeeded but the
+error I see comes from the UTxO I saw after the first tx? Third seeding can't
+possibly take in as the input some UTxO which is the output of a first tx?
+
+- I noticed that `await` uses `queryUTxOByTxIn` while getting the faucet utxo
+uses `queryUTxO`. There could be a problem where `queryUTxO` reports the wrong
+utxo. There is also `toCardanoUTxO` and it's prime version that need to be
+unified.
+
+- In general `queryUTxO` result can't be trusted. Seems like we get better UTxO
+information when we query transaction UTxO. We could try to chain these seed
+operations so if we provide `Nothing` to the seeding function it tries to query
+the UTxO - otherwise we re-use the UTxO we already know.
+- This could work but it is not exactly what I want since for example if you
+publish the scripts first (or do any other information) how do you know that
+after that queried UTxO will be the last one really? 
+- In general we need a secure way to know _this is the latest UTxO of specific
+address_.
+- After chaining of the txs I get: 
+```
+
+       FaucetBlockfrostError {blockFrostError = "BlockfrostBadRequest \"{\\\"contents\\\":{\\\"contents\\\":{\\\"contents\\\":{\\\"era\\\":\\\"ShelleyBasedEraConway\\\",\\\"error\\\":[\\\"ConwayUtxowFailure (MissingVKeyWitnessesUTXOW (fromList [KeyHash {unKeyHash = \\\\\\\"f8a68cd18e59a6ace848155a0e967af64f4d00cf8acee8adc95a6b0d\\\\\\\"}]))\\\"],\\\"kind\\\":\\\"ShelleyTxValidationError\\\"},\\\"tag\\\":\\\"TxValidationErrorInCardanoMode\\\"},\\\"tag\\\":\\\"TxCmdTxSubmitValidationError\\\"},\\\"tag\\\":\\\"TxSubmitFail\\\"}\""}
+
+```
+
+- So we are missing a sig somewhere. This happens after the initial 100 ADA
+seed.
+- What I want is to be able to query the UTxO and know it is the actuall
+updated UTxO after the last sent tx. I could provide `Tx` hash I expect  to see
+in the utxo and filter like that.
+- Let's do one round of tracing to try to spot where the problem is. We start
+with faucet utxo
+"6c2fcbb6b7d79a08eee4588feabeb79e2d8b3d77d4c916291c39ba514bb449f8#1". From the
+script publishing we see: 
+```
+303f49141d3042bc0c25105ab0686ca274e92aa23ac83a65b260b98961c2108b#0
+https://preview.cexplorer.io/tx/303f49141d3042bc0c25105ab0686ca274e92aa23ac83a65b260b98961c2108b
+
+9d86e58a5a9afb24bfd22dfef0f171cb36496e7c510ac784b948259c4c4fd5ac#0
+https://preview.cexplorer.io/tx/9d86e58a5a9afb24bfd22dfef0f171cb36496e7c510ac784b948259c4c4fd5ac
+
+8a0243a3ab24d0acd9d64111f6a826485173236c36a77c54a6b53d425b1e81c7#0
+https://preview.cexplorer.io/tx/8a0243a3ab24d0acd9d64111f6a826485173236c36a77c54a6b53d425b1e81c7
+
+```
+- When we try to find faucet utxo after that we get
+`6c2fcbb6b7d79a08eee4588feabeb79e2d8b3d77d4c916291c39ba514bb449f8#1` which is
+the utxo we got BEFORE publishing of scripts. So this means either the await in
+the script publishing is not doing it's job or two different queries to get the
+latest blockfrost utxo are behaving different.
+
+- I tried using new function `awaitUTxO` that also tries to wait for specific
+utxo with txid but it seems that it hangs forever. Need to fix that one first.
+- Ok, the function seems to be working - it was just a matter of waiting on the
+last tx id from publishing txs instead of trying to find all three (which makes
+sense, I was just stupid).
+- In general is seems like blockfrost api is behaving different when you have a
+tx hash and want to get the UTxO for it, and, in contrast, when you have the
+address and just want to get the UTxO for that address.
+- One problem solved all though I think heavy refactoring should be next in
+line but let's focus on another problem at hand first.
+- I am not able to post an init tx because of:
+`LedgerLanguageNotAvailableError` 
+- This should be tightly related to how we construct `EpochInfo` (and tightly
+related `EraHistory`) so I need to revisit this and compare what we get from a
+real cardano-node and blockfrost api.
+- I noticed that the filtering was reversed! This should fix the last problem
+but I still see ocasinal `BadInputs` and this is because we can't know what is
+the _latest_ fresh faucet UTxO on each test run! This is so annoying - the
+endpoint that gives you utxo for address is not updated immediately so if you
+don't know the exact txid to await for then we need to wait a bit after each
+test run in order to hope that the UTxO we see after hydra scripts publishing
+is correct (or perhaps even the script publishing was failing because of the
+same problem). 
+- I noticed that major and minor version in `ProtVer` are reversed :scream:
+This must be the problem I am facing.
+- Ha! found it. Now I get the error related to overspending the budget which I
+need to look into next.
+- I noticed that memory and steps in MaxTxExecutionUnits is reversed! Another
+found error! BUT I still see overspent budget.
+
 ## 2025-04-30
 
 ### SN on fixing deposits
