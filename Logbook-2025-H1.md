@@ -3,6 +3,34 @@
 
 # April 2025
 
+## 2025-05-07
+
+### SB on hydra-node using blockfrost
+
+- I managed to finally get to a working tx submission by using the
+`CostModelsRaw` from blockfrost. Plain `CostModels` contain the field names and
+they are not in order I was expecting them to be in. Now we can finally
+evaluate txs from the wallet.
+- After this fix I noticed I am missing the whole part of code to actually
+submit transactions in the `Direct` module. 
+- I copy/pasted relevant code from cardano implementation that worked out of
+the box.
+- Now I had to bump the time it takes to observe some tx in the
+`DirectChainSpec` since blockfrost takes a bit of time more.
+- And now I see `BadInputs` again after observing the initialization/or
+sometimes we fail to observe initialization.
+- Pretty sure the code I copy/pasted with some changes is causing this - this
+should be the final step before blockfrost integration should start working.
+- Failure `BadInputsUTxO` happens when trying to incrementally commit some
+UTxO. I'll render the tx to see how it looks like first.
+- By looking at the tx it is obvious that `seedFromFaucetBlockfrost` needs
+await for  faucet utxo but it needs to return whatever utxo we seeded to some
+actor.
+- For some reason just awaiting with the recipient address hangs - I would
+expect to be able to see the ouput with corresponding input txid working.
+Perhaps there is another bug related to how we construct cardano utxo (there is
+a related TODO about the two almost identical ways of doing it).
+
 ## 2025-05-05
 
 ### SB on hydra-node using blockfrost
