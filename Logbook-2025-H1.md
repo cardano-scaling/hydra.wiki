@@ -3,6 +3,83 @@
 
 # April 2025
 
+## 2025-05-08
+
+### SB on hydra-node using blockfrost
+
+- I need to see why I can't query by address and txId and get UTxO for both
+faucet  and alice? 
+- Ok, this was happening because there is a LOT of UTxO at both faucet and
+alice address. Blockfrost gives us max 100 entries sorted asc so I couldn't
+find the last UTxO.
+- I've changed the `awaitUTxO` query to return only the last UTxO for specific
+address and then filter by txid. 
+- This worked and I got further! Now the commit tx fails because of
+insufficient collateral.
+- This seems random and it worked second try? I added more ada and now it seems
+to work but then observing commit failed with: 
+```
+        expected: OnCommitTx {headId = UnsafeHeadId "\212\164\159K\128/\130j\169\170\211\155\186\128}\182z\205KC\STX\162;b;K\"\DC3", party = Party {vkey = HydraVerificationKey (VerKeyEd25519DSIGN "d5bf4a3fcce717b0388bcc2749ebc148ad9969b23f45ee1b605fd58778576ac4")}, committed = fromList [(TxIn "9bae27ff84d84af2a808432341801edab64c75dc8ce38664b09ee54fa8abfa2f" (TxIx 0),TxOut (AddressInEra (ShelleyAddressInEra ShelleyBasedEraConway) (ShelleyAddress Testnet (KeyHashObj (KeyHash {unKeyHash = "f8a68cd18e59a6ace848155a0e967af64f4d00cf8acee8adc95a6b0d"})) StakeRefNull)) (TxOutValueShelleyBased ShelleyBasedEraConway (MaryValue (Coin 7000000) (MultiAsset (fromList [])))) TxOutDatumNone ReferenceScriptNone)]}
+        but got: OnInitTx {headId = UnsafeHeadId "\212\164\159K\128/\130j\169\170\211\155\186\128}\182z\205KC\STX\162;b;K\"\DC3", headSeed = UnsafeHeadSeed "\"b511295ef9050a5f4df3c52029abce4c9e3dd703bc6e606746640f46aca5679c#0\"", headParameters = HeadParameters {contestationPeriod = 10s, parties = [Party {vkey = HydraVerificationKey (VerKeyEd25519DSIGN "d5bf4a3fcce717b0388bcc2749ebc148ad9969b23f45ee1b605fd58778576ac4")}]}, participants = [UnsafeOnChainId "\248\166\140\209\142Y\166\172\232H\NAKZ\SO\150z\246OM\NUL\207\138\206\232\173\201Zk\r"]}
+ 
+```
+- I already wait for 100 seconds which is way too much but perhaps I should
+wait some more to see if the observation goes through.
+- Bumping to 150 yields the same error so perhaps I need to look at observation
+code. Feels weird that we would observe init but fail to observe commit.
+Problems never stop appearing it seems.
+- Since we are just submitting a commit tx and then expect to see the
+observation I added the code to actually await for the utxo to appear at the
+address before waiting on the observation.
+- I also added a fail after some number of seconds when awaiting for utxo since
+we don't want to have tests running forever.
+- Now I see unexpected deposit observation after commit which means I need to
+wait some more for the deposit to settle.
+- Waiting more didn't help - I am confused since I can observe InitTx just fine
+and this observation appears again when I am trying to observe Commit after
+sending external commit tx.
+- On a separate note - if I run the test, ctrl-c it and run again the faucet
+utxo is not correct since we didn't reobserve it. There should be a way of
+knowing if certain UTxO is likely the last one and there is no pending tx in
+progress for certain address. I need to explore blockfrost api to see if I can
+find something suitable (mempool diagnostics or similar)
+- Nice there is
+https://docs.blockfrost.io/#tag/cardano--mempool/GET/mempool/addresses/{address}
+and https://docs.blockfrost.io/#tag/cardano--mempool/GET/mempool/{hash}
+- I will look into these later on once I see the freaking green test.
+- Running on public networks is also a pain in the ass for testing. There is
+this thing I could try https://github.com/blockfrost/blockfrost-backend-ryo but
+it would require a lot of fiddling around and I need a solution I can ship with
+hydra for testing purposes.
+- Another idea I just got is why don't I run some hydra-chain-observer test
+using the code from blockfrost observations? It might be faster for me to
+figure out where the error is? Argh, no extensive testing is in there, just a
+bit of observation testing.
+- I noticed that slots seems to be off when following the chain:
+```
+  new block hash: BlockHash "a014462e775f5df1a2830a175b06b1b4d98e0fa89999622eee32a74bc3a64c2e"
+new slot number: 80051427
+new block hash: BlockHash "c08a8b97f9d6389913ec69c5634d33b903e8b241bac5e1e54035bc7dde7227b1"
+new slot number: 80051427
+ 
+```
+- I see in the blockfrost `Block` that there is a `_blockSlot` and
+`_blockEpochSlot`. Not sure what is the difference, I'll try using
+`_blockEpochSlot` to see how it looks.
+- Ah no, this is wrong. Let's compare the block hash vs. slot number on cardano
+explorer and blockfrost. Btw `SlotNo` on cardano is `Word64` while blockfrost
+uses `Integer`
+- Maybe this was just me being tired, block slots seem fine. Perhaps I need to
+somehow implement `onRollBackward`?
+- I added 5 block confirmations instead of 1 - right now I am very tired and it
+doesn't seem I will find the problem like this. A small break is in order.
+Argh, more confirmations require more waiting on the UTxO.
+- Before that I wanted to try filtering the UTxO I get from `queryUTxOForTxIn`
+  - for some reason this doesn't seem to work - I get `BadInputsUTxO` error.
+  Need to raise this to blockfrost people.
+- I will leave this for now just to refresh my brain and instead focus on
+making my silly typeclass a bit better.
+
 ## 2025-05-07
 
 ### SB on hydra-node using blockfrost
