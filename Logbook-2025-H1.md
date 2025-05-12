@@ -3,6 +3,36 @@
 
 # April 2025
 
+## 2025-05-12
+### SB on hydra-node using blockfrost
+
+- Today I want to get to a working test finally and for that to work out I need
+to find a bug in the observation code that prevents me from observing commit
+transaction.
+- I've sprinkled some tracing in the observation code to be able to figure out
+why a tx was not observed.
+- I see that the observation check that we are spending the initial output is
+failing for whatever reason.
+- This happens because resolving input UTxO comes out empty. But why exactly?
+- Perhaps I need to wait to see the published scripts first before observing
+but that doesn't make too much sense to me. TxIds I pass into direct chain
+should then not be valid and I should get a different error? Anyway, I'll give
+it a shot.
+- Nah that was not it. I noticed one important thing and that is that the slots
+keep going back. So, observed slots should always go forward otherwise we will
+update the spendable utxo again and rewind it back to the init observation
+state and not be able to observe next ones.
+- This is definitely a bug I am experiencing and I can't tell for now why do we
+go back to the first starting slot after observing the init?
+- Do I need to implement `onRollBackward` too? I can't see where do I go back
+to already seen slot argh
+- Just by using a TVar to record a block hash things started working! Wat? I
+was under the impression I am using the recursion correctly? Is it the retry
+that was screwing things up?
+- Now got a fuel utxo error related to collect yay!
+- Duh, I was using Alice keys for everything, fixed the error by using external
+generated key for committing and actually having enough funds. 
+
 ## 2025-05-08
 
 ### SB on hydra-node using blockfrost
