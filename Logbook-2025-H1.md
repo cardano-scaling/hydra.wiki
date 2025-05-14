@@ -3,7 +3,69 @@
 
 # April 2025
 
+## 2025-05-13
+
+### SB on hydra-node using blockfrost
+
+
+- Time to finalize the blockfrost PR. I still need to see fanout work but I
+expect no problems.
+- There are couple of ideas related to improving the design of this
+integration. I'll look up adr3 or so and if that sounds like it will take too
+much time I'll default to having two instances of `BackendOps` - one for direct
+and one for blockfrost backend.
+- I don't see close tx being on chain. Need to inspect.
+- Yup the close tx is never ending up on chain for some reason and I don't see
+any errors. Wat? I did see a deposit observation in between which is not
+related to this head. Simplifying the snapshot to only close whatever we
+committed I think is fine so I'll do that. Waiting on the test results is
+really taking it's time.
+- So the tx did not even end up in mempool! Wat? How come I don't see any
+error?
+- Perhaps the submission client stopped and is not submitting txs silently? But
+I saw `PostedTx` for this close already.
+- Waiting for a long time yielded this error:
+```
+        uncaught exception: APIBlockfrostError
+       BlockfrostError "ServantClientError (ConnectionError (HttpExceptionRequest Request {\n  host                 = \"cardano-preview.blockfrost.io\"\n  port                 = 443\n  secure               = True\n  requestHeaders       = [(\"Accept\",\"application/json;charset=utf-8,application/json\"),(\"User-Agent\",\"blockfrost-haskell/0.12.2.0\"),(\"project_id\",\"w25SicgUreG35eWDNnSx6ZgYhvPrRpS8\")]\n  path                 = \"/api/v0/blocks/26ae9bb9162c694c7aac69dcfbcff931f260a17badc1e3cb811f7698af8ef1da\"\n  queryString          = \"\"\n  method               = \"GET\"\n  proxy                = Nothing\n  rawBody              = False\n  redirectCount        = 10\n  responseTimeout      = ResponseTimeoutDefault\n  requestVersion       = HTTP/1.1\n  proxySecureMode      = ProxySecureWithConnect\n}\n (InternalException (HandshakeFailed (Error_Misc \"Network.Socket.recvBuf: resource vanished (Connection reset by peer)\")))))"
+ 
+```
+
+- so it seems blockfrost chokes sometimes...
+- I'll just wait for the test to either finish or die since I don't have any
+bright ideas on what could cause this problem with close when all other txs go
+through and are observed.
+- Maybe I do the typeclass changes and have somebody from the team to look at
+this with me? I am kinda tired of doing this thing for so long.
+- I gave up on the idea since I am not satisfied with these two separate
+instances. I used either type for the chain backend in the Options and this is
+not making it look pretty. Am I missing something? Would like to work with
+someone on this since I don't want to loose any more time.
+- Looking at close again I figured out what can be the problem - tx validity.
+Indeed the close tx starting validity looks like this: 
+```
+TxValidityLowerBound AllegraEraOnwardsConway (SlotNo 80486130)
+TxValidityUpperBound ShelleyBasedEraConway (Just (SlotNo 80486140))
+
+```
+but the tick immediately after submitting close tx is:
+
+```
+Tick
+    { chainTime = 2025-05-13 13:15:25 UTC
+    , chainSlot = ChainSlot 80486125
+    }
+```
+So I can't get the exact slot of posted tx but what I believe is that the close
+tx get's discarded because of it's validity range and the tx never actually
+ends up on-chain. This would explain why I don't see it in the explorer as
+well.
+- Hypothesis was right! Bumping the contestation deadline as this is
+responsible for calculating the end validity of the transaction did the trick.
+I finally have a green test!
+
 ## 2025-05-12
+
 ### SB on hydra-node using blockfrost
 
 - Today I want to get to a working test finally and for that to work out I need
