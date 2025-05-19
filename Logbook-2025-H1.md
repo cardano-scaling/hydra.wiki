@@ -1,7 +1,333 @@
 - [What ### is this about?](./Logbook)
 - [Older entries](./Logbook#monthly-index)
 
-# April 2025
+# May 2025
+
+## 2025-05-19
+
+## SB on looking at the user issue with committing
+
+- We have a user having problems with committing a script into a head incrementally. They commit empty UTxO for two parties and then try to increment using a blueprint tx which leads to them unable to close and fanout.
+
+- They see `H4` on increment tx `HeadValueIsNotPreserved` and then on fanout this leads to `H54` `FanoutUTxOToCommitHashMismatch` but that should be the outcome of wrong increment.
+- First I want to take a look at the logs and detect the state of things before the actual increment takes place.
+- This is the deposit of node A together with the spendable utxo: 
+
+Deposit A 
+```json
+{
+  "timestamp": "2025-05-15T08:27:38.493319047Z",
+  "threadId": 92,
+  "namespace": "HydraNode-\"1\"",
+  "message": {
+    "node": {
+      "by": {
+        "vkey": "0227964e8ce2091ab78f431bfa8c468ae7edb58b6626830847e75f2b4fb0f064"
+      },
+      "input": {
+        "chainEvent": {
+          "newChainState": {
+            "recordedAt": {
+              "blockHash": "dc9a6d8cd0b2b7f199ee524df54777e021fb69cef73f66b453c6e5ff27ec348e",
+              "slot": 80641658,
+              "tag": "ChainPoint"
+            },
+            "spendableUTxO": {
+              "58a19e03bfc97f79b6d99f9a1ddc21d19f67d6f0ee2b717cea3bfea506207a2f#0": {
+                "address": "addr_test1wzhqrkk782wrgm2ujwhreceegy4epg9clqlefmrt4gjwxrqckxj2j",
+                "datum": null,
+                "inlineDatum": {
+                  "constructor": 0,
+                  "fields": [
+                    {
+                      "bytes": "c3d43601333ee3b9904de784b11cb51848f121849dd918d33ce17e0a"
+                    },
+                    {
+                      "int": 1747297945581
+                    },
+                    {
+                      "list": [
+                        {
+                          "constructor": 0,
+                          "fields": [
+                            {
+                              "constructor": 0,
+                              "fields": [
+                                {
+                                  "bytes": "92328d0e0f67fb11a62155dc6ca3b9c8905e7afadb87d67231cbce9613d9cc6a"
+                                },
+                                {
+                                  "int": 0
+                                }
+                              ]
+                            },
+                            {
+                              "bytes": "d8799fd8799fd8799f581c84819073648a05b2a17ba66a37f9adbdd888a5908d0bbc2a7f64261effd8799fd8799fd8799f581cea1a07cebb935acfe6fe49e9cfbd2864e21e3d6385a4391d29782f5cffffffffa240a1401a0016080a581c41a1a2139e297b0af14d55506569157a6a258c49ce2907bf7ec78b54a147546573744e465401d87b9fd8799fa2435f706b581c84819073648a05b2a17ba66a37f9adbdd888a5908d0bbc2a7f64261e446e616d654d54657374204d696e74204e465401ffffd87a80ff"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "inlineDatumRaw": "d8799f581cc3d43601333ee3b9904de784b11cb51848f121849dd918d33ce17e0a1b00000196d312c7ed9fd8799fd8799f582092328d0e0f67fb11a62155dc6ca3b9c8905e7afadb87d67231cbce9613d9cc6a00ff5f5840d8799fd8799fd8799f581c84819073648a05b2a17ba66a37f9adbdd888a5908d0bbc2a7f64261effd8799fd8799fd8799f581cea1a07cebb935acfe6fe49e9cf5840bd2864e21e3d6385a4391d29782f5cffffffffa240a1401a0016080a581c41a1a2139e297b0af14d55506569157a6a258c49ce2907bf7ec78b54a1475465737458404e465401d87b9fd8799fa2435f706b581c84819073648a05b2a17ba66a37f9adbdd888a5908d0bbc2a7f64261e446e616d654d54657374204d696e74204e46544701ffffd87a80ffffffffff",
+                "inlineDatumhash": "7072708fc774009787ea7ce1d0d4398fd99f0485f443cacd293086259e27f922",
+                "referenceScript": null,
+                "value": {
+                  "41a1a2139e297b0af14d55506569157a6a258c49ce2907bf7ec78b54": {
+                    "546573744e4654": 1
+                  },
+                  "lovelace": 2348950
+                }
+              },
+              "58a19e03bfc97f79b6d99f9a1ddc21d19f67d6f0ee2b717cea3bfea506207a2f#1": {
+                "address": "addr_test1vqg3qe4umvdju0nxjs77rcv98rzmk4z9cshced8ysz520dqta4a9t",
+                "datum": null,
+                "datumhash": null,
+                "inlineDatum": null,
+                "inlineDatumRaw": null,
+                "referenceScript": null,
+                "value": {
+                  "lovelace": 990666095
+                }
+              },
+              "79d547486be78ea86594dc9e4bc855df4ae42472ed375f4555b309ff0ee72055#0": {
+                "address": "addr_test1wq8r2y26937p835wekxhfeyc0szdg5u7xdmy803qhve8f0gsqwq93",
+                "datum": null,
+                "inlineDatum": {
+                  "constructor": 1,
+                  "fields": [
+                    {
+                      "constructor": 0,
+                      "fields": [
+                        {
+                          "bytes": "c3d43601333ee3b9904de784b11cb51848f121849dd918d33ce17e0a"
+                        },
+                        {
+                          "list": [
+                            {
+                              "bytes": "0227964e8ce2091ab78f431bfa8c468ae7edb58b6626830847e75f2b4fb0f064"
+                            },
+                            {
+                              "bytes": "c5c1e857c0dbad1fb55a51acb46ad753889bd4aabb4cf1d5831a5379fe3af48b"
+                            }
+                          ]
+                        },
+                        {
+                          "constructor": 0,
+                          "fields": [
+                            {
+                              "int": 300000
+                            }
+                          ]
+                        },
+                        {
+                          "int": 0
+                        },
+                        {
+                          "bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "inlineDatumRaw": "d87a9fd8799f581cc3d43601333ee3b9904de784b11cb51848f121849dd918d33ce17e0a9f58200227964e8ce2091ab78f431bfa8c468ae7edb58b6626830847e75f2b4fb0f0645820c5c1e857c0dbad1fb55a51acb46ad753889bd4aabb4cf1d5831a5379fe3af48bffd8799f1a000493e0ff005820e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855ffff",
+                "inlineDatumhash": "17460f2bd89e876a0d6bfb75f10971262c3d7c9dd5bb3d382f75edf814127c0a",
+                "referenceScript": null,
+                "value": {
+                  "c3d43601333ee3b9904de784b11cb51848f121849dd918d33ce17e0a": {
+                    "0861f42c304f2eaecf578f4631684dc338749ddd1a556d8bf8eed360": 1,
+                    "111066bcdb1b2e3e66943de1e18538c5bb5445c42f8cb4e480a8a7b4": 1,
+                    "4879647261486561645631": 1
+                  },
+                  "lovelace": 4663420
+                }
+              },
+              "79d547486be78ea86594dc9e4bc855df4ae42472ed375f4555b309ff0ee72055#1": {
+                "address": "addr_test1vqyxrapvxp8jatk02785vvtgfhpnsayam5d92mvtlrhdxcqp4jnw7",
+                "datum": null,
+                "datumhash": null,
+                "inlineDatum": null,
+                "inlineDatumRaw": null,
+                "referenceScript": null,
+                "value": {
+                  "lovelace": 996105253
+                }
+              }
+            }
+          },
+          "observedTx": {
+            "deadline": "2025-05-15T08:32:25.581Z",
+            "depositTxId": "58a19e03bfc97f79b6d99f9a1ddc21d19f67d6f0ee2b717cea3bfea506207a2f",
+            "deposited": {
+              "92328d0e0f67fb11a62155dc6ca3b9c8905e7afadb87d67231cbce9613d9cc6a#0": {
+                "address": "addr_test1qzzgryrnvj9qtv4p0wnx5dle4k7a3z99jzxsh0p20ajzv8h2rgruawuntt87dljfa88m62ryug0r6cu95su362tc9awq660nfq",
+                "datum": null,
+                "inlineDatum": {
+                  "constructor": 0,
+                  "fields": [
+                    {
+                      "map": [
+                        {
+                          "k": {
+                            "bytes": "5f706b"
+                          },
+                          "v": {
+                            "bytes": "84819073648a05b2a17ba66a37f9adbdd888a5908d0bbc2a7f64261e"
+                          }
+                        },
+                        {
+                          "k": {
+                            "bytes": "6e616d65"
+                          },
+                          "v": {
+                            "bytes": "54657374204d696e74204e4654"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "int": 1
+                    }
+                  ]
+                },
+                "inlineDatumRaw": "d8799fa2435f706b581c84819073648a05b2a17ba66a37f9adbdd888a5908d0bbc2a7f64261e446e616d654d54657374204d696e74204e465401ff",
+                "inlineDatumhash": "2e733e63e1f1f8231eee004ce50670a90624b6b0a0d16260f92a485a1a5d86a1",
+                "referenceScript": null,
+                "value": {
+                  "41a1a2139e297b0af14d55506569157a6a258c49ce2907bf7ec78b54": {
+                    "546573744e4654": 1
+                  },
+                  "lovelace": 1443850
+                }
+              }
+            },
+            "headId": "c3d43601333ee3b9904de784b11cb51848f121849dd918d33ce17e0a",
+            "tag": "OnDepositTx"
+          },
+          "tag": "Observation"
+        },
+        "tag": "ChainInput"
+      },
+      "inputId": 39,
+      "tag": "BeginInput"
+    },
+    "tag": "Node"
+  }
+}
+```
+
+and the same on preview explorer https://preview.cardanoscan.io/transaction/58a19e03bfc97f79b6d99f9a1ddc21d19f67d6f0ee2b717cea3bfea506207a2f?tab=utxo
+
+- It seems there is a difference in what we observe as deposit and the spendable utxo we have locally. We observe a deposit of:
+```json
+{
+              "92328d0e0f67fb11a62155dc6ca3b9c8905e7afadb87d67231cbce9613d9cc6a#0": {
+                "address": "addr_test1qzzgryrnvj9qtv4p0wnx5dle4k7a3z99jzxsh0p20ajzv8h2rgruawuntt87dljfa88m62ryug0r6cu95su362tc9awq660nfq",
+                "datum": null,
+                "inlineDatum": {
+                  "constructor": 0,
+                  "fields": [
+                    {
+                      "map": [
+                        {
+                          "k": {
+                            "bytes": "5f706b"
+                          },
+                          "v": {
+                            "bytes": "84819073648a05b2a17ba66a37f9adbdd888a5908d0bbc2a7f64261e"
+                          }
+                        },
+                        {
+                          "k": {
+                            "bytes": "6e616d65"
+                          },
+                          "v": {
+                            "bytes": "54657374204d696e74204e4654"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "int": 1
+                    }
+                  ]
+                },
+                "inlineDatumRaw": "d8799fa2435f706b581c84819073648a05b2a17ba66a37f9adbdd888a5908d0bbc2a7f64261e446e616d654d54657374204d696e74204e465401ff",
+                "inlineDatumhash": "2e733e63e1f1f8231eee004ce50670a90624b6b0a0d16260f92a485a1a5d86a1",
+                "referenceScript": null,
+                "value": {
+                  "41a1a2139e297b0af14d55506569157a6a258c49ce2907bf7ec78b54": {
+                    "546573744e4654": 1
+                  },
+                  "lovelace": 1443850
+                }
+              }
+            },
+
+```
+https://preview.cexplorer.io/tx/92328d0e0f67fb11a62155dc6ca3b9c8905e7afadb87d67231cbce9613d9cc6a
+
+But the locked deposit looks like this one:
+
+```json
+              "58a19e03bfc97f79b6d99f9a1ddc21d19f67d6f0ee2b717cea3bfea506207a2f#0": {
+                "address": "addr_test1wzhqrkk782wrgm2ujwhreceegy4epg9clqlefmrt4gjwxrqckxj2j",
+                "datum": null,
+                "inlineDatum": {
+                  "constructor": 0,
+                  "fields": [
+                    {
+                      "bytes": "c3d43601333ee3b9904de784b11cb51848f121849dd918d33ce17e0a"
+                    },
+                    {
+                      "int": 1747297945581
+                    },
+                    {
+                      "list": [
+                        {
+                          "constructor": 0,
+                          "fields": [
+                            {
+                              "constructor": 0,
+                              "fields": [
+                                {
+                                  "bytes": "92328d0e0f67fb11a62155dc6ca3b9c8905e7afadb87d67231cbce9613d9cc6a"
+                                },
+                                {
+                                  "int": 0
+                                }
+                              ]
+                            },
+                            {
+                              "bytes": "d8799fd8799fd8799f581c84819073648a05b2a17ba66a37f9adbdd888a5908d0bbc2a7f64261effd8799fd8799fd8799f581cea1a07cebb935acfe6fe49e9cfbd2864e21e3d6385a4391d29782f5cffffffffa240a1401a0016080a581c41a1a2139e297b0af14d55506569157a6a258c49ce2907bf7ec78b54a147546573744e465401d87b9fd8799fa2435f706b581c84819073648a05b2a17ba66a37f9adbdd888a5908d0bbc2a7f64261e446e616d654d54657374204d696e74204e465401ffffd87a80ff"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "inlineDatumRaw": "d8799f581cc3d43601333ee3b9904de784b11cb51848f121849dd918d33ce17e0a1b00000196d312c7ed9fd8799fd8799f582092328d0e0f67fb11a62155dc6ca3b9c8905e7afadb87d67231cbce9613d9cc6a00ff5f5840d8799fd8799fd8799f581c84819073648a05b2a17ba66a37f9adbdd888a5908d0bbc2a7f64261effd8799fd8799fd8799f581cea1a07cebb935acfe6fe49e9cf5840bd2864e21e3d6385a4391d29782f5cffffffffa240a1401a0016080a581c41a1a2139e297b0af14d55506569157a6a258c49ce2907bf7ec78b54a1475465737458404e465401d87b9fd8799fa2435f706b581c84819073648a05b2a17ba66a37f9adbdd888a5908d0bbc2a7f64261e446e616d654d54657374204d696e74204e46544701ffffd87a80ffffffffff",
+                "inlineDatumhash": "7072708fc774009787ea7ce1d0d4398fd99f0485f443cacd293086259e27f922",
+                "referenceScript": null,
+                "value": {
+                  "41a1a2139e297b0af14d55506569157a6a258c49ce2907bf7ec78b54": {
+                    "546573744e4654": 1
+                  },
+                  "lovelace": 2348950
+                }
+              },
+
+
+```
+
+This means when increment is constructed using spendable utxo it is just wrong and we get a mismatch between values we expect in the head input + deposit and the head output. But the question is why do we try to construct the increment with wrong UTxO?
+
+- Deposit observation does not depend on the spendable UTxO at all, it cares only about the deposit transaction which then leads to posting increment tx which looks at spendable UTxO and tries to find some deposit utxo to spend. Clearly this leads to problems if we have different UTxO in the spendable utxo and observation!
+
+- Thinking on how to reproduce this in some test. I wonder how did we end up with some deposit utxo in our spendable/Head UTxO? Perhaps we need to do what SN suggested and tie together tx with UTxO - what we call `ResolvedTx`? That way the observed UTxO is always tied to some tx we observed.  
+
 
 ## 2025-05-13
 
@@ -330,6 +656,8 @@ This must be the problem I am facing.
 need to look into next.
 - I noticed that memory and steps in MaxTxExecutionUnits is reversed! Another
 found error! BUT I still see overspent budget.
+
+# April 2025
 
 ## 2025-04-30
 
