@@ -1,6 +1,172 @@
 - [What ### is this about?](./Logbook)
 - [Older entries](./Logbook#monthly-index)
 
+# June 2025
+
+## 2025-06-19
+
+## SB on debugging user logs
+
+- Loaded two node logs in vim and I filtered out etcd messages.
+- This is the deposit they tried to do https://preview.cardanoscan.io/transaction/4dea5f74880a761a3d312e122b9701e9ad2ed2d74880de5b47bef087ee10de14?tab=utxo 
+-  The user experienced `H4 - HeadValueIsNotPreserved` upon trying to post increment that looks like this:
+```
+{
+    "auxiliary scripts": null,
+    "certificates": null,
+    "collateral inputs": [],
+    "currentTreasuryValue": null,
+    "era": "Conway",
+    "fee": "0 Lovelace",
+    "governance actions": [],
+    "inputs": [
+        "4dea5f74880a761a3d312e122b9701e9ad2ed2d74880de5b47bef087ee10de14#0",
+        "843676b219d25b597ae6f74dfc3a14ff11996f5e4bc282db2e847837e6abff4d#0"
+    ],
+    "metadata": {
+        "55555": "HydraV1/IncrementTx"
+    },
+    "mint": null,
+    "outputs": [
+        {
+            "address": "addr_test1wzlxa0r5ggyvvc9lplwpe7a4z4680nfsthjmzam72awtknqz5cf7v",
+            "address era": "Shelley",
+            "amount": {
+                "lovelace": 6107270,
+                "policy 361b4ebba480bf5f279e513401bd1eb1bb1b1117000f9876d0b84401": {
+                    "asset 546573744e4654 (TestNFT)": 1
+                },
+                "policy 5ea251107632c490977d94ba46f2d5466aac9ce643bdc87e2b61e8e3": {
+                    "asset 14d26549b376a0a7b8ed8449948b28bd00d179527edfe57c6b5c5859": 1,
+                    "asset 4879647261486561645631 (HydraHeadV1)": 1,
+                    "asset ff6fd6496610513e984c82c611866d052e8183bba8e09db1c2fb6688": 1
+                }
+            },
+            "datum": {
+                "constructor": 1,
+                "fields": [
+                    {
+                        "constructor": 0,
+                        "fields": [
+                            {
+                                "bytes": "5ea251107632c490977d94ba46f2d5466aac9ce643bdc87e2b61e8e3"
+                            },
+                            {
+                                "list": [
+                                    {
+                                        "bytes": "ca64297d89d65052b090bde90e5a5f97b56e572187157c7360900257d02a0f38"
+                                    },
+                                    {
+                                        "bytes": "8c6e2f026318fc925cfd6de9913ba71325a805e95d2f8d258e2e2f82baf66c0b"
+                                    }
+                                ]
+                            },
+                            {
+                                "constructor": 0,
+                                "fields": [
+                                    {
+                                        "int": 300000
+                                    }
+                                ]
+                            },
+                            {
+                                "int": 1
+                            },
+                            {
+                                "bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                            }
+                        ]
+                    }
+                ]
+            },
+            "network": "Testnet",
+            "payment credential script hash": "be6ebc744208c660bf0fdc1cfbb5157477cd305de5b1777e575cbb4c",
+            "reference script": null,
+            "stake reference": null
+        }
+    ],
+    "redeemers": [
+        {
+            "purpose": {
+                "spending script witnessed input": "4dea5f74880a761a3d312e122b9701e9ad2ed2d74880de5b47bef087ee10de14#0"
+            },
+            "redeemer": {
+                "data": "Constr 0 [B \"^\\162Q\\DLEv2\\196\\144\\151}\\148\\186F\\242\\213Fj\\172\\156\\230C\\189\\200~+a\\232\\227\"]",
+                "execution units": {
+                    "memory": 0,
+                    "steps": 0
+                }
+            }
+        },
+        {
+            "purpose": {
+                "spending script witnessed input": "843676b219d25b597ae6f74dfc3a14ff11996f5e4bc282db2e847837e6abff4d#0"
+            },
+            "redeemer": {
+                "data": "Constr 1 [Constr 0 [List [B \"\\180\\t\\SUB\\b\\210\\179\\203\\238\\180\\FS[\\f\\175\\b\\199\\211\\CAN\\221/ptu__\\161\\188\\n1|\\131Pd\\252`\\130<wN\\183\\187\\182\\210)\\150\\214\\147(C\\232\\173\\157\\153r\\235\\174\\188\\154\\177\\208\\241\\254\\DC4\\227\\ENQ\",B \"\\183\\250\\219\\217\\133\\138\\128\\250,\\199\\&0v\\175\\215\\161\\238\\SUB2u\\175\\231\\165\\SI\\EM\\218\\137\\246\\NUL\\254\\172W\\STX\\250\\162\\250\\234\\177\\209\\CAN\\129m\\f>xW2\\177\\225\\204'\\235/\\150\\184\\225\\SOF\\SI\\216\\181{\\188W\\a\"],I 1,Constr 0 [B \"M\\234_t\\136\\nv\\SUB=1.\\DC2+\\151\\SOH\\233\\173.\\210\\215H\\128\\222[G\\190\\240\\135\\238\\DLE\\222\\DC4\",I 0]]]",
+                "execution units": {
+                    "memory": 0,
+                    "steps": 0
+                }
+            }
+        }
+    ],
+    "reference inputs": [
+        "39924b477411b6bd33258f63dd705e0712b513a21ea9bc422a23ec0be797ba03#0"
+    ],
+    "required signers (payment key hashes needed for scripts)": [
+        "14d26549b376a0a7b8ed8449948b28bd00d179527edfe57c6b5c5859"
+    ],
+    "return collateral": null,
+    "total collateral": null,
+    "treasuryDonation": 0,
+    "update proposal": null,
+    "validity range": {
+        "lower bound": null,
+        "upper bound": 83567522
+    },
+    "voters": {},
+    "withdrawals": null,
+    "witnesses": []
+}
+  
+  
+```
+
+- The input utxo look like this:
+  ```
+              "843676b219d25b597ae6f74dfc3a14ff11996f5e4bc282db2e847837e6abff4d#0": {
+                "address": "addr_test1wzlxa0r5ggyvvc9lplwpe7a4z4680nfsthjmzam72awtknqz5cf7v",
+                "datum": null,
+                "referenceScript": null,
+                "value": {
+                  "5ea251107632c490977d94ba46f2d5466aac9ce643bdc87e2b61e8e3": {
+                    "14d26549b376a0a7b8ed8449948b28bd00d179527edfe57c6b5c5859": 1,
+                    "4879647261486561645631": 1,
+                    "ff6fd6496610513e984c82c611866d052e8183bba8e09db1c2fb6688": 1
+                  },
+                  "lovelace": 4663420
+                }
+              }
+              "4dea5f74880a761a3d312e122b9701e9ad2ed2d74880de5b47bef087ee10de14#0": {
+                  "address": "addr_test1wzhqrkk782wrgm2ujwhreceegy4epg9clqlefmrt4gjwxrqckxj2j",
+                  "datum": null,
+                  "referenceScript": null,
+                  "value": {
+                    "361b4ebba480bf5f279e513401bd1eb1bb1b1117000f9876d0b84401": {
+                      "546573744e4654": 1
+                    },
+                    "lovelace": 2348950
+                  }
+                },
+
+
+```
+```
+
+- So this is the deposit tx https://preview.cardanoscan.io/transaction/4dea5f74880a761a3d312e122b9701e9ad2ed2d74880de5b47bef087ee10de14?tab=utxo
+- We see that the locked up UTxO is the one coming from the snapshot too so how come there is this one `4dea5f74880a761a3d312e122b9701e9ad2ed2d74880de5b47bef087ee10de14` used as the input? I think that since we construct the increment from the `spendableUTxO`for some reason we find the wrong one which also means the observation could contain some bug but I want to be able to figure all this out from the logs.
+
 # May 2025
 
 ## 2025-05-19
