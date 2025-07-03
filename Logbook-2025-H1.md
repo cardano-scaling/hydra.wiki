@@ -1,6 +1,156 @@
 - [What ### is this about?](./Logbook)
 - [Older entries](./Logbook#monthly-index)
 
+# July 2025
+
+## 2025-07-03
+
+### SB on increment bug
+
+- Ok so it seems like when two parties commit nothing to a Head and then one
+tries to increment with 1 ada (contestation-period 300s, deposit-deadline 600s)
+the increment transaction fails with `H4` `HeadValueIsNotPreserved`.
+
+- I'll walk trough the code to try and reason out why this happens.
+
+- Let's go backwards from the increment tx construction.
+
+- The increment transaction looks like this:
+
+```
+{
+    "auxiliary scripts": null,
+    "certificates": null,
+    "collateral inputs": [],
+    "currentTreasuryValue": null,
+    "era": "Conway",
+    "fee": "0 Lovelace",
+    "governance actions": [],
+    "inputs": [
+        "ac6ab83cf1a766fedc68e26ca33dbd5f457ecbb00997f34bf178f757d7152c81#0",
+        "cf95ebccdc7cc42eb8957e3f34c96722f9022ea9e0a2dc64e30e82d342990de4#0"
+    ],
+    "metadata": {
+        "55555": "HydraV1/IncrementTx"
+    },
+    "mint": null,
+    "outputs": [
+        {
+            "address": "addr_test1wzlxa0r5ggyvvc9lplwpe7a4z4680nfsthjmzam72awtknqz5cf7v",
+            "address era": "Shelley",
+            "amount": {
+                "lovelace": 5663420,
+                "policy 6714b1424806d7436033096cfe829fef534436c6f98992a4bd0f43ae": {
+                    "asset 4879647261486561645631 (HydraHeadV1)": 1,
+                    "asset 4fb53f7aa3e07e3f3ba8516ed345119e9841822385c0307311209b41": 1,
+                    "asset 5ecf89bf0e00eaf8667d9ff9bb92c6faac2fbcc6ff71ce9a8d6c5033": 1
+                }
+            },
+            "datum": {
+                "constructor": 1,
+                "fields": [
+                    {
+                        "constructor": 0,
+                        "fields": [
+                            {
+                                "bytes": "6714b1424806d7436033096cfe829fef534436c6f98992a4bd0f43ae"
+                            },
+                            {
+                                "list": [
+                                    {
+                                        "bytes": "a65dd1af5d938e394b05198b97870a33343d3dd2ec8feb8906a2cbbd2cc0ac96"
+                                    },
+                                    {
+                                        "bytes": "32bce7668b68bcc66750963217e50244fb7a9495053fb787fd5480aa1e509366"
+                                    }
+                                ]
+                            },
+                            {
+                                "constructor": 0,
+                                "fields": [
+                                    {
+                                        "int": 300000
+                                    }
+                                ]
+                            },
+                            {
+                                "int": 1
+                            },
+                            {
+                                "bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                            }
+                        ]
+                    }
+                ]
+            },
+            "network": "Testnet",
+            "payment credential script hash": "be6ebc744208c660bf0fdc1cfbb5157477cd305de5b1777e575cbb4c",
+            "reference script": null,
+            "stake reference": null
+        }
+    ],
+    "redeemers": [
+        {
+            "purpose": {
+                "spending script witnessed input": "ac6ab83cf1a766fedc68e26ca33dbd5f457ecbb00997f34bf178f757d7152c81#0"
+            },
+            "redeemer": {
+                "data": "Constr 0 [B \"g\\DC4\\177BH\\ACK\\215C`3\\tl\\254\\130\\159\\239SD6\\198\\249\\137\\146\\164\\189\\SIC\\174\"]",
+                "execution units": {
+                    "memory": 0,
+                    "steps": 0
+                }
+            }
+        },
+        {
+            "purpose": {
+                "spending script witnessed input": "cf95ebccdc7cc42eb8957e3f34c96722f9022ea9e0a2dc64e30e82d342990de4#0"
+            },
+            "redeemer": {
+                "data": "Constr 1 [Constr 0 [List [B \"\\143\\&5\\138P\\189\\233\\\\\\230\\156\\NAK\\bI\\176\\137\\178\\233r\\185\\202\\156\\134%?:\\219p\\178\\213\\&8\\204\\r\\179I<\\NUL\\236\\228\\255~\\199\\229\\194\\232\\207\\243\\200\\ETB\\138\\143\\f1H:k~\\f$\\209\\219a\\221\\246\\NUL\\EOT\",B \"\\163\\163\\CAN<='\\150\\FS\\254PaS\\EMNA\\180\\131\\185\\219V3\\176\\156\\173\\208\\189U\\160A\\216\\209\\v\\225\\f'\\241\\153\\ACK\\135g\\247usn\\STX\\SO\\US\\209\\172UO\\191\\207Y\\164\\176t2i\\228\\165\\212w\\b\"],I 1,Constr 0 [B \"\\172j\\184<\\241\\167f\\254\\220h\\226l\\163=\\189_E~\\203\\176\\t\\151\\243K\\241x\\247W\\215\\NAK,\\129\",I 0]]]",
+                "execution units": {
+                    "memory": 0,
+                    "steps": 0
+                }
+            }
+        }
+    ],
+    "reference inputs": [
+        "39924b477411b6bd33258f63dd705e0712b513a21ea9bc422a23ec0be797ba03#0"
+    ],
+    "required signers (payment key hashes needed for scripts)": [
+        "4fb53f7aa3e07e3f3ba8516ed345119e9841822385c0307311209b41"
+    ],
+    "return collateral": null,
+    "total collateral": null,
+    "treasuryDonation": 0,
+    "update proposal": null,
+    "validity range": {
+        "lower bound": null,
+        "upper bound": 84879619
+    },
+    "voters": {},
+    "withdrawals": null,
+    "witnesses": []
+}
+
+```
+
+And these are the transaction inputs:
+https://preview.cexplorer.io/tx/ac6ab83cf1a766fedc68e26ca33dbd5f457ecbb00997f34bf178f757d7152c81 
+https://preview.cexplorer.io/tx/cf95ebccdc7cc42eb8957e3f34c96722f9022ea9e0a2dc64e30e82d342990de4
+
+- So these are collect com and deposit outputs spent in the increment tx and
+deposit output needs to end up in the single Head output.
+
+- I noticed that we tried to lock 1 ADA but the output contains 1.53 ada so the
+theory is that the 1 ada get's autobalanced and locked into a deposit contract
+as 1.53 ada while offchain code thinks the locked value is just 1 ada. This
+causes `H4` later on since the amounts do not match.  
+
+- We tested this assumption and it proves correct! All we need to do now is
+reject too low deposits so we don't scratch our heads again about this.
+
 # June 2025
 
 ## 2025-06-19
