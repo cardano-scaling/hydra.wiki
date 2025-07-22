@@ -3,6 +3,78 @@
 
 # July 2025
 
+## 2025-07-22
+
+### SB on fixing the input queue bug
+
+- After spending time to observe the test runs, debug and try to reason about
+the problem at hand I think that as the first step we should make sure that we
+can load persisted items on start. This can be achieved by just making sure
+that the queue capacity is large enough to handle all items. This is the most
+easy thing to do. We could also load incrementally and process items and then
+start but this requires more changes.
+
+- It feels like `PersistentQueue` is bolted on `InputQueue` which is not how we
+use `PersistentQueue` in `Etcd` module for example.
+
+- Perhaps it is worthwhile rewriting the `createPersistInputQueue`?
+
+- Let's tackle the first problem with making sure we can actually load all
+items from disk. I know this is not optimal but want to get results quick
+(tick-tack we don't have much time).
+
+- I also noticed we create the queue in `race` deep in some cps style code -
+why? Queue should be created only once?
+
+- Doing this makes the test red consistently
+
+- Next what we seemed to want to do in the test is to spam the node with many
+`NewTx` inputs and expect this to work out. This part was added:
+
+```
+            foldM_
+              ( \utxo _i -> do
+                  let Just (aliceTxIn, aliceTxOut) = UTxO.find (isVkTxOut aliceCardanoVk) utxo
+                  let Right selfTx =
+                        mkSimpleTx
+                          (aliceTxIn, aliceTxOut)
+                          (mkVkAddress testNetworkId aliceCardanoVk, txOutValue aliceTxOut)
+                          aliceCardanoSk
+                  send node $ input "NewTx" ["transaction" .= selfTx]
+                  pure utxo
+              )
+              initialUTxO
+              [1 .. capacity * 10]
+
+```
+ and then we get:
+```
+uncaught exception: IOException of type ResourceVanished          
+writev: resource vanished (Connection reset by peer)
+```
+
+So it seems this kills hydra-node
+
+- If I just spam the node without exceeding the queue capacity I get:
+```
+ test/Test/EndToEndSpec.hs:820:11:
+  1) Test.EndToEnd, End-to-end on Cardano devnet, withHydraNode, load persistent queue with capacity exceeded
+       hydra-node (nodeId = 1) exited with failure code: 1
+       thread blocked indefinitely in an STM transaction
+       CallStack (from HasCallStack):
+         wrapBlockedIndefinitely, called at src/Control/Monad/Class/MonadSTM/Internal.hs:546:16 in io-classes-1.5.0.0-CQ6SF7CN7ju8okIkiv0F3i:Control.Monad.Class.MonadSTM.Internal
+         atomically, called at src/Hydra/PersistentQueue.hs:91:3 in hydra-node-0.22.2-inplace:Hydra.PersistentQueue
+         writePersistentQueue, called at src/Hydra/Node/InputQueue.hs:97:19 in hydra-node-0.22.2-inplace:Hydra.Node.InputQueue
+```
+
+- We use `offline` chain config in the test and we are not opening the head but
+still send a bunch of `NewTx` inputs. I'll refactor the test so that we have
+the head opened so to make sure we don't get any exceptions that could kill the
+queue thread.
+
+- This change makes the test green even with 10x capacity exceeded.
+
+
 ## 2025-07-03
 
 ### SB on increment bug
