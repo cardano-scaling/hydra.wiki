@@ -1,6 +1,130 @@
 - [What ### is this about?](./Logbook)
 - [Older entries](./Logbook#monthly-index)
 
+# September 2025
+## 2025-09-03
+
+### SB on partial tokens output
+
+- It seem there is issue with partial tokens feature where the specified assets
+are not to be found in the deposit output.
+
+- I'll take a look at the Deposit.hs first to glance over it trying to spot the
+problem.
+
+- Immediately I spot this line:
+ ```
+     let leftoverUTxO = (leftoverUTxO' `withoutUTxO` tokensToDepositUTxO)
+ 
+  ```
+- Here leftoverUTxO' should contain only non  ada assets and then we are trying
+to remove also any tokens we want to commit? 
+- We need a proper e2e test for this.
+- In order to do this successfully I need to make sure we can mint some assets
+when requesting funds from faucet. 
+- At first I used an extra argument for the assets that should be minted in the
+transaction but realized this can be more elegant if I just search for any non
+ada values and if any is present I use `dummyValidatorScript` as the script
+witness for minting.
+- For some reason I am getting negative values in the tx outputs even though I
+made sure to filter out the negatives:
+```
+  1) Test.EndToEnd, End-to-end on Cardano devnet, single party hydra head, can deposit partial UTxO
+       uncaught exception: FaucetException
+       FaucetFailedToBuildTx {reason = TxBodyErrorBalanceNegative (Coin 899849338161) (MultiAsset (fromList [(PolicyID {policyID = ScriptHash "2e12c5e499e0521b13837391beed1248a2e36117370662ee75918b56"},fromList [("2affd3bbefc1d1b8fd5b684c69f5f2a7f3",-1)]),(PolicyID {policyID = ScriptHash "707aab0cefa84f37cb8ac4c6e7f02de5c3fbda4534b59b53490e433b"},fromList [("33",-2)]),(PolicyID {policyID = ScriptHash "8f461954fe2f18fee1dca233f358907e643ff839ed1f995e4bf325e3"},fromList [("32",-6410724724660021339)])]))}
+
+
+```
+ - This happens because I was setting minting values correctly but only passed in UTxO that contains only lovelace.
+ - Had to attach a minting script and ~~optimize it using plutus-tx plugin pragma since the tx got too big (`MaxTxSizeUTxO` error)~~ make sure all minted tokens use the same script hash for PolicyId but still get:
+  ```
+         uncaught exception: FaucetException
+       FaucetFailedToBuildTx {reason = TxBodyScriptExecutionError [(ScriptWitnessIndexMint 0,ScriptErrorMissingScript (ScriptWitnessIndexMint 0) (ResolvablePointers ShelleyBasedEraConway (fromList [(ConwayMinting (AsIx {unAsIx = 0}),(ConwayMinting (AsItem {unAsItem = PolicyID {policyID = ScriptHash "54c25c25088dad1c2421be9b91aa48ca787a18db1d29f38319b8e998"}}),Nothing,ScriptHash "54c25c25088dad1c2421be9b91aa48ca787a18db1d29f38319b8e998")),(ConwayMinting (AsIx {unAsIx = 1}),(ConwayMinting (AsItem {unAsItem = PolicyID {policyID = ScriptHash "8894a9e32b4c206bcc49250d2bcc048466b1dd3dde49ca6fcab8566a"}}),Nothing,ScriptHash "8894a9e32b4c206bcc49250d2bcc048466b1dd3dde49ca6fcab8566a"))]))),(ScriptWitnessIndexMint 1,ScriptErrorMissingScript (ScriptWitnessIndexMint 1) (ResolvablePointers ShelleyBasedEraConway (fromList [(ConwayMinting (AsIx {unAsIx = 0}),(ConwayMinting (AsItem {unAsItem = PolicyID {policyID = ScriptHash "54c25c25088dad1c2421be9b91aa48ca787a18db1d29f38319b8e998"}}),Nothing,ScriptHash "54c25c25088dad1c2421be9b91aa48ca787a18db1d29f38319b8e998")),(ConwayMinting (AsIx {unAsIx = 1}),(ConwayMinting (AsItem {unAsItem = PolicyID {policyID = ScriptHash "8894a9e32b4c206bcc49250d2bcc048466b1dd3dde49ca6fcab8566a"}}),Nothing,ScriptHash "8894a9e32b4c206bcc49250d2bcc048466b1dd3dde49ca6fcab8566a"))])))]}
+
+  ```
+- It seems like there are two script hashes in the minting redeemer. I'll debug
+to figure it out.
+- Yes, the code to set the specified policy id was wrong.
+- After seeing retries when submitting a faucet seed transaction I had to debug
+again to see the actual error. It was missing collateral since we now have
+scripts in our plain old faucet tx.
+- After adding a collateral inputs I finally have a regression test that fails
+with this error for deposit tx:
+  ```
+    test/Test/EndToEndSpec.hs:324:7:
+  1) Test.EndToEnd, End-to-end on Cardano devnet, single party hydra head, can deposit partial UTxO
+       uncaught exception: SubmitTransactionException
+       SubmitTxValidationError (TxValidationErrorInCardanoMode (ShelleyTxValidationError ShelleyBasedEraConway (ApplyTxError (ConwayUtxowFailure (UtxoFailure (ValueNotConservedUTxO (Mismatch {mismatchSupplied = MaryValue (Coin 35583235) (MultiAsset (fromList [(PolicyID {policyID = ScriptHash "dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75"},fromList [("32",2),("7fe47286bc0adcd5cbd0a4013bc051d36773c9f0974b809ab4d6",2),("cda7455757cb034b1bd8321b567e2a6b71b13eeb",1)])])), mismatchExpected = MaryValue (Coin 35583235) (MultiAsset (fromList []))}))) :| []))))
+
+  ```
+
+- Looking at the rendered deposit tx id we can see that indeed there are no
+tokens in the output:
+ ```
+ "7c9d858e80fde98d61968ccabba46491ab965dbe97e4c8fb36e592ce7f15a97b"
+
+== INPUTS (2)
+- 73adac7c3908f8d14a872d525db39bf9772f56b64f99b5eb686708b1916bb07e#1
+- e953a530ff8d02a9e7efbed8eadd0eccc7bb4e988f80da529e7186ef7a774e20#0
+      ShelleyAddress Testnet (KeyHashObj (KeyHash {unKeyHash = "4ab68d8804c41aafe7c0bba0bc781a1497b53b430f39e552e71316af"})) StakeRefNull
+      7512730 lovelace
+      2 dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75.32
+      2 dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75.7fe47286bc0adcd5cbd0a4013bc051d36773c9f0974b809ab4d6
+      1 dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75.cda7455757cb034b1bd8321b567e2a6b71b13eeb
+      TxOutDatumNone
+      ReferenceScriptNone
+
+== COLLATERAL INPUTS (1)
+- 73adac7c3908f8d14a872d525db39bf9772f56b64f99b5eb686708b1916bb07e#1
+
+== REFERENCE INPUTS (0)
+
+== OUTPUTS (3)
+Total number of assets: 1
+- ShelleyAddress Testnet (ScriptHashObj (ScriptHash "ae01dade3a9c346d5c93ae3ce339412b90a0b8f83f94ec6baa24e30c")) StakeRefNull
+      2000000 lovelace
+      TxOutDatumInline [0,["0xe31c2cd8e640e8d8b902dcc3c4625ffea708e4a475189c06557b2225",1756914066710,[[0,[[0,["0xe953a530ff8d02a9e7efbed8eadd0eccc7bb4e988f80da529e7186ef7a774e20",0]],"0xd8799fd8799fd8799f581c4ab68d8804c41aafe7c0bba0bc781a1497b53b430f39e552e71316afffd87a80ffa140a1401a001e8480d87980d87a80ff"]]]]]
+- ShelleyAddress Testnet (KeyHashObj (KeyHash {unKeyHash = "4ab68d8804c41aafe7c0bba0bc781a1497b53b430f39e552e71316af"})) StakeRefNull
+      5512730 lovelace
+      TxOutDatumNone
+- ShelleyAddress Testnet (KeyHashObj (KeyHash {unKeyHash = "1052386136b347f3bb7c67fe3f2ee4ef120e1836e5d2707bb068afa6"})) StakeRefNull
+      27881156 lovelace
+      TxOutDatumNone
+
+== TOTAL COLLATERAL
+TxTotalCollateralNone
+
+== RETURN COLLATERAL
+TxReturnCollateralNone
+
+== FEE
+TxFeeExplicit ShelleyBasedEraConway (Coin 189349)
+
+== VALIDITY
+TxValidityNoLowerBound
+TxValidityUpperBound ShelleyBasedEraConway (Just (SlotNo 37))
+
+== MINT/BURN
+0 lovelace
+
+== SCRIPTS (0)
+Total size (bytes):  0
+
+== DATUMS (0)
+
+== REDEEMERS (0)
+
+== REQUIRED SIGNERS
+[]
+
+== METADATA
+TxMetadataInEra ShelleyBasedEraConway (TxMetadata {unTxMetadata = fromList [(55555,TxMetaText "HydraV1/DepositTx")]})
+ 
+```
+- Nice!
+- Now it is time to debug again and figure out where the problem is.
+- Seems like capUTxO is using only lovelace! 
+- Yup that was the issue, not sure how it could get undetected like this.
 
 # August 2025
 
