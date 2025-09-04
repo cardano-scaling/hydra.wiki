@@ -6,6 +6,50 @@
 
 ### SB on partial tokens output
 
+- Continuing where I left off - it seems like there are still problems with the
+deposit construction since I am not seeing any tokens at the deposit output.
+Debugging.
+- The deposit output with tokens was squashed into the first UTxO containing
+only ada because they were using the same TxIn. I made sure to bump the index
+and now I see correctly tokens in the deposit output.
+- Another problem is splitting what is left and returning to the user.
+`withoutUTxO` is not removing the tokens for the same reason - now the TxIn is
+unique so `withoutUTxO` is happy to keep the tokens around.
+- What I did was to not bump indices until the very end. This allows me to
+`withoutUTxO` to remove what is to be committed token wise and then create
+additional leftover output in case we do not want to commit all tokens in the
+UTxO.
+- I also notice that we are keeping the lovelace for UTxO with tokens which
+then produces the wrong outcome - if user specified any lovelace amount to keep
+this should be respected.
+- This whole issue feels like it needed grooming before I started to work on it
+but the problem, I believe, is that we started with only lovelace - now we want
+to limit tokens as well and this needed a careful approach.
+- One period of time to get rid of our technical debt would be in order.
+- It is evan hard to explain in couple of sentences the problems we may have. I
+think I should perhaps unify functions that:
+-  split the utxo by the specified amount
+      - split the utxo by the specified assets
+- This way we would avoid unnecessary juggling with avaliable UTxO  
+- Feels like in general that it would be useful to write a function
+`squashUTxO` that will merge all assets under a single TxIn. After having this
+then we should write another function to operate on this single entry UTxO and
+take split it into two - what we want to commit and what should be given back
+to the user.
+- In the middle of trying things out I realize there will be use cases where
+people require datums to be present at exact output and similar so it is not
+that easy as it sounds.
+- Been running in circles forever! Seems like deposit tx is finally accepted by
+the node but when waiting on `CommitApproved` message I am unable to see it.
+- Ironically after the test times out I do see `CommitApproved` message in
+stdout!
+- Is this a timing issue? Some quirk where I need to pick correct values for
+deposit/contestation period?
+
+## 2025-09-03
+
+### SB on partial tokens output
+
 - It seem there is issue with partial tokens feature where the specified assets
 are not to be found in the deposit output.
 
