@@ -2,6 +2,48 @@
 - [Older entries](./Logbook#monthly-index)
 
 # September 2025
+
+## 2025-09-08
+
+### SB on partial tokens output
+
+ - Still trying to figure out what is happening with deposits. What I see is
+ after posting a deposit tx no activity in hydra-nodes a part from
+ PeerConnected messages. It seems like there is an exception raised somewhere
+ (since I also see userInterrupt in stdout) but for the live of me I can't
+ figure out where it is.
+ - Running other deposit related tests to see if they are broken too now.
+ - Ok, other tests still work..phew
+ - Seems like we see a deposit tx arrive from the chain component but there is
+ not subsequent observation and increment posting. Sprinkling some debugging
+ into observation to see why the deposit was not observed.
+ - Ok, I am on to something. We have a check to make sure all deposit inputs
+ are spent into a deposit tx but now with partial deposits this check is not
+ working anymore since we potentially consume some inputs but return to the
+ user a change.
+ - This check doesn't work no more since I am bumping the TxIx when adding
+ tokens to the outputs. Perhaps I should re-think this and merge UTxO contents
+ instead if possible?
+- In general - is it safe to split complex UTxO like I am doing now? I think
+this is bound to have problems when users start committing script UTxO with
+some tokens that also rely on correct datum/redeemer in the UTxO - it is very
+easy to omit datum/redeemer which can cause problems down the line.
+- I see `H4` when trying to post Increment tx so there are couple of problems
+with my implementation so far.
+- Let's try to focus on first one - to not have to bump TxId indices and
+introduce a function to merge UTxO contents (mappend (<>) just ignores
+subsequent inputs in case TxIn is already present)
+- After writing the `mergeUTxO` function I see `H4` on Increment transaction so
+let's fix this one next.
+- In the meantime I had to juggle a bit the utxo to deposit since I needed to
+alter the seeded value and reduce the ADA amount (since we specified partial
+commit for both ADA and some assets)
+- I am currently debugging Increment tx so I left debug prints in code.
+Everywhere I look the values are correct so I need to dig deeper :TM:
+- BTW seems like ada value in increment is off by 1 ADA? Let's explore
+tomorrow.
+
+
 ## 2025-09-03
 
 ### SB on partial tokens output
