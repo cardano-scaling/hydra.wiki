@@ -3,6 +3,233 @@
 
 # September 2025
 
+## 2025-09-16
+
+### SB on H4 in Increment tx
+
+
+- When working on partial commits I noticed something weird - occasionally you
+would get H4 validator error from evaluating increment tx and what is weird I
+noticed it has something to do with the amount of generated tokens for the
+deposit. 
+
+- If I just seed more ada then the test is always green, but if I use 2 or 3
+ada to deposit together with some tokens then I experience H4 or
+`HeadValueIsNotPreserved` error.
+
+- I understand that if we are trying to transfer large quantities of tokens can
+have impact on the tx fee but why would we get the validator error beats me!
+
+- What I can do is try to debug and figure out what is causing this - I have a
+pretty good idea where this happens (`Wallet.hs`) and when we try to
+`estimateScriptsCost` for some reason we get `ErrScriptExecutionFailed` which
+is then re-mapped to `ScriptExecutionFailure` in `Direct/Handlers.hs`.
+
+- This means that `evalTxExUnits` is also running the Head script and
+`checkIncrement` validator function.
+
+- It is worth mentioning that we either get H4 or :
+``` 
+    1) Test.EndToEnd, End-to-end on Cardano devnet, single party hydra head, can deposit partial UTxO
+       uncaught exception: FaucetException
+       FaucetFailedToBuildTx {reason = TxBodyErrorMinUTxONotMet (TxOutInAnyEra ConwayEra (TxOut (AddressInEra (ShelleyAddressInEra ShelleyBasedEraConway) (ShelleyAddress Testnet (KeyHashObj (KeyHash {unKeyHash = "d99b3e7c965d67b5e182e93ca8723fc3b61eeb5d9276cd3c2e461a5e"})) StakeRefNull)) (TxOutValueShelleyBased ShelleyBasedEraConway (MaryValue (Coin 2000000) (MultiAsset (fromList [(PolicyID {policyID = ScriptHash "dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75"},fromList [("006cc09c1b4e884bd6265c5604c5c8b0a162ee09b0c7cf4bde379f9aebec",1),("35bf4a530304089dbac2fed26fccedf510327acf9ebb25",7889008373497912565),("36",2),("37",8130754424926331177),("38",6083698601569809568),("48d44378c0cff4ba1a13e3f6eaa0d738e335d905550aacca67f70688",2),("4bbdd3d3264e6f85c3a65b819a32bc056942b43d8c0f",1319783183065313421),("71a21566f4f89c51730021c4b21d1ab3c35b169d22ca",8985411846134803463),("92261938b47e873dc018600f5f3dadfb5c20754b679c9810d4be81099ac0",8588183237463905639),("9481e44d64abd5d5471d84b12842",7629825169502544102),("a13aa4ac445c248686e3b3594263f770d45ced6caa826499cb265c917450f933",2),("a3e4e135016a6ddc59d2655001a7c044eca612272aefa5b2c1",404060153465380944),("a6e62d57edb79f60",3271098189746201174),("beba62802da1bd771798cc138337360927608e7901b0",5896190021190470668),("cf3a6e",2),("e4a201af38419bf51bb1c37fb30a3c",2)])])))) TxOutDatumNone ReferenceScriptNone)) (Coin 2689440)}
+
+  To rerun use: --match "/Test.EndToEnd/End-to-end on Cardano devnet/single party hydra head/can deposit partial UTxO/" --seed 364461330
+
+  ```
+
+- So sometimes we get failures when trying to mint tokens from faucet too.
+- There is also `evalTxExUnitsWithLogs` which provides logs useful for
+debugging!
+- I sprinkled some logging and used `evalTxExUnitsWithLogs` (not sure how
+useful it is to print only when we get Right result) using the seed: 
+```
+  cabal test hydra-cluster --test-options '--match "can deposit partial UTxO" --seed 185090575'
+```
+
+and what is weird is this seed I got from the first unsuccessful run (`H4`) but
+running for the second time I see:
+```
+  test/Test/EndToEndSpec.hs:330:7:
+  1) Test.EndToEnd, End-to-end on Cardano devnet, single party hydra head, can deposit partial UTxO
+       uncaught exception: FaucetException
+       FaucetFailedToBuildTx {reason = TxBodyErrorMinUTxONotMet (TxOutInAnyEra ConwayEra (TxOut (AddressInEra (ShelleyAddressInEra ShelleyBasedEraConway) (ShelleyAddress Testnet (KeyHashObj (KeyHash {unKeyHash = "fecd3d8bda4e7f450205cf5c2756d39b79aa81378f4bc9e8171cfcd8"})) StakeRefNull)) (TxOutValueShelleyBased ShelleyBasedEraConway (MaryValue (Coin 2000000) (MultiAsset (fromList [(PolicyID {policyID = ScriptHash "dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75"},fromList [("2676d60be23ff11bad4666202ad03aefab9316",1),("2a17115569c616af8053",2),("2cabddce782763098b1b39901e0d39a94f0915e669",1),("314b8161d03d3638",1),("32",6886952548160811876),("33",4498128670021801312),("36",1),("36c74fd7aadc801a595f66286b8c98c7899ec7d06ec269f7",2),("39",13812362742214938515),("44e59ea5093c3403b4373b2e3c52112c6231f6",2),("653c9f0794b0",7611254910991885205),("86f0d82b5d570b8ed0139015be250878b34ca5c9934b08",7709398943983541368),("876ab1d4d53f9bea81a90e1ffcf4a6a56c",273705404968363380),("d2063b5e504dd4ae1c1fc64e89c67220f9cdc94f2297977dd3864fdf6d32",2),("e1252e9d6a1fb84b32e9f5204818d321a44a",487284472556764299)])])))) TxOutDatumNone ReferenceScriptNone)) (Coin 2228270)}
+```
+- So the second time faucet failed to build minting tx because of
+`TxBodyErrorMinUTxONotMet`
+- When printing increment and deposit txs I noticed that increment is using
+always the first deposit output while in this test we have two outputs since we
+are giving back the _change_ containing leftover assets to the user! This
+should be the cause of all problems in case these outputs in reverse order!
+
+- This is the deposit UTxO we tried to consume in the increment:
+```
+  DEPOSIT UTxO: fromList
+    [
+        ( TxIn "39eda4cd0fd667dd311d2266d022ff98770962e264b89c1a76a92f509b829e30"
+            ( TxIx 0 )
+        , TxOut
+            ( AddressInEra ( ShelleyAddressInEra ShelleyBasedEraConway )
+                ( ShelleyAddress Testnet
+                    ( ScriptHashObj
+                        ( ScriptHash "ae01dade3a9c346d5c93ae3ce339412b90a0b8f83f94ec6baa24e30c" )
+                    ) StakeRefNull
+                )
+            )
+            ( TxOutValueShelleyBased ShelleyBasedEraConway
+                ( MaryValue
+                    ( Coin 2935110 )
+                    ( MultiAsset
+                        ( fromList
+                            [
+                                ( PolicyID
+                                    { policyID = ScriptHash "dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75" }
+                                , fromList
+                                    [
+                                        ( "35"
+                                        , 1832708093535842422
+                                        )
+                                    ,
+                                        ( "36"
+                                        , 5955814720656890312
+                                        )
+                                    ,
+                                        ( "73dc5dc233d70942c576a06c06c2a727adbbfa5b"
+                                        , 6167589719126987963
+                                        )
+                                    ,
+                                        ( "e47cfedc29b00ab35ac2da15be40b2ad184d39e01dd0bee65a2eb5c0"
+                                        , 3397913103788772526
+                                        )
+                                    ,
+                                        ( "ee1483eef61368f5a22f341e18c3a12bcdd4f5b61a33ca0c"
+                                        , 8511226188589623859
+                                        )
+                                    ]
+                                )
+                            ]
+                        )
+                    )
+                )
+            )
+
+  ```
+
+- This is how deposit tx looks like:
+```
+"39eda4cd0fd667dd311d2266d022ff98770962e264b89c1a76a92f509b829e30"
+
+== INPUTS (2)
+- 04e36b0eeb5d97be19e543583e3b736640b45ceaf5ece1d37f5db9ac88143f20#1
+- bdf0688131efb9c476553b5d60d1a52f4814e11cc9359f3f19f0345619683f12#0
+      ShelleyAddress Testnet (KeyHashObj (KeyHash {unKeyHash = "884edab29cc9791346a0d93881c678d136542dade7929132b7b315da"})) StakeRefNull
+      10000000 lovelace
+      2 dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75.03dd2e426d18a75446
+      2 dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75.34
+      1832708093535842422 dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75.35
+      5955814720656890312 dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75.36
+      2 dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75.37
+      6167589719126987963 dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75.73dc5dc233d70942c576a06c06c2a727adbbfa5b
+      4 dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75.74ad1fc65024c6
+      3 dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75.823b659d6d43680c260d0109c4712a5f767b82
+      1 dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75.a8165b9ada218c52340576a3caaba0ca70c272ba
+      2 dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75.c57dfc865840dccc5feff758db02c09e2d9ed34f7035154ce8
+      3397913103788772526 dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75.e47cfedc29b00ab35ac2da15be40b2ad184d39e01dd0bee65a2eb5c0
+      1 dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75.e54e1616e3abbd03bfb2
+      8511226188589623859 dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75.ee1483eef61368f5a22f341e18c3a12bcdd4f5b61a33ca0c
+      4 dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75.f85c0b51cb3a3f67a227b9b89d6d985dbb5f25787230
+      TxOutDatumNone
+      ReferenceScriptNone
+
+== COLLATERAL INPUTS (1)
+- 04e36b0eeb5d97be19e543583e3b736640b45ceaf5ece1d37f5db9ac88143f20#1
+
+== REFERENCE INPUTS (0)
+
+== OUTPUTS (3)
+Total number of assets: 15
+- ShelleyAddress Testnet (ScriptHashObj (ScriptHash "ae01dade3a9c346d5c93ae3ce339412b90a0b8f83f94ec6baa24e30c")) StakeRefNull
+      2935110 lovelace
+      1832708093535842422 dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75.35
+      5955814720656890312 dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75.36
+      6167589719126987963 dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75.73dc5dc233d70942c576a06c06c2a727adbbfa5b
+      3397913103788772526 dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75.e47cfedc29b00ab35ac2da15be40b2ad184d39e01dd0bee65a2eb5c0
+      8511226188589623859 dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75.ee1483eef61368f5a22f341e18c3a12bcdd4f5b61a33ca0c
+      TxOutDatumInline [0,["0xe9e21b6e4f59b3c62721c99109e76abb46e018e4fc184b16e58d650a",1758033905909,[[0,[[0,["0xbdf0688131efb9c476553b5d60d1a52f4814e11cc9359f3f19f0345619683f12",0]],"0xd8799fd8799fd8799f581c884edab29cc9791346a0d93881c678d136542dade7929132b7b315daffd87a80ffa240a1401a0016e360581cdcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75a541351b196f164d0c2ff07641361b52a74deee4cbd9c85473dc5dc233d70942c576a06c06c2a727adbbfa5b1b5597ae2c18ea54bb581ce47cfedc29b00ab35ac2da15be40b2ad184d39e01dd0bee65a2eb5c01b2f27cff708f98cae5818ee1483eef61368f5a22f341e18c3a12bcdd4f5b61a33ca0c1b761df31fc5e2ea33d87980d87a80ff"]]]]]
+- ShelleyAddress Testnet (KeyHashObj (KeyHash {unKeyHash = "884edab29cc9791346a0d93881c678d136542dade7929132b7b315da"})) StakeRefNull
+      8500000 lovelace
+      2 dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75.03dd2e426d18a75446
+      2 dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75.34
+      2 dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75.37
+      4 dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75.74ad1fc65024c6
+      3 dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75.823b659d6d43680c260d0109c4712a5f767b82
+      1 dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75.a8165b9ada218c52340576a3caaba0ca70c272ba
+      2 dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75.c57dfc865840dccc5feff758db02c09e2d9ed34f7035154ce8
+      1 dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75.e54e1616e3abbd03bfb2
+      4 dcf5fdd1d01c04b0e6262bba173a89c4b81b6570211f08bc059c8a75.f85c0b51cb3a3f67a227b9b89d6d985dbb5f25787230
+      TxOutDatumNone
+- ShelleyAddress Testnet (KeyHashObj (KeyHash {unKeyHash = "f8a68cd18e59a6ace848155a0e967af64f4d00cf8acee8adc95a6b0d"})) StakeRefNull
+      20141053 lovelace
+      TxOutDatumNone
+
+== TOTAL COLLATERAL
+TxTotalCollateralNone
+
+== RETURN COLLATERAL
+TxReturnCollateralNone
+
+== FEE
+TxFeeExplicit ShelleyBasedEraConway (Coin 210953)
+
+== VALIDITY
+TxValidityNoLowerBound
+TxValidityUpperBound ShelleyBasedEraConway (Just (SlotNo 39))
+
+== MINT/BURN
+0 lovelace
+
+== SCRIPTS (0)
+Total size (bytes):  0
+
+== DATUMS (0)
+
+== REDEEMERS (0)
+
+== REQUIRED SIGNERS
+[]
+
+== METADATA
+TxMetadataInEra ShelleyBasedEraConway (TxMetadata {unTxMetadata = fromList [(55555,TxMetaText "HydraV1/DepositTx")]})
+
+```
+
+- Hmm so far deposit UTxO is picked correctly... I am debugging wallet code
+since there I should find the problem.
+- Nothing suspicious wherever I look.
+- What I could do is to increase the seeded ADA which will make the test pass
+and then look at the same print debugging to try and spot where is the
+difference.
+- ~~I commented out completely `mustIncreaseValue` which was a failing check and then the test fails on step where we want to see `HeadIsFinalized` message.~~ This was just a fluke, probably something weird that happened once.
+- It is worthwhile mentioning I occasionally also see:
+ ```
+   test/Test/EndToEndSpec.hs:330:7:
+  1) Test.EndToEnd, End-to-end on Cardano devnet, single party hydra head, can deposit partial UTxO
+       uncaught exception: Error
+       BearerClosed "<socket: 17> closed when reading data, waiting on next header True"
+ 
+  ```
+ - Ok so I since bumping ada amount solves the issue and I couldn't find
+ anything else problematic then it has to be the ADA amount that is off in the
+ validator check.
+
+- Indeed! Deposit output gets autobalanced and it is `2512730` lovelace instead
+of 150000 which I deliberately specified. This makes the validator check fail
+and it seems that all is good.
+
+- I am glad I did this although it wasn't necessary since everything works - at
+least now I know the reason and perhaps this should be mentioned somewhere in
+the documentation since it can be a foot gun.
+
 ## 2025-09-08
 
 ### SB on partial tokens output
