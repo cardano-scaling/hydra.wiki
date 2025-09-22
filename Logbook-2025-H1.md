@@ -3,6 +3,151 @@
 
 # September 2025
 
+## 2025-09-22
+### SB on Blockfrost smoke tests
+
+- Our nightly CI tests fail when trying to run end-to-end tests using BF backend.
+- Locally I see the same behaviour: Seems like the fee calculation is off:
+```
+   test/Test/EndToEndSpec.hs:255:7:
+  1) Test.EndToEnd, End-to-end on Cardano devnet, single party hydra head, full head life-cycle
+       uncaught exception: BlockfrostException
+       BlockfrostAPIError "BlockfrostBadRequest \"{\\\"contents\\\":{\\\"contents\\\":{\\\"contents\\\":{\\\"era\\\":\\\"ShelleyBasedEraConway\\\",\\\"error\\\":[\\\"ConwayUtxowFailure (UtxoFailure (FeeTooSmallUTxO (Mismatch {mismatchSupplied = Coin 207653, mismatchExpected = Coin 227805})))\\\"],\\\"kind\\\":\\\"ShelleyTxValidationError\\\"},\\\"tag\\\":\\\"TxValidationErrorInCardanoMode\\\"},\\\"tag\\\":\\\"TxCmdTxSubmitValidationError\\\"},\\\"tag\\\":\\\"TxSubmitFail\\\"}\""
+```
+- There is only couple of lovelaces difference so I wonder if this has to do
+with the cardano-node version? Perhaps blockfrost uses different cardano-node
+version which gives us back different pparams yielding different/wrong fees?
+This doesn't make too much sense to me but it was the first thing that popped
+into my mind.
+
+- The failure happens when we want to `refuelIfNeeded`  Seems like
+`makeTransactionBodyAutoBalance` is not calculating fees in case of BF backend?
+
+- Perhaps there was an exception and then `retryOnExceptions` is firing too
+soon for BF integration (1 second). If I bump it further perhaps we see some
+green tests.
+
+- I've printed the failing tx:
+```
+  "063fc1a2a8681f74cbe9b60e5181c11032ef0cf6787ca4ca1bffcf55c6da29d7"
+
+== INPUTS (1)
+- b1045e7172a4055865f4774cf2662f4004fad84ced3d708445dad03233e4bfd9#1
+      ShelleyAddress Testnet (KeyHashObj (KeyHash {unKeyHash = "9783be7d3c54f11377966dfabc9284cd6c32fca1cd42ef0a4f1cc45b"})) StakeRefNull
+      109265874052 lovelace
+      1 13d1f7feab83ff4db444bf96b8677949c5bf9c709671f30ff8f33ab3.487964726120446f6f6d202d2033726420506c6163652054726f706879
+      1 19c98d04cdb6e1e782a73e693697d4a46ca9820d5d490a3bf6470a07.487964726120446f6f6d202d20326e6420506c6163652054726f706879
+      1 1a22028742629f3cf38b3d1036a088fea59eb30237a675420fb25c11.2331
+      1 6d92350897706b14832c62c5b5644e918f0b6b3b63ffc00a1a463828.487964726120446f6f6d202d2031737420506c6163652054726f706879
+      1 ad39d849181dc206488fd726240c00b55547153ffdca8c079e1e34d9.487964726120446f6f6d202d2031737420506c6163652054726f706879
+      1 bfe4ab531fd625ef33ea355fd85953eb944bffa401af767666ff411c.487964726120446f6f6d202d2031737420506c6163652054726f706879
+      1 c953682b6eb5891c0bda35718c5261587d57e5e408079cbeb8cf881a.2331
+      1 cd6076d9d0098da4c7670c08f230e4efe31d666263c9db5196805d6e.487964726120446f6f6d202d2031737420506c6163652054726f706879
+      1 d0c91707d75011026193c0fce742443dde66fa790936981ece5d9f8b.2331
+      69918000000 d8906ca5c7ba124a0407a32dab37b2c82b13b3dcd9111e42940dcea4.0014df105553444d
+      1 dd7e36888a487f8b27687f65abd93e6825b4eb3ce592ee5f504862df.487964726120446f6f6d202d2031737420506c6163652054726f706879
+      1 fa10c5203512eeeb92bf79547b09f5cdb2e008689864b0175cca6fee.487964726120446f6f6d202d2034746820506c6163652054726f706879
+      TxOutDatumNone
+      ReferenceScriptNone
+
+== COLLATERAL INPUTS (1)
+- b1045e7172a4055865f4774cf2662f4004fad84ced3d708445dad03233e4bfd9#1
+      ShelleyAddress Testnet (KeyHashObj (KeyHash {unKeyHash = "9783be7d3c54f11377966dfabc9284cd6c32fca1cd42ef0a4f1cc45b"})) StakeRefNull
+      109265874052 lovelace
+      1 13d1f7feab83ff4db444bf96b8677949c5bf9c709671f30ff8f33ab3.487964726120446f6f6d202d2033726420506c6163652054726f706879
+      1 19c98d04cdb6e1e782a73e693697d4a46ca9820d5d490a3bf6470a07.487964726120446f6f6d202d20326e6420506c6163652054726f706879
+      1 1a22028742629f3cf38b3d1036a088fea59eb30237a675420fb25c11.2331
+      1 6d92350897706b14832c62c5b5644e918f0b6b3b63ffc00a1a463828.487964726120446f6f6d202d2031737420506c6163652054726f706879
+      1 ad39d849181dc206488fd726240c00b55547153ffdca8c079e1e34d9.487964726120446f6f6d202d2031737420506c6163652054726f706879
+      1 bfe4ab531fd625ef33ea355fd85953eb944bffa401af767666ff411c.487964726120446f6f6d202d2031737420506c6163652054726f706879
+      1 c953682b6eb5891c0bda35718c5261587d57e5e408079cbeb8cf881a.2331
+      1 cd6076d9d0098da4c7670c08f230e4efe31d666263c9db5196805d6e.487964726120446f6f6d202d2031737420506c6163652054726f706879
+      1 d0c91707d75011026193c0fce742443dde66fa790936981ece5d9f8b.2331
+      69918000000 d8906ca5c7ba124a0407a32dab37b2c82b13b3dcd9111e42940dcea4.0014df105553444d
+      1 dd7e36888a487f8b27687f65abd93e6825b4eb3ce592ee5f504862df.487964726120446f6f6d202d2031737420506c6163652054726f706879
+      1 fa10c5203512eeeb92bf79547b09f5cdb2e008689864b0175cca6fee.487964726120446f6f6d202d2034746820506c6163652054726f706879
+      TxOutDatumNone
+      ReferenceScriptNone
+
+== REFERENCE INPUTS (0)
+
+== OUTPUTS (2)
+Total number of assets: 13
+- ShelleyAddress Testnet (KeyHashObj (KeyHash {unKeyHash = "f8a68cd18e59a6ace848155a0e967af64f4d00cf8acee8adc95a6b0d"})) StakeRefNull
+      55000000 lovelace
+      TxOutDatumNone
+- ShelleyAddress Testnet (KeyHashObj (KeyHash {unKeyHash = "9783be7d3c54f11377966dfabc9284cd6c32fca1cd42ef0a4f1cc45b"})) StakeRefNull
+      109210666399 lovelace
+      1 13d1f7feab83ff4db444bf96b8677949c5bf9c709671f30ff8f33ab3.487964726120446f6f6d202d2033726420506c6163652054726f706879
+      1 19c98d04cdb6e1e782a73e693697d4a46ca9820d5d490a3bf6470a07.487964726120446f6f6d202d20326e6420506c6163652054726f706879
+      1 1a22028742629f3cf38b3d1036a088fea59eb30237a675420fb25c11.2331
+      1 6d92350897706b14832c62c5b5644e918f0b6b3b63ffc00a1a463828.487964726120446f6f6d202d2031737420506c6163652054726f706879
+      1 ad39d849181dc206488fd726240c00b55547153ffdca8c079e1e34d9.487964726120446f6f6d202d2031737420506c6163652054726f706879
+      1 bfe4ab531fd625ef33ea355fd85953eb944bffa401af767666ff411c.487964726120446f6f6d202d2031737420506c6163652054726f706879
+      1 c953682b6eb5891c0bda35718c5261587d57e5e408079cbeb8cf881a.2331
+      1 cd6076d9d0098da4c7670c08f230e4efe31d666263c9db5196805d6e.487964726120446f6f6d202d2031737420506c6163652054726f706879
+      1 d0c91707d75011026193c0fce742443dde66fa790936981ece5d9f8b.2331
+      69918000000 d8906ca5c7ba124a0407a32dab37b2c82b13b3dcd9111e42940dcea4.0014df105553444d
+      1 dd7e36888a487f8b27687f65abd93e6825b4eb3ce592ee5f504862df.487964726120446f6f6d202d2031737420506c6163652054726f706879
+      1 fa10c5203512eeeb92bf79547b09f5cdb2e008689864b0175cca6fee.487964726120446f6f6d202d2034746820506c6163652054726f706879
+      TxOutDatumNone
+
+== TOTAL COLLATERAL
+TxTotalCollateral BabbageEraOnwardsConway (Coin 311480)
+
+== RETURN COLLATERAL
+TxReturnCollateral BabbageEraOnwardsConway (TxOut (AddressInEra (ShelleyAddressInEra ShelleyBasedEraConway) (ShelleyAddress Testnet (KeyHashObj (KeyHash {unKeyHash = "9783be7d3c54f11377966dfabc9284cd6c32fca1cd42ef0a4f1cc45b"})) StakeRefNull)) (TxOutValueShelleyBased ShelleyBasedEraConway (MaryValue (Coin 109265562572) (MultiAsset (fromList [(PolicyID {policyID = ScriptHash "13d1f7feab83ff4db444bf96b8677949c5bf9c709671f30ff8f33ab3"},fromList [("487964726120446f6f6d202d2033726420506c6163652054726f706879",1)]),(PolicyID {policyID = ScriptHash "19c98d04cdb6e1e782a73e693697d4a46ca9820d5d490a3bf6470a07"},fromList [("487964726120446f6f6d202d20326e6420506c6163652054726f706879",1)]),(PolicyID {policyID = ScriptHash "1a22028742629f3cf38b3d1036a088fea59eb30237a675420fb25c11"},fromList [("2331",1)]),(PolicyID {policyID = ScriptHash "6d92350897706b14832c62c5b5644e918f0b6b3b63ffc00a1a463828"},fromList [("487964726120446f6f6d202d2031737420506c6163652054726f706879",1)]),(PolicyID {policyID = ScriptHash "ad39d849181dc206488fd726240c00b55547153ffdca8c079e1e34d9"},fromList [("487964726120446f6f6d202d2031737420506c6163652054726f706879",1)]),(PolicyID {policyID = ScriptHash "bfe4ab531fd625ef33ea355fd85953eb944bffa401af767666ff411c"},fromList [("487964726120446f6f6d202d2031737420506c6163652054726f706879",1)]),(PolicyID {policyID = ScriptHash "c953682b6eb5891c0bda35718c5261587d57e5e408079cbeb8cf881a"},fromList [("2331",1)]),(PolicyID {policyID = ScriptHash "cd6076d9d0098da4c7670c08f230e4efe31d666263c9db5196805d6e"},fromList [("487964726120446f6f6d202d2031737420506c6163652054726f706879",1)]),(PolicyID {policyID = ScriptHash "d0c91707d75011026193c0fce742443dde66fa790
+936981ece5d9f8b"},fromList [("2331",1)]),(PolicyID {policyID = ScriptHash "d8906ca5c7ba124a0407a32dab37b2c82b13b3dcd9111e42940dcea4"},fromList [("0014df105553444d",69918000000)]),(PolicyID {policyID = ScriptHash "dd7e36888a487f8b27687f65abd93e6825b4eb3ce592ee5f504862df"},fromList [("487964726120446f6f6d202d2031737420506c6163652054726f706879",1)]),(PolicyID {policyID = ScriptHash "fa10c5203512eeeb92bf79547b09f5cdb2e008689864b0175cca6fee"},fromList [("487964726120446f6f6d202d2034746820506c6163652054726f706879",1)])])))) TxOutDatumNone ReferenceScriptNone)
+
+== FEE
+TxFeeExplicit ShelleyBasedEraConway (Coin 207653)
+
+== VALIDITY
+TxValidityNoLowerBound
+TxValidityUpperBound ShelleyBasedEraConway Nothing
+
+== MINT/BURN
+0 lovelace
+
+== SCRIPTS (0)
+Total size (bytes):  0
+
+== DATUMS (0)
+
+== REDEEMERS (0)
+
+== REQUIRED SIGNERS
+[]
+
+== METADATA
+TxMetadataNone
+```
+
+  - Which yields this error:
+```
+  test/Test/EndToEndSpec.hs:255:7:
+  1) Test.EndToEnd, End-to-end on Cardano devnet, single party hydra head, full head life-cycle
+       uncaught exception: BlockfrostException
+       BlockfrostAPIError "BlockfrostBadRequest \"{\\\"contents\\\":{\\\"contents\\\":{\\\"contents\\\":{\\\"era\\\":\\\"ShelleyBasedEraConway\\\",\\\"error\\\":[\\\"ConwayUtxowFailure (UtxoFailure (FeeTooSmallUTxO (Mismatch {mismatchSupplied = Coin 207653, mismatchExpected = Coin 227805})))\\\"],\\\"kind\\\":\\\"ShelleyTxValidationError\\\"},\\\"tag\\\":\\\"TxValidationErrorInCardanoMode\\\"},\\\"tag\\\":\\\"TxCmdTxSubmitValidationError\\\"},\\\"tag\\\":\\\"TxSubmitFail\\\"}\""
+```
+
+- This tells us that we calculated fee to be `207653` while BF rejected this tx
+since it expected a bit higher fee `227805`. So the difference in lovelace is
+`20152`.
+
+- I need to also check pparams between BF and cardano-node runs since they play
+major part in how the tx end up looking.
+
+- I've printed the tx and pparams using direct backend and what I notice is
+that BF backend gives back a different UTxO for faucet. BF seems to return
+existing assets together with ADA and I think this is what is causing the
+balance errors we see.
+
+- Ok so it seems BF is at Protocol version 10 while locally we are at 9 with
+direct backend.  I will put this issue as blocked until we align with the same
+protocol version. Things should just start working after that.
+
+
 ## 2025-09-16
 
 ### SB on H4 in Increment tx
