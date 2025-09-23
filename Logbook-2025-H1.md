@@ -3,7 +3,48 @@
 
 # September 2025
 
+## 2025-09-23
+
+### SB on Best practise on committing user scripts
+
+- We need to help our users do the checks that would make sure their validators
+are checking that commit goes into the _right_ Head. 
+
+- In this process we also want to build some documentation around committing
+scripts and check if we are able to commit different script UTxO (with inline
+datums, using datum hash etc.)
+
+- Looking at existing guides on script UTxO - I think I should just alter this
+tutorial/how-to to include the parts about the validator checks.
+
+- Actually, since I would want to also create a test as the outcome of this
+(primarily) documentation task perhaps it is a bit better to have a dedicated
+tutorial about this and talk about the Head security there.
+
+- Writing things out seems like such good exercise! I haven't really done
+plutus in a long time so things are interesing.
+
+- Question arises: How to calculate the script address needed to check on-chain
+if there is a initial input that is spent? One can use `cardano-addresses` for
+that so I added it to our flake. 
+
+- Actually I didn't need to use address, script hash is enough since this is
+also the address of a script in Plutus.
+
+- I created a simple validator and added some nice documentation explaining
+stuff along the way.
+
+- The next step is to actually try to use the script and commit it to the head
+so it leaves traces in public explorers. If I decide to write a test for it,
+since we need to use correct initial script hash, it would become obsolete
+sooner or later when the scripts change and we would need to maintain it (or
+generalize enough). 
+
+- I think having some example that could be verified and looked up on public
+explorers should be enough for this demonstration.
+
 ## 2025-09-22
+
 ### SB on Blockfrost smoke tests
 
 - Our nightly CI tests fail when trying to run end-to-end tests using BF backend.
