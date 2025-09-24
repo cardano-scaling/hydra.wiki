@@ -3,6 +3,33 @@
 
 # September 2025
 
+## 2025-09-24
+
+### SB on Best practise on committing user scripts
+
+- So now I want to write out a test which uses the script I created yesterday. 
+
+- At first, I thought it would be hard to maintain this test but I realized we
+have a way of obtaining the script hashes through `hydraScriptCatalogue`
+
+- Setting the redeemer and using the `exampleSecureValidatorScript` yields:
+
+```
+, responseEarlyHints = []}) "ScriptFailedInWallet {redeemerPtr = \"ConwaySpending (AsIx {unAsIx = 1})\", failureReason = \"MissingScript (ConwaySpending (AsIx {unAsIx = 1})) (fromList [(ConwaySpending (AsIx {unAsIx = 0}),(ConwaySpending (AsItem {unAsItem = TxIn (TxId {unTxId = SafeHash \\\"44d2f08229825ba3a3e260ecd2dcc9ac0af4da6462bcf5f435d0b0ccca90dbce\\\"}) (TxIx {unTxIx = 1})}),Just (ConwayPlutusV3 (Plutus {plutusBinary = \\\"WQpZAQEAMyMjIyMjIyMjIyIyJTMwBTIyMjIyUzIzALMAEwDTdUAEJkZkSmZmZgLADCZGRkZGSmZgJmAIACKmZgLmAsbqgCwAgEhUzMBMwCQARMlMzAYABATEyUzMzMB0AEBQBQTJTMwGjAdADEzAIABIlMzAcACAHEyUzMzMCEAETMwCQARMAIwIAAwGAGAGAGAGDAeACAVN1gAICgChgNAAmAsbqgCwEjAUN1QBQqZmAiYARgJm6oAQTIyMjIyMjJTMwGDAJMBo3VAICZgCJIEDSTAxADNw5mYAJurMAYwGzdUAiAOkQQtIeWRyYUhlYWRWMQBIAETIyMjIyMjIyMjIyMjIyMjIyMjIyUzMzMDQAEAIAITIzAfABIlMzAzACEyMlMzAxMwHUkEDSTEzADNx4EBuuMBQwNDdUAQKmZgYmRkZKZmBoYEoAImBCkkDSTA1ABUzMDQwKgARMjJTMwOgAQAhUzMDowPQARMjMCNJAQNJMDIAMjMAEAEAciUzMD0AEUoCZkSmZgdmbjwAgBRSiJmAIAIACbrjA/ABMEAAE3XGB4ACAEZGYAIAIAhEpmYHYAIpeuATIzMiJTMwOzAxACEzBAN1IAZmAMAMACJmAMAMACbrj"))
+
+```
+- I noticed script witness was wrong (since of copy/pasta mistake)
+
+- Now we finally see an error coming from our new _secure_ validator `Initial
+input not found`:
+
+ ```
+         , responseEarlyHints = []}) "ScriptFailedInWallet {redeemerPtr = \"ConwaySpending (AsIx {unAsIx = 1})\", failureReason = \"ValidationFailure (WrapExUnits {unWrapExUnits = ExUnits' {exUnitsMem' = 0, exUnitsSteps' = 0}}) (CekError An error has occurred:\\nThe machine terminated because of an error, either from a built-in function or from an explicit use of 'error'.) [\\\"Initial input not found\\\",\\\"PT5\\\"] (PlutusWithContext {pwcProtocolVersion = Version 9, pwcScript = Left (Plutus {plutusBinary = \\\"WRMyAQEAMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMikyMjJVMzVzRm4dIAAAIRMjIygAmRkZKpmauaM3DpAAABCJkZGRkZGRkZGRkZGRkZGRlABMjUBw3WAAmroQEZkagOm6wAE1dCAhMjUCA3WAAmroQD5utNXQgHTMAEwAXWmroQDZkagRG6wAE1dCAZMzAnAldaauhALmRkZKpmauaM3DpAAABCJkZQATIyMlUzNXNGbh0gAAAhGACZgCutNXQgAzAENXQmrogAQiYGqSAQNQVDEANVc8AEaq50AE3VGroQA5kZGSqZmrmjNw6QAAAQjABMwBXWmroQAZgCGroTV0QAIRMDVJAQNQVDEANVc8AEaq50AE3VGroTV0QAYjIyMlUzNXNGbh0gAAAhGAEIqpmauaM3DpABABCMAARMDVJAEDUFQxADVXPABGqudABN1QAJEZGRkqmZq5ozcOkAAAEIwAhFVMzVzRm4dIAIAIRgAmAKauhABCKqZmrmjNw6QAgAQjAEETA1SRA1BUMQA1VzwARqrnQATdUACImBgkg"))
+
+  ```
+- After this I just made sure I see the expected errors each time I use wrong
+headId or initial script hash.
+
 ## 2025-09-23
 
 ### SB on Best practise on committing user scripts
