@@ -2,6 +2,288 @@
 - [Older entries](./Logbook#monthly-index)
 
 # September 2025
+## 2025-09-30
+
+### SB on deposit reference script
+
+- Continuing from yesterday I realize it is not enough to create a reference
+script UTxO, we also need to have a UTxO at the referenced script address that
+we want to spend.
+- While this is true I am still getting `MissingScript` error and I've
+exhausted all my options so it is time to collect all information and ask for
+another set of eyes.
+- Problem statement: 
+- I want to create script output at unspendable script address (just like we do
+with publish hydra scripts) and then reference this input to prove that you can
+deposit using referenced script UTxO.
+- I first create the output for our `dummyValidatorScript` present at address
+of `examplePlutusScriptThatAlwaysFails`. This is how the tx looks like:
+```
+  "f15c9e1a6b4ab72c112b4f9b06ba9c38de9ced660a3c836f93b43b27222c1c24"
+
+== INPUTS (1)
+- fbad317afbdf139d7029d1f0c52f6a636da66c87b535a32e96ec7a1b75257c73#0
+      ShelleyAddress Testnet (KeyHashObj (KeyHash {unKeyHash = "69830961c6af9095b0f2648dff31fa9545d8f0b6623db865eb78fde8"})) StakeRefNull
+      20000000 lovelace
+      TxOutDatumNone
+      ReferenceScriptNone
+
+== COLLATERAL INPUTS (0)
+
+== REFERENCE INPUTS (0)
+
+== OUTPUTS (2)
+Total number of assets: 1
+- ShelleyAddress Testnet (ScriptHashObj (ScriptHash "6a09cb22defaf4a96a6be1ef6c07467ac9923d1750a79214a06c503a")) StakeRefNull
+      14024740 lovelace
+      TxOutDatumNone
+- ShelleyAddress Testnet (KeyHashObj (KeyHash {unKeyHash = "69830961c6af9095b0f2648dff31fa9545d8f0b6623db865eb78fde8"})) StakeRefNull
+      5668739 lovelace
+      TxOutDatumNone
+
+== TOTAL COLLATERAL
+TxTotalCollateralNone
+
+== RETURN COLLATERAL
+TxReturnCollateralNone
+
+== FEE
+TxFeeExplicit ShelleyBasedEraConway (Coin 306521)
+
+== VALIDITY
+TxValidityNoLowerBound
+TxValidityUpperBound ShelleyBasedEraConway Nothing
+
+== MINT/BURN
+0 lovelace
+
+== SCRIPTS (0)
+Total size (bytes):  0
+
+== DATUMS (0)
+
+== REDEEMERS (0)
+
+== REQUIRED SIGNERS
+[]
+
+== METADATA
+TxMetadataNone
+
+```
+- Here you can see I locked my `dummyValidatorScript` output at script address
+`6a09cb22defaf4a96a6be1ef6c07467ac9923d1750a79214a06c503a` which is a hash of
+`examplePlutusScriptThatAlwaysFails`
+- Then I create output at the `dummyValidatorScript` address that looks like this:
+```
+    [
+        ( TxIn "42f36eeca3758edc7a28cb512d7979bf0297f45dcf9d0ea96ce9af84cd21c0a8"
+            ( TxIx 0 )
+        , TxOut
+            ( AddressInEra ( ShelleyAddressInEra ShelleyBasedEraConway )
+                ( ShelleyAddress Testnet
+                    ( ScriptHashObj
+                        ( ScriptHash "f4089a5295438315b557fb295de27eeb962b0a412ce48bb8be070a28" )
+                    ) StakeRefNull
+                )
+            )
+            ( TxOutValueShelleyBased ShelleyBasedEraConway
+                ( MaryValue
+                    ( Coin 3000000 )
+                    ( MultiAsset
+                        ( fromList [] )
+                    )
+                )
+            )
+            ( TxOutDatumHash AlonzoEraOnwardsConway "923918e403bf43c34b4ef6b48eb2ee04babed17320d8d1b9ff9ad086e86f44ec" ) ReferenceScriptNone
+        )
+    ]
+
+
+```
+- Here you can see that we have the output at correct address
+`f4089a5295438315b557fb295de27eeb962b0a412ce48bb8be070a28` and there is a datum
+hash present (for `()` datum)
+- For the reference (no pun intended) here is the referenced UTxO:
+```
+      [
+        ( TxIn "f15c9e1a6b4ab72c112b4f9b06ba9c38de9ced660a3c836f93b43b27222c1c24"
+            ( TxIx 0 )
+        , TxOut
+            ( AddressInEra ( ShelleyAddressInEra ShelleyBasedEraConway )
+                ( ShelleyAddress Testnet
+                    ( ScriptHashObj
+                        ( ScriptHash "6a09cb22defaf4a96a6be1ef6c07467ac9923d1750a79214a06c503a" )
+                    ) StakeRefNull
+                )
+            )
+            ( TxOutValueShelleyBased ShelleyBasedEraConway
+                ( MaryValue
+                    ( Coin 14024740 )
+                    ( MultiAsset
+                        ( fromList [] )
+                    )
+                )
+            ) TxOutDatumNone
+            ( ReferenceScript BabbageEraOnwardsConway
+                ( ScriptInAnyLang ( PlutusScriptLanguage PlutusScriptV3 )
+                    ( PlutusScript PlutusScriptV3
+                        ( PlutusScriptSerialised "...redacted..." )
+                    )
+                )
+            )
+        )
+    ]
+
+  ```
+- Then I want to construct a blueprint transaction to send to Hydra api
+together with the script utxo. This tx looks like this:
+```
+"0ac45566a10b82d6d72f460c40304fedfe55d9c9df6566767e59d5c0e3752418"
+
+== INPUTS (1)
+- 42f36eeca3758edc7a28cb512d7979bf0297f45dcf9d0ea96ce9af84cd21c0a8#0
+      ShelleyAddress Testnet (ScriptHashObj (ScriptHash "f4089a5295438315b557fb295de27eeb962b0a412ce48bb8be070a28")) StakeRefNull
+      3000000 lovelace
+      TxOutDatumHash "923918e403bf43c34b4ef6b48eb2ee04babed17320d8d1b9ff9ad086e86f44ec"
+      ReferenceScriptNone
+
+== COLLATERAL INPUTS (0)
+
+== REFERENCE INPUTS (1)
+- f15c9e1a6b4ab72c112b4f9b06ba9c38de9ced660a3c836f93b43b27222c1c24#0
+
+== OUTPUTS (0)
+Total number of assets: 0
+
+== TOTAL COLLATERAL
+TxTotalCollateralNone
+
+== RETURN COLLATERAL
+TxReturnCollateralNone
+
+== FEE
+TxFeeExplicit ShelleyBasedEraConway (Coin 0)
+
+== VALIDITY
+TxValidityNoLowerBound
+TxValidityUpperBound ShelleyBasedEraConway Nothing
+
+== MINT/BURN
+0 lovelace
+
+== SCRIPTS (0)
+Total size (bytes):  0
+
+== DATUMS (0)
+
+== REDEEMERS (1)
+- ConwaySpending (AsIx {unAsIx = 0}) ( cpu = 0, mem = 0 )
+  [0,[]]
+
+== REQUIRED SIGNERS
+[]
+
+== METADATA
+TxMetadataNone
+
+```
+- This finally leads to `MissingScript` error which I am trying to solve:
+ ```
+        , responseEarlyHints = []}) "ScriptFailedInWallet {redeemerPtr = \"ConwaySpending (AsIx {unAsIx = 0})\", failureReason = \"MissingScript (ConwaySpending (AsIx {unAsIx = 0})) (fromList [(ConwaySpending (AsIx {unAsIx = 0}),(ConwaySpending (AsItem {unAsItem = TxIn (TxId {unTxId = SafeHash \\\"42f36eeca3758edc7a28cb512d7979bf0297f45dcf9d0ea96ce9af84cd21c0a8\\\"}) (TxIx {unTxIx = 0})}),Nothing,ScriptHash \\\"f4089a5295438315b557fb295de27eeb962b0a412ce48bb8be070a28\\\"))])\", failingTx = ShelleyTx ShelleyBasedEraConway (AlonzoTx {body = TxBodyConstr ConwayTxBodyRaw {ctbrSpendInputs = fromList [TxIn (TxId {unTxId = SafeHash \"42f36eeca3758edc7a28cb512d7979bf0297f45dcf9d0ea96ce9af84cd21c0a8\"}) (TxIx {unTxIx = 0})], ctbrCollateralInputs = fromList [], ctbrReferenceInputs = fromList [TxIn (TxId {unTxId = SafeHash \"f15c9e1a6b4ab72c112b4f9b06ba9c38de9ced660a3c836f93b43b27222c1c24\"}) (TxIx {unTxIx = 0})], ctbrOutputs = StrictSeq {fromStrict = fromList [Sized {sizedValue = (Addr Testnet (ScriptHashObj (ScriptHash \"ae01dade3a9c346d5c93ae3ce339412b90a0b8f83f94ec6baa"))
+ 
+```
+- After writing this I realize I could provide the reference UTxO in the
+request also since that might be the problem.
+- Doing this yields a different error:
+```
+       uncaught exception: SubmitTransactionException
+       SubmitTxValidationError (TxValidationErrorInCardanoMode (ShelleyTxValidationError ShelleyBasedEraConway (ApplyTxError (ConwayUtxowFailure (UtxoFailure (BabbageNonDisjointRefInputs (TxIn (TxId {unTxId = SafeHash "f15c9e1a6b4ab72c112b4f9b06ba9c38de9ced660a3c836f93b43b27222c1c24"}) (TxIx {unTxIx = 0}) :| []))) :| [ConwayUtxowFailure (MissingRequiredDatums (fromList [SafeHash "923918e403bf43c34b4ef6b48eb2ee04babed17320d8d1b9ff9ad086e86f44ec"]) (fromList [])),ConwayUtxowFailure (MissingScriptWitnessesUTXOW (fromList [ScriptHash "6a09cb22defaf4a96a6be1ef6c07467ac9923d1750a79214a06c503a"]))]))))
+```
+- This problem has something to do with the UTxO since ledger UTxO is missing
+the reference input entry!
+- I created another script instead of `alwaysFailing` one since I neede Plutus
+script V3 instead of V1 for setting the aux scripts in blueprint tx
+`setTxAuxScripts`.
+- After this change the deposit tx is balanced but it fails on submission with
+:
+```
+    test/Test/EndToEndSpec.hs:331:7:
+  1) Test.EndToEnd, End-to-end on Cardano devnet, single party hydra head, deposit reference script
+       uncaught exception: SubmitTransactionException
+       SubmitTxValidationError (TxValidationErrorInCardanoMode (ShelleyTxValidationError ShelleyBasedEraConway (ApplyTxError (ConwayUtxowFailure (UtxoFailure (BabbageNonDisjointRefInputs (TxIn (TxId {unTxId = SafeHash "e2a2f0f3bae3b368918471e00fdc1aa9e93af27bc37a3563cbbfc5036ebb6189"}) (TxIx {unTxIx = 0}) :| []))) :| [ConwayUtxowFailure (MissingRequiredDatums (fromList [SafeHash "923918e403bf43c34b4ef6b48eb2ee04babed17320d8d1b9ff9ad086e86f44ec"]) (fromList [])),ConwayUtxowFailure (MissingScriptWitnessesUTXOW (fromList [ScriptHash "bc84226deec0c11548c7eccd34701ac717d18ce538033e31652a1ee0"]))]))))
+```
+- I think the test setup is now fine and deposit fails since I am feeding it a UTxO which contains the reference input I want but the input is duplicated:
+```
+"02f4fbbc2c7376374fa648b5aecea55d0e6d5491a2edc95e478d64959de62673"
+
+== INPUTS (3)
+- 42f36eeca3758edc7a28cb512d7979bf0297f45dcf9d0ea96ce9af84cd21c0a8#0
+      ShelleyAddress Testnet (ScriptHashObj (ScriptHash "f4089a5295438315b557fb295de27eeb962b0a412ce48bb8be070a28")) StakeRefNull
+      3000000 lovelace
+      TxOutDatumHash "923918e403bf43c34b4ef6b48eb2ee04babed17320d8d1b9ff9ad086e86f44ec"
+      ReferenceScriptNone
+- 66ecd46b36d10e6bc21c8640d69da842a6647f65f0900c590cfe9cc47f801e33#0
+- dc180ace5d243b793a01dc14a54f6af107fba7257981a97770fe250a3d7a6dd5#1
+
+== COLLATERAL INPUTS (1)
+- dc180ace5d243b793a01dc14a54f6af107fba7257981a97770fe250a3d7a6dd5#1
+
+== REFERENCE INPUTS (1)
+- 66ecd46b36d10e6bc21c8640d69da842a6647f65f0900c590cfe9cc47f801e33#0
+
+== OUTPUTS (2)
+Total number of assets: 1
+- ShelleyAddress Testnet (ScriptHashObj (ScriptHash "ae01dade3a9c346d5c93ae3ce339412b90a0b8f83f94ec6baa24e30c")) StakeRefNull
+      17024740 lovelace
+      TxOutDatumInline [0,["0xd0786d92892d904ae16c775e85648c6cb669bd053bfed39c746c06ab",1759246820409,[[0,[[0,["0x42f36eeca3758edc7a28cb512d7979bf0297f45dcf9d0ea96ce9af84cd21c0a8",0]],"0xd8799fd8799fd87a9f581cf4089a5295438315b557fb295de27eeb962b0a412ce48bb8be070a28ffd87a80ffa140a1401a002dc6c0d87a9f5820923918e403bf43c34b4ef6b48eb2ee04babed17320d8d1b9ff9ad086e86f44ecffd87a80ff"]],[0,[[0,["0x66ecd46b36d10e6bc21c8640d69da842a6647f65f0900c590cfe9cc47f801e33",0]],"0xd8799fd8799fd87a9f581c3d552cf2ecfbfff44d3d0fdb469f751846f27a3797c795c79bdd6f2dffd87a80ffa140a1401a00d60024d87980d8799f581cf4089a5295438315b557fb295de27eeb962b0a412ce48bb8be070a28ffff"]]]]]
+- ShelleyAddress Testnet (KeyHashObj (KeyHash {unKeyHash = "f8a68cd18e59a6ace848155a0e967af64f4d00cf8acee8adc95a6b0d"})) StakeRefNull
+      9506170 lovelace
+      TxOutDatumNone
+
+== TOTAL COLLATERAL
+TxTotalCollateralNone
+
+== RETURN COLLATERAL
+TxReturnCollateralNone
+
+== FEE
+TxFeeExplicit ShelleyBasedEraConway (Coin 1771933)
+
+== VALIDITY
+TxValidityNoLowerBound
+TxValidityUpperBound ShelleyBasedEraConway (Just (SlotNo 24))
+
+== MINT/BURN
+0 lovelace
+
+== SCRIPTS (0)
+Total size (bytes):  0
+
+== DATUMS (1)
+- "923918e403bf43c34b4ef6b48eb2ee04babed17320d8d1b9ff9ad086e86f44ec"
+  [0,[]]
+
+== REDEEMERS (1)
+- ConwaySpending (AsIx {unAsIx = 0}) ( cpu = 10000000000, mem = 14000000 )
+  [0,[]]
+
+== REQUIRED SIGNERS
+[]
+
+== METADATA
+TxMetadataInEra ShelleyBasedEraConway (TxMetadata {unTxMetadata = fromList [(55555,TxMetaText "HydraV1/DepositTx")]})
+
+```
+- We have input
+`66ecd46b36d10e6bc21c8640d69da842a6647f65f0900c590cfe9cc47f801e33` duplicated
+since when building a deposit tx we take the whole UTxO and put it in the tx
+inputs which in this case is wrong.
+- I need to think about what to do in this situation? How to acquire the needed
+utxo for the reference input I want to spend? For the head scripts reference
+inputs we track them in the ScriptRegistry. What to do with the user inputs
+like this?
+
 
 ## 2025-09-29
 
