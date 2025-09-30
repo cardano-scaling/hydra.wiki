@@ -3,6 +3,125 @@
 
 # September 2025
 
+## 2025-09-29
+
+### SB on deposit reference script
+
+- Current situation - I am trying to spend a reference script into a deposit contract but get:
+```
+        , responseEarlyHints = []}) "ScriptFailedInWallet {redeemerPtr = \"ConwaySpending (AsIx {unAsIx = 0})\", failureReason = \"MissingScript (ConwaySpending (AsIx {unAsIx = 0})) (fromList [(ConwaySpending (AsIx {unAsIx = 0}),(ConwaySpending (AsItem {unAsItem = TxIn (TxId {unTxId = SafeHash \\\"f15c9e1a6b4ab72c112b4f9b06ba9c38de9ced660a3c836f93b43b27222c1c24\\\"}) (TxIx {unTxIx = 0})}),Nothing,ScriptHash \\\"6a09cb22defaf4a96a6be1ef6c07467ac9923d1750a79214a06c503a\\\"))])\", failingTx = ShelleyTx ShelleyBasedEraConway (AlonzoTx {body = TxBodyConstr ConwayTxBodyRaw {ctbrSpendInputs = fromList [TxIn (TxId {unTxId = SafeHash \"f15c9e1a6b4ab72c112b4f9b06ba9c38de9ced660a3c836f93b43b27222c1c24\"}) (TxIx {unTxIx = 0})], ctbrCollateralInputs = fromList [], ctbrReferenceInputs = fromList [TxIn (TxId {unTxId = SafeHash \"f15c9e1a6b4ab72c112b4f9b06ba9c38de9ced660a3c836f93b43b27222c1c24\"}) (TxIx {unTxIx = 0})], ctbrOutputs = StrictSeq {fromStrict = fromList [Sized {sizedValue = (Addr Testnet (ScriptHashObj (ScriptHash \"ae01dade3a9c346d5c93ae3ce339412b90a0b8f83f94ec6baa"))
+ 
+```
+- This error is weirs since I am actually attaching a script redeemer to the tx so `MissingScript` is confusing here. Script utxo has the script attached and this is how the bluprint looks like:
+```
+  "10f789e7adafb108d289bbd9ac81dd53f2804066d1e136af6235d95e94dfc7f0"
+
+== INPUTS (0)
+
+== COLLATERAL INPUTS (0)
+
+== REFERENCE INPUTS (1)
+- f15c9e1a6b4ab72c112b4f9b06ba9c38de9ced660a3c836f93b43b27222c1c24#0
+      ShelleyAddress Testnet (ScriptHashObj (ScriptHash "6a09cb22defaf4a96a6be1ef6c07467ac9923d1750a79214a06c503a")) StakeRefNull
+      14024740 lovelace
+      TxOutDatumNone
+      ReferenceScript PlutusScriptLanguage PlutusScriptV3 "f4089a5295438315b557fb295de27eeb962b0a412ce48bb8be070a28"
+
+== OUTPUTS (0)
+Total number of assets: 0
+
+== TOTAL COLLATERAL
+TxTotalCollateralNone
+
+== RETURN COLLATERAL
+TxReturnCollateralNone
+
+== FEE
+TxFeeExplicit ShelleyBasedEraConway (Coin 0)
+
+== VALIDITY
+TxValidityNoLowerBound
+TxValidityUpperBound ShelleyBasedEraConway Nothing
+
+== MINT/BURN
+0 lovelace
+
+== SCRIPTS (1)
+Total size (bytes):  3045
+- Script (ScriptHash "f4089a5295438315b557fb295de27eeb962b0a412ce48bb8be070a28")
+
+== DATUMS (0)
+
+== REDEEMERS (1)
+- ConwaySpending (AsIx {unAsIx = 0}) ( cpu = 0, mem = 0 )
+  42
+
+== REQUIRED SIGNERS
+[]
+
+== METADATA
+TxMetadataNone
+
+  ```
+- What I notice is that reported script hash that is missing is actually the
+same as the hash of the input not the script itself
+`f15c9e1a6b4ab72c112b4f9b06ba9c38de9ced660a3c836f93b43b27222c1c24` so this is
+probably something to look at to resolve this error.
+- This was part of the issue reported by the user but what they saw was
+`RedeemerPointsToUnknownScriptHash` error.
+- If I remove the added script witness I get the same error:
+```
+         , responseEarlyHints = []}) "ScriptFailedInWallet {redeemerPtr = \"ConwaySpending (AsIx {unAsIx = 0})\", failureReason = \"MissingScript (ConwaySpending (AsIx {unAsIx = 0})) (fromList [(ConwaySpending (AsIx {unAsIx = 0}),(ConwaySpending (AsItem {unAsItem = TxIn (TxId {unTxId = SafeHash \\\"f15c9e1a6b4ab72c112b4f9b06ba9c38de9ced660a3c836f93b43b27222c1c24\\\"}) (TxIx {unTxIx = 0})}),Nothing,ScriptHash \\\"6a09cb22defaf4a96a6be1ef6c07467ac9923d1750a79214a06c503a\\\"))])\", failingTx = ShelleyTx ShelleyBasedEraConway (AlonzoTx {body = TxBodyConstr ConwayTxBodyRaw {ctbrSpendInputs = fromList [TxIn (TxId {unTxId = SafeHash \"f15c9e1a6b4ab72c112b4f9b06ba9c38de9ced660a3c836f93b43b27222c1c24\"}) (TxIx {unTxIx = 0})], ctbrCollateralInputs = fromList [], ctbrReferenceInputs = fromList [TxIn (TxId {unTxId = SafeHash \"f15c9e1a6b4ab72c112b4f9b06ba9c38de9ced660a3c836f93b43b27222c1c24\"}) (TxIx {unTxIx = 0})], ctbrOutputs = StrictSeq {fromStrict = fromList [Sized {sizedValue = (Addr Testnet (ScriptHashObj (ScriptHash \"ae01dade3a9c346d5c93ae3ce339412b90a0b8f83f94ec6baa"))
+
+  ```
+- After thinking about this I think I need to separate publishing of the script
+I want to use as a reference so it happens before the hydra-node starts. I
+think hydra-node is not aware of this script since it is not needed anywhere in
+Hydra protocol (we don't observe it) and if just publish before starting
+hydra-node then it would get picked up.
+- What is happening here? I see the UTxO with the correct script hash right
+before we try to do script evaluation but I still get `MissingScript` error?
+
+- Ok, maybe I am mistaking. I'll dump all data there is to see. I expect the
+`dummyValidatorScript` to hash to
+`f4089a5295438315b557fb295de27eeb962b0a412ce48bb8be070a28`
+- Actually I am not crazy. This is the utxo entry right before evaluating scripts:
+ ```
+         ,
+            ( TxIn
+                ( TxId
+                    { unTxId = SafeHash "f15c9e1a6b4ab72c112b4f9b06ba9c38de9ced660a3c836f93b43b27222c1c24" }
+                )
+                ( TxIx
+                    { unTxIx = 0 }
+                )
+            ,
+                ( Addr Testnet
+                    ( ScriptHashObj
+                        ( ScriptHash "6a09cb22defaf4a96a6be1ef6c07467ac9923d1750a79214a06c503a" )
+                    ) StakeRefNull
+                , MaryValue
+                    ( Coin 14024740 )
+                    ( MultiAsset
+                        ( fromList [] )
+                    )
+                , NoDatum
+                , SJust PlutusScript PlutusV3 ScriptHash "f4089a5295438315b557fb295de27eeb962b0a412ce48bb8be070a28"
+                )
+            )
+```
+- So I think the script is attached correctly but there could be problems with
+using the wrong datum/redeemer. Right now I am using a dummy datum (the script
+should accept any) so I'll check this next.
+- We do use the same plutus versions so this should not be the problem. Also
+the _always failing_ script hashes to
+`6a09cb22defaf4a96a6be1ef6c07467ac9923d1750a79214a06c503a` so the UTxO address
+is correct.
+- The only thing that trips me is that I see `NoDatum` in the UTxO entry but I
+do set the datum in the script redeemer and also there is a script present in
+the UTxO.
+
+
 ## 2025-09-24
 
 ### SB on Best practise on committing user scripts
