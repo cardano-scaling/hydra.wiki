@@ -2,6 +2,39 @@
 - [Older entries](./Logbook#monthly-index)
 
 # September 2025
+
+## 2025-10-01
+
+## SB on deposit reference script
+
+- Looking at all this work I realize I made a mess when implementing partial
+tokens feature. Blueprint tx needs to be the source of truth and we should not
+add any other inputs/outputs since all the deposit should do can be summarized
+in the provided blueprint transaction.
+- This approach should work out for partial tokens as well so this was my
+oversight and I should revert and delete all code related to tokens/ada
+splitting and stuff like that since all of this can be achieved using blueprint
+tx and balancing the transaction in our wallet.
+- We do need to set the output ourselves so this was probably why we can't just
+deal with partial tokens easily.
+- I'll try to see how it would look if we allow the users to specify the output
+too.
+- I got to delete a huge chunk of code related to handling different assets and
+ada for partial deposits Yaaay!
+- Seems like the idea of using the blueprint outputs for this was not so bad
+after all.
+- Doing some changes in how we observe deposits since now we don't depend on
+blueprint inputs anymore. Is it enough to make sure deposited value is
+contained in the deposit tx output value?
+- After consulting with SN the best check would be to make sure the deposit
+output is completely present in our datum - or check the value since the TxIn's
+would differ. This is something I'll do tomorrow.
+- Right now our tests using reference inputs are green! In the process we
+gained much flexibility so I am very pleased. 
+- Next steps are to make sure all tests are working with the new blueprint
+logic we have and double check that all funds stay the same after the fanout
+(using also partial deposits)
+
 ## 2025-09-30
 
 ### SB on deposit reference script
