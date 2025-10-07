@@ -1,7 +1,20 @@
 - [What ### is this about?](./Logbook)
 - [Older entries](./Logbook#monthly-index)
 
-# September 2025
+# October 2025
+
+## 2025-10-06
+
+### Some notes on fanout limit
+
+- @jmagan observed we can just run our own tx-cost benchmarks:
+  ```
+  cabal repl hydra-node:bench:tx-cost
+  > import TxCost
+  > generate computeFanOutCost
+  ```
+
+  If you set the `numberOfParties = 1` you get exactly the limit found by @vrom911 !
 
 ## 2025-10-01
 
@@ -34,6 +47,8 @@ gained much flexibility so I am very pleased.
 - Next steps are to make sure all tests are working with the new blueprint
 logic we have and double check that all funds stay the same after the fanout
 (using also partial deposits)
+
+# September 2025
 
 ## 2025-09-30
 
