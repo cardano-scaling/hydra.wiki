@@ -1,5 +1,54 @@
 - [What ### is this about?](./Logbook)
 - [Older entries](./Logbook#monthly-index)
+# November 2025
+
+## 2025-11-04
+### SB on Partial Fanout
+
+- Seems like we are confused regarding the plan on implementing partial
+fanouts.
+
+- I see the approach as follows: 
+
+   - Alter the `SignableRepresentation` of a snapshot to include the
+   accumulator and the CRS
+   - Accumulator must use the utxoHash + any utxo to commit/decommit so it
+   works in fanout (we don't check signatures on fanout but we need this for
+   close and any other potential transactions we want to partially do)
+   - Now users sign something we can check on-chain
+   - Calculate proof off-chain and put it in the close datum 
+   - subset of elements can be calculated on-chain by hashing the outputs.
+
+- This should give us a way to check the membership of utxo we want to take out
+of the fanout tx.
+
+- We should make the fanout validator generic enough so it can validate all
+partial fanout transactions until the Head doesn't have any more UTxO to
+fanout. I think this is ok and not that hard since we rely on redeemer to give
+us more information on the number of outputs we expect from the fanout tx.
+
+- Question is how to organize the off-chain code to do the partial fanout
+without interacting with the user. We would need to have a way of observing the
+fanout, then detect that we didn't fanout all of the UTxO and repeat the
+process. It should also be possible to resume the fanout in case your internal
+wallet doesn't have any more funds.
+
+- Another approach would be to create a batch of fanout transactions and chain
+and submit them in one go (this sounds like easier thing to do since we don't
+need to observe and continue)
+
+- If we batch transactions then the Final state should come after we observed
+all partial fanout transactions.
+
+- Another thing to think about is how do you actually know that the UTxO set to
+fanout is _too big_ . We would need to evaluate the transaction and detect if
+it would fail and reduce the UTxO until we get a valid tx.
+
+- Our job right now is to make fanout work by using the `checkMembership`
+function and fanout all what we have together. Let's start small.
+
+- Another thing to consider is where to put the proof generation? Likely the
+place is somewhere in the Handler.hs since we have access to IO there.
 
 # October 2025
 
