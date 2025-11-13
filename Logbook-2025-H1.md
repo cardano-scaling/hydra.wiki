@@ -2,7 +2,49 @@
 - [Older entries](./Logbook#monthly-index)
 # November 2025
 
+## 2025-11-13
+
+### SB on debugging hydra-node memory issues
+
+- We have a user complaint regarding memory usage in hydra-node and also Heap
+overflow issue on state replay.
+- In this stress testing the client is doing they are limiting the hydra-node
+processes to the following specs:
+
+```
+Setup details:
+Yes, all are L2 transactions. We submit everything to the "main" node via the HTTP API protocol.
+hydra version: 1.0.0
+Issues we're observing:
+Heap overflow: triggered during state replay
+Memory leak: during transaction processing
+
+Infrastructure:
+4x Hydra nodes + 1 Cardano node
+Running in the same Kubernetes cluster on GCP
+Happy to share the YAML files if that helps!
+
+Resource allocation:
+Host machine: C4d-highcpu-32 (32 vCPUs, 60GB RAM)
+Each Hydra node: 4 vCPUs, 7GB RAM
+Cardano node: 8 vCPUs, 28GB RAM
+```
+
+- What I did was alter existing benchmarks to spin three hydra-node's and then
+two of them spam the third one with bunch of transactions every 0.01 second. 
+- I tried with both valid and invalid transactions but it didn't make any
+difference.
+- What I notice is that the memory usage is increasing very slowly but is still
+in MBs after couple of minutes of this heavy workflow.
+- In general I failed to reproduce this issue by altering benchmarks and asked
+for detailed description on what DD team is doing to stress test hydra nodes.
+- I will try to reproduce loading of a state file and heap overflow error they
+are seeing but from what I saw so far I would not expect any special findings
+since we do stream from disk but perhaps replaying the state could be
+problematic.
+
 ## 2025-11-04
+
 ### SB on Partial Fanout
 
 - Seems like we are confused regarding the plan on implementing partial
