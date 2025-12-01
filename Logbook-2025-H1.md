@@ -1,5 +1,46 @@
 - [What ### is this about?](./Logbook)
 - [Older entries](./Logbook#monthly-index)
+
+# December 2025 
+
+## 2025-12-01
+
+### SB on partial fanout
+
+- Continuing to debug to figure out what was the problem with decommit/close
+combination.
+- I'd like to print the utxo right before we cover the fee in the wallet and
+see why does the output change the expected value.
+- What I find weird is - we call a ledger function `ensureMinCoinTxOut` and
+that one changes the head output to contain slightly more ada (around 34480
+lovelace more) but in case the decommit was not done partially this function
+keeps the output the same! Why? I don't see any additional context a part from
+protocol parameters that could affect the output value.
+- One thing I notice is that the output size in case of a _normal_ decommit
+test run is smaller than the one where we decommit partially. It might be
+because our snapshot contains two records for `utxoToDecommit` and this affects
+the close validator where we check the input/output values? 
+- But if datum contents affect the output balancing how come we didn't run into
+this problem before? 
+- I mean we do have one more extra field for the accumulator so perhaps this in
+combination with the snapshot being a bit bigger since there are two records in
+utxoToDecommit might cause re-balancing to happen. 
+- In this case it would be perfectly fine to request from the validators that
+outputs need to be >= instead of == 
+- There are problems with this because `Value` doesn't have `Ord` instance so
+we could only compare lovelace value on-chain. 
+- Perhaps it is doable to check if lovelace amount is >= and make sure any
+extra tokens are the same between input/output?
+- This would grow the script even more so we need to be aware of that.
+- I will not spend any more time on this since I will not get to the bottom of
+this - my proof for this theory can be `ensureMinCoinTxOut` is altering the
+output thus it means the output is too small. Why is it too small? Well we had
+a change in our close datum which grows the datum bigger and when the snapshot
+contains two records for `utxoToCommit` the datum is also a bit bigger so this
+combination is making the close fail. If there is only one record in the
+`utxoToDecommit` all works out fine so it seem we are balancing on the edge
+here when it comes to output lovelace.
+
 # November 2025
 
 ## 2025-11-26
