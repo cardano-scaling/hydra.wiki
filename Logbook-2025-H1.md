@@ -3,6 +3,10 @@
 
 # December 2025 
 
+## 2025-12
+
+Sebastian made some attempt to remove one of the volatile (i.e. non-persisted) input queues in a [potential ADR and investigation](https://github.com/cardano-scaling/hydra/pull/2356); but decided not to proceed for now.
+
 ## 2025-12-01
 
 ### SB on partial fanout
