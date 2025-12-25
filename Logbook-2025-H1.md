@@ -3,6 +3,48 @@
 
 # December 2025 
 
+## 2025-12-24
+
+### SB on partial fanout 
+
+- Plan is to get everything to build, merge the work VR did regarding
+accumulator tests and then proceed with accepting the crs string needed for the
+BLS fanout check as a reference input. 
+- This is still just the normal fanout transaction - we haven't even started
+thinking about partial fanout one.
+- I checked cardano-api and there is still no release with plutus-core 1.55
+which we need for plutus-accumulator so we stick to the
+source-repository-package for now.
+- Running hydra-node tests I see at least 2 failures: ``` --match
+"/Hydra.Chain.Direct.State/abort/validates within maxTxExecutionUnits/" --match
+"/Hydra.Model/succeeds fanout under the limit/" ```
+- I'll see if I want to fix these right away or if I think they will be solved
+by moving the crs into ref input.
+- Abort/Fanout are failing because of increased execution units related to the
+proof, crs and accumulator commitment I added to the datum/redeemer.
+- I will not fix these tests right away, instead I'll merge the accumulator
+benchmarks branch before continuing.
+- Weird but I get `libblst.so: cannot open shared object file: No such file or
+directory` on this branch for some reason.
+- This seems to be something flaky and I've decided to port only accumulator
+benchmarks since all the other work should be more up to date in the branch I
+am currently on.
+- Had to rewire some stuff for the benchmarks to work since accumulator
+functions don't run in IO anymore.
+- Ok, I think now we can start moving the crs string into the separate
+validator.
+- Did that and made the contract parametarizable by the
+`[BuiltinBLS12_381_G1_Element]` . The validator checks that the output datum
+contains the same crs points, perhaps this is not needed but it would be cool
+to have different validators with different size CRS.
+- In the end this is really not needed since I created just a simple script
+that always returns true and attached a datum containing crs string inside.
+This should be enough to significantly reduce fanout script size.
+- Removing crs from the fanout redeemer.
+- Adding TxOutRef to the fanout redeemer so we can find the reference input
+on-chain and use the crs in the datum.
+- I get H9 error since no datum is found in the found reference input.
+
 ## 2025-12
 
 Sebastian made some attempt to remove one of the volatile (i.e. non-persisted) input queues in a [potential ADR and investigation](https://github.com/cardano-scaling/hydra/pull/2356); but decided not to proceed for now.
