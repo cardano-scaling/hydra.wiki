@@ -2,6 +2,60 @@
 - [Older entries](./Logbook#monthly-index)
 
 # December 2025 
+
+## 2025-12-29
+
+### SB on partial fanout 
+
+- I think we are in a bit of a tough situation when it comes to partial fanout
+feature. Our Head validator is too big so even `checkAbort` fails (because of
+max execution units increase). Rewriting partially some parts to aiken seems
+like a doable thing but at the same time it is a bit tricky and we could ask
+ourselves at this point is it time to bite the bullet and rewrite to aiken
+completely? Even if we rewrite all to aiken how do we use `checkMembership`? Is
+there a rust equivalent of this Plinth function? 
+
+- Seems like aiken guys are on top of things with bls
+https://aiken-lang.github.io/stdlib/aiken/crypto/bls12_381/g2.html#compress 
+
+- These are holiday times so if I start now we might be able to rewrite the
+complete thing in time?
+
+- I reduced the number of maximum parties to 5 so the tests pass. We depend on
+this number when generating our UTxO for the tests so reducing to 5 keeps us
+within max execution units. Fragile but a way to move forward before complete
+aiken rewrite.
+
+- I want to include the `checkMembership` check and then see what the limits
+are. It is good to have everything in place and working and then we can think
+of ways to optimize.
+
+- Even removing all other checks and keeping the `checkMembership` blows up the
+budget! Oh my, I hope this is not something I produced by accident but a bug in
+plutus. I want to see fanout succeed with this new added check so I know it
+works.
+
+- I gave up on running hydra-node tests and would like to see a full example in
+our cluster tests succeed with removed fanout checks. I get
+`MalformedReferenceInput` when publishing the CRS script so I'll fix that
+first.
+
+- The `MalformedReferenceInput` comes from the head script! So crs validator is
+ok but using `checkMembership` in our Head validator yields this error. I am
+getting more and more certain this bug is not hydra specific.
+
+- I am testing to see if extracting the reference input datum does not produce
+the same error -> No, seems fine. 
+
+- It seems like we should tackle this problem first - get all scripts to the
+point where we can _publish_ them successfully and then check with Thomas if
+our code makes sense (I am mainly worried about `generateCRSG1` function and if
+the implementation there is correct).
+
+- AI suggests that using reference inputs induces more strict checks in the
+ledger and using bls pairings can cause this error. Suggestion is to use the
+head script inline.
+
 ## 2025-12-25
 
 ### SB on partial fanout 
