@@ -3,6 +3,129 @@
 
 # January 2026 
 
+##  2026-02-03
+
+## SB on Time on L2
+
+- We have two users reporting bugs with time validity on L2 transactions.
+- One user might be just affected by this because of the offline Hydra node
+while another one is claiming the slots on L2 are not correct therefore his
+contract fails while doing L2 tx.
+- I wanted to include aiken vesting contract (since thats what one of the users
+used) into our testing toolchain but running into problems when trying to
+commit the script UTxO into a Head:
+```
+ScriptFailedInWallet {redeemerPtr = \"ConwaySpending (AsIx {unAsIx = 1})\", failureReason = \"ValidationFailure (WrapExUnits {unWrapExUnits = ExUnits' {exUnitsMem' = 0, exUnitsSteps' = 0}}) (CekError An error has occurred:\
+The machine terminated because of an error, either from a built-in function or from an explicit use of 'error'.\
+Caused by: unBData\
+             (Constr 0\
+                [ Constr 0\
+                    [ List\
+  [ Constr 0\
+                            [ Constr 0\
+                                [ B #44d2f08229825ba3a3e260ecd2dcc9ac0af4da6462bcf5f435d0b0ccca90dbce\
+                         , I 1 ]\
+                            , Constr 0\
+                                [ Constr 0\
+                                    [ Constr 1\
+                                        [ B #c8a101a5c8ac4816b0dceb59ce31fc2258e387de828f02961d2f2045 ]\
+                                    , Constr 1 [] ]\
+                            , Map\
+                                    [ (B "))
+
+```
+- This is how the commit tx looks like before going into the wallet:
+```
+"0ac5466e63ef9527dfff23f485c3d1a10cc10d04f3e3f38275a2676602b9e18b"
+
+== INPUTS (2)
+- 44d2f08229825ba3a3e260ecd2dcc9ac0af4da6462bcf5f435d0b0ccca90dbce#1
+      ShelleyAddress Testnet (ScriptHashObj (ScriptHash \"c8a101a5c8ac4816b0dceb59ce31fc2258e387de828f02961d2f2045\")) StakeRefNull
+      1293000 lovelace
+      1 d0786d92892d904ae16c775e85648c6cb669bd053bfed39c746c06ab.f8a68cd18e59a6ace848155a0e967af64f4d00cf8acee8adc95a6b0d
+      TxOutDatumInline \"0xd0786d92892d904ae16c775e85648c6cb669bd053bfed39c746c06ab\"
+      ReferenceScriptNone
+- 60d7f7796929f70379696147009478a6df0f1439d39b8bd2a8f5ea4df84a0101#0
+      ShelleyAddress Testnet (ScriptHashObj (ScriptHash \"e8b53932e4a43630bed3893f186fe9e8a8391f45d951af082a726e4b\")) StakeRefNull
+      7000000 lovelace
+      TxOutDatumInline [0,[100,\"0x69830961c6af9095b0f2648dff31fa9545d8f0b6623db865eb78fde8\",\"0x69830961c6af9095b0f2648dff31fa9545d8f0b6623db865eb78fde8\"]]
+      ReferenceScriptNone
+
+== COLLATERAL INPUTS (0)
+
+== REFERENCE INPUTS (1)
+- df4967ec1d8358b1a4372d73880e85ed0cfa5d10428849fe93c276fa629ea781#0
+      ShelleyAddress Testnet (ScriptHashObj (ScriptHash \"6a09cb22defaf4a96a6be1ef6c07467ac9923d1750a79214a06c503a\")) StakeRefNull
+      12352460 lovelace
+      TxOutDatumNone
+      ReferenceScript PlutusScriptLanguage PlutusScriptV3 \"c8a101a5c8ac4816b0dceb59ce31fc2258e387de828f02961d2f2045\"
+
+== OUTPUTS (1)
+Total number of assets: 2
+- ShelleyAddress Testnet (ScriptHashObj (ScriptHash \"61458bc2f297fff3cc5df6ac7ab57cefd87763b0b7bd722146a1035c\")) StakeRefNull
+      8293000 lovelace
+      1 d0786d92892d904ae16c775e85648c6cb669bd053bfed39c746c06ab.f8a68cd18e59a6ace848155a0e967af64f4d00cf8acee8adc95a6b0d
+      TxOutDatumInline [0,[\"0xd5bf4a3fcce717b0388bcc2749ebc148ad9969b23f45ee1b605fd58778576ac4\",[[0,[[0,[\"0x60d7f7796929f70379696147009478a6df0f1439d39b8bd2a8f5ea4df84a0101\",0]],\"0xd8799fd8799fd87a9f581ce8b53932e4a43630bed3893f186fe9e8a8391f45d951af082a726e4bffd87a80ffa140a1401a006acfc0d87b9fd8799f1864581c69830961c6af9095b0f2648dff31fa9545d8f0b6623db865eb78fde8581c69830961c6af9095b0f2648dff31fa9545d8f0b6623db865eb78fde8ffffd87a80ff\"]]],\"0xd0786d92892d904ae16c775e85648c6cb669bd053bfed39c746c06ab\"]]
+
+== TOTAL COLLATERAL
+TxTotalCollateralNone
+
+== RETURN COLLATERAL
+TxReturnCollateralNone
+
+== FEE
+TxFeeExplicit ShelleyBasedEraConway (Coin 0)
+
+== VALIDITY
+TxValidityNoLowerBound
+TxValidityUpperBound ShelleyBasedEraConway Nothing
+
+== MINT/BURN
+0 lovelace
+
+== SCRIPTS (1)
+Total size (bytes):  2622
+- Script (ScriptHash \"e8b53932e4a43630bed3893f186fe9e8a8391f45d951af082a726e4b\")
+
+== DATUMS (1)
+- \"d1120c6cb2453a0cc4b6fc6dd19f6bea76b779a3399450560aff181fe5f658bd\"
+  [0,[100,\"0x69830961c6af9095b0f2648dff31fa9545d8f0b6623db865eb78fde8\",\"0x69830961c6af9095b0f2648dff31fa9545d8f0b6623db865eb78fde8\"]]
+
+== REDEEMERS (2)
+- ConwaySpending (AsIx {unAsIx = 0}) ( cpu = 0, mem = 0 ) 
+  [1,[[[0,[\"0x60d7f7796929f70379696147009478a6df0f1439d39b8bd2a8f5ea4df84a0101\",0]]]]]
+- ConwaySpending (AsIx {unAsIx = 1}) ( cpu = 0, mem = 0 ) 
+  [0,[]]
+
+== REQUIRED SIGNERS
+- \"f8a68cd18e59a6ace848155a0e967af64f4d00cf8acee8adc95a6b0d\"
+
+== METADATA
+TxMetadataInEra ShelleyBasedEraConway (TxMetadata {unTxMetadata = fromList [(55555,TxMetaText \"HydraV1/CommitTx\")]})
+
+
+```
+- So it looks like commit tx was assembled and then when we want to balance it
+there is an error with deconstructing the Data for redeemer pointer 1, this
+one:
+```
+  - ConwaySpending (AsIx {unAsIx = 1}) ( cpu = 0, mem = 0 ) 
+  [0,[]]
+
+```
+- I made sure the vesting validator returns true always but perhaps there is
+some bug in constructing the commit and mangling the redeemers which is what we
+do there.
+- What is weird I get unBData errors by using datum hashes and also inline
+datums.
+- I'll try quickly to replace the aiken datum with something simple and see if
+that solves the issue. I don't think it should since I am already able to
+create a vesting output and now when I want to commit it to Hydra all of this
+happens. Nope.
+- Leaving this for now since I don't want to waste time doing this when we
+don't know for sure time reporting has a bug. Revisit later if need be.
+
+
 ## 2026-01-27
 
 ### SB on tx validity ranges on L2
