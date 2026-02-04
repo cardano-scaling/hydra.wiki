@@ -1,7 +1,66 @@
 - [What ### is this about?](./Logbook)
 - [Older entries](./Logbook#monthly-index)
 
-# January 2026 
+# February 2026 
+
+## 2026-02-04
+
+## 2026-02-04
+
+### SB on DeltaDeFi reported bugs
+
+- Ok after some hurdles I finally got some useful logs.
+- Seems the problem timeline is something like this: Deposit gets expired, in
+the code we do not remove it from pendingDeposits, deposit was recovered, then
+SideLoadSnapshot occurs in order to unstuck the head but , Node waits forever
+in order to see expected deposit since there is a ReqSn with depositTxId which
+we already recovered.
+- After some time the node stops waiting on deposit and user does a new tx
+which leads to ReqTx but no ReqSn.
+- And the old ReqSn is still in flight with the recovered depositTxId.
+- I found one line in code which is problematic - we insert into pending
+deposits on DepositExpired. We should keep track of recoverable deposits
+separately I think to avoid this problem.
+- Off chain code/head logic is so convoluted and hard to follow when user
+problems like this occur. I wish we could keep it more simple.
+- I think one thing could be not to keep pending deposits so that we can
+recover. If the user hits the api to recover some deposit we should not keep it
+in pending deposits but try to recover using provieded txid. If the deposit was
+already spend than they get an error and that is it - pending deposits are
+reserved only for ones that are still pending so not expired.
+- Right now I need to write a test that exposes this problem (needs to be on
+top of 1.2.0 since that's what DeltaDeFi are using).
+- Did this in BehaviorSpec where I issued a NewTx after a DepositExpired and
+saw the problem where multiple ReqSn messages are sent with populated
+depositTxId.
+- Applied fix that Delta-DeFi came up with to remove depositTx from the
+coordinated head state after seeing a deposit expired - still no green because
+we have a snapshot in flight that should be discarded now when the deposit is
+expired.
+- How to actually discard a snapshot that was already signed by participants? I
+think something similar to SnapshotSideLoad should work out.
+- Since it is tricky to capture all of the logs in BehaviorSpec I committed
+just the failing test and want to reproduce the same error in e2e tests as
+well. There I should be able to see more logging that is relevant.
+- It might be tricky to write a test for DepositExpired - I see there are none
+so far :sad-face
+- We need to make sure we can run our e2e tests on different networks in order
+to make sure all is working in the real world as well.
+- It is hard to reproduce this bug on e2e. I need to have
+`SnapshotRequestDecided` but on chain Tick (I think) since we also emit the
+same message on AckSn handling. All of this is triggered on DepositActivated it
+seems so very hard to come to the same setup (need to think about it).
+- So there is ReqSn and AckSn in the logs for snapshot number 21 which contains
+depositTxId. Then CommitApproved (for another deposit) so it seems there are
+multiple deposits flying around.
+- This will be very hard to reproduce since I need to have a snapshot in flight
+when DepositExpired message is seen.
+- Perhaps I could add some code for the node to ignore certain snapshot in
+order to reproduce this?
+- Seems like it is not that easy...
+- Jackal mention they do IC -> ID -> IC -> ID -> IC fails so prehaps tomorrow I
+try that order (and try to run it on preprod since devnet is soo fast)
+- Oh another idea, slow devnet up by fiddling with the configuration?
 
 ##  2026-02-03
 
@@ -125,6 +184,8 @@ happens. Nope.
 - Leaving this for now since I don't want to waste time doing this when we
 don't know for sure time reporting has a bug. Revisit later if need be.
 
+
+# January 2026 
 
 ## 2026-01-27
 
