@@ -3,6 +3,197 @@
 
 # February 2026 
 
+### 2026-02-06
+
+## SB on DeltaDeFi bugs 
+
+# Snapshot Stuck Analysis: `SnapshotConfirmed` stops appearing
+
+## Summary
+
+After a certain point in the Alice node logs, `SnapshotConfirmed` events stop
+appearing entirely. The node enters an infinite loop of `ReqSn` followed by
+`WaitOnDepositObserved`, processing ~18,000 retries with no progress. The root
+cause is a stale `currentDepositTxId` in `CoordinatedHeadState` that references
+a deposit already recovered on-chain.
+
+## Timeline
+
+| Time        | Line        | Event                               | Detail                                                               |
+| ----------- | ----------- | ----------------------------------- | -------------------------------------------------------------------- |
+| 06:39       | 10625       | `OnDepositTx`                       | Deposit `5655641e` observed on-chain                                 |
+| 06:39       | 10626       | `DepositRecorded`                   | Added to `pendingDeposits`                                           |
+| 07:14       | 11087       | `DepositActivated`                  | Became active, triggered `ReqSn sn=21 deposit=5655641e`              |
+| 07:14       | 11121       | `CommitApproved`                    | Snapshot sn=21 confirmed with this deposit                           |
+| 07:47       | 11874       | `DepositExpired`                    | Deposit expired                                                      |
+| 07:49-08:17 | 11944-12673 | `PostTxOnChainFailed`               | Multiple failed `RecoverTx` attempts                                 |
+| 08:23       | 12863       | `OnRecoverTx`                       | Deposit recovered on-chain                                           |
+| 08:23       | 12864       | `DepositRecovered`                  | **Removed from `pendingDeposits`**                                   |
+| 08:28       | 12911       | `ReqSn sn=22`                       | **Still references `deposit=5655641e`** -- stuck begins              |
+| 08:37       | 29453       | `SideLoadSnapshot`                  | State reset via side-load                                            |
+| 08:37       | 29456       | `LocalStateCleared`                 | Clears `localTxs`, `allTxs`, `seenSnapshot` only                     |
+| 09:45       | 50047       | `SideLoadSnapshot`                  | Another side-load                                                    |
+| 09:45       | 50050       | `LocalStateCleared`                 | Same partial clear                                                   |
+| 09:46       | 50062       | `SnapshotConfirmed`                 | **Last ever `SnapshotConfirmed`** (from side-loaded replay)          |
+| 09:46       | 50089       | `SnapshotRequestDecided sn=22`      | Node decides to request snapshot again                               |
+| 09:46       | 50094       | `ReqSn sn=22 deposit=5655641e`      | **Still references the recovered deposit**                           |
+| 09:46+      | 50097+      | `WaitOnDepositObserved` **forever** | Deposit not in `pendingDeposits`, infinite retry loop (18,003 times) |
+
+## Deposit Lifecycle Comparison
+
+Three deposits were referenced in `ReqSn` messages during this session:
+
+| Deposit    | Recorded | Activated | CommitApproved | OnIncrementTx | CommitFinalized | Recovered |
+| ---------- | -------- | --------- | -------------- | ------------- | --------------- | --------- |
+| `866fdf31` | 04:34    | yes       | yes            | 05:08 (v=1)   | 05:09           | -         |
+| `b34d4dbb` | 05:14    | yes       | yes            | 05:48 (v=3)   | 05:49           | -         |
+| `5655641e` | 06:39    | 07:14     | 07:14          | **never**     | **never**       | 08:23     |
+
+Deposit `5655641e` was approved but the `IncrementTx` was **never observed
+on-chain**, so `CommitFinalized` never fired. The normal path to clear
+`currentDepositTxId` (via `CommitFinalized` setting it to `Nothing`) never
+executed. Meanwhile the deposit was recovered on-chain, removing it from
+`pendingDeposits` but leaving the stale reference in
+`CoordinatedHeadState.currentDepositTxId`.
+
+## Why `OnIncrementTx` Was Never Observed: Chain Rollback
+
+The key question is: if `CommitApproved` happened (meaning the snapshot was
+confirmed with the deposit), why was the `IncrementTx` never observed on-chain?
+
+The detailed sequence around the deposit reveals the answer:
+
+| Time             | Line      | Event                 | Detail                                                    |
+| ---------------- | --------- | --------------------- | --------------------------------------------------------- |
+| 07:14:13.482     | 11103     | `ReqSn sn=21`         | Snapshot request with `deposit=5655641e`                  |
+| 07:14:13.503     | 11104     | `AckSn sn=21`         | Acknowledged                                              |
+| 07:14:13.565     | 11109     | `SnapshotRequested`   | Snapshot seen                                             |
+| 07:14:13.606     | 11116     | `IncrementTx`         | **`IncrementTx` posted on-chain**                         |
+| 07:14:13.631     | 11119     | `PartySignedSnapshot` | Signature collected                                       |
+| 07:14:13.643     | 11121     | `SnapshotConfirmed`   | Snapshot sn=21 confirmed                                  |
+| 07:14:13.716     | 11131     | `CommitApproved`      | Commit approved, more `IncrementTx` postings follow       |
+| 07:14:16.751     | 11142     | `SnapshotConfirmed`   | Last confirmed snapshot in this window                    |
+| ...              |           | (ticks)               | Normal tick processing, deposit still active              |
+| **07:20:58.651** | **11272** | **`Rollback`**        | **Chain rolled back -- `IncrementTx` observation erased** |
+| **07:20:58.653** | **11273** | **`ChainRolledBack`** | **Rollback applied to head state**                        |
+| ...              |           | (ticks)               | No more `SnapshotConfirmed` or `OnIncrementTx` after this |
+| 07:47:26.378     | 11874     | `DepositExpired`      | Deposit expires before increment re-lands                 |
+
+The `IncrementTx` was posted and initially appeared on-chain, but the **chain rollback at 07:20 erased it**. After the rollback:
+
+- `OnIncrementTx` was **never re-observed** for this deposit
+- The node does **not re-post** the `IncrementTx` after a rollback -- it only
+posts it once as a side-effect of `SnapshotConfirmed` via
+`maybePostIncrementTx` in `onOpenNetworkAckSn`
+- `CommitFinalized` never happened, so `currentDepositTxId` was never cleared
+- The deposit expired (07:47) and was eventually recovered on-chain (08:23)
+- But `currentDepositTxId` remained stale, poisoning all future `ReqSn`
+messages
+
+## Root Cause
+
+Three issues in `HeadLogic.hs`:
+
+### 1. `LocalStateCleared` does not reset `currentDepositTxId` or `decommitTx`
+
+In the `aggregate` function (lines 1835-1857), the handler for `LocalStateCleared` resets `localUTxO`, `localTxs`, `allTxs`, and `seenSnapshot`, but leaves `currentDepositTxId` and `decommitTx` untouched:
+
+```haskell
+LocalStateCleared{snapshotNumber} ->
+    case st of
+      Open os@OpenState{coordinatedHeadState = coordinatedHeadState@CoordinatedHeadState{confirmedSnapshot}} ->
+        Open
+          os
+            { coordinatedHeadState =
+                case confirmedSnapshot of
+                  InitialSnapshot{initialUTxO} ->
+                    coordinatedHeadState
+                      { localUTxO = initialUTxO
+                      , localTxs = mempty
+                      , allTxs = mempty
+                      , seenSnapshot = NoSeenSnapshot
+                      }
+                  ConfirmedSnapshot{snapshot = Snapshot{utxo}} ->
+                    coordinatedHeadState
+                      { localUTxO = utxo
+                      , localTxs = mempty
+                      , allTxs = mempty
+                      , seenSnapshot = LastSeenSnapshot snapshotNumber
+                      }
+                      -- NOTE: currentDepositTxId and decommitTx are NOT cleared here
+            }
+```
+
+After a `SideLoadSnapshot` triggers `LocalStateCleared`, the stale
+`currentDepositTxId` persists. The next time the node decides to request a
+snapshot (via `onOpenNetworkReqTx` -> `maybeRequestSnapshot` at line 337, or
+`onOpenChainTick` at line 987), it includes this stale deposit ID in the
+`ReqSn`.
+
+### 2. No validation that `currentDepositTxId` exists in `pendingDeposits` when
+building `ReqSn`
+
+In `maybeRequestSnapshot` (line 337) and `onOpenChainTick` (line 987), the
+`currentDepositTxId` from `CoordinatedHeadState` is included in the outgoing
+`ReqSn` without verifying the deposit still exists in `pendingDeposits`:
+
+```haskell cause (NetworkEffect $ ReqSn version nextSn (txId <$> take
+maxTxsPerSnapshot localTxs') decommitTx currentDepositTxId) ```
+
+When the receiving side processes this `ReqSn` in `onOpenNetworkReqSn` ->
+`waitForDeposit` (line 489), it looks up the deposit in `pendingDeposits`:
+
+```haskell case Map.lookup depositTxId pendingDeposits of Nothing -> wait
+WaitOnDepositObserved{depositTxId} ```
+
+Since the deposit was recovered (removed from `pendingDeposits`), this returns
+`WaitOnDepositObserved` on every retry, creating an infinite loop.
+
+## Log Statistics
+
+| Event                   | Count  | Notes                              |
+| ----------------------- | ------ | ---------------------------------- |
+| `ReqSn`                 | 18,075 | Dominated by retries of sn=22      |
+| `WaitOnDepositObserved` | 18,003 | All for deposit `5655641e`         |
+| `SnapshotConfirmed`     | 59     | Last one at line 50062             |
+| `DepositExpired`        | 1,800  | Deposit re-evaluated on every tick |
+| `DepositActivated`      | 385    | Before expiration                  |
+| `PostTxOnChainFailed`   | 36     | Failed `RecoverTx` attempts        |
+
+### 3. No re-posting of `IncrementTx` after chain rollback
+
+In `onOpenNetworkAckSn`, the `IncrementTx` is posted on-chain as a one-shot
+side-effect of `SnapshotConfirmed` via `maybePostIncrementTx` (line 692). If a
+chain rollback erases the `IncrementTx` observation, there is no mechanism to
+re-post it. The `handleChainInput` handler for `Open` state + `Rollback` only
+calls `ChainRolledBack` to update the chain state -- it does not check whether
+a pending `IncrementTx` needs to be resubmitted.
+
+This is the triggering cause in this incident: the rollback at 07:20 erased the
+`IncrementTx`, leaving the node in a state where `CommitApproved` had happened
+but `CommitFinalized` never would.
+
+## Fixes
+
+1. **Re-post `IncrementTx` after chain rollback** -- when a rollback is
+   observed and there is a `currentDepositTxId` set with a confirmed snapshot
+containing `utxoToCommit`, the node should re-post the `IncrementTx`. This is
+the primary fix that would have prevented the incident.
+
+2. **Clear `currentDepositTxId` and `decommitTx` in `LocalStateCleared`
+   aggregate handler** -- this prevents stale references from surviving a
+side-load snapshot. Defense-in-depth.
+
+3. **Clear `currentDepositTxId` when `DepositRecovered` is processed** -- in
+   `aggregateNodeState`, the `DepositRecovered` handler removes the deposit
+from `pendingDeposits` but does not clear `currentDepositTxId` in the
+`CoordinatedHeadState` if it matches. This would break the infinite loop as a
+fallback.
+
+4. **Validate `currentDepositTxId` against `pendingDeposits` before including
+   in `ReqSn`** -- if the deposit no longer exists, set it to `Nothing` in the
+outgoing request. Another layer of defense.
+
 ## 2026-02-04
 
 ## 2026-02-04
