@@ -3,6 +3,96 @@
 
 # February 2026 
 
+
+## 2026-02-12
+### SB on Decommit Stuck Head Analysis (DeltaDeFi bug)
+
+## Bug Summary
+
+Under heavy L2 transaction load, a decommit can permanently stuck the Hydra Head due to a race condition between the off-chain snapshot protocol and on-chain decrement observation.
+
+## Timeline (from hydra-node-alice-logs.txt)
+
+| Timestamp    | Log Line | Event                                     | Key Data                                                                                 |
+| ------------ | -------- | ----------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 10:09:47.157 | 247117   | AckSn received → Snapshot confirmed       | Effects: DecrementTx (on-chain) + ReqSn(sn=2790, v=3)                                    |
+| 10:09:47.412 | 247133   | Outcome processed                         | SnapshotConfirmed + DecommitApproved(txId=1a87c616...) + SnapshotRequestDecided(sn=2790) |
+| 10:09:47.919 | 247188   | ReqSn sent on network                     | sn=2790, version=3, includes decommitTx + 8 L2 txIds                                     |
+| 10:09:47.919 | 247205   | **DecommitFinalized** chain event         | **newVersion=4** (bumped from 3)                                                         |
+| 10:09:48.165 | 247253   | ReqSn received from network               | sn=2790, version=3                                                                       |
+| 10:09:48.165 | 247254   | **ERROR: ReqSvNumberInvalid**             | requestedSv=3, lastSeenSv=4                                                              |
+| 10:09:48+    | 247265+  | Only TransactionAppliedToLocalUTxO events | **No more snapshots — HEAD STUCK**                                                       |
+
+## Root Cause
+
+### The Race
+
+1. `onOpenNetworkAckSn` (HeadLogic.hs:607) confirms a snapshot. This triggers `maybeRequestNextSnapshot` (line 687) which creates `SnapshotRequestDecided{sn=2790}` and sends `ReqSn(v=3, sn=2790)`.
+
+2. Almost simultaneously, the `DecommitFinalized` chain event is processed. The `aggregate` function (HeadLogic.hs:2003-2016) updates `version` from 3 to 4 and clears `decommitTx`.
+
+3. When `ReqSn(v=3, sn=2790)` is received (even by the sender itself), `onOpenNetworkReqSn` (HeadLogic.hs:461) checks `sv /= version` → `3 /= 4` → **rejects with `ReqSvNumberInvalid`**.
+
+4. The error is discarded with no state change. But `seenSnapshot` remains `RequestedSnapshot{lastSeen=2789, requested=2790}`.
+
+### Why No Recovery
+
+- `snapshotInFlight` (HeadLogic.hs:360-364) returns `True` for `RequestedSnapshot` state
+- `maybeRequestSnapshot` (line 331) and `maybeRequestNextSnapshot` (line 687) both check `not snapshotInFlight`
+- Since `seenSnapshot` is stuck in `RequestedSnapshot`, no new snapshot can ever be requested
+- L2 transactions keep arriving but pile up without ever being snapshotted
+
+### The Missing Piece
+
+`DecommitFinalized` aggregate (HeadLogic.hs:2003-2016) bumps `version` but does NOT reset `seenSnapshot`:
+
+```haskell
+DecommitFinalized{chainState, newVersion} ->
+  case st of
+    Open os@OpenState{coordinatedHeadState} ->
+      Open os
+        { chainState
+        , coordinatedHeadState =
+            coordinatedHeadState
+              { decommitTx = Nothing
+              , version = newVersion
+              -- BUG: seenSnapshot is NOT reset here
+              }
+        }
+    _otherState -> st
+```
+
+The same issue exists in `CommitFinalized` (HeadLogic.hs:1753-1781) for the increment path.
+
+## Fix
+
+Reset `seenSnapshot` to `LastSeenSnapshot` when `DecommitFinalized` or `CommitFinalized` bump the version:
+
+```haskell
+DecommitFinalized{chainState, newVersion} ->
+  case st of
+    Open os@OpenState{coordinatedHeadState} ->
+      Open os
+        { chainState
+        , coordinatedHeadState =
+            coordinatedHeadState
+              { decommitTx = Nothing
+              , version = newVersion
+              , seenSnapshot =
+                  LastSeenSnapshot
+                    { lastSeen = seenSnapshotNumber (seenSnapshot coordinatedHeadState)
+                    }
+              }
+        }
+    _otherState -> st
+```
+
+### Why This Is Safe
+
+1. **Old AckSn messages**: Dropped by `waitOnSeenSnapshot` (noop if `sn <= lastSeen`) or put in wait. Old signatures won't verify against a new-version snapshot anyway.
+2. **All parties see chain events**: DecommitFinalized is observed by all nodes simultaneously, so all reset their state.
+3. **Automatic recovery**: Under load, the next `ReqTx` triggers `maybeRequestSnapshot` which now sees `snapshotInFlight = False` and re-requests with updated version.
+
 ### 2026-02-06
 
 ## SB on DeltaDeFi bugs 
